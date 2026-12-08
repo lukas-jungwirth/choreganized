@@ -1642,6 +1642,12 @@ export const en = {
 			/** A step's own timer, by its name (→ plan 21): "Start Nudeln · 10:00". */
 			startNamedTimer: (name: string, duration: string) => `Start ${name} · ${duration}`,
 			ingredients: 'Ingredients',
+			/** A step's two tabs, "Step | Ingredients 5" (→ DECISIONS #346). */
+			tabStep: 'Step',
+			tabsLabel: 'Step or ingredients',
+			/** The Ingredients tab: the step's own on top, then the rest. */
+			forThisStep: 'For this step',
+			otherIngredients: 'Other ingredients',
 			/** The list under a step [C2], for a screen reader (→ plan 47). */
 			stepNeeds: 'What this step needs',
 			/** The header on a step when the count is known: "Lasagne · for 8" [C2]. */
@@ -1650,9 +1656,9 @@ export const en = {
 			readyEyebrow: 'Before you start',
 			readyTitle: 'Get ready',
 			startCooking: 'Start cooking',
-			/** Get ready opened from a step's ingredients sheet goes back to that step. */
+			/** Get ready opened from a step's Ingredients tab goes back to that step. */
 			backToStep: (step: number) => `Back to step ${step}`,
-			/** In the ingredients sheet: the list to tick off, again. */
+			/** On the Ingredients tab: the list to tick off, again. */
 			peekToReady: 'Back to Get ready',
 			previous: 'Previous step',
 			next: 'Next step',
@@ -1662,10 +1668,6 @@ export const en = {
 				'This recipe has no steps written down yet. Add them and cook mode can walk you through it.',
 			addSteps: 'Add the steps',
 
-			/** The ingredients peek [7b]. */
-			peekTitle: 'Ingredients',
-			peekTitleServes: (servings: number) => `Ingredients · serves ${servings}`,
-			peekEmpty: 'This recipe doesn’t list any ingredients.',
 			/**
 			 * On a highlighted row whose step wants only part of it: the amber
 			 * amount is this step's, and this says what the row holds in total.

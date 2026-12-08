@@ -14,17 +14,11 @@ function withStep(address: string, n: number): string {
 	return url.href;
 }
 
-/**
- * Every timer a test started is stopped after it, passed or failed (→ DECISIONS #263).
- * The household is shared with every spec after this one, and a timer left running
- * puts its bar on every screen (over the empty space the Tasks swipe test touches)
- * and its ring in place of the step's "Start 2:00 timer" button a retry looks for.
- */
-test.afterEach(async ({ page }) => {
+/** The timers still running for the e2e account, straight from the database. */
+function runningTimers(): { id: string }[] {
 	const db = new Database(DATABASE_PATH, { readonly: true });
-	let running: { id: string }[];
 	try {
-		running = db
+		return db
 			.prepare(
 				`select cook_timers.id from cook_timers join user on user.id = cook_timers.user_id
 				 where user.email = ? and cook_timers.canceled_at is null`
@@ -33,7 +27,16 @@ test.afterEach(async ({ page }) => {
 	} finally {
 		db.close();
 	}
-	for (const { id } of running) {
+}
+
+/**
+ * Every timer a test started is stopped after it, passed or failed (→ DECISIONS #263).
+ * The household is shared with every spec after this one, and a timer left running
+ * puts its bar on every screen (over the empty space the Tasks swipe test touches)
+ * and its ring in place of the step's "Start 2:00 timer" button a retry looks for.
+ */
+test.afterEach(async ({ page }) => {
+	for (const { id } of runningTimers()) {
 		expect((await page.request.delete(`/api/timers/${id}`)).ok()).toBe(true);
 	}
 });
@@ -759,7 +762,15 @@ test('Get ready keeps its ticks, sets the count, and the steps show what they ne
 		/^ ?Salz$/
 	]);
 
-	// A running timer leaves the list where it is.
+	// An underline with no amount still answers a tap (→ DECISIONS #347): before,
+	// "Salz" was plain underlined text that ignored the finger.
+	const salz = page.locator('.step').getByRole('button', { name: /^Salz/ });
+	await salz.click();
+	await expect(page.locator('.bubble')).toBeVisible();
+	await expect(page.locator('.bubble')).toContainText('Salz');
+	await page.keyboard.press('Escape');
+
+	// A running timer leaves the list under the step.
 	const recipeId = new URL(page.url()).pathname.split('/')[3];
 	const started = await page.request.post('/api/timers', {
 		data: { seconds: 600, label: 'Milch', recipeId, stepIndex: 4, replaces: null }
@@ -768,20 +779,28 @@ test('Get ready keeps its ticks, sets the count, and the steps show what they ne
 	await page.reload();
 	await expect(page.getByRole('timer')).toBeVisible();
 	await expect(needs.getByRole('listitem')).toHaveCount(3);
+	// The text keeps its size under a ring now (→ DECISIONS #346), so the list may
+	// be a scroll away; the fading edge says so, and the scroll reaches it.
+	const body = page.locator('.body');
+	await expect.poll(() => body.evaluate((el) => getComputedStyle(el).maskImage)).not.toBe('none');
+	await needs.scrollIntoViewIfNeeded();
 	await expect(needs).toBeInViewport();
 
-	// The ingredients sheet leads back to Get ready, and Get ready back to the step.
-	await page.getByRole('button', { name: 'Ingredients', exact: true }).click();
+	// The Ingredients tab leads back to Get ready, and Get ready back to the step.
+	await page.getByRole('tab', { name: /^Ingredients/ }).click();
 	await page.getByRole('button', { name: 'Back to Get ready' }).click();
 	await expect(page.getByRole('heading', { name: 'Get ready', level: 1 })).toBeVisible();
 	await page.getByRole('button', { name: 'Back to step 5', exact: true }).click();
 	await expect(page.locator('.eyebrow')).toHaveText('Step 5 of 7 · Béchamel');
 
-	// Finish ends the cook, and its ticks with it.
+	// Finish ends the cook: its ticks, and the timer still running on step 5
+	// (→ DECISIONS #348), which used to carry on in the dock.
 	await page.getByRole('button', { name: 'Next' }).click();
 	await page.getByRole('button', { name: 'Next' }).click();
 	await page.getByRole('link', { name: 'Finish' }).click();
 	await page.getByRole('heading', { name: SEED.recipes.lasagne, level: 1 }).waitFor();
+	await expect(page.getByRole('timer')).toHaveCount(0);
+	await expect.poll(() => runningTimers().length).toBe(0);
 	await page.getByRole('link', { name: 'Cook', exact: true }).click();
 	await expect(zwiebel).toHaveAttribute('aria-pressed', 'false');
 });
@@ -807,7 +826,9 @@ test('a step read by the matcher lists what it names; one part says no part (pla
 test.describe('a 400-character step', () => {
 	test.use({ storageState: storageStateFor('cook') });
 
-	test('fits a phone screen with its ingredients, without a scroll (plan 47)', async ({ page }) => {
+	test('stays readable and scrolls, its ingredients a tab away (DECISIONS #346)', async ({
+		page
+	}) => {
 		await page.goto('/cooking/recipes');
 		await page
 			.getByRole('link', { name: /Risotto/ })
@@ -816,14 +837,43 @@ test.describe('a 400-character step', () => {
 		await page.getByRole('heading', { name: 'Risotto', level: 1 }).waitFor();
 		await page.goto(`${new URL(page.url()).pathname}/cook?step=2`);
 
-		const needs = page.getByRole('list', { name: 'What this step needs' });
-		await expect(needs.getByRole('listitem')).toHaveCount(5);
-		// The Butter goes in twice, half each time.
-		await expect(needs.getByRole('listitem').first()).toHaveText(/^20 g ?of 40 g ?Butter$/);
-
-		const body = page.locator('.body');
-		const fits = await body.evaluate((el) => el.scrollHeight <= el.clientHeight + 1);
-		expect(fits, 'the step and its list scroll on a 390 × 844 screen').toBe(true);
+		// 24px at least: it used to drop to 18px to fit its list on the screen.
+		const size = await page
+			.locator('.step')
+			.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+		expect(size).toBeGreaterThanOrEqual(24);
+		await expect(page.getByRole('list', { name: 'What this step needs' })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Next' })).toBeInViewport();
+
+		// The bottom edge fades while there is more to read, and not once the end
+		// is in view — where the timer chip used to sit greyed out under it.
+		const body = page.locator('.body');
+		const mask = () => body.evaluate((el) => getComputedStyle(el).maskImage);
+		await expect.poll(mask).not.toBe('none');
+		await body.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+		await expect.poll(mask).toBe('none');
+		await expect(page.getByRole('button', { name: /^Start .*timer$/ })).toBeInViewport();
+
+		// The Ingredients tab: the step's five on top, the rest below.
+		const tab = page.getByRole('tab', { name: /^Ingredients/ });
+		await expect(tab).toContainText('5');
+		await tab.click();
+		await expect(tab).toHaveAttribute('aria-selected', 'true');
+		const mine = page.getByRole('list', { name: 'For this step' });
+		await expect(mine.getByRole('listitem')).toHaveCount(5);
+		// The Butter goes in twice, half each time.
+		await expect(mine.getByRole('listitem').filter({ hasText: 'Butter' })).toHaveText(
+			/^Butter ?20 g ?of 40 g$/
+		);
+		await expect(page.getByRole('heading', { name: 'Other ingredients' })).toBeVisible();
+		await expect(page.getByRole('listitem').filter({ hasText: 'Parmesan' })).toContainText('60 g');
+
+		// The next step opens on its text.
+		await page.getByRole('button', { name: 'Next' }).click();
+		await expect(page.getByRole('tab', { name: 'Step', exact: true })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
+		await expect(page.getByRole('list', { name: 'What this step needs' })).toBeVisible();
 	});
 });

@@ -723,6 +723,19 @@ export class CookTimers {
 		});
 	}
 
+	/**
+	 * Stop every timer of one recipe — cook mode's Finish (→ DECISIONS #348). A
+	 * timer that has rung is dismissed (its notification goes with it), any
+	 * other is cancelled; another recipe's, or one set on no recipe, runs on.
+	 */
+	stopRecipe(recipeId: string): void {
+		for (const timer of this.all) {
+			if (timer.recipeId !== recipeId) continue;
+			if (timer.phase === 'rang') timer.dismiss();
+			else timer.cancel();
+		}
+	}
+
 	/** The ring's timer: this recipe, this step. */
 	forStep(recipeId: string, stepIndex: number): CookTimer | null {
 		return this.all.find((timer) => timer.isOn(recipeId, stepIndex)) ?? null;

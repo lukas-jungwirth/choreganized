@@ -8,34 +8,35 @@
 
 /**
  * How big a step's text is drawn, by its length. A short step is read from a
- * metre away; a long imported one has to leave room for its ingredient list
- * and the Next button on a 390 × 844 phone without a scroll (→ plan 47, the
- * acceptance's 400-character step). The steps are the type scale's, so the
+ * metre away; a long one stops at 24 px and scrolls, because a step you can't
+ * read from the counter is worse than one you scroll (→ DECISIONS #346, which
+ * replaced plan 47's 18 px floor). The steps are the type scale's, so the
  * reader's text size still moves each of them (→ DECISIONS #201).
  */
-export type StepTextSize = 'large' | 'medium' | 'small' | 'smallest';
+export type StepTextSize = 'large' | 'medium' | 'small';
 
-/** The longest step each size takes, in characters; anything longer is `smallest`. */
+/** The longest step each size takes, in characters; anything longer is `small`. */
 export const STEP_TEXT_SIZES: readonly [StepTextSize, number][] = [
 	['large', 100],
-	['medium', 220],
-	['small', 320]
+	['medium', 220]
 ];
 
-const ORDER: readonly StepTextSize[] = ['large', 'medium', 'small', 'smallest'];
-
 /**
- * `timer`: a running ring takes the lower half of the screen [7h], so the
- * text goes one size down and more of the list under it stays in view.
+ * The size a step's text is drawn at. A running timer no longer takes a size
+ * off: the ring sits below the scrolling text, which keeps its size and
+ * scrolls in what is left (→ DECISIONS #346).
  */
-export function stepTextSize(text: string, timer = false): StepTextSize {
+export function stepTextSize(text: string): StepTextSize {
 	const length = [...text.trim()].length;
-	const size = STEP_TEXT_SIZES.find(([, most]) => length <= most)?.[0] ?? 'smallest';
-	return timer ? ORDER[Math.min(ORDER.indexOf(size) + 1, ORDER.length - 1)] : size;
+	return STEP_TEXT_SIZES.find(([, most]) => length <= most)?.[0] ?? 'small';
 }
 
-/** Long steps get the tighter list, so the two fit one screen together. */
-export const compactList = (size: StepTextSize) => size === 'small' || size === 'smallest';
+/**
+ * Whether the step's own list sits under its text. A short step has the room,
+ * so it keeps it (→ plan 47); a long one shows only the text, and its
+ * ingredients are on the Ingredients tab, at the top (→ DECISIONS #346).
+ */
+export const listsUnderStep = (size: StepTextSize) => size !== 'small';
 
 type Row = {
 	id: string;

@@ -153,6 +153,7 @@
 	let checked = $state(false);
 	let away = $state(false);
 	let view = $state('todo');
+	let cookPane = $state('step');
 	let effort = $state(10);
 	let assignee = $state('e');
 	let quantity = $state<number | null>(1);
@@ -365,6 +366,21 @@
 				{ value: 'history', label: 'History', href: '/tasks/history' }
 			]}
 		/>
+		<p class="note">
+			`tone="dark"` on cook mode's screen, taller for a wet hand; an option's `count` is the badge
+			after its label:
+		</p>
+		<div class="cook-strip">
+			<SegmentedControl
+				label="Step or ingredients"
+				tone="dark"
+				bind:value={cookPane}
+				options={[
+					{ value: 'step', label: 'Step' },
+					{ value: 'ingredients', label: 'Ingredients', count: 5 }
+				]}
+			/>
+		</div>
 	</section>
 
 	<section>
@@ -695,6 +711,13 @@
 </CenterModal>
 
 <style>
+	/* The cook screen behind the dark switch, so it is seen where it lives. */
+	.cook-strip {
+		padding: 16px;
+		border-radius: var(--r-block);
+		background: var(--cook-bg);
+	}
+
 	.kit {
 		max-width: 480px;
 		margin: 0 auto;
