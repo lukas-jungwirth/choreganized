@@ -1,8 +1,11 @@
 <!--
 	The import's review [R1]–[R3] (→ plan 45, SPEC §4.7): an imported recipe as
-	it will look, not a form. Save is at the top and always works; what the
-	gate could not vouch for is marked on the thing itself, counted in the
-	banner, and settled where it stands with one tap. Tapping anything else
+	it will look, not a form. Save is the bar at the bottom and always works;
+	what the gate could not vouch for is marked on the thing itself, counted in
+	the banner, and settled where it stands with one tap. With nothing to ask,
+	the banner claims nothing: "Imported automatically, check that everything
+	was read right" (Lukas, 2026-12-08), because no question can also mean
+	nothing was compared (no AI, photos). Tapping anything else
 	edits that one thing in a sheet (an ingredient: plan 46's ingredient sheet;
 	a step: its text, its links one tap further; the name line: name, time,
 	servings). "Edit everything" opens the full editor on the same state.
@@ -24,6 +27,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
+	import ActionBar from '$lib/components/ui/ActionBar.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
 	import { messages } from '$lib/i18n';
 	import type { RecipeDetail } from '$lib/server/services/recipes';
@@ -41,7 +46,6 @@
 	import {
 		addUnitWord,
 		chooseOther,
-		counts,
 		draftKey,
 		editBasics,
 		editIngredient,
@@ -199,20 +203,8 @@
 	const recipeItems = $derived(
 		review ? itemsOn(review, 'recipe').filter((item) => item.level === 'check') : []
 	);
-	const flags = $derived(
-		new Set((review?.items ?? []).filter((item) => item.level === 'info').map((item) => item.kind))
-	);
-
-	/** The line under the count. */
-	const line = $derived.by(() => {
-		if (!review) return '';
-		if (flags.has('no-ai')) return t.noAi;
-		if (flags.has('from-photo')) return t.fromPhoto;
-		if (count) return t.restMatches(from);
-		if (asked) return t.ready;
-		const { ingredients, steps } = counts(review);
-		return t.allMatch(from, ingredients, steps);
-	});
+	/** The line under the banner's headline: settled reads "ready", anything else asks for a look. */
+	const line = $derived(!count && asked ? t.ready : t.autoLine(from));
 
 	const meta = $derived(
 		review
@@ -325,7 +317,7 @@
 		action="?/save"
 		enctype="multipart/form-data"
 		use:enhance={({ cancel }) => {
-			// "Save at the top always works": a nameless draft asks for its name first.
+			// "Save always works": a nameless draft asks for its name first.
 			if (!review?.name.trim()) {
 				cancel();
 				basics = true;
@@ -359,10 +351,10 @@
 		{/if}
 	</form>
 
+	<!-- Discard and the title; Save is the bar at the bottom (Lukas, 2026-12-08). -->
 	<header>
 		<button type="button" class="quiet" onclick={discard}>{t.discard}</button>
 		<h1>{t.title}</h1>
-		<button type="submit" form="review-save" class="save" disabled={submitting}>{t.save}</button>
 	</header>
 
 	{#if error}
@@ -382,7 +374,7 @@
 		<p class="notice">{stored.draft.notice}</p>
 	{/if}
 
-	<CheckBanner open={count} {asked} {line} onshow={showFirst} />
+	<CheckBanner open={count} {asked} title={t.auto(from)} {line} onshow={showFirst} />
 
 	{#if recipeItems.some((item) => item.kind === 'servings')}
 		<h2 class="label">{t.recipe}</h2>
@@ -484,6 +476,12 @@
 	{/if}
 
 	<button type="button" class="everything" onclick={editEverything}>{t.editEverything}</button>
+
+	<ActionBar>
+		<Button type="submit" form="review-save" disabled={submitting}>
+			{recipe ? m.common.saveChanges : m.cooking.form.saveRecipe}
+		</Button>
+	</ActionBar>
 {:else if stored === null}
 	<div class="gone">
 		{#if recipe}
@@ -561,15 +559,16 @@
 {/if}
 
 <style>
-	/* A navigation bar, as the editor's: Discard, the title and Save on one line,
-	   so like a native one they stop growing early (→ DESIGN-SYSTEM "Type scale"). */
+	/* A navigation bar, as the editor's: Discard and the title on one line, so
+	   like a native one they stop growing early (→ DESIGN-SYSTEM "Type scale").
+	   The third column only keeps the title centred. */
 	header {
 		position: sticky;
 		top: 0;
 		z-index: 3;
-		display: flex;
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
 		align-items: center;
-		justify-content: space-between;
 		gap: 12px;
 		margin: 0 calc(var(--page-pad) * -1);
 		padding: 4px var(--page-pad) 10px;
@@ -579,6 +578,7 @@
 	.quiet {
 		display: flex;
 		align-items: center;
+		justify-self: start;
 		min-height: 44px;
 		font-size: min(var(--fs-17), 22px);
 		font-weight: 600;
@@ -589,20 +589,6 @@
 		min-width: 0;
 		font-size: min(var(--fs-20), 26px);
 		text-align: center;
-	}
-
-	.save {
-		min-height: 44px;
-		padding: 0 18px;
-		border-radius: var(--r-chip);
-		background: var(--sage);
-		font-size: min(var(--fs-17), 22px);
-		font-weight: 700;
-		color: var(--on-sage);
-	}
-
-	.save:disabled {
-		opacity: 0.6;
 	}
 
 	.error {

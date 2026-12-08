@@ -4,7 +4,9 @@
 	high: Ingredients (the linked names, or "Link the words that name them") and
 	Timer (its name and time, or "Add a timer"). Tapping the text edits the
 	text; tapping a row opens its sheet. A ⋯ button holds Move up, Move down,
-	Move to part… (only when the recipe has parts) and Delete.
+	Move to part… (only when the recipe has parts) and Delete (not on the only
+	step: deleting it would only empty it). A menu with nothing in it is not
+	drawn.
 
 	Lukas's words for what this replaces: "not that easy to understand what to
 	add, like timer, ingredients, move, delete". Every control is labelled.
@@ -26,6 +28,8 @@
 		number: number;
 		first: boolean;
 		last: boolean;
+		/** The recipe's only step: nothing to delete it into, so no Delete. */
+		only: boolean;
 		showParts: boolean;
 		/** The names the step links, and the ones only suggested so far. */
 		linked: string[];
@@ -46,6 +50,7 @@
 		number,
 		first,
 		last,
+		only,
 		showParts,
 		linked,
 		suggested,
@@ -63,6 +68,8 @@
 	const uid = $props.id();
 
 	let menu = $state(false);
+	/** Whether the ⋯ menu would hold anything: the only step of a recipe without parts has none. */
+	const hasMenu = $derived(!first || !last || showParts || !only);
 	let root: HTMLElement | undefined = $state();
 
 	/** The textarea grows with its step instead of scrolling inside two lines. */
@@ -103,37 +110,41 @@
 			placeholder={t.stepPlaceholder}
 			aria-label={t.stepLabel(number)}
 			maxlength={STEP_TEXT_MAX}></textarea>
-		<button
-			type="button"
-			class="more"
-			aria-label={t.stepMenu.label(number)}
-			aria-haspopup="menu"
-			aria-expanded={menu}
-			onclick={() => (menu = !menu)}
-		>
-			<Ellipsis size={20} strokeWidth={2.2} aria-hidden="true" />
-		</button>
-		{#if menu}
-			<div class="menu" role="menu" aria-label={t.stepMenu.label(number)}>
-				{#if !first}
-					<button type="button" role="menuitem" onclick={() => act(() => onmove(-1))}>
-						<ArrowUp size={17} strokeWidth={2} aria-hidden="true" />{t.stepMenu.up}
-					</button>
-				{/if}
-				{#if !last}
-					<button type="button" role="menuitem" onclick={() => act(() => onmove(1))}>
-						<ArrowDown size={17} strokeWidth={2} aria-hidden="true" />{t.stepMenu.down}
-					</button>
-				{/if}
-				{#if showParts}
-					<button type="button" role="menuitem" onclick={() => act(onmovepart)}>
-						<ArrowLeftRight size={17} strokeWidth={2} aria-hidden="true" />{t.stepMenu.toPart}
-					</button>
-				{/if}
-				<button type="button" role="menuitem" class="delete" onclick={() => act(onremove)}>
-					<Trash2 size={17} strokeWidth={2} aria-hidden="true" />{t.stepMenu.remove}
-				</button>
-			</div>
+		{#if hasMenu}
+			<button
+				type="button"
+				class="more"
+				aria-label={t.stepMenu.label(number)}
+				aria-haspopup="menu"
+				aria-expanded={menu}
+				onclick={() => (menu = !menu)}
+			>
+				<Ellipsis size={20} strokeWidth={2.2} aria-hidden="true" />
+			</button>
+			{#if menu}
+				<div class="menu" role="menu" aria-label={t.stepMenu.label(number)}>
+					{#if !first}
+						<button type="button" role="menuitem" onclick={() => act(() => onmove(-1))}>
+							<ArrowUp size={17} strokeWidth={2} aria-hidden="true" />{t.stepMenu.up}
+						</button>
+					{/if}
+					{#if !last}
+						<button type="button" role="menuitem" onclick={() => act(() => onmove(1))}>
+							<ArrowDown size={17} strokeWidth={2} aria-hidden="true" />{t.stepMenu.down}
+						</button>
+					{/if}
+					{#if showParts}
+						<button type="button" role="menuitem" onclick={() => act(onmovepart)}>
+							<ArrowLeftRight size={17} strokeWidth={2} aria-hidden="true" />{t.stepMenu.toPart}
+						</button>
+					{/if}
+					{#if !only}
+						<button type="button" role="menuitem" class="delete" onclick={() => act(onremove)}>
+							<Trash2 size={17} strokeWidth={2} aria-hidden="true" />{t.stepMenu.remove}
+						</button>
+					{/if}
+				</div>
+			{/if}
 		{/if}
 	</div>
 

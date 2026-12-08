@@ -750,7 +750,9 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
 
 ### 4.4 New/edit recipe [3c] (full-screen route, not a sheet)
 
-- Top bar: Cancel · "New recipe"/"Edit recipe" · **Save**.
+- Top bar: Cancel · "New recipe"/"Edit recipe". **Save** ("Save recipe", "Save changes") is the
+  sticky bar at the bottom (`ui/ActionBar`), above the tab bar: no screen keeps its primary
+  action top right (Lukas, 2026-12-08; DECISIONS #351).
 - Photo picker (optional; stored resized to ≤1200px WebP under `UPLOADS_DIR`).
 - Fields: name (required), time (minutes), servings.
 - **Tags** (→ plan 40), between servings and ingredients: Meal, Kind and Free from as chips you
@@ -760,11 +762,15 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
 - **Parts** (→ plans 43, 46; design `design/sketches/recipe-rebuild.html` E1, E3a, E3b):
   ingredients and steps stand under part headings ("Bolognese", "Béchamel"). **A recipe
   without parts never shows the word**: no heading, no "Part" row in the ingredient sheet, no
-  "Move to part…"; only a quiet **Add part** at the end of each list. It asks for a name in
-  place and puts the new heading below what is there; the rows above stay without one. From
-  the first part on, the Part row and "Move to part…" appear. A heading's ✎ edits the name in
-  place, over ingredients and steps alike (a part is one thing in the recipe); emptied, the
-  part joins the one above.
+  "Move to part…"; only a quiet **Add part** at the end of the **ingredients** (the one place a
+  part is made; a step joins one through "Move to part…", DECISIONS #351). It asks for a name
+  in place, with **✕** beside **Add** (Escape, or leaving the field empty, backs out too), and
+  puts the new heading below what is there; the rows above stay without one. From the first
+  part on, the Part row and "Move to part…" appear. Rows without a part always stand above
+  the first heading. A heading's ✎ edits the name in place, over ingredients and steps alike (a
+  part is one thing in the recipe); an emptied name puts the old one back. Under the field,
+  **Dissolve part** removes the heading: its ingredients and steps join the part above (the
+  first part's stand without one).
 - **Ingredients** [E1]: a row shows the name, the amount on the right and the **note** in a
   smaller second line. Tapping it opens the **ingredient sheet** [E2]: Name ("what goes on the
   list"), **Amount as a number and a unit kept apart**, Note ("shown in the recipe"), and Part
@@ -796,15 +802,20 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
     with that note. A range keeps its first value ("2-3 EL Öl" → 2 tbsp, DECISIONS #159), the
     Deka is ten grams, a plural a site left open is settled by the amount. A line read wrongly
     is fixed by tapping its row.
+  - **The ➕ before the add field opens the ingredient sheet** for a new row ("New
+    ingredient", **Add**, no Remove), with whatever was typed already read into its fields;
+    closed without Add, nothing is added.
   - **Reorder by dragging the grip**, also from one part into another.
 - **Steps** [E3a]: cards under part headings, numbered straight through. The text is a
   textarea at reading size, growing with its content. Under it **two rows that say what they
   hold**, each at least 48px high: **Ingredients** (the linked names; names only suggested so
   far dotted; else "Link the words that name them") and **Timer** (its name and time, else "Add
   a timer"). A **⋯** button holds Move up, Move down, **Move to part…** (when the recipe has
-  parts) and Delete step. **Move to part…** [E3b] lists every part with the steps it holds, the
-  current one marked, "No part" and "New part"; the step lands at the end of the part picked.
-  Steps are not dragged.
+  parts) and Delete step (not on the only step: there is always one to type into; a menu with
+  nothing in it is not drawn). **Move to part…** [E3b] lists "No part · at the top, above the
+  parts" first, then every part with the steps it holds, the current one marked, and "New
+  part"; the step lands at the end of the part picked. Steps are not dragged. Under the steps,
+  only **Add step**.
 - **Linking a step's words** [E3]: **Ingredients** opens the link sheet.
   - The step's text on top, every word tappable, drawn **as cook mode will draw it**: a linked
     word underlined in gold, a linked amount in gold. **Show for {servings} / {twice that}
@@ -1152,16 +1163,20 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   underlined, drawn by the recipe view's own row components (`RecipeIngredientRow`,
   `RecipeStepRow`, `viewRuns`), so the saved recipe looks like the review did. A recipe with one
   part never shows the word "part".
-  - **Discard · Check recipe · Save** at the top. **Save always works**: an open question is saved
+  - **Discard · Check recipe** at the top, **Save recipe** (a tidy: "Save changes") in the
+    sticky bar at the bottom (DECISIONS #351). **Save always works**: an open question is saved
     as the draft has it (the page's amount, the page's words, the first of an either/or, a new
     unit word left in the note); a draft without a name asks for one first. A clean import is one
     tap.
-  - **The banner** counts the check items still open ("2 things to check · Everything else
-    matches the page"), gold. Every line that names the source says what the draft was read
-    from (DECISIONS #342): "the page", "your text" for a paste, "the photos", "the saved recipe"
-    for a tidy (§4.5); the table below shows the page's wording. a tap goes to the first. None open: sage, "Nothing to check · All
-    22 ingredients and 10 steps match the page", or "Nothing left to check · Ready to save." An
-    import without AI says "Links are a guess"; one from photos "Check it against the cookbook".
+  - **The banner** counts the check items still open ("2 things to check · Have a quick look that
+    everything was read right."), gold; a tap goes to the first. All answered: sage, "Nothing
+    left to check · Ready to save." **None asked: it claims nothing** (Lukas, 2026-12-08;
+    DECISIONS #352): "Imported automatically · Have a quick look that everything was read
+    right." (a tidy: "Tidied up automatically · …everything is right."), in a quiet neutral box,
+    because no question can also mean nothing was compared (no AI, photos). The banner names
+    no source; every line that does says what the draft was read from (DECISIONS #342): "the
+    page", "your text" for a paste, "the photos", "the saved recipe" for a tidy (§4.5); the
+    table below shows the page's wording.
   - **Each check item stands under the row or step it is about**, in a gold box, with its
     answers, one tap each; answered, it gives way to "✓ Checked":
 
@@ -1256,9 +1271,11 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   whole words only ("Suppe" → soup, "Hauptspeise" → main, "Frühstück" → breakfast,
   `VeganDiet` → vegan, "glutenfrei" → gluten-free); meat and fish are never read off a page. An
   AI import picks tags and a diet from the same list (the schema allows nothing else). Either
-  way they open **ticked and dotted** in the editor's Tags block, which opens unfolded, with a
-  line saying where they came from; touching a chip clears its dot, and Save saves what is
-  ticked. With AI on a page that has a card, the page's own word stands group
+  way they open **ticked** in the editor's Tags block, which opens unfolded; Save saves what is
+  ticked. No dots and no line saying where they came from since 2026-12-08 (DECISIONS #352):
+  the whole draft came from the same place, so marking only the tags read as noise. Diet is
+  one chip or none, and the chips show it without a "pick one" hint. (The sorting pass, §4.3,
+  keeps its dots: there a guess sits next to tags somebody chose.) With AI on a page that has a card, the page's own word stands group
   by group and the AI's fills only the groups the page left empty.
 
 ### 4.8 Ingredient picker [3e] — which ingredients actually need buying

@@ -430,6 +430,115 @@ test('a recipe built in the editor: parts, a tapped link, an amount that follows
 	await expect(page.locator('.bubble')).toContainText('Zwiebel');
 });
 
+/**
+ * Lukas's editor fixes (2026-12-08): a part is made under the ingredients only
+ * and can always be backed out of, it is removed with a button of its own, the
+ * only step has no Delete, the ➕ opens the ingredient sheet, Save is at the
+ * bottom, and "No part" says where it puts a step.
+ */
+test('the editor: parts made and dissolved on purpose, the only step kept, ➕ opens the sheet', async ({
+	page
+}) => {
+	await page.goto('/cooking/recipes/new');
+	await page.getByLabel('Recipe name').fill('E2E Editor fixes');
+
+	// Save is the bar at the bottom; the header holds Cancel and the title only.
+	await expect(page.locator('header').getByRole('button')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Save recipe' })).toBeVisible();
+
+	// One "Add part", under the ingredients; the steps only add steps.
+	await expect(page.getByRole('button', { name: '+ Add part' })).toHaveCount(1);
+	await expect(page.getByRole('button', { name: '+ Add step' })).toBeVisible();
+
+	// The only step of a recipe without parts has nothing in a ⋯ menu.
+	await expect(page.getByRole('button', { name: 'More for step 1' })).toHaveCount(0);
+
+	// Naming a part can be backed out of: ✕, or leaving the field empty.
+	await page.getByRole('button', { name: '+ Add part' }).click();
+	await expect(page.getByLabel('Name of the part')).toBeFocused();
+	await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await expect(page.getByLabel('Name of the part')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: '+ Add part' })).toBeFocused();
+	await page.getByRole('button', { name: '+ Add part' }).click();
+	await page.getByLabel('Recipe name').click();
+	await expect(page.getByLabel('Name of the part')).toHaveCount(0);
+	await expect(page.getByRole('heading', { level: 3 })).toHaveCount(0);
+
+	// The ➕ opens the sheet with what was typed already read into it.
+	const add = page.getByRole('textbox', { name: 'Add an ingredient', exact: true });
+	await add.fill('200 g Mehl');
+	await page.getByRole('button', { name: 'Add an ingredient in detail' }).click();
+	let sheet = page.getByRole('dialog');
+	await expect(sheet).toContainText('New ingredient');
+	await expect(sheet.getByLabel(/^Name/)).toHaveValue('Mehl');
+	await expect(sheet.getByRole('textbox', { name: 'Number' })).toHaveValue('200');
+	await expect(sheet.getByRole('button', { name: 'Remove ingredient' })).toHaveCount(0);
+	await sheet.getByRole('button', { name: 'Add', exact: true }).click();
+	await expect(page.getByRole('button', { name: '200 g Mehl, edit' })).toBeVisible();
+	await expect(add).toHaveValue('');
+	// Opened empty and closed again, it adds nothing.
+	await page.getByRole('button', { name: 'Add an ingredient in detail' }).click();
+	sheet = page.getByRole('dialog');
+	await expect(sheet.getByLabel(/^Name/)).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(sheet).toHaveCount(0);
+	// Closed without Add, a typed line stays in its field.
+	await add.fill('1 Ei');
+	await page.getByRole('button', { name: 'Add an ingredient in detail' }).click();
+	await expect(page.getByRole('dialog')).toContainText('New ingredient');
+	await page.keyboard.press('Escape');
+	await expect(add).toHaveValue('1 Ei');
+	await add.fill('');
+	await expect(page.getByRole('list', { name: 'Ingredients' }).getByRole('listitem')).toHaveCount(
+		1
+	);
+
+	// A part, a second step in it.
+	await page.getByRole('button', { name: '+ Add part' }).click();
+	await page.getByLabel('Name of the part').fill('Teig');
+	await page.getByRole('button', { name: 'Add', exact: true }).click();
+	const teig = page.getByRole('textbox', { name: 'Add an ingredient to Teig', exact: true });
+	await teig.fill('2 Eier');
+	await teig.press('Enter');
+	await page.getByLabel('Step 1', { exact: true }).fill('Mehl sieben.');
+	await page.getByRole('button', { name: '+ Add step' }).click();
+	await page.getByLabel('Step 2', { exact: true }).fill('Eier verquirlen.');
+
+	// "No part" comes first in the picker and says where the step goes.
+	await page.getByRole('button', { name: 'More for step 2' }).click();
+	await expect(page.getByRole('menuitem', { name: 'Delete step' })).toBeVisible();
+	await page.getByRole('menuitem', { name: 'Move to part…' }).click();
+	sheet = page.getByRole('dialog');
+	await expect(sheet.getByRole('radio').first()).toContainText(
+		/No part\s*at the top, above the parts/
+	);
+	await sheet.getByRole('radio', { name: /Teig/ }).click();
+	await expect(page.getByRole('heading', { name: 'Teig', level: 3 })).toHaveCount(2);
+
+	// An emptied name puts the old one back: removing is a button of its own.
+	await page.getByRole('button', { name: 'Rename Teig' }).first().click();
+	await page.getByLabel('Name of the part').fill('');
+	await page.getByLabel('Name of the part').press('Enter');
+	await expect(page.getByRole('heading', { name: 'Teig', level: 3 })).toHaveCount(2);
+	// …and it is reachable from the keyboard: Tab from the field keeps the row open.
+	await page.getByRole('button', { name: 'Rename Teig' }).first().click();
+	await page.getByLabel('Name of the part').press('Tab');
+	await expect(page.getByRole('button', { name: 'Dissolve part' })).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('heading', { level: 3 })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: '2 Eier, edit' })).toBeVisible();
+	await expect(page.getByLabel('Step 2', { exact: true })).toHaveValue('Eier verquirlen.');
+
+	// Deleting down to one step leaves that one without a Delete.
+	await page.getByRole('button', { name: 'More for step 2' }).click();
+	await page.getByRole('menuitem', { name: 'Delete step' }).click();
+	await expect(page.getByLabel('Step 2', { exact: true })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'More for step 1' })).toHaveCount(0);
+
+	await page.getByRole('button', { name: 'Save recipe' }).click();
+	await expect(page.getByRole('heading', { name: 'E2E Editor fixes', level: 1 })).toBeVisible();
+});
+
 test('an ingredient dragged by its grip lands in another part, and is saved there (plan 46)', async ({
 	page
 }) => {

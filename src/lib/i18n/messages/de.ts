@@ -50,13 +50,6 @@ import type { Messages, RichText, SentencePart } from './en';
 
 const L = 'de';
 
-/** Woraus ein Entwurf gelesen wurde, wie die Prüfung es nennt (→ `ImportSource`). */
-const WITH: Record<ImportSource, string> = {
-	page: 'mit der Seite',
-	text: 'mit deinem Text',
-	photo: 'mit den Fotos',
-	recipe: 'mit dem gespeicherten Rezept'
-};
 const SAYS: Record<ImportSource, string> = {
 	page: 'Auf der Seite steht',
 	text: 'In deinem Text steht',
@@ -950,7 +943,6 @@ export const de: Messages = {
 			kind: 'Art',
 			diet: 'Ernährung',
 			free: 'Frei von',
-			pickOne: 'eins wählen',
 			suggestedMark: (name: string) => `${name}, vorgeschlagen`,
 			suggestedFrom: {
 				page: 'Die markierten kommen von der Webseite. Tipp eins an, um es zu ändern.',
@@ -1117,6 +1109,8 @@ export const de: Messages = {
 			addLine: 'Zutat hinzufügen',
 			addLineExample: 'Hinzufügen, z. B. „2 EL Olivenöl“',
 			addLineTo: (part: string) => `Zutat zu ${part} hinzufügen`,
+			addInSheet: 'Zutat ausführlich hinzufügen',
+			addInSheetTo: (part: string) => `Zutat zu ${part} ausführlich hinzufügen`,
 			steps: 'Schritte',
 			stepPlaceholder: 'Die Nudeln bissfest kochen, etwa 9 Min.',
 			stepLabel: (index: number) => `Schritt ${index}`,
@@ -1128,11 +1122,14 @@ export const de: Messages = {
 				namePlaceholder: 'Béchamel',
 				confirm: 'Hinzufügen',
 				rename: (name: string) => `${name} umbenennen`,
-				renameHint: 'Leer lassen, um ihn mit dem Teil darüber zusammenzulegen.'
+				dissolve: 'Teil auflösen',
+				dissolveHint: 'Die Überschrift fällt weg, Zutaten und Schritte bleiben.'
 			},
 
 			ingredientSheet: {
 				eyebrow: 'Zutat',
+				newEyebrow: 'Neue Zutat',
+				add: 'Hinzufügen',
 				name: 'Name',
 				nameHint: 'was auf die Liste kommt',
 				namePlaceholder: 'Nudeln',
@@ -1200,7 +1197,8 @@ export const de: Messages = {
 				eyebrow: (index: number) => `Schritt ${index}`,
 				steps: (from: number, to: number) =>
 					from === to ? `Schritt ${from}` : `Schritte ${from} bis ${to}`,
-				none: 'Kein Teil',
+				none: 'Ohne Teil',
+				noneWhere: 'ganz oben, vor den Teilen',
 				add: 'Neuer Teil'
 			},
 
@@ -1238,7 +1236,6 @@ export const de: Messages = {
 				save: 'Timer speichern',
 				remove: 'Timer entfernen'
 			},
-			save: 'Speichern',
 			saveRecipe: 'Rezept speichern'
 		},
 
@@ -1411,20 +1408,15 @@ export const de: Messages = {
 			review: {
 				title: 'Rezept prüfen',
 				discard: 'Verwerfen',
-				save: 'Speichern',
-				count: (count: number) =>
-					count === 0
-						? 'Nichts zu prüfen'
-						: count === 1
-							? '1 Sache zu prüfen'
-							: `${count} Sachen zu prüfen`,
+				count: (count: number) => (count === 1 ? '1 Sache zu prüfen' : `${count} Sachen zu prüfen`),
 				allChecked: 'Alles geprüft',
 				ready: 'Bereit zum Speichern.',
-				restMatches: (from: ImportSource) => `Alles andere stimmt ${WITH[from]} überein.`,
-				allMatch: (from: ImportSource, ingredients: number, steps: number) =>
-					`${ingredients === 1 ? '1 Zutat' : `Alle ${ingredients} Zutaten`} und ${steps === 1 ? '1 Schritt' : `${steps} Schritte`} stimmen ${WITH[from]} überein.`,
-				noAi: 'Ohne KI importiert. Die Verknüpfungen sind geraten.',
-				fromPhoto: 'Aus Fotos gelesen. Vergleich es mit dem Kochbuch.',
+				auto: (from: ImportSource) =>
+					from === 'recipe' ? 'Automatisch aufgeräumt' : 'Automatisch importiert',
+				autoLine: (from: ImportSource) =>
+					from === 'recipe'
+						? 'Prüf kurz, ob alles stimmt.'
+						: 'Prüf kurz, ob alles richtig erkannt wurde.',
 				showFirst: 'Zur ersten offenen Frage',
 				recipe: 'Rezept',
 				ingredients: 'Zutaten',

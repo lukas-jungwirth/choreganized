@@ -67,12 +67,6 @@ export type SentencePart = string | { field: 'payer' | 'amount' | 'what' };
 const L = 'en';
 
 /** What a draft was read from, as the review's sentences name it (→ `ImportSource`). */
-const SOURCE: Record<ImportSource, string> = {
-	page: 'the page',
-	text: 'your text',
-	photo: 'the photos',
-	recipe: 'the saved recipe'
-};
 const SAYS: Record<ImportSource, string> = {
 	page: 'The page says',
 	text: 'Your text says',
@@ -1250,8 +1244,6 @@ export const en = {
 			kind: 'Kind',
 			diet: 'Diet',
 			free: 'Free from',
-			/** Beside "Diet" in the form: it takes one. */
-			pickOne: 'pick one',
 			/** A dotted chip's name: it was suggested, nobody chose it yet (→ plan 41). */
 			suggestedMark: (name: string) => `${name}, suggested`,
 			/** Under the chips: where the dotted ones came from. */
@@ -1442,6 +1434,8 @@ export const en = {
 			addLine: 'Add an ingredient',
 			addLineExample: 'Add, e.g. “2 tbsp olive oil”',
 			addLineTo: (part: string) => `Add an ingredient to ${part}`,
+			addInSheet: 'Add an ingredient in detail',
+			addInSheetTo: (part: string) => `Add an ingredient to ${part} in detail`,
 			steps: 'Steps',
 			stepPlaceholder: 'Boil the pasta until al dente, about 9 min.',
 			stepLabel: (index: number) => `Step ${index}`,
@@ -1457,13 +1451,16 @@ export const en = {
 				namePlaceholder: 'Sauce',
 				confirm: 'Add',
 				rename: (name: string) => `Rename ${name}`,
-				/** Emptied, the part's rows join the part above it. */
-				renameHint: 'Leave it empty to join the part above.'
+				/** Removes the heading; the part's rows join the part above it. */
+				dissolve: 'Dissolve part',
+				dissolveHint: 'The heading goes, its ingredients and steps stay.'
 			},
 
 			/** One ingredient [E2]: name, a number and a unit kept apart, note, part. */
 			ingredientSheet: {
 				eyebrow: 'Ingredient',
+				newEyebrow: 'New ingredient',
+				add: 'Add',
 				name: 'Name',
 				nameHint: 'what goes on the list',
 				namePlaceholder: 'pasta',
@@ -1539,6 +1536,8 @@ export const en = {
 				steps: (from: number, to: number) =>
 					from === to ? `step ${from}` : `steps ${from} to ${to}`,
 				none: 'No part',
+				/** Rows without a part stand above every heading. */
+				noneWhere: 'at the top, above the parts',
 				add: 'New part'
 			},
 
@@ -1581,7 +1580,6 @@ export const en = {
 				save: 'Save timer',
 				remove: 'Remove timer'
 			},
-			save: 'Save',
 			saveRecipe: 'Save recipe'
 		},
 
@@ -1829,27 +1827,21 @@ export const en = {
 			review: {
 				title: 'Check recipe',
 				discard: 'Discard',
-				save: 'Save',
-				/** The banner: how many questions are open, and what that means. */
-				count: (count: number) =>
-					count === 0
-						? 'Nothing to check'
-						: count === 1
-							? '1 thing to check'
-							: `${count} things to check`,
+				/** The banner: how many questions are open. */
+				count: (count: number) => (count === 1 ? '1 thing to check' : `${count} things to check`),
 				/** Some were open and every one is answered now. */
 				allChecked: 'Nothing left to check',
 				ready: 'Ready to save.',
 				/**
-				 * The lines that name what the draft was read from take its source
-				 * (→ `ImportSource`): a paste has no page, a tidy has a saved recipe.
+				 * Nothing asked: it claims nothing, because no question can also mean
+				 * nothing was compared (no AI, photos). A tidy works on a saved recipe.
 				 */
-				restMatches: (from: ImportSource) => `Everything else matches ${SOURCE[from]}.`,
-				/** A clean import: nothing was ever open. */
-				allMatch: (from: ImportSource, ingredients: number, steps: number) =>
-					`All ${ingredients === 1 ? '1 ingredient' : `${ingredients} ingredients`} and ${steps === 1 ? '1 step' : `${steps} steps`} match ${SOURCE[from]}.`,
-				noAi: 'Imported without AI. Links are a guess.',
-				fromPhoto: 'Read from photos. Check it against the cookbook.',
+				auto: (from: ImportSource): string =>
+					from === 'recipe' ? 'Tidied up automatically' : 'Imported automatically',
+				autoLine: (from: ImportSource): string =>
+					from === 'recipe'
+						? 'Have a quick look that everything is right.'
+						: 'Have a quick look that everything was read right.',
 				/** Tapping the banner goes to the first open question. */
 				showFirst: 'Go to the first thing to check',
 				recipe: 'Recipe',

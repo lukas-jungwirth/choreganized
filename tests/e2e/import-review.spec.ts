@@ -18,7 +18,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { FAKE_PANCAKE_TEXT } from '../../scripts/fake-ai';
 import { ACCOUNTS, DATABASE_PATH } from './accounts';
 
-const SAVE = { name: 'Save', exact: true } as const;
+const SAVE = { name: 'Save recipe', exact: true } as const;
 
 /** One saved draft, opened the way the import page opens a fresh one. */
 async function openDraft(page: Page, name: string): Promise<string> {
@@ -95,8 +95,8 @@ test.describe('a pasted recipe, through the fake AI', () => {
 		await expect(page.getByRole('button', { name: '1 thing to check' })).toBeVisible();
 		await expect(page.locator('.linked', { hasText: 'flour' })).toHaveCount(1);
 		await expect(page.getByText('Made with AI. Check it over before saving.')).toBeVisible();
-		// A paste has no page: the banner names the text (DECISIONS #342).
-		await expect(page.getByText('Everything else matches your text.')).toBeVisible();
+		// The banner claims no match with anything: it asks for a look.
+		await expect(page.getByText('Have a quick look that everything was read right.')).toBeVisible();
 
 		await check(page, 'Which do you use?').getByRole('button', { name: 'cherries' }).click();
 		await expect(page.getByText('Nothing left to check')).toBeVisible();
@@ -252,8 +252,13 @@ test('a page with no method and no servings: set the people, save without steps'
 
 test('tapping a row edits that one row; "Edit everything" keeps the draft', async ({ page }) => {
 	const id = await openDraft(page, 'clean');
-	await expect(page.getByText('Nothing to check')).toBeVisible();
-	await expect(page.getByText(/^All 22 ingredients and 10 steps match the page\.$/)).toBeVisible();
+	// Nothing asked is not "nothing to check": the banner says it was read
+	// automatically and asks for a look, never that it matches the page.
+	await expect(page.getByText('Imported automatically')).toBeVisible();
+	await expect(page.getByText('Have a quick look that everything was read right.')).toBeVisible();
+	await expect(page.getByText(/match/i)).toHaveCount(0);
+	// Save is the bar at the bottom, not a button in the header.
+	await expect(page.locator('header').getByRole('button', { name: /save/i })).toHaveCount(0);
 
 	await page.getByRole('button', { name: /^Edit Speck/ }).click();
 	const sheet = page.getByRole('dialog');

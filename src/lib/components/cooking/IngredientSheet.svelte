@@ -13,6 +13,9 @@
 	- The Part row lists every part of the recipe and "none"; the row lands at
 	  the end of the part picked. A recipe without parts has no Part row.
 
+	Opened by the add field's ➕ (`fresh`), it is a new row: "New ingredient",
+	"Add", no removal, and nothing reaches the list unless it is added.
+
 	Built to be mounted on its own (plan 45's review opens it too): it takes a
 	row's fields and hands back the edited fields and the part, and posts
 	nothing itself. Mounted per opening, so the initialisers are the reset.
@@ -46,9 +49,21 @@
 		/** A unit word the household just added in the panel. */
 		onadded: (word: string) => void;
 		onclose: () => void;
+		/** A row not in the recipe yet: added on "Add", dropped on close. */
+		fresh?: boolean;
 	};
 
-	let { ingredient, part, parts, own, onsave, onremove, onadded, onclose }: Props = $props();
+	let {
+		ingredient,
+		part,
+		parts,
+		own,
+		onsave,
+		onremove,
+		onadded,
+		onclose,
+		fresh = false
+	}: Props = $props();
 
 	const m = messages();
 	const t = m.cooking.form.ingredientSheet;
@@ -112,13 +127,23 @@
 		open = false;
 	}
 
+	/** A new row starts in its name, unless the typed line already gave one. */
+	function focusFresh(node: HTMLInputElement) {
+		if (fresh && !ingredient.name) requestAnimationFrame(() => node.focus());
+	}
+
 	function remove() {
 		onremove?.();
 		open = false;
 	}
 </script>
 
-<BottomSheet bind:open eyebrow={t.eyebrow} title={name.trim() || ingredient.name || t.eyebrow}>
+<!-- A new row reads "Ingredient · New ingredient" until it has a name, then "New ingredient · Mehl". -->
+<BottomSheet
+	bind:open
+	eyebrow={fresh && name.trim() ? t.newEyebrow : t.eyebrow}
+	title={name.trim() || (fresh ? t.newEyebrow : ingredient.name || t.eyebrow)}
+>
 	<div class="field">
 		<label class="label" for="{uid}-name">{t.name} <span class="hint">· {t.nameHint}</span></label>
 		<input
@@ -126,6 +151,7 @@
 			class="input"
 			bind:value={name}
 			placeholder={t.namePlaceholder}
+			use:focusFresh
 			maxlength={INGREDIENT_LINE_MAX}
 			autocomplete="off"
 		/>
@@ -198,7 +224,9 @@
 
 	<div class="foot">
 		<!-- `Button` spreads onto a bare <button>: without the type it would submit the recipe. -->
-		<Button type="button" onclick={save} disabled={!name.trim() || unreadable}>{t.done}</Button>
+		<Button type="button" onclick={save} disabled={!name.trim() || unreadable}
+			>{fresh ? t.add : t.done}</Button
+		>
 		{#if onremove}
 			<button type="button" class="remove" onclick={remove}>{t.remove}</button>
 		{/if}

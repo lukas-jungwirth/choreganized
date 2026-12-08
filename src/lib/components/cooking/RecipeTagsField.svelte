@@ -8,8 +8,9 @@
 	opens it, so an edit or an import always shows what is there. A native
 	<details>, so the fold needs no state of its own.
 
-	An import's suggestions open ticked and dotted, with a line saying where
-	they came from.
+	An import's suggestions open ticked, nothing more: marking them and saying
+	where they came from read as noise when the whole recipe came from the same
+	page (Lukas, 2026-12-08). Untick what is wrong.
 -->
 <script lang="ts">
 	import { messages } from '$lib/i18n';
@@ -34,15 +35,8 @@
 	const start = untrack(() => props.suggested ?? { tags: props.tags, diet: props.diet });
 	let tags = $state<RecipeTag[]>([...start.tags]);
 	let diet = $state<RecipeDiet | null>(start.diet);
-	const dots = untrack(() =>
-		props.suggested
-			? [...props.suggested.tags, ...(props.suggested.diet ? [`diet:${props.suggested.diet}`] : [])]
-			: []
-	);
 	/** Open on arrival when anything is set; after that it's the reader's. */
 	const startOpen = start.tags.length > 0 || start.diet !== null;
-
-	const from = untrack(() => props.suggested?.from ?? null);
 </script>
 
 <details class="tags" open={startOpen}>
@@ -54,12 +48,7 @@
 	</summary>
 
 	<div class="body">
-		<RecipeTagChips bind:tags bind:diet suggested={dots} />
-		{#if from}
-			<p class="from">
-				<span class="dot" aria-hidden="true"></span>{m.cooking.tags.suggestedFrom[from]}
-			</p>
-		{/if}
+		<RecipeTagChips bind:tags bind:diet />
 	</div>
 </details>
 
@@ -110,26 +99,6 @@
 
 	.body {
 		padding: 0 16px 6px;
-	}
-
-	.from {
-		display: flex;
-		align-items: baseline;
-		gap: 9px;
-		margin: 0 0 10px;
-		padding: 10px 12px;
-		border-radius: var(--r-input);
-		background: var(--sunken);
-		font-size: var(--fs-14);
-		color: var(--text-2);
-	}
-
-	.from .dot {
-		flex: none;
-		width: 7px;
-		height: 7px;
-		border-radius: 50%;
-		background: var(--gold);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
