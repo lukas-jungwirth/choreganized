@@ -854,8 +854,8 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   when meat-free), free-from — each a link to the library filtered by it. No tags, no row.
 - Actions, under the tags: **Add to plan** (day picker → plan sheet flow) and **Cook** (dark
   button → cook mode) side by side, two halves of one row that stack at a large text size;
-  Cook only when the recipe has steps (→ DECISIONS #345). **"Add to list"** beside the
-  Ingredients heading opens the **ingredient picker [3e]** (§4.8) — the one way to it here; it
+  Cook only when the recipe has steps (→ DECISIONS #345). **"Add to list"** — a sage-tint
+  pill with the basket, 36px tall with a 44px tap area — beside the Ingredients heading opens the **ingredient picker [3e]** (§4.8) — the one way to it here; it
   isn't there when the recipe has no ingredients.
 - Ingredients list (name + amount right-aligned), numbered steps. **A recipe in parts**
   (→ plan 43, DECISIONS #312) shows each part's name as a heading over its own card of

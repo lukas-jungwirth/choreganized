@@ -88,7 +88,20 @@ test('a recipe opens with the way into cook mode on top, one way to the list, no
 
 	// The picker has one door, beside the ingredients; the basket is gone.
 	await expect(page.getByRole('button', { name: /shopping list/i })).toHaveCount(0);
-	await expect(page.getByRole('button', { name: 'Add to list' })).toHaveCount(1);
+	const addToList = page.getByRole('button', { name: 'Add to list' });
+	await expect(addToList).toHaveCount(1);
+	// …and being the only one, it's a thumb's size: a 36px pill whose tap area
+	// reaches 4px past it on both sides, 44px in all.
+	const pill = (await addToList.boundingBox())!;
+	expect(pill.height).toBeGreaterThanOrEqual(36);
+	const x = pill.x + pill.width / 2;
+	for (const y of [pill.y - 3, pill.y + pill.height + 3]) {
+		const hit = await page.evaluate(
+			([px, py]) => document.elementFromPoint(px, py)?.closest('button')?.textContent?.trim(),
+			[x, y]
+		);
+		expect(hit, `tap at y=${y}`).toBe('Add to list');
+	}
 
 	// Who added the recipe isn't on it.
 	await expect(page.getByText(/^Added by /)).toHaveCount(0);

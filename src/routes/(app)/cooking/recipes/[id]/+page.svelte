@@ -19,6 +19,7 @@
 	import RecipeStepRow from '$lib/components/cooking/RecipeStepRow.svelte';
 	import { dietName, tagName } from '$lib/components/cooking/tag-names';
 	import ShoppingResultBanner from '$lib/components/cooking/ShoppingResultBanner.svelte';
+	import BasketIcon from '$lib/components/icons/BasketIcon.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
 	import { messages } from '$lib/i18n';
 	import type { IngredientPick } from '$lib/server/services/recipe-shopping';
@@ -306,8 +307,8 @@
 		<div class="section-head">
 			<h2>{m.cooking.recipe.ingredients}</h2>
 			{#if data.pick}
-				<button type="button" class="link" onclick={() => (picking = data.pick)}>
-					{m.cooking.recipe.addToList}
+				<button type="button" class="add-list" onclick={() => (picking = data.pick)}>
+					<BasketIcon size={16} strokeWidth={2} />{m.cooking.recipe.addToList}
 				</button>
 			{/if}
 		</div>
@@ -557,10 +558,27 @@
 		font-size: var(--fs-20);
 	}
 
-	.link {
+	/* The only way to the picker here, so it reads as a button, not a link:
+	   a 36px pill whose tap area reaches 44px above and below (→ #345). */
+	.add-list {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		flex-shrink: 0;
+		min-height: 36px;
+		padding: 0 14px 0 12px;
+		border-radius: var(--r-chip);
+		background: var(--sage-tint);
 		font-size: var(--fs-14);
-		font-weight: 600;
-		color: var(--sage);
+		font-weight: 700;
+		color: var(--sage-deep);
+	}
+
+	.add-list::after {
+		content: '';
+		position: absolute;
+		inset: -4px 0;
 	}
 
 	.ingredients {

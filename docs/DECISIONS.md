@@ -5105,6 +5105,8 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      than squeeze. The **basket beside Add to plan is gone**: it opened the same picker [3e]
      as "Add to list" one line below, so two identical doors sat on top of each other; the
      link by the Ingredients heading stays, because it is labelled and stands beside what it
-     picks from. The meta row **no longer says who added the recipe** — a household of a
+     picks from. Being the only door now, it became a **pill with the basket** (sage tint,
+     36px, its tap area stretched to 44px by an `::after`): as a bare text link it was an
+     80 × 17 px target. The meta row **no longer says who added the recipe** — a household of a
      few people knows, and it crowded the line a cook reads. The design's [7a] still shows
      all three; the screen deviates from it on purpose.
