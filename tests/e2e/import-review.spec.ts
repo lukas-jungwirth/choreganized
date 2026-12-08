@@ -279,11 +279,31 @@ test('tapping a row edits that one row; "Edit everything" keeps the draft', asyn
 	await sheet.getByRole('button', { name: 'Done' }).click();
 	await expect(page.getByRole('button', { name: /^Edit Speck/ })).toContainText('150 g');
 
-	// A step opens its text; its links are one tap further, in plan 46's sheet.
+	// A step opens as the editor's does: its text, then its ingredients and its
+	// timer, each one tap further and back to the step (DECISIONS #356).
 	await page.getByRole('button', { name: 'Edit step 2' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Link ingredients' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Ingredients for step 2' }).click();
 	await expect(page.getByRole('dialog', { name: 'Tap a word to link it' })).toBeVisible();
 	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog', { name: 'Text' })).toBeVisible();
+	await page.getByRole('dialog').getByRole('button', { name: 'Timer for step 2' }).click();
+	await page.getByRole('dialog').getByLabel('Minutes', { exact: true }).fill('3');
+	await page.getByRole('dialog').getByRole('button', { name: 'Save timer' }).click();
+	await expect(
+		page.getByRole('dialog', { name: 'Text' }).getByRole('button', { name: 'Timer for step 2' })
+	).toContainText('3:00');
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+
+	// "Go through" walks the steps: Next on each, Done on the last.
+	await page.getByRole('button', { name: 'Go through the steps one by one' }).click();
+	const total = await page.locator('ol.steps > li').count();
+	for (let at = 1; at < total; at++) {
+		await expect(page.getByRole('dialog')).toContainText(`Step ${at}`);
+		await page.getByRole('dialog').getByRole('button', { name: 'Next' }).click();
+	}
+	await expect(page.getByRole('dialog')).toContainText(`Step ${total}`);
+	await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 
 	await page.getByRole('button', { name: 'Edit everything' }).click();

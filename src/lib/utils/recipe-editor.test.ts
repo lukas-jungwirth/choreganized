@@ -14,6 +14,8 @@ import {
 	hasParts,
 	keyMaker,
 	moveToPart,
+	openPrefill,
+	splitPair,
 	postedFields,
 	recheckLinks,
 	savedLinks,
@@ -21,6 +23,7 @@ import {
 	shiftRow,
 	suggestionsFor,
 	linkTargets,
+	linkedNames,
 	type EditorPart,
 	type SavedRecipe
 } from './recipe-editor';
@@ -172,6 +175,16 @@ describe('after the review (plan 46)', () => {
 		assert.deepEqual(savedLinks(edited, linkTargets(state.ingredients)), step.links);
 	});
 
+	it('names what a step links as Save stores it, in the list’s order (#355)', () => {
+		const state = fromRecipe(lasagne, keyMaker());
+		const targets = linkTargets(state.ingredients);
+		const [first] = state.steps[0].rows;
+		const butter = state.steps[1].rows[0];
+		assert.deepEqual(linkedNames(first, targets), ['Zwiebel']);
+		// A step without stored links: the matcher's words count, as they save.
+		assert.deepEqual(linkedNames(butter, targets), ['Butter']);
+	});
+
 	it('checks a row’s links again when its amount changes', () => {
 		const state = fromRecipe(lasagne, keyMaker());
 		const karotten = state.ingredients[0].rows[1];
@@ -188,5 +201,66 @@ describe('after the review (plan 46)', () => {
 		assert.equal(kilo[0].rows[0].links.at(-1)?.quantity, null);
 		const more = recheckLinks(state.steps, { key: karotten.id, quantity: 800, unit: 'g' });
 		assert.equal(more[0].rows[0].links.at(-1)?.quantity, 200);
+	});
+});
+
+describe('a pair split in two (DECISIONS #357)', () => {
+	it('splits two single words joined by und, and or &', () => {
+		assert.deepEqual(splitPair('Salz und Pfeffer'), ['Salz', 'Pfeffer']);
+		assert.deepEqual(splitPair('Salt and pepper'), ['Salt', 'Pepper']);
+		assert.deepEqual(splitPair('Salz & Pfeffer'), ['Salz', 'Pfeffer']);
+	});
+
+	it('leaves a hyphen, more words, or one word alone', () => {
+		assert.equal(splitPair('Rot- und Weißwein'), null);
+		assert.equal(splitPair('Mac and Cheese Sauce'), null);
+		assert.equal(splitPair('Pfeffer'), null);
+		assert.equal(splitPair('Salz oder Pfeffer'), null);
+	});
+
+	const prefill = {
+		ingredientLines: ['Salz und Pfeffer', '200 g Mehl und Zucker', 'Öl und Essig'],
+		ingredientDetails: [null, null, { note: 'zum Braten', section: null }],
+		steps: [
+			{
+				text: 'Mit Salz und Pfeffer würzen.',
+				uses: [{ ingredient: 0, quantity: null, phrase: 'Salz und Pfeffer', amountPhrase: null }],
+				timer: null
+			},
+			{
+				text: 'Abschmecken.',
+				uses: [{ ingredient: 0, quantity: null, phrase: null, amountPhrase: null }],
+				timer: null
+			},
+			{
+				text: 'Nur Pfeffer drüber.',
+				uses: [{ ingredient: 0, quantity: null, phrase: 'Pfeffer', amountPhrase: null }],
+				timer: null
+			}
+		]
+	};
+
+	it('makes two rows of a pair with no amount and no note, each linked by its own word', () => {
+		const opened = openPrefill(prefill, keyMaker('p'), undefined, { keep: new Set() });
+		const rows = flatten(opened.state.ingredients).map(({ row }) => row.name);
+		assert.deepEqual(rows, ['Salz', 'Pfeffer', 'Mehl und Zucker', 'Öl und Essig']);
+		const byId = new Map(flatten(opened.state.ingredients).map(({ row }) => [row.id, row.name]));
+		const said = flatten(opened.state.steps).map(({ row }) =>
+			row.links.map((link) => `${byId.get(link.ingredient)}:${link.phrase}`)
+		);
+		assert.deepEqual(said, [
+			['Salz:Salz', 'Pfeffer:Pfeffer'],
+			['Salz:null', 'Pfeffer:null'],
+			['Pfeffer:Pfeffer']
+		]);
+		// A check on the line stands on its first row.
+		assert.equal(byId.get(opened.rows[0]!), 'Salz');
+	});
+
+	it('keeps a line a check stands on, and opens as one row without the option', () => {
+		const kept = openPrefill(prefill, keyMaker('k'), undefined, { keep: new Set([0]) });
+		assert.equal(flatten(kept.state.ingredients)[0].row.name, 'Salz und Pfeffer');
+		const plain = openPrefill(prefill, keyMaker('n'));
+		assert.equal(flatten(plain.state.ingredients)[0].row.name, 'Salz und Pfeffer');
 	});
 });

@@ -9,14 +9,20 @@
 	- Tap a word: the list below gives way to "Link “…” to" with the
 	  ingredients, the likely one first. Tap a linked word: pick another.
 	- An amount standing beside the linked word (`locateAmounts`' rule) is
-	  linked with it when its unit is the row's and it is not more than the
-	  row's total (`linkWord`); its row then carries a switch, "follows the
-	  number of people" or "stays as written", and tapping the amount in the
-	  text flips it. An amount that stands anywhere else cannot follow, and a
-	  tap says so. A time or a temperature is not tappable at all.
-	- Suggestions (the matcher's reading, dotted) are accepted with a tap or
-	  turned down with ✕; links without words ("used without being named")
-	  are listed under the links, with "Add ingredient".
+	  linked with it when its unit is the row's, it is not more than the row's
+	  total, and no other word has a better claim to it (`linkWord`,
+	  `ownsAmount`: one amount, one owner, DECISIONS #355); its row then carries
+	  a switch, "follows the number of people" or "stays as written", and
+	  tapping a linked amount in the text lets it stay as written.
+	- **Any other amount is linked by hand** (Lukas, 2026-12-08): tapped, it
+	  asks "„150 g“ belongs to", the step's ingredients first, and is linked
+	  wherever it stands (cook mode finds it by `placeAmounts`). One the step
+	  says twice, away from its words, cannot be told apart, and a tap says so.
+	  A time or a temperature is not tappable at all.
+	- **What the matcher recognises arrives linked**, solid, with a ✕ like any
+	  other link (Lukas, 2026-12-08: confirming each suggestion was a tap per
+	  word, and Save saved them anyway). Links without words ("used without
+	  being named") are listed under the links, with "Add ingredient".
 
 	Built to be mounted on its own (plan 45's review opens it): it takes the
 	step's text, links and the ingredient rows, and hands back the links and
@@ -33,10 +39,11 @@
 		amountFits,
 		amountFollows,
 		linkWord,
-		locateAmounts,
 		occurrences,
+		offeredLinks,
+		ownsAmount,
+		placeAmounts,
 		scaleAmountPhrase,
-		suggestLinks,
 		tokens,
 		type EditorLink,
 		type LinkTarget,
@@ -52,7 +59,7 @@
 		links: EditorLink[];
 		/** Suggested words turned down before, as written. */
 		dismissed: string[];
-		/** Whether the matcher's reading is offered (→ `recipe-editor.ts` `suggesting`). */
+		/** Whether the matcher's reading is offered (→ `recipe-editor.ts` `suggesting`): it opens linked. */
 		suggesting: boolean;
 		/** The ingredient rows a word can be linked to. */
 		targets: LinkTarget[];
@@ -82,12 +89,33 @@
 	const uid = $props.id();
 
 	let open = $state(true);
-	let links = $state<EditorLink[]>(untrack(() => given.map((link) => ({ ...link }))));
+	/** The step's links, and what the matcher recognises, linked as the sheet opens. */
+	let links = $state<EditorLink[]>(
+		untrack(() => {
+			const own = given.map((link) => ({ ...link }));
+			if (!suggesting) return own;
+			const offered = offeredLinks(text, tokens(text, known), targets, own, turnedDown);
+			return [
+				...own,
+				...offered.map(({ ingredient, phrase, amountPhrase, quantity }) => ({
+					ingredient,
+					phrase,
+					amountPhrase,
+					quantity
+				}))
+			];
+		})
+	);
 	let dismissed = $state<string[]>(untrack(() => [...turnedDown]));
 	/** 1 or 2: "Show for 4 / 8 people". */
 	let factor = $state(1);
-	/** The word being linked: a range of the text, or "an ingredient without words". */
-	let picking = $state<{ start: number; end: number } | 'unnamed' | null>(null);
+	/**
+	 * What is being linked: a word (a range of the text), an amount tapped to
+	 * give it an ingredient, or "an ingredient without words".
+	 */
+	let picking = $state<{ start: number; end: number } | { amount: StepToken } | 'unnamed' | null>(
+		null
+	);
 	/** What a tap on an amount that cannot follow says, until the next tap. */
 	let notice = $state<string | null>(null);
 
@@ -98,33 +126,24 @@
 	const toks = $derived(tokens(text, known));
 	const byKey = $derived(new Map(targets.map((row) => [row.key, row])));
 
-	/** The suggestions still standing, each as the link accepting it would make. */
-	const offers = $derived.by(() => {
-		if (!suggesting) return [];
-		return suggestLinks(text, targets, links, dismissed).flatMap((one) => {
-			const row = byKey.get(one.ingredient);
-			return row ? [{ ...one, link: linkWord(text, toks, one.start, one.end, row) }] : [];
-		});
-	});
-
 	type Run =
 		| { kind: 'plain'; text: string }
 		| { kind: 'word'; token: StepToken }
 		| { kind: 'amount'; token: StepToken }
 		| { kind: 'linked'; start: number; end: number; link: number }
-		| { kind: 'suggested'; start: number; end: number; offer: number }
 		| { kind: 'scaled'; token: StepToken; link: number };
 
 	/** The text as runs: what each piece is, and what a tap on it does. */
 	const runs = $derived.by(() => {
 		const claims: { start: number; end: number; run: Run }[] = [];
 		links.forEach((link, at) => {
-			if (!link.phrase) return;
-			for (const [start, end] of occurrences(text, link.phrase)) {
+			const phrases = link.phrase ? occurrences(text, link.phrase) : [];
+			for (const [start, end] of phrases) {
 				claims.push({ start, end, run: { kind: 'linked', start, end, link: at } });
 			}
 			if (!link.amountPhrase) return;
-			for (const [start, end] of locateAmounts(text, link.phrase, link.amountPhrase)) {
+			// Where cook mode draws it: beside its words, or its one place in the step.
+			for (const [start, end] of placeAmounts(text, phrases, link.amountPhrase)) {
 				const token = toks.find((one) => one.start === start) ?? {
 					start,
 					end,
@@ -133,13 +152,6 @@
 				};
 				claims.push({ start, end, run: { kind: 'scaled', token, link: at } });
 			}
-		});
-		offers.forEach((offer, at) => {
-			claims.push({
-				start: offer.start,
-				end: offer.end,
-				run: { kind: 'suggested', start: offer.start, end: offer.end, offer: at }
-			});
 		});
 		for (const token of toks) {
 			if (claims.some((claim) => claim.start < token.end && claim.end > token.start)) continue;
@@ -185,6 +197,17 @@
 		return [...targets].sort((a, b) => likely(b) - likely(a));
 	}
 
+	/**
+	 * The rows an amount may go to: the step's own ingredients first, those
+	 * whose unit it is before the rest, then everything else.
+	 */
+	function amountChoices(token: StepToken): LinkTarget[] {
+		const inStep = new Set(links.map((link) => link.ingredient));
+		const likely = (row: LinkTarget) =>
+			(inStep.has(row.key) ? 2 : 0) + (amountFits(token.text, row).fits ? 1 : 0);
+		return [...targets].sort((a, b) => likely(b) - likely(a));
+	}
+
 	/** The link a word in the text belongs to now, if any. */
 	function linkAt(start: number, end: number): number {
 		return links.findIndex(
@@ -199,33 +222,50 @@
 		picking = { start, end };
 	}
 
-	/** An amount tapped: flip a linked one, link one beside a linked word, else say why not. */
+	/** An amount nobody holds, tapped: which ingredient is it? */
 	function tapAmount(token: StepToken) {
 		notice = null;
-		picking = null;
-		// The links this amount stands beside, the ones whose unit it is first: in
-		// "Zwiebelwürfel und 200 g Karotten" the 200 g is the Karotten's.
-		const beside = links.flatMap((link, at) => {
-			if (!link.phrase) return [];
-			const phrase = link.phrase;
-			const near = occurrences(text, phrase).some(
-				([start, end]) => amountBeside(text, toks, start, end)?.start === token.start
-			);
-			if (!near || !amountFollows(text, phrase, token)) return [];
-			const row = byKey.get(link.ingredient);
-			const fit = row ? amountFits(token.text, row) : { fits: false, share: null };
-			return [{ at, link, fit }];
-		});
-		const chosen = beside.find((one) => one.fit.fits) ?? beside[0];
-		if (!chosen) {
-			notice = t.notBeside;
+		picking = { amount: token };
+	}
+
+	/** Where cook mode would draw a link's amount: beside its words, or its one place. */
+	function placed(link: EditorLink, amount: string): [number, number][] {
+		return placeAmounts(text, link.phrase ? occurrences(text, link.phrase) : [], amount);
+	}
+
+	/**
+	 * An amount given to a row by hand (→ DECISIONS #355): taken from whichever
+	 * link held it, put on the row's link in this step (its worded one first),
+	 * or on a new link without words. Its share is the amount when the unit is
+	 * the row's; another unit only scales the text. An amount the step says
+	 * twice, away from the row's words, would be a guess, and is refused.
+	 */
+	function giveAmount(token: StepToken, row: LinkTarget) {
+		const fit = amountFits(token.text, row);
+		const worded = links.findIndex((link) => link.ingredient === row.key && link.phrase);
+		const bare = links.findIndex((link) => link.ingredient === row.key && !link.phrase);
+		const at = worded >= 0 ? worded : bare;
+		const target: EditorLink =
+			at >= 0
+				? links[at]
+				: { ingredient: row.key, phrase: null, amountPhrase: null, quantity: null };
+		if (!placed(target, token.text).some(([start]) => start === token.start)) {
+			notice = t.twice(token.text);
 			return;
 		}
-		links[chosen.at] = {
-			...chosen.link,
+		links = links.map((link) =>
+			link.amountPhrase && placed(link, link.amountPhrase).some(([start]) => start === token.start)
+				? // Its share went with it: the words stay linked, the amount is the other's now.
+					{ ...link, amountPhrase: null, quantity: null }
+				: link
+		);
+		const made = {
+			...target,
 			amountPhrase: token.text,
-			quantity: chosen.fit.fits ? chosen.fit.share : chosen.link.quantity
+			quantity: fit.fits ? fit.share : target.quantity
 		};
+		if (at >= 0) links[at] = made;
+		else links.push(made);
 	}
 
 	/** A linked amount tapped, or its switch: it stops following, or follows again. */
@@ -256,7 +296,13 @@
 			// Offered as a switch only where it could follow on its own: its unit is
 			// the row's. Any other amount beside the word is linked by tapping it.
 			const row = byKey.get(link.ingredient);
-			if (row && amountFits(amount.text, row).fits) return amount;
+			const others = links.filter((other) => other !== link);
+			if (
+				row &&
+				amountFits(amount.text, row).fits &&
+				ownsAmount(text, toks, amount, start, end, others)
+			)
+				return amount;
 		}
 		return null;
 	}
@@ -264,24 +310,16 @@
 	function pick(row: LinkTarget) {
 		if (picking === 'unnamed') {
 			links.push({ ingredient: row.key, phrase: null, amountPhrase: null, quantity: null });
+		} else if (picking && 'amount' in picking) {
+			giveAmount(picking.amount, row);
 		} else if (picking) {
-			const made = linkWord(text, toks, picking.start, picking.end, row);
 			const at = linkAt(picking.start, picking.end);
+			const others = links.filter((_, one) => one !== at);
+			const made = linkWord(text, toks, picking.start, picking.end, row, others);
 			if (at >= 0) links[at] = made;
 			else links.push(made);
 		}
 		picking = null;
-	}
-
-	function accept(at: number) {
-		const offer = offers[at];
-		if (offer) links.push(offer.link);
-		notice = null;
-	}
-
-	function dismiss(at: number) {
-		const offer = offers[at];
-		if (offer) dismissed.push(offer.phrase);
 	}
 
 	function remove(at: number) {
@@ -303,7 +341,20 @@
 		links.map((link, at) => ({ link, at })).filter((one) => !one.link.phrase)
 	);
 	const pickedWord = $derived(
-		picking && picking !== 'unnamed' ? text.slice(picking.start, picking.end) : null
+		picking && picking !== 'unnamed' && !('amount' in picking)
+			? text.slice(picking.start, picking.end)
+			: null
+	);
+	const pickedAmount = $derived(
+		picking && picking !== 'unnamed' && 'amount' in picking ? picking.amount : null
+	);
+	/** The selected word or amount in the text, by where it starts. */
+	const selected = $derived(
+		!picking || picking === 'unnamed'
+			? null
+			: 'amount' in picking
+				? picking.amount.start
+				: picking.start
 	);
 </script>
 
@@ -327,25 +378,18 @@
 			{#if run.kind === 'plain'}{run.text}{:else if run.kind === 'word'}<button
 					type="button"
 					class="w"
-					class:sel={picking !== null && picking !== 'unnamed' && picking.start === run.token.start}
+					class:sel={selected === run.token.start}
 					onclick={() => tapWord(run.token.start, run.token.end)}>{run.token.text}</button
 				>{:else if run.kind === 'amount'}<button
 					type="button"
 					class="w num"
+					class:sel={selected === run.token.start}
 					onclick={() => tapAmount(run.token)}>{run.token.text}</button
 				>{:else if run.kind === 'linked'}<button
 					type="button"
 					class="w linked"
-					class:sel={picking !== null && picking !== 'unnamed' && picking.start === run.start}
+					class:sel={selected === run.start}
 					onclick={() => tapWord(run.start, run.end)}>{text.slice(run.start, run.end)}</button
-				>{:else if run.kind === 'suggested'}<button
-					type="button"
-					class="w suggested"
-					aria-label={t.suggest(
-						offers[run.offer].phrase,
-						byKey.get(offers[run.offer].ingredient)?.name ?? ''
-					)}
-					onclick={() => accept(run.offer)}>{text.slice(run.start, run.end)}</button
 				>{:else}<button type="button" class="w amt" onclick={() => toggleAmount(run.link)}
 					>{shown(run.token.text)}</button
 				>{/if}
@@ -356,12 +400,18 @@
 
 	{#if picking}
 		<div class="picker">
-			<p class="label" id="{uid}-pick">{pickedWord ? t.linkTo(pickedWord) : t.pickIngredient}</p>
+			<p class="label" id="{uid}-pick">
+				{pickedWord
+					? t.linkTo(pickedWord)
+					: pickedAmount
+						? t.amountTo(pickedAmount.text)
+						: t.pickIngredient}
+			</p>
 			<div class="pick" role="group" aria-labelledby="{uid}-pick">
-				{#each choices(pickedWord, picking !== 'unnamed' && picking ? (links[linkAt(picking.start, picking.end)]?.ingredient ?? null) : null) as row, at (row.key)}
+				{#each pickedAmount ? amountChoices(pickedAmount) : choices(pickedWord, picking !== 'unnamed' && picking && !('amount' in picking) ? (links[linkAt(picking.start, picking.end)]?.ingredient ?? null) : null) as row, at (row.key)}
 					<button
 						type="button"
-						class:best={at === 0 && pickedWord !== null}
+						class:best={at === 0 && (pickedWord !== null || pickedAmount !== null)}
 						onclick={() => pick(row)}
 					>
 						<span class="name">{row.name}</span>
@@ -423,27 +473,6 @@
 			{/each}
 		</div>
 
-		{#if offers.length}
-			<p class="label">{t.suggested}</p>
-			<div class="links">
-				{#each offers as offer, at (offer.start)}
-					<div class="lrow">
-						<button type="button" class="main accept" onclick={() => accept(at)}>
-							{t.suggest(offer.phrase, byKey.get(offer.ingredient)?.name ?? '')}
-						</button>
-						<button
-							type="button"
-							class="rm"
-							aria-label={t.dismiss(offer.phrase)}
-							onclick={() => dismiss(at)}
-						>
-							<X size={18} strokeWidth={2.2} aria-hidden="true" />
-						</button>
-					</div>
-				{/each}
-			</div>
-		{/if}
-
 		<p class="label">{t.unnamed}</p>
 		{#if unnamed.length}
 			<div class="links">
@@ -452,7 +481,16 @@
 					<div class="lrow">
 						<div class="main">
 							<b>{row?.name ?? ''}</b>
-							{#if link.quantity !== null && row}
+							{#if link.amountPhrase}
+								<!-- An amount given by hand: the words it stands for, and that it follows. -->
+								<span class="phrase">
+									· {t.follows(
+										link.quantity !== null && row
+											? t.of(amountOf(link.quantity, row.unit), amountOf(row.quantity, row.unit))
+											: shown(link.amountPhrase)
+									)}</span
+								>
+							{:else if link.quantity !== null && row}
 								<span class="phrase">
 									· {t.of(
 										amountOf(link.quantity, row.unit),
@@ -542,13 +580,6 @@
 	.linked {
 		border-radius: 0;
 		box-shadow: inset 0 -2.5px 0 var(--gold);
-	}
-
-	.suggested {
-		border-radius: 0;
-		text-decoration: underline dotted var(--gold);
-		text-decoration-thickness: 2px;
-		text-underline-offset: 6px;
 	}
 
 	.amt {
@@ -657,14 +688,6 @@
 	.main {
 		min-width: 0;
 		overflow-wrap: anywhere;
-	}
-
-	.accept {
-		min-height: 44px;
-		font: inherit;
-		font-weight: 600;
-		text-align: left;
-		color: var(--sage-deep);
 	}
 
 	.phrase {

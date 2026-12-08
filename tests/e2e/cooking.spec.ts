@@ -386,25 +386,34 @@ test('a recipe built in the editor: parts, a tapped link, an amount that follows
 		.click();
 	await expect(page.getByRole('heading', { name: 'Béchamel', level: 3 })).toHaveCount(2);
 
-	// Link "Zwiebelwürfel" by tapping it, and take the suggested Karotten with its amount.
+	// What the matcher recognises is linked already, with its amount, and says so
+	// on the step's row (DECISIONS #355): Save stores it.
+	await expect(page.getByRole('button', { name: 'Ingredients for step 1' })).toContainText(
+		'Karotten'
+	);
+	// Link "Zwiebelwürfel" by tapping it.
 	await page.getByRole('button', { name: 'Ingredients for step 1' }).click();
 	const sheet = page.getByRole('dialog');
+	await expect(sheet).toContainText('“200 g Karotten” → Karotten');
+	await expect(sheet).toContainText('200 g of 400 g · follows the number of people');
 	await sheet.getByRole('button', { name: 'Zwiebelwürfel', exact: true }).click();
 	await sheet
 		.getByRole('group', { name: 'Link “Zwiebelwürfel” to' })
 		.getByRole('button', { name: /^Zwiebel/ })
 		.click();
 	await expect(sheet).toContainText('“Zwiebelwürfel” → Zwiebel');
-	await sheet.getByRole('button', { name: 'Link “Karotten” to Karotten?' }).first().click();
-	await expect(sheet).toContainText('200 g of 400 g · follows the number of people');
 	await sheet.getByRole('button', { name: '8', exact: true }).click();
 	await expect(sheet).toContainText('400 g of 800 g · follows the number of people');
 	await expect(sheet.locator('.words')).toContainText('400 g Karotten');
-	// Tapping the amount in the text keeps it as written, and tapping it again undoes that.
+	// Tapping the amount in the text keeps it as written; tapped again, it asks
+	// which ingredient it belongs to, the step's own first.
 	await sheet.locator('.words').getByRole('button', { name: '400 g', exact: true }).click();
 	await expect(sheet).toContainText('200 g stays as written');
 	await expect(sheet.locator('.words')).toContainText('200 g Karotten');
 	await sheet.locator('.words').getByRole('button', { name: '200 g', exact: true }).click();
+	const owner = sheet.getByRole('group', { name: '“200 g” belongs to' });
+	await expect(owner.getByRole('button').first()).toContainText('Karotten');
+	await owner.getByRole('button', { name: /^Karotten/ }).click();
 	await expect(sheet).toContainText('400 g of 800 g · follows the number of people');
 	await sheet.getByRole('button', { name: 'Done' }).click();
 	await expect(page.getByRole('button', { name: 'Ingredients for step 1' })).toContainText(
@@ -990,4 +999,49 @@ test.describe('a 400-character step', () => {
 		);
 		await expect(page.getByRole('list', { name: 'For this step' })).toHaveCount(0);
 	});
+});
+
+/**
+ * Lukas's linking fixes (2026-12-08, DECISIONS #355): an amount has one owner,
+ * and one that stands away from its word, even past a line break, is linked by
+ * tapping it.
+ */
+test('the link sheet: one owner per amount, and an amount linked by hand anywhere', async ({
+	page
+}) => {
+	await page.goto('/cooking/recipes/new');
+	await page.getByRole('textbox', { name: 'Recipe name' }).fill('E2E Auflauf');
+	await page.getByLabel('Servings').fill('4');
+	const add = page.getByRole('textbox', { name: 'Add an ingredient' });
+	for (const line of ['2 TL Senf', '2 EL Schmand', '150 g Käse']) {
+		await add.fill(line);
+		await add.press('Enter');
+	}
+	await page
+		.getByLabel('Step 1', { exact: true })
+		.fill(
+			'Schmand mit 2 TL Senf verrühren. Darüber 150 g\nvom frisch geriebenen würzigen Käse streuen.'
+		);
+
+	await page.getByRole('button', { name: 'Ingredients for step 1' }).click();
+	const sheet = page.getByRole('dialog');
+	// The 2 TL is the Senf's alone, never the Schmand's too.
+	await expect(sheet).toContainText('“2 TL Senf” → Senf');
+	await expect(sheet).toContainText('“Schmand” → Schmand');
+	await expect(sheet).not.toContainText('“2 TL Schmand”');
+	// The 150 g stands too far from "Käse": tapped, it goes to the cheese.
+	await expect(sheet).toContainText('“Käse” → Käse');
+	await sheet.locator('.words').getByRole('button', { name: '150 g', exact: true }).click();
+	await sheet
+		.getByRole('group', { name: '“150 g” belongs to' })
+		.getByRole('button', { name: /^Käse/ })
+		.click();
+	await expect(sheet).toContainText('“150 g Käse” → Käse');
+	await sheet.getByRole('button', { name: 'Done' }).click();
+
+	await page.getByRole('button', { name: 'Save recipe' }).click();
+	await expect(page.getByRole('heading', { name: 'E2E Auflauf', level: 1 })).toBeVisible();
+	// Cook mode for twice as many rewrites the 150 g where it stands.
+	await page.goto(`${new URL(page.url()).pathname}/cook?serves=8&step=1`);
+	await expect(page.locator('.scaled')).toContainText(['4 TL', '300 g']);
 });

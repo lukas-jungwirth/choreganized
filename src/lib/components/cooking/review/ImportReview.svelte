@@ -39,6 +39,7 @@
 		linkTargets,
 		partNames,
 		postedFields,
+		linkedNames,
 		savedLinks,
 		suggesting,
 		type EditorStep
@@ -69,6 +70,7 @@
 		reviewSourceUrl,
 		setServings,
 		setStepLinks,
+		setStepTimer,
 		sourceOf,
 		startReview,
 		stillLeftOut,
@@ -81,8 +83,9 @@
 		type StoredImport
 	} from '$lib/utils/recipe-review';
 	import { readSourceUrl, uploadUrl, type RecipeFormField } from '$lib/utils/recipes';
+	import { plainName } from '$lib/utils/step-highlight';
 	import { viewRuns } from '$lib/utils/step-links';
-	import { formatDuration } from '$lib/utils/timer-parse';
+	import { formatDuration, parseStepDuration } from '$lib/utils/timer-parse';
 	import { onMount } from 'svelte';
 	import IngredientSheet from '../IngredientSheet.svelte';
 	import RecipeForm from '../RecipeForm.svelte';
@@ -90,6 +93,7 @@
 	import RecipeStepRow from '../RecipeStepRow.svelte';
 	import SourceLink from '../SourceLink.svelte';
 	import StepLinkSheet from '../StepLinkSheet.svelte';
+	import StepTimerSheet from '../StepTimerSheet.svelte';
 	import BasicsSheet from './BasicsSheet.svelte';
 	import CheckBanner from './CheckBanner.svelte';
 	import CheckRow from './CheckRow.svelte';
@@ -298,6 +302,34 @@
 	let editing = $state<string | null>(null);
 	let stepping = $state<string | null>(null);
 	let linking = $state<string | null>(null);
+	let timing = $state<string | null>(null);
+	/**
+	 * Going through the steps one by one (Lukas, 2026-12-08, DECISIONS #356):
+	 * each step's sheet says Next, and the sheets it opens come back to it.
+	 */
+	let walking = $state(false);
+	/** The step sheet to open once the one showing has shut. */
+	let queued: string | null = null;
+	/** Every step's id, in the order the recipe reads. */
+	const order = $derived(stepParts.flatMap((part) => part.rows.map(({ step }) => step.id)));
+
+	/** The step after `id`, or null at the end. */
+	function after(id: string): string | null {
+		const at = order.indexOf(id);
+		return at >= 0 ? (order[at + 1] ?? null) : null;
+	}
+
+	function walk() {
+		walking = true;
+		stepping = order[0] ?? null;
+	}
+
+	/** A step's sheet has shut: the next one it asked for, else the walk is over. */
+	function stepClosed() {
+		stepping = queued;
+		queued = null;
+		if (!stepping && !linking && !timing) walking = false;
+	}
 	let basics = $state(false);
 
 	/* ── Save ── */
@@ -473,7 +505,12 @@
 	{/if}
 
 	{#if stepParts.length || recipeItems.some((item) => item.kind === 'no-steps')}
-		<h2 class="label">{t.steps}</h2>
+		<div class="steps-head">
+			<h2 class="label">{t.steps}</h2>
+			{#if order.length > 1}
+				<button type="button" class="walk" aria-label={t.walkLabel} onclick={walk}>{t.walk}</button>
+			{/if}
+		</div>
 		{#each recipeItems.filter((item) => item.kind === 'no-steps') as item (item.id)}
 			<Card radius="md">
 				<div class="recipe-items"><CheckRow {item} {from} {...handlers(item)} /></div>
@@ -581,14 +618,29 @@
 	{@const found = findStep(review, stepping)}
 	{#if found}
 		{@const stepId = found.step.id}
-		<StepSheet
-			number={found.number}
-			text={found.step.text}
-			onsave={(text) => answer((r) => editStepText(r, stepId, text))}
-			onlinks={() => (linking = stepId)}
-			onremove={() => answer((r) => removeStep(r, stepId))}
-			onclose={() => (stepping = null)}
-		/>
+		{@const nextId = after(stepId)}
+		{#key stepId}
+			<StepSheet
+				number={found.number}
+				text={found.step.text}
+				linked={linkedNames(found.step, targets, known)}
+				timer={timerOf(found.step, found.number)}
+				next={walking && nextId !== null}
+				onsave={(text) => answer((r) => editStepText(r, stepId, text))}
+				onlinks={() => (linking = stepId)}
+				ontimer={() => (timing = stepId)}
+				onnext={() => (queued = nextId)}
+				onremove={() => {
+					// `stepId` and `nextId` are read again once `stepping` moves: hold them first.
+					const [gone, then] = [stepId, nextId];
+					answer((r) => removeStep(r, gone));
+					// The sheet goes with its step, before it can say it shut: move on here.
+					stepping = walking ? then : null;
+					if (!stepping) walking = false;
+				}}
+				onclose={stepClosed}
+			/>
+		{/key}
 	{/if}
 {/if}
 
@@ -606,7 +658,30 @@
 			servings={review.servings}
 			{known}
 			onsave={(links, dismissed) => answer((r) => setStepLinks(r, stepId, links, dismissed))}
-			onclose={() => (linking = null)}
+			onclose={() => {
+				// Back to the step it was opened from (`stepId` is read again once `linking` moves).
+				stepping = stepId;
+				linking = null;
+			}}
+		/>
+	{/if}
+{/if}
+
+{#if review && timing}
+	{@const found = findStep(review, timing)}
+	{#if found}
+		{@const stepId = found.step.id}
+		<StepTimerSheet
+			index={found.number}
+			timer={found.step.timer}
+			suggestedSeconds={parseStepDuration(found.step.text)}
+			names={[...new Set(linkedNames(found.step, targets, known).map(plainName))]}
+			onsave={(timer) => answer((r) => setStepTimer(r, stepId, timer))}
+			onremove={() => answer((r) => setStepTimer(r, stepId, null))}
+			onclose={() => {
+				stepping = stepId;
+				timing = null;
+			}}
 		/>
 	{/if}
 {/if}
@@ -744,6 +819,26 @@
 		font-family: var(--font-display);
 		font-size: var(--fs-18);
 		font-weight: 600;
+	}
+
+	/* "Go through" beside the Steps label: the step sheets one after another. */
+	.steps-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 12px;
+	}
+
+	.steps-head .label {
+		margin-top: 12px;
+	}
+
+	.walk {
+		min-height: 44px;
+		padding: 0 4px;
+		font-size: var(--fs-15);
+		font-weight: 600;
+		color: var(--sage-deep);
 	}
 
 	.label + .part {

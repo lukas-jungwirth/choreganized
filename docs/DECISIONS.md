@@ -5260,3 +5260,38 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      as before and offers nothing. The fake AI echoes the card's name, so its drafts and the
      recorded answers are unchanged; the review's saved drafts gained the item (the Chefkoch
      answer leaves "von Callista" out).
+355. **An amount has one owner, any amount can be linked by hand, and what the matcher
+     recognises arrives linked** (2026-12-08; Lukas; amends plan 46's link sheet and #325).
+     Lukas saw "2 TL" linked to both Schmand and Käse, a "150 g" he could not link to Käse
+     because a line break and four words stood between them, and suggestions he had to
+     confirm one tap at a time, though Save stored them anyway.
+     - **One owner** (`ownsAmount`): an amount is taken by the word it stands before over one
+       it stands after, then by the nearer word; an exact tie goes to nobody, and an amount
+       another link holds is never taken again. The matcher's words compete with each other
+       and with the step's links (`offeredLinks`). A line break was not the cause: `\s`
+       matches it.
+     - **Tapping an amount asks which ingredient** ("“150 g” belongs to"), the step's own
+       first, and links it wherever it stands. Cook mode finds it by `placeAmounts`: beside its
+       words as before, else its one place in the step. An amount said twice, neither beside
+       the word, is refused: which one would be a guess. A text edited later so that the digits
+       only stand in a time ("5 Minuten") rewrites nothing. The import's gate keeps the strict
+       rule: the model's amounts must stand beside their words.
+     - **Suggestions are links**, solid, with ✕, materialized as the sheet opens; the dotted
+       underline, "Link … to …?" and the Suggested list are gone. The editor's Ingredients row
+       names them as linked, in the ingredient list's order. A saved step whose text was edited
+       still saves its new words only when its sheet is closed with Done: a word a household
+       left unlinked is not linked behind its back by editing the step.
+356. **The review's step sheet reads like the editor's step, and can be walked** (2026-12-08;
+     Lukas: editing a step in the review looked nothing like the editor). The text, then the
+     editor's two rows, **Ingredients** and **Timer** (the editor's timer sheet; the review's
+     `setStepTimer`), each sheet coming back to the step when closed. **Go through** beside
+     the Steps label opens step 1 with **Next**, step by step to the last, which says Done;
+     removing a step on the way goes on to the next one. Lukas asked for a step-by-step check;
+     a separate mode would have been a second review, so it is the same sheet with Next.
+357. **The review splits "Salz und Pfeffer" into two rows** (2026-12-08; Lukas). The AI import
+     already does (SPEC §4.7); a page read without AI kept one row that no step could link
+     twice. `splitPair`: two single words joined by "und", "and" or "&", with no amount and no
+     note, and no check asked about the line (the check stands on its row); each half is
+     linked where a step's link names it, both without words where it names neither. "Rot-
+     und Weißwein", "Mac and Cheese Sauce" and "Salz oder Pfeffer" stay one row, and a tidy
+     keeps the household's rows as they are. Linking two words to one row already worked.

@@ -40,7 +40,7 @@
 		renamePart,
 		shiftRow,
 		suggesting,
-		suggestionsFor,
+		linkedNames,
 		updateRow,
 		type EditorIngredient,
 		type EditorOpening,
@@ -188,7 +188,6 @@
 
 	const showParts = $derived(hasParts(editor));
 	const targets = $derived(linkTargets(editor.ingredients));
-	const byKey = $derived(new Map(targets.map((row) => [row.key, row])));
 	const ingredientCount = $derived(
 		editor.ingredients.reduce((sum, part) => sum + part.rows.length, 0)
 	);
@@ -358,33 +357,25 @@
 		if (!editor.steps.some((part) => part.rows.length)) void addStep();
 	}
 
-	/** What a step's two rows say. */
+	/**
+	 * What a step's two rows say. What the matcher recognises counts as linked:
+	 * Save stores it, so the row says so (Lukas, 2026-12-08, DECISIONS #355).
+	 */
 	function describe(step: EditorStep, number: number) {
-		const linked = [
-			...new Set(step.links.flatMap((link) => byKey.get(link.ingredient)?.name ?? []))
-		];
-		const suggested = suggesting(step)
-			? [
-					...new Set(
-						suggestionsFor(step, targets, known).flatMap(
-							(offer) => byKey.get(offer.ingredient)?.name ?? []
-						)
-					)
-				].filter((one) => !linked.includes(one))
-			: [];
+		const linked = linkedNames(step, targets, known);
 		const timer = step.timer
 			? m.cooking.form.timerChip(
 					step.timer.label ?? m.cooking.cook.timerForStep(number),
 					formatDuration(step.timer.seconds)
 				)
 			: null;
-		return { linked, suggested, timer };
+		return { linked, timer };
 	}
 
 	/** The step's ingredients by their short names: the timer sheet's one-tap names. */
 	function timerNames(step: EditorStep, number: number): string[] {
 		const said = describe(step, number);
-		return [...new Set([...said.linked, ...said.suggested].map(plainName))];
+		return [...new Set(said.linked.map(plainName))];
 	}
 
 	/** The parts the step picker lists, each with the steps it holds now. */

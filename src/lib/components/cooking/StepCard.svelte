@@ -31,9 +31,8 @@
 		/** The recipe's only step: nothing to delete it into, so no Delete. */
 		only: boolean;
 		showParts: boolean;
-		/** The names the step links, and the ones only suggested so far. */
+		/** The names the step links, what the matcher recognises included. */
 		linked: string[];
-		suggested: string[];
 		/** "Nudeln · 10:00", or null for no timer of its own. */
 		timer: string | null;
 		ontext: (text: string) => void;
@@ -53,7 +52,6 @@
 		only,
 		showParts,
 		linked,
-		suggested,
 		timer,
 		ontext,
 		onlinks,
@@ -156,15 +154,8 @@
 		onclick={onlinks}
 	>
 		<span class="key">{t.stepRow.ingredients}</span>
-		{#if linked.length || suggested.length}
-			<span class="value" id="{uid}-uses">
-				{linked.join(', ')}{#if linked.length && suggested.length},
-				{/if}{#each suggested as name, at (name)}<span
-						class="suggested"
-						title={t.stepRow.suggested(name)}>{name}</span
-					>{#if at < suggested.length - 1},
-					{/if}{/each}
-			</span>
+		{#if linked.length}
+			<span class="value" id="{uid}-uses">{linked.join(', ')}</span>
 		{:else}
 			<span class="value none" id="{uid}-uses">{t.stepRow.ingredientsNone}</span>
 		{/if}
@@ -316,13 +307,6 @@
 	.value.none {
 		font-weight: 600;
 		color: var(--sage-deep);
-	}
-
-	/* A suggested link, not made yet: the link sheet's dotted underline. */
-	.suggested {
-		text-decoration: underline dotted var(--gold);
-		text-decoration-thickness: 2px;
-		text-underline-offset: 4px;
 	}
 
 	.row :global(.go) {

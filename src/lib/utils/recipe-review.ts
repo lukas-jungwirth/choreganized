@@ -36,7 +36,13 @@ import {
 	type EditorState,
 	type EditorStep
 } from './recipe-editor.ts';
-import type { ImportCheckKind, ImportSource, LeftOut, RecipePrefill } from './recipes.ts';
+import type {
+	ImportCheckKind,
+	ImportSource,
+	LeftOut,
+	RecipePrefill,
+	StepTimer
+} from './recipes.ts';
 import { occurrences, type EditorLink } from './step-links.ts';
 
 /** What an import hands the review: the gate's draft, the line above it, the page's site. */
@@ -184,7 +190,15 @@ export function startReview(
 	known?: ReadonlySet<string>
 ): Review {
 	const { prefill } = draft;
-	const opened = openPrefill(prefill, key, known);
+	// An import splits "Salz und Pfeffer" in two (→ `splitPair`, DECISIONS #357);
+	// a tidy keeps the household's own rows as they are, and a line a check
+	// stands on stays one.
+	const asked = new Set(
+		(prefill.checks ?? []).flatMap((check) =>
+			check.at !== 'recipe' && 'ingredient' in check.at ? [check.at.ingredient] : []
+		)
+	);
+	const opened = openPrefill(prefill, key, known, draft.recipeId ? undefined : { keep: asked });
 	const editor = withoutEmptySteps(opened.state);
 
 	const items: ReviewItem[] = (prefill.checks ?? []).flatMap((check) => {
@@ -676,6 +690,11 @@ export function setStepLinks(
 	dismissed: string[]
 ): Review {
 	return withStep(review, id, (step) => ({ ...step, links, dismissed }));
+}
+
+/** One step's timer, as the timer sheet hands it back; null takes it away. */
+export function setStepTimer(review: Review, id: string, timer: StepTimer | null): Review {
+	return withStep(review, id, (step) => ({ ...step, timer }));
 }
 
 /** A step removed. A sentence put back as that step is left out again. */

@@ -158,7 +158,7 @@ export function linkStep<T extends Row>(
 		for (const [start, end] of phrases) claims.push({ start, end, ingredient: row, amount: false });
 
 		if (scaling && use.amountPhrase) {
-			for (const [start, end] of amountsBeside(text, phrases, use.amountPhrase)) {
+			for (const [start, end] of placeAmounts(text, phrases, use.amountPhrase)) {
 				claims.push({ start, end, ingredient: null, amount: true });
 			}
 		}
@@ -186,7 +186,7 @@ export function linkStep<T extends Row>(
 		// Their amount phrases, beside the words the matcher found.
 		for (const use of uses) {
 			if (!scaling || use.phrase || !use.amountPhrase) continue;
-			for (const [start, end] of amountsBeside(
+			for (const [start, end] of placeAmounts(
 				text,
 				found.get(use.ingredientId) ?? [],
 				use.amountPhrase
@@ -344,21 +344,50 @@ export function locateAmounts(text: string, phrase: string, amount: string): [nu
 	return amountsBeside(text, occurrences(text, phrase), amount);
 }
 
+/**
+ * Where a stored amount is drawn (→ DECISIONS #355): beside its words by
+ * `locateAmounts`' rule, or, when it stands beside none of them, at its one
+ * place in the step. A person may link "150 g" to Käse wherever it stands
+ * (Lukas, 2026-12-08: "… und 150 g ⏎ Käse"); an amount the step says twice
+ * and not beside its words is nowhere, because which one would be a guess.
+ * The import's gate keeps the strict rule: the model's amounts must stand
+ * beside their words.
+ */
+export function placeAmounts(
+	text: string,
+	phrases: readonly [number, number][],
+	amount: string
+): [number, number][] {
+	const beside = amountsBeside(text, phrases, amount);
+	if (beside.length) return beside;
+	const all = amountOccurrences(text, amount);
+	if (all.length !== 1) return [];
+	// Only where it is still an amount: a text edited since the link was made
+	// may have the same digits in "5 Minuten", which is a time.
+	const [[start]] = all;
+	return tokens(text).some((token) => token.start === start && token.kind === 'amount') ? all : [];
+}
+
+/** Every place `amount` stands as a whole run: not inside "12 EL" for "2 EL". */
+function amountOccurrences(text: string, amount: string): [number, number][] {
+	const words = amount.trim().split(/\s+/).filter(Boolean);
+	if (!words.length) return [];
+	const pattern = new RegExp(
+		`(?<![\\p{L}\\p{N}.,/])${words.map(escape).join('\\s+')}(?![\\p{L}\\p{N}])`,
+		'giu'
+	);
+	return [...text.matchAll(pattern)].map(
+		(match) => [match.index, match.index + match[0].length] as [number, number]
+	);
+}
+
 function amountsBeside(
 	text: string,
 	phrases: readonly [number, number][],
 	amount: string
 ): [number, number][] {
-	const words = amount.trim().split(/\s+/).filter(Boolean);
-	if (!words.length || !phrases.length) return [];
-
-	const pattern = new RegExp(
-		`(?<![\\p{L}\\p{N}.,/])${words.map(escape).join('\\s+')}(?![\\p{L}\\p{N}])`,
-		'giu'
-	);
-	const found = [...text.matchAll(pattern)].map(
-		(match) => [match.index, match.index + match[0].length] as [number, number]
-	);
+	if (!phrases.length) return [];
+	const found = amountOccurrences(text, amount);
 	if (!found.length) return [];
 
 	// Each phrase occurrence's choice, and how far away it is.
@@ -528,23 +557,103 @@ export function amountFollows(text: string, phrase: string, amount: StepToken): 
 	return locateAmounts(text, phrase, amount.text).some(([at]) => at === amount.start);
 }
 
+/** How an amount stands to a word: before it (an amount's usual place) or after, and how far. */
+type Standing = { before: boolean; distance: number };
+
+function standing(
+	text: string,
+	all: readonly StepToken[],
+	amount: StepToken,
+	start: number,
+	end: number
+): Standing | null {
+	const found = amountBeside(text, all, start, end);
+	if (!found || found.start !== amount.start) return null;
+	return found.end <= start
+		? { before: true, distance: start - found.end }
+		: { before: false, distance: found.start - end };
+}
+
+/** Whether `a` has the better claim: standing before beats standing after, then the nearer. */
+function nearer(a: Standing, b: Standing): boolean {
+	if (a.before !== b.before) return a.before;
+	return a.distance < b.distance;
+}
+
+/**
+ * The amount runs a step's links already hold, by where they stand: an amount
+ * has one owner (→ DECISIONS #355).
+ */
+export function heldAmounts(
+	text: string,
+	links: readonly Pick<EditorLink, 'phrase' | 'amountPhrase'>[]
+): Set<number> {
+	return new Set(
+		links.flatMap((link) =>
+			link.amountPhrase
+				? placeAmounts(
+						text,
+						link.phrase ? occurrences(text, link.phrase) : [],
+						link.amountPhrase
+					).map(([at]) => at)
+				: []
+		)
+	);
+}
+
+/**
+ * Whether the word at `[start, end)` may take `amount` (→ DECISIONS #355): no
+ * other link holds it, and no other word in `others` has a better claim to it.
+ * In "2 TL Senf, Schmand und 150 g Käse" the 2 TL is the Senf's, never the
+ * Schmand's; an exact tie goes to neither.
+ */
+export function ownsAmount(
+	text: string,
+	all: readonly StepToken[],
+	amount: StepToken,
+	start: number,
+	end: number,
+	others: readonly Pick<EditorLink, 'phrase' | 'amountPhrase'>[]
+): boolean {
+	if (heldAmounts(text, others).has(amount.start)) return false;
+	const mine = standing(text, all, amount, start, end);
+	if (!mine) return false;
+	for (const other of others) {
+		if (!other.phrase) continue;
+		for (const [from, to] of occurrences(text, other.phrase)) {
+			if (from === start && to === end) continue;
+			const theirs = standing(text, all, amount, from, to);
+			if (theirs && !nearer(mine, theirs)) return false;
+		}
+	}
+	return true;
+}
+
 /**
  * A new link for the word at `[start, end)`: the word as written, and the
  * amount beside it when that amount fits the row (→ plan 46: "400 g Karotten"
- * links the 400 g with the word). An amount that does not fit is left for a
- * person to link by hand. The amount is kept only where cook mode will find it.
+ * links the 400 g with the word) and is this word's to take: `others` are the
+ * step's other links and suggested words, and an amount nearer one of them, or
+ * held by one, is not (→ DECISIONS #355). An amount left over is linked by
+ * tapping it. The amount is kept only where cook mode will find it.
  */
 export function linkWord(
 	text: string,
 	all: readonly StepToken[],
 	start: number,
 	end: number,
-	row: LinkTarget
+	row: LinkTarget,
+	others: readonly Pick<EditorLink, 'phrase' | 'amountPhrase'>[] = []
 ): EditorLink {
 	const phrase = text.slice(start, end);
 	const amount = amountBeside(text, all, start, end);
 	const fit = amount ? amountFits(amount.text, row) : null;
-	const found = amount !== null && fit !== null && fit.fits && amountFollows(text, phrase, amount);
+	const found =
+		amount !== null &&
+		fit !== null &&
+		fit.fits &&
+		amountFollows(text, phrase, amount) &&
+		ownsAmount(text, all, amount, start, end, others);
 	return {
 		ingredient: row.key,
 		phrase,
@@ -591,6 +700,36 @@ export function suggestLinks(
 		found.push({ ingredient: row.key, phrase: segment.text, start, end: at });
 	}
 	return found;
+}
+
+/**
+ * The links a step's suggestions make (→ plan 46, DECISIONS #355): each word
+ * the matcher recognises as the link tapping it would make, the step's links
+ * and the other suggested words competing for each amount, so one amount
+ * never goes to two of them.
+ */
+export function offeredLinks(
+	text: string,
+	all: readonly StepToken[],
+	targets: readonly LinkTarget[],
+	links: readonly EditorLink[],
+	dismissed: readonly string[] = []
+): (EditorLink & { start: number; end: number })[] {
+	const byKey = new Map(targets.map((row) => [row.key, row]));
+	const offers = suggestLinks(text, targets, links, dismissed);
+	return offers.flatMap((one) => {
+		const row = byKey.get(one.ingredient);
+		if (!row) return [];
+		const others = [
+			...links,
+			...offers
+				.filter((other) => other !== one)
+				.map((other) => ({ phrase: other.phrase, amountPhrase: null }))
+		];
+		return [
+			{ ...linkWord(text, all, one.start, one.end, row, others), start: one.start, end: one.end }
+		];
+	});
 }
 
 /** Neighbouring plain runs as one, so the screens render what they did before. */

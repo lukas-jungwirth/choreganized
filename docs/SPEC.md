@@ -808,8 +808,9 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   - **Reorder by dragging the grip**, also from one part into another.
 - **Steps** [E3a]: cards under part headings, numbered straight through. The text is a
   textarea at reading size, growing with its content. Under it **two rows that say what they
-  hold**, each at least 48px high: **Ingredients** (the linked names; names only suggested so
-  far dotted; else "Link the words that name them") and **Timer** (its name and time, else "Add
+  hold**, each at least 48px high: **Ingredients** (the linked names, what the matcher
+  recognises in a step that came without links included, in the list's order; else "Link the
+  words that name them") and **Timer** (its name and time, else "Add
   a timer"). A **⋯** button holds Move up, Move down, **Move to part…** (when the recipe has
   parts) and Delete step (not on the only step: there is always one to type into; a menu with
   nothing in it is not drawn). **Move to part…** [E3b] lists "No part · at the top, above the
@@ -827,20 +828,29 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
     re-linked or removed.
   - **An amount is linked with its word**: a number, with or without a unit, standing beside
     the linked word (before it with at most three words between, else right after it, never
-    across a sentence end: `locateAmounts`, the rule cook mode rewrites by) becomes the link's
-    amount automatically when its unit is the ingredient's and it is not more than the
-    ingredient's total. It then also stores the step's share: "200 g of 400 g", and for twice
-    as many "400 g of 800 g". Its row carries a switch, "follows the number of people" or
-    "stays as written", and tapping the amount in the text flips it. An amount beside the word
-    that doesn't fit is linked by tapping it; a number anywhere else says "Not next to its
-    ingredient, so it stays as written" and offers nothing.
-  - **Suggestions**: a step that came without stored links (a recipe from before plan 46, a
-    page's card), or whose text was edited, is offered the word matcher's reading (§4.6: whole
-    words, plurals, a note in a name forgiven, a compound is no ingredient, DECISIONS #154):
-    the words dotted, "Link “Zwiebel” to Zwiebel?" under the links, a tap accepts, ✕ turns one
-    down. For a step that came without links, **what is still suggested at Save is saved as
-    links**, so an old recipe opened and saved keeps every underline it had, now stored; for a
-    step that had its own, an offer after an edit is saved only when tapped (→ DECISIONS #325).
+    across a sentence end: `locateAmounts`) becomes the link's amount automatically when its
+    unit is the ingredient's, it is not more than the ingredient's total, and **no other word
+    has a better claim to it** (DECISIONS #355): an amount has one owner; standing before a
+    word beats standing after one, then the nearer word wins, and an amount another link holds
+    is taken by nobody else. "2 TL Senf, Schmand" gives the 2 TL to Senf alone. A linked amount
+    also stores the step's share: "200 g of 400 g", and for twice as many "400 g of 800 g". Its
+    row carries a switch, "follows the number of people" or "stays as written", and tapping the
+    amount in the text keeps it as written.
+  - **Any other amount is linked by tapping it**: "“150 g” belongs to" lists the step's own
+    ingredients first, those in its unit before the rest. The amount goes to that ingredient
+    wherever it stands, also past a line break or far from the word, and cook mode rewrites it
+    there (`placeAmounts`: beside its words, else its one place in the step). An amount the step
+    says twice, neither beside the ingredient's word, is refused with "stands more than once in
+    this step"; taking it from one ingredient to another moves it.
+  - **What the matcher recognises arrives linked** (DECISIONS #355): a step that came without
+    stored links (a recipe from before plan 46, a page's card), or whose text was edited, opens
+    the sheet with the word matcher's reading (§4.6: whole words, plurals, a note in a name
+    forgiven, a compound is no ingredient, DECISIONS #154) already linked, solid like any link,
+    each with ✕; the matched words compete for amounts by the rule above. ✕ turns one down for
+    good. For a step that came without links, **what is recognised at Save is saved as links**,
+    so an old recipe opened and saved keeps every underline it had, now stored; for a step that
+    had its own, the new words of an edit are saved when its sheet is closed with Done (→
+    DECISIONS #325).
   - **Used without being named**: links without words (one pinned by hand before plan 43, or
     added here with **Add ingredient**), with ✕.
   - Saving from this editor stores every step's links (`ingredients_set`, an empty list
@@ -848,7 +858,7 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
 - **The step's timer** (→ plan 21, DECISIONS #147): the Timer row opens a sheet with the
   minute stepper and the optional **What for?** name of cook mode's Set-timer sheet (§4.6),
   seeded from the saved timer, else the text's duration, else 5 minutes, the step's
-  ingredients (linked or suggested) as one-tap names, with **Save timer** and **Remove
+  ingredients (as the Ingredients row names them) as one-tap names, with **Save timer** and **Remove
   timer**. A saved timer keeps its exact seconds unless the stepper is moved. One timer per
   step; removing it hands the step back to its text (cook mode still offers the duration it
   reads there).
@@ -1124,7 +1134,10 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
     page's amount stands and is flagged; every word of the row's name must stand in the line
     (case, plural brackets and endings aside), else the page's words stand and are flagged; a
     line in cups, oz or lb is marked converted. One line naming two things ("Salz und Pfeffer")
-    is two rows; "A oder B" keeps A with "oder B" in the note and asks which.
+    is two rows; "A oder B" keeps A with "oder B" in the note and asks which. Without AI, the
+    review splits the same lines itself (DECISIONS #357): two single words joined by "und",
+    "and" or "&", with no amount and no note, and no question asked about the line; each half is
+    linked where a step names it. "Rot- und Weißwein" stays one row, and a tidy never splits.
   - **units from one list** (DECISIONS #321): the eight units, the counting words the reader
     knows, and the words this household added (`household_units`); the list is in the prompt.
     A word the page counts in that is on no list ("2 Ringe Fleischwurst") is a question ("New
@@ -1222,9 +1235,12 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
     import** (converted amounts, ingredients no step uses). A sentence is listed only while no
     step holds it (a reworded step that took the page's text takes it off the list).
   - **Tapping anything else edits that one thing** in a sheet: an ingredient row opens plan
-    46's ingredient sheet (name, number, unit, note, part); a step opens its text, with **Link
-    ingredients** (plan 46's link sheet) and **Remove step**; the name line opens name, time and
-    servings. **Edit everything** (dashed, at the end) opens the full editor [3c] on the same
+    46's ingredient sheet (name, number, unit, note, part); a step opens its text with the
+    editor's two rows under it, **Ingredients** (plan 46's link sheet) and **Timer** (the
+    editor's timer sheet), each coming back to the step when closed, and **Remove step**
+    (DECISIONS #356); the name line opens name, time and servings. **Go through**, beside the
+    Steps label when there are two or more, opens step 1's sheet with **Next** in place of Done,
+    and so on to the last, which says Done: a recipe checked step by step. **Edit everything** (dashed, at the end) opens the full editor [3c] on the same
     draft (`?draft=<id>&edit=1`); its Cancel goes back to the review, with what was changed.
   - **The draft survives a reload and the app going to the background**: the import page keeps
     it in the tab's `sessionStorage` under a new id and the address becomes `?draft=<id>` (in

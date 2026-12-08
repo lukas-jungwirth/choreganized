@@ -33,6 +33,7 @@ import {
 	removeStep,
 	reviewSourceUrl,
 	setServings,
+	setStepTimer,
 	startReview,
 	stillLeftOut,
 	useAnswer,
@@ -518,5 +519,54 @@ describe('the link to the original, through the review', () => {
 		);
 		// Nobody says: Save posts no link, and the saved one stays.
 		assert.equal(reviewSourceUrl(review, draft), undefined);
+	});
+});
+
+describe('an import splits a pair, a tidy does not (DECISIONS #357)', () => {
+	const prefill: RecipePrefill = {
+		name: 'Salat',
+		timeMinutes: null,
+		servings: 2,
+		ingredientLines: ['Salz und Pfeffer', 'Öl und Essig'],
+		steps: [{ text: 'Würzen.', uses: null, timer: null }],
+		photo: null,
+		checks: [
+			{ kind: 'amount-differs', level: 'check', at: { ingredient: 1 }, page: 'Öl und Essig' }
+		]
+	};
+	const rowsOf = (review: ReturnType<typeof startReview>) =>
+		flatten(review.editor.ingredients).map(({ row }) => row.name);
+
+	it('splits the import’s pair, and keeps the line a check is about', () => {
+		assert.deepEqual(rowsOf(startReview({ prefill }, keyMaker('i'))), [
+			'Salz',
+			'Pfeffer',
+			'Öl und Essig'
+		]);
+	});
+
+	it('keeps a tidied recipe’s own rows', () => {
+		assert.deepEqual(rowsOf(startReview({ prefill, recipeId: 'r1' }, keyMaker('t'))), [
+			'Salz und Pfeffer',
+			'Öl und Essig'
+		]);
+	});
+});
+
+describe('a step’s timer from the review (DECISIONS #356)', () => {
+	it('is set and taken away', () => {
+		const prefill: RecipePrefill = {
+			name: 'Nudeln',
+			timeMinutes: null,
+			servings: 2,
+			ingredientLines: ['200 g Nudeln'],
+			steps: [{ text: 'Nudeln 10 Minuten kochen.', uses: null, timer: null }],
+			photo: null
+		};
+		const start = startReview({ prefill }, keyMaker('s'));
+		const id = flatten(start.editor.steps)[0].row.id;
+		const timed = setStepTimer(start, id, { seconds: 300, label: 'Nudeln' });
+		assert.deepEqual(findStep(timed, id)!.step.timer, { seconds: 300, label: 'Nudeln' });
+		assert.equal(findStep(setStepTimer(timed, id, null), id)!.step.timer, null);
 	});
 });

@@ -1521,8 +1521,6 @@ export const en = {
 				ingredients: 'Ingredients',
 				ingredientsNone: 'Link the words that name them',
 				ingredientsLabel: (index: number) => `Ingredients for step ${index}`,
-				/** A suggested link, not made yet (→ plan 46): dotted, and said. */
-				suggested: (name: string) => `${name}, suggested`,
 				timer: 'Timer',
 				timerAdd: 'Add a timer',
 				timerLabel: (index: number) => `Timer for step ${index}`
@@ -1567,11 +1565,12 @@ export const en = {
 				follows: (amount: string) => `${amount} · follows the number of people`,
 				of: (amount: string, total: string) => `${amount} of ${total}`,
 				stays: (amount: string) => `${amount} stays as written`,
-				notBeside: 'Not next to its ingredient, so it stays as written.',
-				help: 'Underlined is what cook mode underlines. An amount next to a linked word follows the number of people.',
-				suggested: 'Suggested',
-				suggest: (word: string, name: string) => `Link “${word}” to ${name}?`,
-				dismiss: (word: string) => `Don’t link ${word}`,
+				/** The picker's question when an amount in the text is tapped: "“150 g” belongs to". */
+				amountTo: (amount: string) => `“${amount}” belongs to`,
+				/** An amount the step says twice, neither of them beside the ingredient's words. */
+				twice: (amount: string) =>
+					`“${amount}” stands more than once in this step. Link the ingredient’s word next to the one you mean.`,
+				help: 'Underlined is what cook mode underlines, and its amounts follow the number of people. Tap an amount to say which ingredient it belongs to.',
 				unnamed: 'Used without being named',
 				addIngredient: 'Add ingredient',
 				pickIngredient: 'Which ingredient?',
@@ -1930,9 +1929,12 @@ export const en = {
 				/** The step sheet: one step's text, its links one tap further. */
 				stepSheet: (number: number) => `Step ${number}`,
 				stepText: 'Text',
-				stepLinks: 'Link ingredients',
 				removeStep: 'Remove step',
 				done: 'Done',
+				/** Going through the steps one by one: each step's sheet says Next. */
+				walk: 'Go through',
+				walkLabel: 'Go through the steps one by one',
+				next: 'Next',
 				/** The basics sheet: name, time and servings. */
 				basics: 'Recipe',
 				name: 'Name',
