@@ -1045,3 +1045,47 @@ test('the link sheet: one owner per amount, and an amount linked by hand anywher
 	await page.goto(`${new URL(page.url()).pathname}/cook?serves=8&step=1`);
 	await expect(page.locator('.scaled')).toContainText(['4 TL', '300 g']);
 });
+
+test('a dinner holds a salad beside the main, and adding never replaces (→ DECISIONS #358)', async ({
+	page
+}) => {
+	await page.goto('/cooking');
+	await page.getByRole('link', { name: /^Next week/ }).click();
+	await expect(page).toHaveURL(/\?week=/);
+	const sheet = page.getByRole('dialog');
+
+	// Next week's last free day, so the days other specs plan on stay as they were.
+	await page
+		.getByRole('button', { name: /^Plan a meal on / })
+		.last()
+		.click();
+	await sheet.getByRole('button', { name: 'Cook something not saved' }).click();
+	await sheet.getByLabel('Cook something not saved').fill('Schnitzel E2E');
+	await sheet.getByRole('button', { name: /^Add to / }).click();
+	await expect(sheet).toHaveCount(0);
+
+	// From the main's own sheet, a second dish opens on dinner and says what it joins.
+	await page.getByRole('button', { name: /Schnitzel E2E/ }).click();
+	await sheet.getByRole('button', { name: /^Add another dish on / }).click();
+	await expect(sheet.getByText('Served with Schnitzel E2E')).toBeVisible();
+	await sheet.getByRole('button', { name: 'Cook something not saved' }).click();
+	await sheet.getByLabel('Cook something not saved').fill('Salad E2E');
+	await sheet.getByRole('button', { name: /^Add to / }).click();
+	await expect(sheet).toHaveCount(0);
+
+	// Both are on the day, in planned order, and a dinner-only day stays untagged.
+	const main = page.getByRole('button', { name: /Schnitzel E2E/ });
+	const salad = page.getByRole('button', { name: /Salad E2E/ });
+	await expect(main).toBeVisible();
+	await expect(salad).toBeVisible();
+	await expect(main.getByText('Dinner', { exact: true })).toHaveCount(0);
+	expect((await main.boundingBox())!.y).toBeLessThan((await salad.boundingBox())!.y);
+
+	// Leave the household's plan as it was found.
+	for (const dish of [salad, main]) {
+		await dish.click();
+		await sheet.getByRole('button', { name: 'Remove from the plan' }).click();
+		await expect(sheet).toHaveCount(0);
+	}
+	await expect(main).toHaveCount(0);
+});

@@ -275,8 +275,10 @@ pose, first match wins, top to bottom (`lib/utils/raccoon.ts`, by the household'
    view (or Cooking tab for custom meals). Hidden if nothing is planned today; show it as an
    "Add tonight's dinner" affordance linking to Cooking instead. A day can hold four meals
    (§4.1) and the card still shows **one**: the dinner, or — with no dinner planned — the last
-   meal the day does have, its eyebrow naming which ("Today's lunch"). Anything else today is
-   counted beside the cook line ("+1 more today"), never listed; the Cooking tab is the list.
+   meal the day does have, its eyebrow naming which ("Today's lunch"). Every dish of that meal
+   is named, in planned order ("Schnitzel + Salad"); the first planned leads (photo, link,
+   cook). Dishes of other meals today are counted beside the cook line ("+1 more today"),
+   never listed; the Cooking tab is the list (→ DECISIONS #358).
 4. **Stat tiles** (2-up): "{n} on shopping list" (unchecked items on shopping lists and "Other";
    a checklist's rows are not counted, §3.7) → Shopping;
    "{n} tasks due today" (due today + overdue) → Tasks.
@@ -647,19 +649,19 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   anchor, not a control: the day rows below are the control (→ DECISIONS #129).
   (The heading anchor `#41-this-week` is kept as-is — plan files link it.)
 - **Meal card**: one row per **meal**, indented under the day it belongs to — the weekday
-  (MON…SUN) is written once, on that day's first row. A day holds up to four meals — one
-  **breakfast · lunch · dinner · snack** each (→ DECISIONS #126) — and each is a row of its
-  own, in that order: the meal's name, the slot as a quiet tag beside it, and the cook's
-  avatar. Nothing is summarised and nothing is folded away (→ DECISIONS #129). **The slot is
-  tagged unless the day holds nothing but a dinner**, so the ordinary week is a column of bare
-  names; a day with two meals tags both ("Breakfast", "Dinner"), and a day whose only meal is a
-  lunch says "Lunch". A day with nothing planned keeps its row and says **Nothing planned**.
+  (MON…SUN) is written once, on that day's first row. A day has four meals —
+  **breakfast · lunch · dinner · snack** (→ DECISIONS #126) — and each meal can hold several
+  **dishes**, a salad and a main (→ DECISIONS #358). Every dish is a row of its own, meals in
+  that order and dishes as planned: the dish's name, the slot as a quiet tag beside it, and the
+  cook's avatar. Nothing is summarised and nothing is folded away (→ DECISIONS #129). **The
+  slot is tagged unless the day holds nothing but dinner**, so the ordinary week is a column of
+  bare names (a salad and a schnitzel are two bare rows); a day with two meals tags both
+  ("Breakfast", "Dinner"), and a meal of several dishes is tagged once, on its first dish. A
+  day with nothing planned keeps its row and says **Nothing planned**.
 - **One row, one target, one action** (→ DECISIONS #132). The whole row — edge to edge,
   however long the name — opens that meal's **actions sheet**: **Show recipe** and **Start cook
-  mode** (planned recipes only), **Change meal** (plan sheet [3d] prefilled), **Add another meal
-  on {weekday}** (plan sheet blank on the first slot that day still has free — dinner, else
-  lunch, else breakfast, else snack; hidden when the day holds all four), and **Remove from the
-  plan**. Its eyebrow is the day, its title the meal, its subtitle the slot.
+  mode** (planned recipes only), **Change meal** (plan sheet [3d] prefilled), **Add another dish
+  on {weekday}** (plan sheet blank on the tapped dish's meal), and **Remove from the plan**. Its eyebrow is the day, its title the meal, its subtitle the slot.
   A day with **nothing planned** skips the sheet — one possible action is not a question — and
   its row opens the plan sheet itself; it wears a quiet **+** to say so.
   **Today is tinted** (`--sage-row`) and keeps its sage weekday and the strip's pill; next week
@@ -671,10 +673,11 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
 
 - Title "Plan a meal / {Weekday} · {date}".
 - **Which meal?** — chips for breakfast · lunch · dinner · snack, above everything else.
-  Opened from a meal it is that meal's slot; opened blank it is the day's first free one.
-  Choosing a slot another meal already holds says **"Replaces {name}"** under the chips rather
-  than refusing — replacing is what this sheet does, it just has four places to do it in now.
-  Changing the slot of an existing meal **moves** it (the old row is not left behind).
+  Opened from a dish it is that dish's slot; opened blank it is dinner on an empty day, the
+  tapped dish's meal from **Add another dish**, and the meal the recipe is tagged for (dinner
+  first, else dinner) from a recipe's **Add to plan**. Nothing is ever replaced: choosing a
+  meal that already has dishes says **"Served with {names}"** under the chips, and saving adds
+  beside them (→ DECISIONS #358). Changing the slot of an existing dish **moves** it.
 - Search field over the household's recipes; recent recipes listed with radio selection.
 - **The chosen meal's recipes first** (→ plan 41): when any recipe is tagged for the slot in
   **Which meal?**, the list splits into **For breakfast** (lunch, dinner, "For a snack") and
@@ -689,8 +692,8 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   with ingredients is selected; default on) — on save, the **ingredient picker [3e]** (§4.8)
   opens over the day it was just planned. The meal is written either way: the toggle buys the
   offer, not the pour, and a dismissed picker still leaves the dinner on the day.
-- CTA "Add to {weekday}". Replaces whatever holds the chosen slot; when opened on a planned
-  meal it's prefilled and offers **Remove meal**, which removes that meal only.
+- CTA "Add to {weekday}". Adds a dish; when opened on a planned dish it's prefilled, saving
+  changes that dish only, and it offers **Remove meal**, which removes that dish only.
 
 ### 4.3 Recipe library (Browse all)
 

@@ -606,6 +606,7 @@ export const de: Messages = {
 							: 'Snack heute',
 			cooking: (cook: string) => `${cook} kocht`,
 			more: (count: number) => `+${count} weitere heute`,
+			dishes: (names: string[]) => names.join(' + '),
 			add: 'Abendessen eintragen'
 		},
 
@@ -875,7 +876,7 @@ export const de: Messages = {
 			showRecipe: 'Rezept ansehen',
 			startCooking: 'Kochmodus starten',
 			change: 'Essen ändern',
-			addAnother: (weekday: string) => `Noch ein Essen am ${weekday}`,
+			addAnother: (weekday: string) => `Noch ein Gericht am ${weekday}`,
 			remove: 'Aus dem Plan entfernen'
 		},
 
@@ -916,7 +917,7 @@ export const de: Messages = {
 			notSaved: 'Etwas kochen, das nicht gespeichert ist',
 			notSavedPlaceholder: 'Pizzaabend',
 			whichMeal: 'Welche Mahlzeit?',
-			replaces: (meal: string) => `Ersetzt ${meal}`,
+			alongside: (dishes: string[]) => `Dazu: ${dishes.join(', ')}`,
 			cooking: 'Wer kocht?',
 			optional: 'optional',
 			addIngredients: 'Zutaten auf die Einkaufsliste',

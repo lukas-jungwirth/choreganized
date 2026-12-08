@@ -624,7 +624,11 @@ export const meals = sqliteTable(
 		householdId: text('household_id')
 			.notNull()
 			.references(() => households.id, { onDelete: 'cascade' }),
-		/** 'YYYY-MM-DD', household-local. A day holds one meal per slot. */
+		/**
+		 * 'YYYY-MM-DD', household-local. A slot can hold several dishes — a salad
+		 * and a main for dinner — each its own row, in the order they were
+		 * planned (→ DECISIONS #358).
+		 */
 		date: text('date').notNull(),
 		/**
 		 * Which meal of the day this is (→ `$lib/utils/meals`). Defaulted to
@@ -645,7 +649,7 @@ export const meals = sqliteTable(
 		}),
 		createdAt: createdAt()
 	},
-	(t) => [uniqueIndex('meals_household_date_slot_unique').on(t.householdId, t.date, t.slot)]
+	(t) => [index('meals_household_date_idx').on(t.householdId, t.date)]
 );
 
 /* ────────────────────────────────────────────────────────────────────────────

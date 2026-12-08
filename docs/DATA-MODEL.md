@@ -267,14 +267,15 @@ sortOrder)` with `UNIQUE(step_id, ingredient_id, phrase)` (migration 0029, → p
 
 ### `meals`
 
-- `UNIQUE(householdId, date, slot)` — a day holds **one meal per slot**, `slot` being
-  `breakfast | lunch | dinner | snack` (`$lib/utils/meals`, → DECISIONS #126). Planning onto an
-  occupied slot replaces (upsert). The column was added in migration 0009 with
-  `DEFAULT 'dinner'`, which is what every row written while the day held one meal was — no
-  backfill script, and no row that means something different afterwards than it did before.
-- Moving a meal to another slot is an upsert on the new `(date, slot)` plus a delete of the row
-  it came from, in one transaction (`planMeal`, which takes the edited `mealId` for exactly
-  this). Removing is by meal id, not by day.
+- A row is one **dish**: `slot` is `breakfast | lunch | dinner | snack` (`$lib/utils/meals`,
+  → DECISIONS #126), and a slot holds as many dishes as are planned on it — a salad and a main
+  for dinner (→ DECISIONS #358). Index `(householdId, date)`; the `UNIQUE(householdId, date,
+slot)` that made a slot hold one meal was dropped in migration 0033. Dishes of one slot list
+  in planned order (`createdAt`, then `id`). The column was added in migration 0009 with
+  `DEFAULT 'dinner'`, which is what every row written while the day held one meal was.
+- `planMeal` with a `mealId` rewrites that row in place (slot and date too, so changing the slot
+  moves it); without one — or when that id is gone or another household's — it inserts. Nothing
+  already planned is ever replaced. Removing is by meal id, not by day or slot.
 - Either `recipeId` (library meal) or `title` ("cook something not saved"); when both exist,
   `title` is the display fallback after recipe deletion. App ensures at least one is set:
   planning a recipe writes its name into `title` as the snapshot, and `deleteRecipe` refreshes

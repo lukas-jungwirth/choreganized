@@ -6,11 +6,10 @@
 	it posts to `?/plan` and `?/remove` on whichever page mounted it — both pages
 	define those actions over the same service call.
 
-	One meal per *slot*, so the sheet opens on the meal it was raised from (and
-	offers **Remove meal**) or on the slot that day still has free, and saving
-	replaces whatever holds that slot — said out loud under the chips before it
-	happens, because "add" quietly overwriting someone's plan is the one thing
-	this sheet must not do (→ SPEC §4.2, DECISIONS #126).
+	Opened on a dish, it changes that dish (and offers **Remove meal**); opened
+	blank, it adds one. A slot holds several dishes, so saving never replaces
+	anything — the line under the chips says what the new dish joins instead
+	(→ SPEC §4.2, DECISIONS #126, #358).
 
 	With tags (→ plan 41) the list puts the recipes tagged for the chosen meal
 	first, under "For breakfast", and everything else after — ordering, never
@@ -172,14 +171,9 @@
 	/** Only a recipe that has ingredients can put any on the list (→ SPEC §4.2). */
 	const offersShopping = $derived(!custom && !!selected?.hasIngredients);
 
-	/**
-	 * What saving onto the chosen slot would push off the day — the meal that
-	 * holds it, unless that's the one being edited. Shown rather than blocked:
-	 * replacing is what the sheet has always done, it just has four places to
-	 * do it in now.
-	 */
-	const replacing = $derived(
-		dayMeals.find((other) => other.slot === slot && other.id !== meal?.id) ?? null
+	/** The other dishes on the chosen slot — what this one is served beside. */
+	const alongside = $derived(
+		dayMeals.filter((other) => other.slot === slot && other.id !== meal?.id).map((o) => o.name)
 	);
 
 	const uid = $props.id();
@@ -211,14 +205,13 @@
 		}}
 	>
 		<input type="hidden" name="date" value={date} />
-		<!-- Which meal was being edited: the service only needs it when the slot
-			 moved, and then it's the difference between moving a meal and cloning
-			 it (→ `services/meals.ts`). -->
+		<!-- Which dish is being edited: with it the service rewrites that row, without
+			 it adds a new one (→ `services/meals.ts`). -->
 		<input type="hidden" name="mealId" value={meal?.id ?? ''} />
 		<input type="hidden" name="slot" value={slot} />
 
 		<!-- Ahead of the recipe list, because it's the smaller question and the
-			 answer changes what "Add to Thursday" is about to overwrite. -->
+			 answer says which dishes the new one joins. -->
 		<p class="label" id={slotLabelId}>{m.cooking.plan.whichMeal}</p>
 		<div class="chips slots" role="group" aria-labelledby={slotLabelId}>
 			{#each MEAL_SLOTS as option (option)}
@@ -227,8 +220,8 @@
 				</Chip>
 			{/each}
 		</div>
-		{#if replacing}
-			<p class="replaces">{m.cooking.plan.replaces(replacing.name)}</p>
+		{#if alongside.length > 0}
+			<p class="alongside">{m.cooking.plan.alongside(alongside)}</p>
 		{/if}
 
 		{#if recipes.length > 0}
@@ -519,9 +512,9 @@
 		margin-bottom: 16px;
 	}
 
-	/* What this slot already holds — quiet, but ahead of the button that would
-	   overwrite it (→ DECISIONS #126). */
-	.replaces {
+	/* What this slot already holds — quiet, so the new dish's company is
+	   known before it is added (→ DECISIONS #358). */
+	.alongside {
 		margin: -10px 0 16px;
 		padding: 0 4px;
 		font-size: var(--fs-14);

@@ -1,12 +1,12 @@
 /**
  * The meal plan — this week and the next (→ SPEC §4.1–4.2).
  *
- * A day holds **one meal per slot** (breakfast · lunch · dinner · snack),
- * enforced by `UNIQUE(householdId, date, slot)` in the schema, so "plan a meal
- * on a slot that already has one" is an upsert rather than a check-then-write
- * that two phones could both pass (→ docs/DATA-MODEL.md → meals). Most days
- * hold exactly one, and it's a dinner — which is why nothing here treats an
- * empty day and a day with a lone dinner differently (→ DECISIONS #126).
+ * A day has four slots (breakfast · lunch · dinner · snack), and a slot holds
+ * as many **dishes** as the household plans — a salad and a main for dinner
+ * (→ DECISIONS #358). Each dish is its own row; planning onto a taken slot adds
+ * one rather than replacing what is there. Most days hold exactly one, and it's
+ * a dinner — which is why nothing here treats an empty day and a day with a
+ * lone dinner differently (→ DECISIONS #126).
  *
  * A planned meal is either a recipe or a free-text title, and `title` doubles
  * as the recipe's name snapshot: deleting a recipe blanks `recipeId` but leaves
@@ -26,7 +26,7 @@ import { buildIngredientPick, type IngredientPick } from './recipe-shopping';
 export type PlannedMeal = {
 	id: string;
 	date: CalendarDate;
-	/** Which meal of that day this is — a day holds one of each. */
+	/** Which meal of that day this is — a slot can hold several dishes. */
 	slot: MealSlot;
 	/** What the row shows: the live recipe name, else the title snapshot. */
 	name: string;
@@ -45,7 +45,10 @@ export type WeekDay = {
 	/** "14" — the strip's number. */
 	dayOfMonth: string;
 	isToday: boolean;
-	/** In slot order — breakfast first, snack last. Usually one, often none. */
+	/**
+	 * In slot order — breakfast first, snack last — and within a slot in the
+	 * order the dishes were planned. Usually one, often none.
+	 */
 	meals: PlannedMeal[];
 };
 
@@ -164,8 +167,9 @@ function listMeals(householdId: string, from: CalendarDate, to: CalendarDate): P
 		.leftJoin(members, eq(meals.cookMemberId, members.id))
 		.where(and(eq(meals.householdId, householdId), gte(meals.date, from), lte(meals.date, to)))
 		// Slot order is a day's order, not the alphabet's, so it's sorted here
-		// rather than asked of SQLite (→ `$lib/utils/meals`).
-		.orderBy(asc(meals.date))
+		// rather than asked of SQLite (→ `$lib/utils/meals`). The SQL order is
+		// the tiebreak a stable sort keeps: dishes of one slot as planned.
+		.orderBy(asc(meals.date), asc(meals.createdAt), asc(meals.id))
 		.all()
 		.sort((a, b) =>
 			a.date === b.date ? mealSlotOrder(a.slot) - mealSlotOrder(b.slot) : a.date < b.date ? -1 : 1
@@ -209,16 +213,15 @@ export type PlanResult = {
 };
 
 /**
- * Plan (or replace) one meal of a day. Ids that don't belong to this household
- * are dropped rather than rejected: a recipe a housemate deleted while the
- * sheet was open becomes the free-text meal it was named after, which is closer
- * to what was meant than an error over a dinner.
+ * Plan a dish, or change the one the sheet was opened on. Ids that don't
+ * belong to this household are dropped rather than rejected: a recipe a
+ * housemate deleted while the sheet was open becomes the free-text meal it was
+ * named after, which is closer to what was meant than an error over a dinner.
  *
- * `mealId` is the meal the sheet was opened *on*, and it only matters when the
- * slot moved: the upsert lands on `(date, slot)`, so a lunch dragged onto the
- * dinner slot would otherwise be written twice — once as the new dinner, once
- * as the lunch it still is. Both happen in one transaction, so a day can never
- * be seen holding the same meal in two places.
+ * `mealId` is the dish the sheet was opened *on*: with it, that row is
+ * rewritten in place (slot and day included, so moving a lunch to dinner moves
+ * it); without it — or when it's gone or another household's — a new dish is
+ * added. Nothing already on the day is ever replaced (→ DECISIONS #358).
  */
 export function planMeal(householdId: string, memberId: string, input: PlanMealInput): PlanResult {
 	const recipe = input.recipeId ? findRecipe(householdId, input.recipeId) : null;
@@ -230,38 +233,29 @@ export function planMeal(householdId: string, memberId: string, input: PlanMealI
 	const title = recipe ? recipe.name : input.title;
 	if (!title) return { planned: false, pick: null };
 
-	db.transaction((tx) => {
-		const written = tx
-			.insert(meals)
-			.values({
-				householdId,
-				date: input.date,
-				slot: input.slot,
-				recipeId: recipe?.id ?? null,
-				title,
-				cookMemberId,
-				createdByMemberId: memberId
-			})
-			.onConflictDoUpdate({
-				target: [meals.householdId, meals.date, meals.slot],
-				set: {
-					recipeId: recipe?.id ?? null,
-					title,
-					cookMemberId,
-					// Whoever planned it last is who planned it.
-					createdByMemberId: memberId
-				}
-			})
-			.returning({ id: meals.id })
-			.get();
+	const values = {
+		date: input.date,
+		slot: input.slot,
+		recipeId: recipe?.id ?? null,
+		title,
+		cookMemberId,
+		// Whoever planned it last is who planned it.
+		createdByMemberId: memberId
+	};
 
-		// The meal moved slot (or day): the row it came from is now a duplicate.
-		if (input.mealId && input.mealId !== written.id) {
-			tx.delete(meals)
+	const changed = input.mealId
+		? db
+				.update(meals)
+				.set(values)
 				.where(and(eq(meals.id, input.mealId), eq(meals.householdId, householdId)))
-				.run();
-		}
-	});
+				.run().changes > 0
+		: false;
+
+	// A dish removed while its sheet was open is added again rather than lost.
+	if (!changed)
+		db.insert(meals)
+			.values({ householdId, ...values })
+			.run();
 
 	// The meal is planned either way. What the toggle buys is the *offer* — the
 	// picker sheet, which is where the household decides what a recipe actually
@@ -273,8 +267,8 @@ export function planMeal(householdId: string, memberId: string, input: PlanMealI
 }
 
 /**
- * Take one meal off the plan. By id rather than by day now that a day can hold
- * four: "Remove meal" in the sheet means the meal it was opened on, and an id
+ * Take one dish off the plan. By id rather than by day or slot, since either
+ * can hold several: "Remove meal" in the sheet means the meal it was opened on, and an id
  * from another household simply matches nothing.
  */
 export function removeMeal(householdId: string, mealId: string): boolean {
