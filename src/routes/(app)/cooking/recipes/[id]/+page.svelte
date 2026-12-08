@@ -19,8 +19,6 @@
 	import RecipeStepRow from '$lib/components/cooking/RecipeStepRow.svelte';
 	import { dietName, tagName } from '$lib/components/cooking/tag-names';
 	import ShoppingResultBanner from '$lib/components/cooking/ShoppingResultBanner.svelte';
-	import BasketIcon from '$lib/components/icons/BasketIcon.svelte';
-	import Button from '$lib/components/ui/Button.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
 	import { messages } from '$lib/i18n';
 	import type { IngredientPick } from '$lib/server/services/recipe-shopping';
@@ -60,7 +58,7 @@
 	let menu = $state(false);
 
 	/**
-	 * The ingredient picker [3e]. Two ways in: the basket here, which opens on
+	 * The ingredient picker [3e]. Two ways in: "Add to list" here, which opens on
 	 * the reading the load already did, and the plan sheet's toggle, whose
 	 * `?/plan` answer carries a picker for whichever recipe *it* chose — not
 	 * necessarily this one. Copied out of `form` so closing it sticks.
@@ -77,7 +75,7 @@
 	 * once at mount and written back on every step, the same one-way traffic
 	 * cook mode's `?step=` runs: `replaceState` keeps the address bar honest
 	 * without a round trip, so a reload comes back to the same amounts and
-	 * "Start cook mode" carries the choice through the link.
+	 * "Cook" carries the choice through the link.
 	 *
 	 * Null for a recipe that never recorded what it serves — there is nothing to
 	 * scale from, so the control doesn't appear.
@@ -181,11 +179,9 @@
 			// The count this reader chose, not the one it was written for: the
 			// amounts below have already moved, and a meta line still saying
 			// "Serves 4" over six people's worth of pasta is the contradiction.
-			{ icon: Users, text: recipe.servings ? m.cooking.serves(serves ?? recipe.servings) : null },
-			{
-				icon: ChefHat,
-				text: recipe.createdBy ? m.cooking.recipe.addedBy(recipe.createdBy.displayName) : null
-			}
+			{ icon: Users, text: recipe.servings ? m.cooking.serves(serves ?? recipe.servings) : null }
+			// Who added it is not here: a household of two knows, and it crowded the
+			// line the cook actually reads (→ DECISIONS #345).
 		].filter((entry) => entry.text !== null)
 	);
 </script>
@@ -293,21 +289,20 @@
 		<button type="button" class="plan" onclick={() => (choosingDay = true)}>
 			<CalendarDays size={17} strokeWidth={2.2} aria-hidden="true" />{m.cooking.recipe.addToPlan}
 		</button>
-		{#if data.pick}
-			<button
-				type="button"
-				class="basket"
-				aria-label={m.cooking.recipe.pickForList}
-				onclick={() => (picking = data.pick)}
-			>
-				<BasketIcon size={20} strokeWidth={1.9} />
-			</button>
+		<!-- Up here, not under the last step: you open a recipe to cook it, and
+			 the way in shouldn't need a scroll past the whole method (→ #345). -->
+		{#if recipe.steps.length > 0}
+			<a class="cook" href={cookHref}>
+				<ChefHat size={18} strokeWidth={2} aria-hidden="true" />{m.cooking.recipe.cook}
+			</a>
 		{/if}
 	</div>
 
 	<ShoppingResultBanner result={shopping} />
 
 	{#if recipe.ingredients.length > 0}
+		<!-- The one way to the picker [3e]: beside the ingredients it picks from.
+			 A basket beside "Add to plan" used to open the same sheet (→ #345). -->
 		<div class="section-head">
 			<h2>{m.cooking.recipe.ingredients}</h2>
 			{#if data.pick}
@@ -357,10 +352,6 @@
 				{/each}
 			</ol>
 		{/each}
-
-		<Button variant="dark" href={cookHref}>
-			<ChefHat size={18} strokeWidth={2} />{m.cooking.recipe.startCookMode}
-		</Button>
 	{:else}
 		<p class="no-steps">
 			{m.cooking.recipe.noStepsLead}<a href="/cooking/recipes/{recipe.id}/edit"
@@ -516,38 +507,42 @@
 
 	.actions {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 10px;
 		margin-bottom: 26px;
 	}
 
-	.plan {
+	/* Two equal halves; at a large phone text size the basis (in em) outgrows
+	   half the row and they stack instead of squeezing their labels. */
+	.plan,
+	.cook {
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		gap: 8px;
-		flex: 1;
+		flex: 1 1 8.5em;
 		padding: 14px;
+		/* The dark one needs its hairline; the sage one an invisible match, so the
+		   two stay the same height when they stack. */
+		border: 1.5px solid transparent;
 		border-radius: var(--r-input);
-		background: var(--sage);
 		box-shadow: var(--shadow-button);
 		font-size: var(--fs-17);
 		font-weight: 700;
+		text-align: center;
+	}
+
+	.plan {
+		background: var(--sage);
 		color: var(--on-sage);
 	}
 
-	/* `align-self`, not `height: 100%`: the button is the flex item now that it
-	   isn't wrapped in a form, and a percentage height against an auto-height
-	   row resolves to auto — which is a basket half the height of "Add to plan". */
-	.basket {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		align-self: stretch;
-		width: 52px;
-		border: 1.5px solid var(--border);
-		border-radius: var(--r-input);
-		background: var(--card);
-		color: var(--sage);
+	/* The dark button of the mockup's "Start cook mode", moved up beside the plan. */
+	.cook {
+		border-color: var(--btn-dark-border);
+		background: var(--btn-dark);
+		color: var(--btn-dark-text);
+		text-decoration: none;
 	}
 
 	.section-head {

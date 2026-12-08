@@ -47,7 +47,7 @@ test('open a recipe and step through cook mode', async ({ page }) => {
 	await expect(page).toHaveURL(/\/cooking\/recipes\/[^/]+$/);
 	await expect(page.getByRole('heading', { name: SEED.recipes.curry, level: 1 })).toBeVisible();
 
-	await page.getByRole('link', { name: 'Start cook mode' }).click();
+	await page.getByRole('link', { name: 'Cook', exact: true }).click();
 	await expect(page).toHaveURL(/\/cook$/);
 	// Get ready comes first (→ plan 47); Start cooking is step 1.
 	await expect(page.getByRole('heading', { name: 'Get ready', level: 1 })).toBeVisible();
@@ -64,6 +64,34 @@ test('open a recipe and step through cook mode', async ({ page }) => {
 	await expect(
 		page.locator('meta[name="theme-color"][media="(prefers-color-scheme: light)"]')
 	).toHaveAttribute('content', '#22201C');
+});
+
+test('a recipe opens with the way into cook mode on top, one way to the list, no byline', async ({
+	page
+}) => {
+	await page.goto('/cooking/recipes');
+	await page
+		.getByRole('link', { name: new RegExp(SEED.recipes.curry) })
+		.first()
+		.click();
+	await expect(page.getByRole('heading', { name: SEED.recipes.curry, level: 1 })).toBeVisible();
+
+	// Cook sits beside Add to plan, above the ingredients — reachable without a
+	// scroll past the whole method (→ DECISIONS #345).
+	const cook = page.getByRole('link', { name: 'Cook', exact: true });
+	await expect(cook).toHaveCount(1);
+	const ingredients = page.getByRole('heading', { name: 'Ingredients', level: 2 });
+	const cookBox = await cook.boundingBox();
+	const ingredientsBox = await ingredients.boundingBox();
+	expect(cookBox!.y).toBeLessThan(ingredientsBox!.y);
+	expect(cookBox!.y + cookBox!.height).toBeLessThan(page.viewportSize()!.height);
+
+	// The picker has one door, beside the ingredients; the basket is gone.
+	await expect(page.getByRole('button', { name: /shopping list/i })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Add to list' })).toHaveCount(1);
+
+	// Who added the recipe isn't on it.
+	await expect(page.getByText(/^Added by /)).toHaveCount(0);
 });
 
 test('the week shows this week and next', async ({ page }) => {
@@ -130,7 +158,7 @@ test('a step’s own timer, set in the form, is the one cook mode offers by name
 	await expect(page.getByRole('heading', { name: 'E2E Nudeln', level: 1 })).toBeVisible();
 	await expect(page.getByText('Nudeln · 10:00')).toBeVisible();
 
-	await page.getByRole('link', { name: 'Start cook mode' }).click();
+	await page.getByRole('link', { name: 'Cook', exact: true }).click();
 	await page.getByRole('button', { name: 'Start cooking' }).click();
 	await expect(page.getByRole('button', { name: 'Start Nudeln · 10:00' })).toBeVisible();
 
@@ -139,7 +167,7 @@ test('a step’s own timer, set in the form, is the one cook mode offers by name
 	await page.getByRole('button', { name: 'Timer for step 1' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Remove timer' }).click();
 	await page.getByRole('button', { name: 'Save changes' }).click();
-	await page.getByRole('link', { name: 'Start cook mode' }).click();
+	await page.getByRole('link', { name: 'Cook', exact: true }).click();
 	await page.getByRole('button', { name: 'Start cooking' }).click();
 	await expect(page.getByRole('button', { name: 'Start 9:00 timer' })).toBeVisible();
 });
@@ -210,7 +238,7 @@ test('cooking for more people rewrites the amounts a step names, and nothing els
 	await expect(step.locator('.scaled')).toHaveCount(2);
 
 	// Cook mode, inheriting the count, says the same.
-	await page.getByRole('link', { name: 'Start cook mode' }).click();
+	await page.getByRole('link', { name: 'Cook', exact: true }).click();
 	await page.getByRole('button', { name: 'Start cooking' }).click();
 	await expect(page.locator('.scaled').first()).toContainText('4');
 });
@@ -257,7 +285,7 @@ test('the seeded lasagne reads in parts, with its notes and its stored links (pl
 	await expect(sheet).toHaveCount(0);
 
 	// Cook mode: the part beside the step's number, and the same rewritten run.
-	await page.getByRole('link', { name: 'Start cook mode' }).click();
+	await page.getByRole('link', { name: 'Cook', exact: true }).click();
 	await page.getByRole('button', { name: 'Start cooking' }).click();
 	await page.getByRole('button', { name: 'Next' }).click();
 	await expect(page.locator('.eyebrow')).toHaveText('Step 2 of 7 · Bolognese');
@@ -497,7 +525,7 @@ test('a timer counts on past zero, and is still there after the app was closed (
 		.getByRole('link', { name: new RegExp(SEED.recipes.curry) })
 		.first()
 		.click();
-	await page.getByRole('link', { name: 'Start cook mode' }).click();
+	await page.getByRole('link', { name: 'Cook', exact: true }).click();
 	await expect(page).toHaveURL(/\/cook$/);
 
 	// The sheet only offers whole minutes, and nobody wants a test that takes one.
@@ -538,7 +566,7 @@ test('tapping a finished timer’s bar goes to look at it, and doesn’t stop it
 		.getByRole('link', { name: new RegExp(SEED.recipes.curry) })
 		.first()
 		.click();
-	await page.getByRole('link', { name: 'Start cook mode' }).click();
+	await page.getByRole('link', { name: 'Cook', exact: true }).click();
 	await expect(page).toHaveURL(/\/cook$/);
 
 	const recipeId = new URL(page.url()).pathname.split('/')[3];
@@ -586,7 +614,7 @@ test.describe('on an Android phone', () => {
 			.getByRole('link', { name: new RegExp(SEED.recipes.curry) })
 			.first()
 			.click();
-		await page.getByRole('link', { name: 'Start cook mode' }).click();
+		await page.getByRole('link', { name: 'Cook', exact: true }).click();
 		await page.getByRole('button', { name: 'Start cooking' }).click();
 		await page.getByRole('button', { name: 'Start 2:00 timer' }).click();
 
@@ -625,7 +653,7 @@ test.describe('on an Android phone', () => {
 			.getByRole('link', { name: new RegExp(SEED.recipes.curry) })
 			.first()
 			.click();
-		await page.getByRole('link', { name: 'Start cook mode' }).click();
+		await page.getByRole('link', { name: 'Cook', exact: true }).click();
 		await expect(page).toHaveURL(/\/cook$/);
 
 		const recipeId = new URL(page.url()).pathname.split('/')[3];
@@ -655,7 +683,7 @@ test('Get ready keeps its ticks, sets the count, and the steps show what they ne
 		.first()
 		.click();
 	await page.getByRole('heading', { name: SEED.recipes.lasagne, level: 1 }).waitFor();
-	await page.getByRole('link', { name: 'Start cook mode' }).click();
+	await page.getByRole('link', { name: 'Cook', exact: true }).click();
 
 	// Every ingredient under its part, with its note, tickable.
 	await expect(page.getByRole('heading', { name: 'Get ready', level: 1 })).toBeVisible();
@@ -741,7 +769,7 @@ test('Get ready keeps its ticks, sets the count, and the steps show what they ne
 	await page.getByRole('button', { name: 'Next' }).click();
 	await page.getByRole('link', { name: 'Finish' }).click();
 	await page.getByRole('heading', { name: SEED.recipes.lasagne, level: 1 }).waitFor();
-	await page.getByRole('link', { name: 'Start cook mode' }).click();
+	await page.getByRole('link', { name: 'Cook', exact: true }).click();
 	await expect(zwiebel).toHaveAttribute('aria-pressed', 'false');
 });
 
@@ -753,7 +781,7 @@ test('a step read by the matcher lists what it names; one part says no part (pla
 		.getByRole('link', { name: new RegExp(SEED.recipes.curry) })
 		.first()
 		.click();
-	await page.getByRole('link', { name: 'Start cook mode' }).click();
+	await page.getByRole('link', { name: 'Cook', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Get ready', level: 1 })).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Start cooking' }).click();

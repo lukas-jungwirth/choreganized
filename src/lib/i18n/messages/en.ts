@@ -1388,17 +1388,16 @@ export const en = {
 		recipe: {
 			back: 'Back to recipes',
 			options: 'Recipe options',
-			addedBy: (name: string) => `Added by ${name}`,
 			addToPlan: 'Add to plan',
-			/** The basket [7a] — it opens the picker rather than adding outright. */
-			pickForList: 'Choose ingredients for the shopping list',
+			/** Beside "Ingredients" [7a]: it opens the picker [3e] rather than adding outright. */
 			addToList: 'Add to list',
 			ingredients: 'Ingredients',
 			/** The stepper over the ingredient list (→ SPEC §4.5). */
 			cookingFor: 'Cooking for',
 			writtenFor: (count: number) => `written for ${count}`,
 			steps: 'Steps',
-			startCookMode: 'Start cook mode',
+			/** Half the action row [7a], so short (→ DECISIONS #345). */
+			cook: 'Cook',
 			/** Split so the middle run can be the link to the edit screen. */
 			noStepsLead: 'No steps written down yet. ',
 			noStepsLink: 'Add them',
