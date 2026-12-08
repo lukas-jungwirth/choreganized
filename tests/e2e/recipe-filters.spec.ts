@@ -137,7 +137,7 @@ test.describe('on the owner household', () => {
 		await tags.getByRole('button', { name: 'Soup', exact: true }).click();
 		await tags.getByRole('button', { name: 'Lunch', exact: true }).click();
 		await tags.getByRole('button', { name: 'Vegan', exact: true }).click();
-		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		await page.getByRole('button', { name: 'Save recipe', exact: true }).click();
 
 		await expect(page.getByRole('heading', { name: 'Filter test soup', level: 1 })).toBeVisible();
 		const pills = page.getByRole('list', { name: 'Tags' });
@@ -192,7 +192,7 @@ test.describe('sorting untagged recipes (→ plan 41)', () => {
 		await page.getByRole('textbox', { name: 'Recipe name' }).fill('Sorting test stew');
 		await page.getByRole('textbox', { name: 'Add an ingredient' }).fill('500 g Rindfleisch');
 		await page.getByRole('textbox', { name: 'Add an ingredient' }).press('Enter');
-		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		await page.getByRole('button', { name: 'Save recipe', exact: true }).click();
 		await expect(page.getByRole('heading', { name: 'Sorting test stew', level: 1 })).toBeVisible();
 		const recipeUrl = page.url();
 

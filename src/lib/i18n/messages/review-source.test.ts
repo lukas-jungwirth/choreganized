@@ -1,8 +1,9 @@
 /**
  * The review names what the draft was read from (→ plans 45, 48, DECISIONS
  * #342): "the page" only for a page. A paste, photos and a saved recipe's
- * tidy have no page, and a banner saying "Everything else matches the page"
- * over pasted text reads as if the app mixed two recipes up.
+ * tidy have no page, and a line naming the page over pasted text reads as if
+ * the app mixed two recipes up. The banner itself names no source at all
+ * since 2026-12-08: it says the recipe was read automatically.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
@@ -16,37 +17,30 @@ describe('the review’s banner line, per source', () => {
 	const en = catalog('en').cooking.import.review;
 	const de = catalog('de').cooking.import.review;
 
-	it('says what the draft matches, in English', () => {
-		assert.equal(en.restMatches('page'), 'Everything else matches the page.');
-		assert.equal(en.restMatches('text'), 'Everything else matches your text.');
-		assert.equal(en.restMatches('photo'), 'Everything else matches the photos.');
-		assert.equal(en.restMatches('recipe'), 'Everything else matches the saved recipe.');
-		assert.equal(en.allMatch('text', 5, 3), 'All 5 ingredients and 3 steps match your text.');
-		assert.equal(
-			en.allMatch('recipe', 5, 3),
-			'All 5 ingredients and 3 steps match the saved recipe.'
-		);
-	});
-
-	it('says what the draft matches, in German', () => {
-		assert.equal(de.restMatches('page'), 'Alles andere stimmt mit der Seite überein.');
-		assert.equal(de.restMatches('text'), 'Alles andere stimmt mit deinem Text überein.');
-		assert.equal(de.restMatches('photo'), 'Alles andere stimmt mit den Fotos überein.');
-		assert.equal(
-			de.restMatches('recipe'),
-			'Alles andere stimmt mit dem gespeicherten Rezept überein.'
-		);
-		assert.equal(
-			de.allMatch('recipe', 5, 3),
-			'Alle 5 Zutaten und 3 Schritte stimmen mit dem gespeicherten Rezept überein.'
-		);
+	it('claims nothing when nothing was asked: read automatically, have a look', () => {
+		// No question can also mean nothing was compared (no AI, photos), so the
+		// banner never says the recipe matches anything (Lukas, 2026-12-08).
+		for (const from of ['page', 'text', 'photo'] as const) {
+			assert.equal(en.auto(from), 'Imported automatically');
+			assert.equal(en.autoLine(from), 'Have a quick look that everything was read right.');
+			assert.equal(de.auto(from), 'Automatisch importiert');
+			assert.equal(de.autoLine(from), 'Prüf kurz, ob alles richtig erkannt wurde.');
+		}
+		assert.equal(en.auto('recipe'), 'Tidied up automatically');
+		assert.equal(de.auto('recipe'), 'Automatisch aufgeräumt');
+		assert.equal(de.autoLine('recipe'), 'Prüf kurz, ob alles stimmt.');
+		for (const t of [en, de]) {
+			for (const from of SOURCES) {
+				assert.doesNotMatch(`${t.auto(from)} ${t.autoLine(from)}`, /match|überein/i);
+			}
+		}
 	});
 
 	it('names a page only for a page, in every line that names the source', () => {
 		for (const from of SOURCES.filter((one) => one !== 'page')) {
 			const lines = (t: typeof en) => [
-				t.restMatches(from),
-				t.allMatch(from, 2, 2),
+				t.auto(from),
+				t.autoLine(from),
 				t.choice(from, 'A', 'B'),
 				t.amountDiffers(from, '500 g', '50 g'),
 				t.nameDiffers(from, 'x'),
@@ -66,9 +60,7 @@ describe('the review’s banner line, per source', () => {
 		for (const from of SOURCES) {
 			for (const t of [en, de]) {
 				assert.doesNotMatch(
-					[t.restMatches(from), t.allMatch(from, 1, 1), t.noSteps(from), t.usePageText(from)].join(
-						' '
-					),
+					[t.auto(from), t.autoLine(from), t.noSteps(from), t.usePageText(from)].join(' '),
 					/\u2014/
 				);
 			}

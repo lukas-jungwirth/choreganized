@@ -10,8 +10,10 @@
 	  write it ("400 g Nudeln", "1 Karotte, in Scheiben"): plan 42's reader with
 	  the household's own words, and plan 44's note split (`ruleRow`).
 	- A recipe without parts never shows the word: no heading, only "Add part"
-	  at the end. A part's name is edited in place; emptied, the part joins the
-	  one above.
+	  at the end (the one place a part is made; a step joins one through its ⋯
+	  menu). A part's name is edited in place; "Dissolve part" removes it.
+	- The ➕ before the add field opens the ingredient sheet for a new row: the
+	  long way in, with whatever was typed already read into its fields.
 
 	It holds no state of its own beyond what is being typed: the form owns the
 	parts and every change goes back through a callback.
@@ -37,11 +39,27 @@
 		onaddline: (partId: string, line: string) => void;
 		onedit: (rowId: string) => void;
 		onrename: (from: string, to: string) => void;
+		ondissolve: (name: string) => void;
 		onaddpart: (name: string) => void;
+		/**
+		 * The ➕: a new row in the sheet, from what the part's field holds.
+		 * `added` empties the field, called only when the sheet adds the row.
+		 */
+		onaddsheet: (partId: string, line: string, added: () => void) => void;
 	};
 
-	let { parts, showParts, canAdd, onrows, onaddline, onedit, onrename, onaddpart }: Props =
-		$props();
+	let {
+		parts,
+		showParts,
+		canAdd,
+		onrows,
+		onaddline,
+		onedit,
+		onrename,
+		ondissolve,
+		onaddpart,
+		onaddsheet
+	}: Props = $props();
 
 	const m = messages();
 	const t = m.cooking.form;
@@ -71,7 +89,7 @@
 
 {#each shown as part, partAt (part.id)}
 	{#if part.name && showParts}
-		<PartName name={part.name} {onrename} />
+		<PartName name={part.name} {onrename} {ondissolve} />
 	{/if}
 	<div class="card">
 		<ul
@@ -112,8 +130,16 @@
 			{/each}
 		</ul>
 		{#if canAdd}
-			<label class="add">
-				<span class="plus" aria-hidden="true"><Plus size={14} strokeWidth={2.6} /></span>
+			<div class="add">
+				<button
+					type="button"
+					class="plus"
+					aria-label={part.name ? t.addInSheetTo(part.name) : t.addInSheet}
+					onclick={() =>
+						onaddsheet(part.id, (lines[part.id] ?? '').trim(), () => (lines[part.id] = ''))}
+				>
+					<span class="dot" aria-hidden="true"><Plus size={14} strokeWidth={2.6} /></span>
+				</button>
 				<input
 					type="text"
 					bind:value={lines[part.id]}
@@ -123,7 +149,7 @@
 					autocomplete="off"
 					onkeydown={(event) => addLine(part.id, event)}
 				/>
-			</label>
+			</div>
 		{/if}
 	</div>
 {/each}
@@ -204,9 +230,8 @@
 	.add {
 		display: flex;
 		align-items: center;
-		gap: 10px;
 		min-height: 48px;
-		padding: 0 14px;
+		padding: 0 14px 0 4px;
 		border-top: 1px solid var(--divider);
 	}
 
@@ -214,10 +239,18 @@
 		border-top: 0;
 	}
 
+	/* A 44px target around the 24px dot, in the grip's column. */
 	.plus {
 		display: grid;
 		place-items: center;
 		flex: none;
+		width: 44px;
+		height: 44px;
+	}
+
+	.dot {
+		display: grid;
+		place-items: center;
 		width: 24px;
 		height: 24px;
 		border-radius: 50%;
@@ -235,12 +268,21 @@
 		color: var(--ink);
 	}
 
+	/* Focus is the dot filling sage, never a ring: the card's rounded corners
+	   clipped the old inset one (Lukas, 2026-12-08). */
 	.add input:focus {
 		outline: none;
 	}
 
-	.add:focus-within {
-		box-shadow: inset 0 0 0 1.5px var(--sage);
+	.add:focus-within .dot {
+		background: var(--sage);
+		color: var(--on-sage);
+	}
+
+	.plus:focus-visible {
+		outline: 2px solid var(--sage);
+		outline-offset: -4px;
+		border-radius: 50%;
 	}
 
 	.add input::placeholder {

@@ -1,14 +1,16 @@
 <!--
 	The steps of the editor [E3a] (→ plan 46): cards under part headings,
 	numbered straight through. Steps are not dragged; each card's ⋯ menu moves
-	it (up, down, to another part) or deletes it. "Add step" adds to the last
-	part; "Add part" at the end, as under the ingredients. The form owns the
-	parts; this draws them and hands every change back.
+	it (up, down, to another part) or deletes it (not the only step: there is
+	always one to type into). "Add step" adds to the last part. A part is made
+	under the ingredients only (Lukas, 2026-12-08: "Add step" and "Add part"
+	side by side looked alike, and a step is added far more often); a step
+	joins one through "Move to part…". The form owns the parts; this draws
+	them and hands every change back.
 -->
 <script lang="ts">
 	import { messages } from '$lib/i18n';
 	import type { EditorPart, EditorStep } from '$lib/utils/recipe-editor';
-	import AddPart from './AddPart.svelte';
 	import PartName from './PartName.svelte';
 	import StepCard from './StepCard.svelte';
 
@@ -29,7 +31,7 @@
 		onremove: (id: string) => void;
 		onadd: () => void;
 		onrename: (from: string, to: string) => void;
-		onaddpart: (name: string) => void;
+		ondissolve: (name: string) => void;
 	};
 
 	let {
@@ -45,7 +47,7 @@
 		onremove,
 		onadd,
 		onrename,
-		onaddpart
+		ondissolve
 	}: Props = $props();
 
 	const m = messages();
@@ -64,7 +66,7 @@
 
 {#each parts as part, partAt (part.id)}
 	{#if part.name && showParts}
-		<PartName name={part.name} {onrename} />
+		<PartName name={part.name} {onrename} {ondissolve} />
 	{/if}
 	{#if part.rows.length}
 		<ol class="steps" start={starts[partAt] + 1}>
@@ -77,6 +79,7 @@
 					{number}
 					first={number === 1}
 					last={number === total}
+					only={total === 1}
 					{showParts}
 					linked={said.linked}
 					suggested={said.suggested}
@@ -96,7 +99,6 @@
 {#if canAdd}
 	<button type="button" class="dashed" onclick={onadd}>+ {m.cooking.form.addStep}</button>
 {/if}
-<AddPart onadd={onaddpart} />
 
 <style>
 	.steps {

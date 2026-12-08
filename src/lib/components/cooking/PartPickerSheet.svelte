@@ -56,6 +56,12 @@
 
 <BottomSheet bind:open {eyebrow} title={t.title}>
 	<div class="list" role="radiogroup" aria-label={t.title}>
+		<!-- First, where such steps stand: above every part's heading. -->
+		<button type="button" role="radio" aria-checked={current === null} onclick={() => pick(null)}>
+			<span class="radio" aria-hidden="true"></span>
+			<span class="name">{t.none}</span>
+			<small>{t.noneWhere}</small>
+		</button>
 		{#each parts as part (part.name)}
 			<button
 				type="button"
@@ -68,10 +74,6 @@
 				{#if part.holds}<small>{part.holds}</small>{/if}
 			</button>
 		{/each}
-		<button type="button" role="radio" aria-checked={current === null} onclick={() => pick(null)}>
-			<span class="radio" aria-hidden="true"></span>
-			<span class="name">{t.none}</span>
-		</button>
 	</div>
 
 	{#if naming}

@@ -114,7 +114,7 @@
 
 <div class="group" role="group" aria-labelledby="{uid}-diet">
 	<p class="legend" id="{uid}-diet">
-		{m.cooking.tags.diet}<small>{m.cooking.tags.pickOne}</small>
+		{m.cooking.tags.diet}
 	</p>
 	<div class="chips">
 		{#each RECIPE_DIETS as value (value)}
@@ -169,14 +169,6 @@
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		color: var(--text-4);
-	}
-
-	.legend small {
-		font-size: var(--fs-13);
-		font-weight: 500;
-		letter-spacing: 0;
-		text-transform: none;
-		color: var(--text-5);
 	}
 
 	.chips {

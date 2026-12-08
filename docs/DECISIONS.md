@@ -5181,3 +5181,38 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      already lists every ingredient the step uses, including ones the text never names, with
      the step's share. "Salz · Pfeffer" on one shared row (#338) went with the list: on the
      tab each is its own row, as in the recipe's own list.
+351. **The recipe editor: one way to make a part, an explicit way to drop one, Save at the
+     bottom** (2026-12-08; Lukas's feedback on the rebuilt editor, plan 46; amends #326's
+     editor layout). Parts stay stored per list (an ingredient's and a step's `section` each),
+     because pages really have one side only: chefkoch, gutekueche and servus group the
+     ingredients ("Für den Teig") and give the steps as one block. The screen makes them one
+     idea instead:
+     - **"Add part" only under the ingredients.** The one under the steps looked exactly like
+       "Add step", which is added far more often. A step joins a part through ⋯ → "Move to
+       part…", which lists "No part · at the top, above the parts" first, because rows without
+       a part always stand above the first heading.
+     - **Naming a new part can be backed out of**: ✕ beside Add, Escape, or leaving the field
+       empty. Before, only Escape, which a phone has not got.
+     - **Dissolve part is a button**, under the field the ✎ opens; an emptied name puts the old
+       name back. "Leave it empty to join the part above" was a removal nobody would guess.
+     - **The only step has no Delete** (it only emptied the step, since there is always one to
+       type into); a ⋯ menu with nothing left in it is not drawn.
+     - **The ➕ opens the ingredient sheet** for a new row, with the typed line already read
+       into it; "New ingredient", Add, no Remove; closed, nothing is added.
+     - **The add field's focus is the ➕ dot filling sage**, not an inset ring: the card's
+       rounded corners clipped the ring's.
+     - **Save is a sticky bar at the bottom** (`ui/ActionBar`), in the editor and the import
+       review alike; the header keeps Cancel/Discard and the title. No other screen has its
+       primary action top right, and the editor already had a second Save at the bottom.
+352. **The import review claims nothing it did not check** (2026-12-08; Lukas; amends #342's
+     banner lines). "Nothing to check · All 22 ingredients and 10 steps match the page" also
+     showed when nothing was compared at all: without AI, or from photos, where "Nothing to
+     check" stood right above "Check it against the cookbook". With nothing asked, the banner
+     now says "Imported automatically · Have a quick look that everything was read right." (a
+     tidy: "Tidied up automatically"), in a neutral box; the gold count and the sage "Nothing
+     left to check" stay for when there were questions. "Links are a guess", "Everything else
+     matches …" and "All … match …" are gone, and with them the banner naming its source.
+     Two more small ones from the same feedback: the Tags block no longer dots an import's
+     tags or says where they came from (the whole draft came from the same page), and Diet
+     lost its "pick one" (one chip or none says so by itself). The sorting pass keeps its
+     dots, where a guess sits next to tags somebody chose.

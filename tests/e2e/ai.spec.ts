@@ -177,18 +177,20 @@ test('an AI import arrives pinned and timed, adapted as asked, and saves into co
 	const log = await (await page.request.get(`${FAKE_AI}/__requests`)).json();
 	expect(JSON.stringify(log.at(-1).body)).toContain('mit Tofu statt Ei');
 
-	// The AI said what the dish is (→ plan 41): ticked and dotted, from the list only.
-	await expect(page.getByRole('button', { name: 'Breakfast, suggested' })).toHaveAttribute(
+	// The AI said what the dish is (→ plan 41): ticked, from the list only. Not
+	// dotted and not explained any more: the whole draft came from the same
+	// place (Lukas, 2026-12-08).
+	await expect(page.getByRole('button', { name: 'Breakfast', exact: true })).toHaveAttribute(
 		'aria-pressed',
 		'true'
 	);
-	await expect(page.getByRole('button', { name: 'Vegetarian, suggested' })).toHaveAttribute(
+	await expect(page.getByRole('button', { name: 'Vegetarian', exact: true })).toHaveAttribute(
 		'aria-pressed',
 		'true'
 	);
-	await expect(
-		page.getByText('The dotted ones are the AI’s suggestion. Tap one to change it.')
-	).toBeVisible();
+	await expect(page.getByText(/Tap one to change it/)).toHaveCount(0);
+	// "Diet" takes one, and the chips say so by themselves.
+	await expect(page.getByText('pick one')).toHaveCount(0);
 
 	await page.getByRole('button', { name: 'Save recipe' }).click();
 	await expect(page.getByRole('heading', { name: 'Gemini pancakes', level: 1 })).toBeVisible();
@@ -348,7 +350,7 @@ test('the sorting pass asks the AI once and dots what it suggests (→ plan 41)'
 	await page.getByRole('textbox', { name: 'Recipe name' }).fill('AI sorting test');
 	await page.getByRole('textbox', { name: 'Add an ingredient' }).fill('2 Karotten');
 	await page.getByRole('textbox', { name: 'Add an ingredient' }).press('Enter');
-	await page.getByRole('button', { name: 'Save', exact: true }).click();
+	await page.getByRole('button', { name: 'Save recipe', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'AI sorting test', level: 1 })).toBeVisible();
 	const recipeUrl = page.url();
 

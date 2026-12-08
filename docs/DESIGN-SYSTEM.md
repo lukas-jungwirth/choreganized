@@ -109,7 +109,7 @@ Built so far — plan 01: **Button · TextField · Avatar · ColorPicker** + `sh
 480px page shell for onboarding/login). Plan 02: **Card · AvatarStack · CheckCircle · Chip ·
 SegmentedControl · Toggle · ProgressBar · Banner · EmptyState · FAB · BottomSheet ·
 CenterModal**, plus `shell/TabBar` · `shell/PageHeader` and the bespoke icons in
-`components/icons/`. Plan 03: **Select · Stepper** + `shell/SubHeader`. Plan 04: **DateField**. Plan 31: **CodeInput**.
+`components/icons/`. Plan 03: **Select · Stepper** + `shell/SubHeader`. Plan 04: **DateField**. Plan 31: **CodeInput**. The recipe fixes of 2026-12-08: **ActionBar**.
 Plan 05: **RowGroup**, `Banner` gained an acting/dismissable form, plus the feature component
 **`components/EnablePush`** (the push permission state machine, in a Settings row or as Home's
 one-time prompt card). Plan 07: **SearchField**, and `RowGroup` gained the `surface="sunken"`
@@ -295,6 +295,11 @@ none` — the knob's `transform` otherwise paints it over the input and swallows
   (→ [DECISIONS #51](DECISIONS.md)).
 - **EmptyState** — 88px icon well (`--sunken`, r26), Fraunces 21px title, `--text-4` copy,
   free-form `action` snippet ([7f] pairs starters with a button).
+- **ActionBar** — a screen's primary action at the bottom of the column (DECISIONS #351):
+  sticky, so it rides at the end of the page's flow and never covers the last row, lifted
+  above the tab bar and the timer dock (`--tabbar-h` + `--timer-dock-h` + the safe area), the
+  page fading out under it (`--bg` gradient). Holds a full-width `Button`. Used by the recipe
+  editor and the import review; no screen keeps its primary action top right.
 - **FAB** — 54px sage circle, `--shadow-fab`, above the tab bar and pinned to the 480px
   column's right edge, not the viewport's.
 - **TabBar** — fixed, 84px, `--tabbar-bg` + `backdrop-filter: blur(16px)`, top hairline

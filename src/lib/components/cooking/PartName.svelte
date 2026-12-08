@@ -1,8 +1,13 @@
 <!--
 	A part's heading in the editor (→ plan 46), its name edited in place: ✎
-	turns the heading into a field, Enter or leaving it keeps the new name, and
-	an emptied name dissolves the part into the one above. A part is one thing
-	in the recipe, so the name changes over its ingredients and its steps alike.
+	turns the heading into a field, Enter or leaving it keeps the new name. A
+	part is one thing in the recipe, so the name changes over its ingredients
+	and its steps alike.
+
+	Removing a part is a button of its own, "Dissolve part", under the field
+	(Lukas, 2026-12-08: "remove part by leaving empty is bad UI"): its rows join
+	the part above, or stand without a part when it is the first. An emptied
+	name is not a removal any more; it puts the name back.
 -->
 <script lang="ts">
 	import { messages } from '$lib/i18n';
@@ -10,9 +15,14 @@
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import { tick } from 'svelte';
 
-	type Props = { name: string; onrename: (from: string, to: string) => void };
+	type Props = {
+		name: string;
+		onrename: (from: string, to: string) => void;
+		/** The part dissolved: its rows join the part above. */
+		ondissolve: (name: string) => void;
+	};
 
-	let { name, onrename }: Props = $props();
+	let { name, onrename, ondissolve }: Props = $props();
 
 	const m = messages();
 	const t = m.cooking.form.part;
@@ -32,12 +42,26 @@
 	function commit() {
 		if (!editing) return;
 		editing = false;
-		if (value.replace(/\s+/g, ' ').trim() !== name) onrename(name, value);
+		const clean = value.replace(/\s+/g, ' ').trim();
+		// Empty puts the old name back: dissolving is the button's job.
+		if (clean && clean !== name) onrename(name, clean);
+	}
+
+	/** Leaving the editing block commits; moving within it (Tab to "Dissolve part") does not. */
+	function left(event: FocusEvent & { currentTarget: HTMLElement }) {
+		const next = event.relatedTarget as Node | null;
+		if (next && event.currentTarget.contains(next)) return;
+		commit();
+	}
+
+	function dissolve() {
+		editing = false;
+		ondissolve(name);
 	}
 </script>
 
 {#if editing}
-	<div class="editing">
+	<div class="editing" onfocusout={left}>
 		<input
 			bind:this={field}
 			aria-label={t.name}
@@ -45,8 +69,6 @@
 			maxlength={RECIPE_SECTION_MAX}
 			enterkeyhint="done"
 			autocomplete="off"
-			aria-describedby="{uid}-hint"
-			onblur={commit}
 			onkeydown={(event) => {
 				if (event.key === 'Escape') {
 					editing = false;
@@ -57,7 +79,18 @@
 				commit();
 			}}
 		/>
-		<p class="hint" id="{uid}-hint">{t.renameHint}</p>
+		<!-- Pointer-down keeps the focus in the field, so its blur does not close
+			 the row before the tap lands (Safari never focuses a tapped button). -->
+		<button
+			type="button"
+			class="dissolve"
+			aria-describedby="{uid}-hint"
+			onpointerdown={(event) => event.preventDefault()}
+			onclick={dissolve}
+		>
+			{t.dissolve}
+		</button>
+		<p class="hint" id="{uid}-hint">{t.dissolveHint}</p>
 	</div>
 {:else}
 	<h3 class="heading">
@@ -115,8 +148,17 @@
 		outline: none;
 	}
 
+	.dissolve {
+		min-height: 44px;
+		margin-top: 4px;
+		padding: 0 4px;
+		font-size: var(--fs-16);
+		font-weight: 600;
+		color: var(--danger);
+	}
+
 	.hint {
-		margin: 6px 4px 0;
+		margin: 0 4px;
 		font-size: var(--fs-14);
 		color: var(--text-4);
 	}

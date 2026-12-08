@@ -18,6 +18,7 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import ActionBar from '$lib/components/ui/ActionBar.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { messages } from '$lib/i18n';
 	import type { RecipeDetail } from '$lib/server/services/recipes';
@@ -282,6 +283,39 @@
 		editor.steps = renamePart(editor.steps, from, to);
 	}
 
+	/** A part dissolved: an empty name joins its rows to the part above, in both lists. */
+	function dissolve(name: string) {
+		rename(name, '');
+	}
+
+	/** The ➕'s new row, held outside the list until the sheet adds it. */
+	let adding = $state<{ partId: string; row: EditorIngredient; added: () => void } | null>(null);
+
+	/** Closed without Add, the typed line stays in its field: only an added row empties it. */
+	function openNew(partId: string, line: string, added: () => void) {
+		const read = line ? ruleRow(line, known) : null;
+		adding = {
+			partId,
+			row: { id: key(), ...(read ?? { name: '', quantity: null, unit: null, note: null }) },
+			added
+		};
+	}
+
+	function addFromSheet(fields: Omit<EditorIngredient, 'id'>, part: string | null) {
+		if (!adding) return;
+		const { partId, row, added } = adding;
+		added();
+		const made: EditorIngredient = { ...row, ...fields };
+		const into = editor.ingredients.find((one) => one.id === partId);
+		editor.ingredients = editor.ingredients.map((one) =>
+			one.id === partId ? { ...one, rows: [...one.rows, made] } : one
+		);
+		// Another part picked in the sheet: the row goes there, as an edit's would.
+		if (showParts && into && part !== into.name) {
+			editor.ingredients = moveToPart(editor.ingredients, made.id, part, key);
+		}
+	}
+
 	/* ── Steps ── */
 
 	function setStep(id: string, change: Partial<EditorStep>) {
@@ -373,15 +407,13 @@
 		};
 	}}
 >
+	<!-- Cancel and the title; Save is the bar at the bottom (Lukas, 2026-12-08). -->
 	<header>
 		<!-- From an import's review, back to it in place: the two are one screen in history. -->
 		<a class="cancel" href={back} data-sveltekit-replacestate={start ? true : undefined}
 			>{m.common.cancel}</a
 		>
 		<h1>{recipe ? m.cooking.form.edit : m.cooking.form.new}</h1>
-		<button type="submit" class="save" disabled={submitting || !name.trim()}>
-			{m.cooking.form.save}
-		</button>
 	</header>
 
 	{#if notice}
@@ -424,7 +456,9 @@
 		onaddline={addLine}
 		onedit={(id) => (editing = id)}
 		onrename={rename}
+		ondissolve={dissolve}
 		onaddpart={(part) => (editor.ingredients = addPart(editor.ingredients, part, key))}
+		onaddsheet={openNew}
 	/>
 
 	<h2 class="label">{m.cooking.form.steps}</h2>
@@ -441,7 +475,7 @@
 		onremove={removeStep}
 		onadd={addStep}
 		onrename={rename}
-		onaddpart={(part) => (editor.steps = addPart(editor.steps, part, key))}
+		ondissolve={dissolve}
 	/>
 
 	<!-- What posts: each ingredient as its fields, each step with its links, all
@@ -450,11 +484,11 @@
 		<input type="hidden" name={fieldName} {value} />
 	{/each}
 
-	<div class="submit">
+	<ActionBar>
 		<Button type="submit" disabled={submitting || !name.trim()}>
 			{recipe ? m.common.saveChanges : m.cooking.form.saveRecipe}
 		</Button>
-	</div>
+	</ActionBar>
 </form>
 
 {#if editing}
@@ -474,6 +508,22 @@
 			onclose={() => (editing = null)}
 		/>
 	{/if}
+{/if}
+
+{#if adding}
+	{@const into = editor.ingredients.find((one) => one.id === adding?.partId)}
+	<IngredientSheet
+		fresh
+		ingredient={adding.row}
+		part={into?.name ?? null}
+		parts={showParts ? partNames(editor) : []}
+		{own}
+		onsave={addFromSheet}
+		onadded={(word) => {
+			if (!own.some((one) => unitWordKey(one) === unitWordKey(word))) own = [...own, word];
+		}}
+		onclose={() => (adding = null)}
+	/>
 {/if}
 
 {#if linking}
@@ -526,19 +576,22 @@
 {/if}
 
 <style>
+	/* Cancel on the left, the title in the middle: the third column only keeps
+	   the title centred. */
 	header {
-		display: flex;
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
 		align-items: center;
-		justify-content: space-between;
 		gap: 12px;
 		padding: 4px 0 14px;
 	}
 
-	/* A navigation bar: Cancel, the title and Save share one line, so like a
-	   native one they stop growing early (→ DESIGN-SYSTEM "Type scale"). */
+	/* A navigation bar: Cancel and the title share one line, so like a native
+	   one they stop growing early (→ DESIGN-SYSTEM "Type scale"). */
 	.cancel {
 		display: flex;
 		align-items: center;
+		justify-self: start;
 		min-height: 44px;
 		font-size: min(var(--fs-17), 22px);
 		font-weight: 600;
@@ -549,18 +602,6 @@
 		min-width: 0;
 		font-size: min(var(--fs-20), 26px);
 		text-align: center;
-	}
-
-	.save {
-		min-height: 44px;
-		font-size: min(var(--fs-17), 22px);
-		font-weight: 700;
-		color: var(--sage);
-	}
-
-	.save:disabled {
-		opacity: 0.45;
-		cursor: default;
 	}
 
 	.notice {
@@ -581,9 +622,5 @@
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		color: var(--text-5);
-	}
-
-	.submit {
-		margin-top: 28px;
 	}
 </style>

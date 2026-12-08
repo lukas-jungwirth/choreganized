@@ -128,10 +128,8 @@ test.describe('with a provider set up', () => {
 	}) => {
 		await tidy(page, id);
 
-		// The review speaks of the saved recipe, never of a page.
-		await expect(
-			page.getByText('All 2 ingredients and 2 steps match the saved recipe.')
-		).toBeVisible();
+		// The review speaks of a tidy, never of a page.
+		await expect(page.getByText('Tidied up automatically')).toBeVisible();
 		await expect(page.getByText('Tidied with AI. Nothing changes until you save.')).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Edit Hackfleisch' })).toContainText(
 			'gemischtes'
@@ -141,7 +139,7 @@ test.describe('with a provider set up', () => {
 		await page.reload();
 		await expect(page.getByRole('button', { name: 'Edit Hackfleisch' })).toBeVisible();
 
-		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		await page.getByRole('button', { name: 'Save changes', exact: true }).click();
 		await expect(page).toHaveURL(new RegExp(`/cooking/recipes/${id}$`));
 		await expect(page.getByRole('heading', { name: NAME, level: 1 })).toBeVisible();
 		const hack = ingredient(page, 'Hackfleisch');
@@ -176,7 +174,7 @@ test.describe('with a provider set up', () => {
 			await expect(page.getByText('Nothing left to check')).toBeVisible();
 			await expect(page.locator('ol.steps li').nth(1)).toContainText(tip);
 
-			await page.getByRole('button', { name: 'Save', exact: true }).click();
+			await page.getByRole('button', { name: 'Save changes', exact: true }).click();
 			await expect(page).toHaveURL(new RegExp(`/cooking/recipes/${other}$`));
 			await expect(page.locator('.step-text')).toHaveCount(3);
 			await expect(page.locator('.step-text').nth(1)).toContainText(tip);
@@ -204,7 +202,7 @@ test.describe('with a provider set up', () => {
 			.getAttribute('href');
 		await page.goto(`${other}/tidy?draft=${draft}`);
 		await expect(page.getByText('This tidy is no longer here.')).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toHaveCount(0);
 
 		// An id that is no recipe of this household: the server says so.
 		const missing = await page.request.get(
