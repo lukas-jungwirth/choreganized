@@ -463,6 +463,12 @@ export const recipes = sqliteTable(
 		diet: text('diet', { enum: RECIPE_DIETS }),
 		/** The heart [7a]. One per household, not per member (→ plan 40). */
 		favourite: integer('favourite', { mode: 'boolean' }).notNull().default(false),
+		/**
+		 * Where the recipe came from online: the page a link import fetched, or a
+		 * link typed in the editor. An http(s) URL (→ `readSourceUrl`), or NULL for
+		 * a recipe typed, pasted or photographed. Shown as "Original on chefkoch.de".
+		 */
+		sourceUrl: text('source_url'),
 		createdByMemberId: text('created_by_member_id').references(() => members.id, {
 			onDelete: 'set null'
 		}),

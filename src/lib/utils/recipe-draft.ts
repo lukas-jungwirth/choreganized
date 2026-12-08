@@ -236,12 +236,14 @@ export function validateRecipeDraft(raw: unknown, context: DraftContext): DraftC
 	let name = modelName;
 	let timeMinutes = clampCount(raw.timeMinutes, RECIPE_TIME_MAX);
 	let servings = clampCount(raw.servings, RECIPE_SERVINGS_MAX);
+	/** The card's title where the model's name is a cleaned one: offered back in the review. */
+	let renamedFrom: string | null = null;
 	if (card && !context.instructed) {
-		// The card's own facts stand; its name may only be shortened.
-		const written = card.name.slice(0, RECIPE_NAME_MAX);
-		const shortening =
-			modelName.length >= 3 && written.toLowerCase().startsWith(modelName.toLowerCase());
-		name = shortening ? modelName : written || modelName;
+		// The card's own facts stand; its name may only lose words (→ `cleansName`).
+		const written = cleanText(card.name, RECIPE_NAME_MAX);
+		const cleaned = cleansName(modelName, written);
+		name = cleaned ? modelName : written || modelName;
+		if (cleaned && !sameName(modelName, written)) renamedFrom = written;
 		timeMinutes = clampCount(card.timeMinutes, RECIPE_TIME_MAX) ?? timeMinutes;
 		servings = clampCount(card.servings, RECIPE_SERVINGS_MAX) ?? servings;
 	}
@@ -266,6 +268,9 @@ export function validateRecipeDraft(raw: unknown, context: DraftContext): DraftC
 
 	const checks: ImportCheck[] = [
 		...(context.photos ? [{ kind: 'from-photo', level: 'info', at: 'recipe' } as const] : []),
+		...(renamedFrom
+			? [{ kind: 'renamed', level: 'info', at: 'recipe', page: renamedFrom } as const]
+			: []),
 		...recipeChecks(servings, card?.servingsText, steps.length),
 		...rows.flatMap((row, at) =>
 			row.checks.map(
@@ -435,6 +440,35 @@ function joinModelParts(rows: Row[], card: SourceRecipe): void {
 		}
 		if (best) row.section = best.section;
 	}
+}
+
+/**
+ * Whether the model's recipe name is the card's title with words left out —
+ * the author, the blog, a "von CookingJulie", "Julies feine" — and nothing
+ * added: every word of it is a word of the title, compared without case, or
+ * the end of a longer one, four letters at least ("Lasagne" from
+ * "Gemüselasagne", never "Eis" from "Milchreis" or "Torte" from
+ * "Tortellini"). Only the title before its byline counts: "Julie" is no name
+ * from "… von CookingJulie". A name with a word the title does not have is the
+ * model's invention, and the title stands. Three letters at least: an empty
+ * or one-word stub is no name.
+ */
+export function cleansName(name: string, title: string): boolean {
+	const said = words(name).map((word) => word.toLowerCase());
+	const all = words(title).map((word) => word.toLowerCase());
+	const byline = all.findIndex((word, at) => at > 0 && BYLINE.has(word));
+	const page = byline > 0 ? all.slice(0, byline) : all;
+	const found = (word: string) =>
+		page.some((one) => one === word || (word.length >= 4 && one.endsWith(word)));
+	return name.replace(/[^\p{L}]/gu, '').length >= 3 && said.every(found);
+}
+
+/** The words a title's byline starts with: "von CookingJulie", "by Nagi". */
+const BYLINE = new Set(['von', 'by', 'from']);
+
+/** Two recipe names the same but for case, spacing and punctuation. */
+function sameName(a: string, b: string): boolean {
+	return words(a).join(' ').toLowerCase() === words(b).join(' ').toLowerCase();
 }
 
 /**

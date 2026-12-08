@@ -42,6 +42,12 @@ export const INGREDIENT_NOTE_MAX = 120;
 export const RECIPE_SECTION_MAX = 40;
 export const LINK_PHRASE_MAX = 80;
 export const AMOUNT_PHRASE_MAX = 30;
+/**
+ * A recipe's link to where it came from (→ `readSourceUrl`). Long enough for a
+ * recipe site's address with its tracking tail; anything longer is not a link
+ * anyone typed or shared.
+ */
+export const SOURCE_URL_MAX = 2000;
 
 /**
  * A short free-text field as stored: one line, trimmed, capped, and null when
@@ -62,6 +68,44 @@ export function cleanText(value: unknown, max: number): string | null {
  */
 export function uploadUrl(imagePath: string): string {
 	return `/api/uploads/${imagePath.split('/').map(encodeURIComponent).join('/')}`;
+}
+
+/**
+ * A link to the original recipe as stored: an absolute http(s) URL, at most
+ * `SOURCE_URL_MAX` long, written the way `URL` writes it. A link typed without
+ * its scheme ("chefkoch.de/rezepte/…") is read as https. Null for anything
+ * else: another scheme (`javascript:`, `data:`), no host, spaces, too long.
+ * The form reader refuses what this refuses; the service stores only what it
+ * returns, so the recipe view can put it in an `href` as it is.
+ */
+export function readSourceUrl(value: unknown): string | null {
+	if (typeof value !== 'string') return null;
+	const raw = value.trim();
+	if (!raw || raw.length > SOURCE_URL_MAX || /\s/.test(raw)) return null;
+	// A bare host and path, as people type and copy them: a dot in the host, no scheme.
+	const written = /^[a-z][a-z\d+.-]*:/i.test(raw)
+		? raw
+		: /^[^/?#]+\.[^/?#]+/.test(raw)
+			? `https://${raw}`
+			: raw;
+	let url: URL;
+	try {
+		url = new URL(written);
+	} catch {
+		return null;
+	}
+	if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+	if (!url.hostname || url.username || url.password) return null;
+	return url.href.length <= SOURCE_URL_MAX ? url.href : null;
+}
+
+/**
+ * The host a link is shown by: "chefkoch.de" for `https://www.chefkoch.de/…`.
+ * Null for a link `readSourceUrl` would not store.
+ */
+export function sourceHost(value: string | null | undefined): string | null {
+	const url = readSourceUrl(value);
+	return url ? new URL(url).hostname.replace(/^www\./, '') : null;
 }
 
 /* ── The recipe form's payload ────────────────────────────────────────────── */
@@ -156,6 +200,12 @@ export type RecipeInput = {
 	tags?: RecipeTag[];
 	/** One diet or null for "not set"; absent leaves it be, like `tags`. */
 	diet?: RecipeDiet | null;
+	/**
+	 * The link to the original recipe (→ `readSourceUrl`), null for none.
+	 * Absent leaves a saved recipe's link as it is, like `tags`: a page open
+	 * from before the link existed posts none and must not clear it.
+	 */
+	sourceUrl?: string | null;
 };
 
 /**
@@ -196,6 +246,12 @@ export type RecipePrefill = {
 	 * and are saved only by Save. Absent or null: nothing suggested.
 	 */
 	suggested?: TagSuggestion | null;
+	/**
+	 * The page a link import fetched (where its redirects ended), saved as the
+	 * recipe's link to the original; a tidy carries the recipe's own. Absent or
+	 * null for a paste or photos.
+	 */
+	sourceUrl?: string | null;
 };
 
 /**
@@ -247,6 +303,9 @@ export const IMPORT_CHECK_KINDS = [
 	'choice',
 	// A step whose text is not the page's, word for word.
 	'reworded',
+	// The model's recipe name drops words of the page's title ("von CookingJulie"):
+	// the model's stands, the page's is offered under it (said, not a question).
+	'renamed',
 	// Read from photos: nothing could be checked against a page.
 	'from-photo',
 	// The steps give an ingredient more than the recipe has.
@@ -305,12 +364,12 @@ export function clampCount(value: unknown, max: number): number | null {
 }
 
 /**
- * Which field a rejected save is about. The form has two things that can be
- * refused — the name and the photo — and they sit far apart on a full-screen
+ * Which field a rejected save is about. The form has three things that can be
+ * refused — the name, the photo and the link — and they sit far apart on a full-screen
  * form, so the message has to say which one it means rather than reddening
  * whichever field happens to take the `error` prop.
  */
-export type RecipeFormField = 'name' | 'photo';
+export type RecipeFormField = 'name' | 'photo' | 'sourceUrl';
 
 export type RecipeFormError = { error: string; field: RecipeFormField };
 
@@ -330,6 +389,11 @@ export function readRecipeForm(
 	if (name.length > RECIPE_NAME_MAX) {
 		return { error: m.errors.recipes.nameTooLong(RECIPE_NAME_MAX), field: 'name' };
 	}
+
+	// The link: not posted (a page from before it) leaves it be; empty clears it.
+	const link = form.has('sourceUrl') ? String(form.get('sourceUrl') ?? '').trim() : undefined;
+	const sourceUrl = link ? readSourceUrl(link) : link === undefined ? undefined : null;
+	if (link && !sourceUrl) return { error: m.errors.recipes.sourceUrl, field: 'sourceUrl' };
 
 	// `getAll` preserves DOM order, which is the order the rows were dragged into
 	// — so `sortOrder` is simply the index. Each step renders exactly one text
@@ -378,7 +442,8 @@ export function readRecipeForm(
 				section: cleanText(stepSections[index], RECIPE_SECTION_MAX)
 			})),
 			tags: readRecipeTags(form.getAll('tag')),
-			diet: readRecipeDiet(form.get('diet'))
+			diet: readRecipeDiet(form.get('diet')),
+			...(sourceUrl === undefined ? {} : { sourceUrl })
 		}
 	};
 }
@@ -502,6 +567,8 @@ export type ShareableRecipe = {
 		section?: string | null;
 	}[];
 	steps: { text: string; section?: string | null }[];
+	/** The link to the original, which the shared text ends with. */
+	sourceUrl?: string | null;
 };
 
 /**
@@ -548,6 +615,9 @@ export function recipeShareText(recipe: ShareableRecipe, m: Messages): string {
 			].join('\n')
 		);
 	}
+
+	const link = readSourceUrl(recipe.sourceUrl);
+	if (link) blocks.push(m.cooking.recipe.sharedSource(link));
 
 	return blocks.filter(Boolean).join('\n\n');
 }

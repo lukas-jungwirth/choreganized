@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import { INGREDIENTS_MAX, STEP_TEXT_MAX, STEPS_MAX } from './recipes';
 import {
+	cleansName,
 	cleanText,
 	validateRecipeDraft,
 	validateTagSuggestions,
@@ -312,6 +313,34 @@ describe('validateRecipeDraft — against the card (→ plan 44)', () => {
 		assert.equal(draft.timeMinutes, 25);
 		const renamed = draftOf({ ...sourced, name: 'Crêpes' }, { source, instructed: false });
 		assert.equal(renamed.name, 'Palatschinken (Grundrezept)');
+		// The card's title stands: there is nothing to offer back.
+		assert.ok(!renamed.checks?.some((check) => check.kind === 'renamed'));
+	});
+
+	it('takes a name cleaned of its author and offers the page’s title back, quietly', () => {
+		const julie = { ...source, name: 'Julies feine Gemüselasagne von CookingJulie' };
+		const draft = draftOf(
+			{ ...sourced, name: 'Gemüselasagne' },
+			{ source: julie, instructed: false }
+		);
+		assert.equal(draft.name, 'Gemüselasagne');
+		const renamed = draft.checks?.filter((check) => check.kind === 'renamed');
+		assert.deepEqual(renamed, [
+			{
+				kind: 'renamed',
+				level: 'info',
+				at: 'recipe',
+				page: 'Julies feine Gemüselasagne von CookingJulie'
+			}
+		]);
+	});
+
+	it('says nothing when the model kept the title, case and spacing aside', () => {
+		const draft = draftOf(
+			{ ...sourced, name: 'palatschinken  (Grundrezept)' },
+			{ source, instructed: false }
+		);
+		assert.ok(!draft.checks?.some((check) => check.kind === 'renamed'));
 	});
 
 	it('lets an instructed adaptation change the rows — that is what was asked for', () => {
@@ -376,5 +405,31 @@ describe('validateTagSuggestions (→ plan 41)', () => {
 		assert.equal(validateTagSuggestions(null, 2), null);
 		assert.equal(validateTagSuggestions({ recipes: 'all of them' }, 2), null);
 		assert.deepEqual([...validateTagSuggestions({ recipes: [] }, 2)!], []);
+	});
+});
+
+describe('cleansName — the model may only leave words out of the title (→ DECISIONS #354)', () => {
+	const title = 'Julies feine vegetarische Gemüselasagne von CookingJulie';
+
+	it('takes words left out, from anywhere in the title', () => {
+		assert.ok(cleansName('Gemüselasagne', title));
+		assert.ok(cleansName('Vegetarische Gemüselasagne', title));
+		assert.ok(cleansName('Lasagne', title));
+		assert.ok(cleansName('Lasagne alla Bolognese', 'Lasagne alla Bolognese | Chefkoch'));
+	});
+
+	it('refuses a piece from inside a word, and a word from the byline', () => {
+		assert.ok(!cleansName('Eis', 'Milchreis mit Zimt'));
+		assert.ok(!cleansName('Torte', 'Tortellini in Brodo'));
+		assert.ok(!cleansName('Reis', 'Hühnerbrust mit Preiselbeeren'));
+		assert.ok(!cleansName('Julie', title));
+		assert.ok(cleansName('Lasagne alla Bolognese', 'Lasagne alla Bolognese von Mama'));
+	});
+
+	it('refuses a word the title does not have, and a stub', () => {
+		assert.ok(!cleansName('Spinatlasagne', title));
+		assert.ok(!cleansName('Crêpes', 'Palatschinken (Grundrezept)'));
+		assert.ok(!cleansName('', title));
+		assert.ok(!cleansName('Ei', title));
 	});
 });

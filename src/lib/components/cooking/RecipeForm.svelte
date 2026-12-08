@@ -113,9 +113,10 @@
 
 	const m = messages();
 
-	// A rejected photo must not redden the name field: they sit a screen apart.
-	const nameError = $derived(field === 'photo' ? undefined : error);
+	// A rejected photo or link must not redden the name field: they sit a screen apart.
+	const nameError = $derived(field === 'photo' || field === 'sourceUrl' ? undefined : error);
 	const photoError = $derived(field === 'photo' ? error : undefined);
+	const sourceError = $derived(field === 'sourceUrl' ? error : undefined);
 
 	/**
 	 * Keys from a counter: the server render and the browser agree on them. A
@@ -132,6 +133,18 @@
 	let name = $state(untrack(() => basics?.name ?? ''));
 	let time = $state(untrack(() => numberField(basics?.timeMinutes)));
 	let servings = $state(untrack(() => numberField(basics?.servings)));
+	/**
+	 * The link to the original: the review's as it stands, else the draft's
+	 * (a link import's page, a tidy's recipe), else the saved recipe's.
+	 */
+	let sourceUrl = $state(
+		untrack(
+			() =>
+				[start?.sourceUrl, prefill?.sourceUrl, recipe?.sourceUrl].find(
+					(one) => one !== undefined
+				) ?? ''
+		)
+	);
 
 	let editor = $state<EditorState>(
 		untrack(() => {
@@ -167,6 +180,7 @@
 			name,
 			timeMinutes: countOf(time),
 			servings: countOf(servings),
+			sourceUrl: sourceUrl.trim() || null,
 			editor: $state.snapshot(editor)
 		};
 		untrack(() => onchange(state));
@@ -425,6 +439,8 @@
 		bind:name
 		bind:time
 		bind:servings
+		bind:sourceUrl
+		{sourceError}
 		{photo}
 		{nameError}
 		{photoError}

@@ -107,6 +107,11 @@ export type Review = {
 	name: string;
 	timeMinutes: number | null;
 	servings: number | null;
+	/**
+	 * The link to the original, as Save posts it (→ `readSourceUrl`). Absent
+	 * in a review kept before it existed: the draft's or the recipe's then.
+	 */
+	sourceUrl?: string | null;
 	editor: EditorState;
 	items: ReviewItem[];
 	leftOut: ReviewLeftOut[];
@@ -220,10 +225,27 @@ export function startReview(
 		name: prefill.name,
 		timeMinutes: prefill.timeMinutes,
 		servings: prefill.servings,
+		// Only a draft that says: a tidy's from before the link keeps the recipe's.
+		...(prefill.sourceUrl === undefined ? {} : { sourceUrl: prefill.sourceUrl }),
 		editor,
 		items,
 		leftOut
 	};
+}
+
+/**
+ * The link Save posts: the review's, else the draft's, else the saved
+ * recipe's (a tidy kept before drafts carried it). Undefined when none of
+ * them says, so Save leaves a saved recipe's link alone.
+ */
+export function reviewSourceUrl(
+	review: Review,
+	draft: ImportDraft,
+	recipe?: { sourceUrl: string | null } | null
+): string | null | undefined {
+	if (review.sourceUrl !== undefined) return review.sourceUrl;
+	if (draft.prefill.sourceUrl !== undefined) return draft.prefill.sourceUrl;
+	return recipe ? recipe.sourceUrl : undefined;
 }
 
 /* ── Reading ──────────────────────────────────────────────────────────────── */
@@ -337,6 +359,17 @@ export function stillLeftOut(review: Review): ReviewLeftOut[] {
 			// Back in the recipe another way: a reworded step that took the page's text.
 			!texts.some((text) => text.includes(one.text))
 	);
+}
+
+/**
+ * The page's own title, where the model cleaned it (`renamed`, DECISIONS
+ * #354): offered under the name as a quiet line, never counted as a question.
+ * Gone once taken, or once the name reads as the title anyway.
+ */
+export function pageName(review: Review): ReviewItem | null {
+	const found = review.items.find((item) => item.kind === 'renamed' && item.page);
+	if (!found || found.settled) return null;
+	return found.page!.trim() === review.name.trim() ? null : found;
 }
 
 /* ── Settling ─────────────────────────────────────────────────────────────── */
@@ -654,6 +687,13 @@ export function removeStep(review: Review, id: string): Review {
 			steps: removeRow(review.editor.steps, id).filter((part) => part.rows.length)
 		}
 	};
+}
+
+/** The page's title after all (`renamed`): the name the page gave it, as it gave it. */
+export function usePageName(review: Review, itemId: string): Review {
+	const found = item(review, itemId);
+	if (found?.kind !== 'renamed' || !found.page) return review;
+	return keep({ ...review, name: found.page }, itemId);
 }
 
 /** The name, time and servings as the basics sheet hands them back. */

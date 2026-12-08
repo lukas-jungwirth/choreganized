@@ -40,7 +40,8 @@ function draft(card: SourceRecipe, raw: Answer): ImportDraft {
 	});
 	assert.ok(result.ok, JSON.stringify(result));
 	return {
-		prefill: { ...result.draft, photo: null, suggested: null },
+		// What the fetch action adds: the page the redirects ended on, the recipe's link.
+		prefill: { ...result.draft, photo: null, suggested: null, sourceUrl: page.finalUrl },
 		notice: 'Made with AI. Check it over before saving.',
 		site: 'chefkoch.de',
 		source: 'page'
@@ -141,7 +142,12 @@ function tidyDraft(): ImportDraft {
 	});
 	assert.ok(result.ok, JSON.stringify(result));
 	return {
-		prefill: { ...keepSaved(result.draft, result.rows, SAVED_CURRY), photo: null, suggested: null },
+		prefill: {
+			...keepSaved(result.draft, result.rows, SAVED_CURRY),
+			photo: null,
+			suggested: null,
+			sourceUrl: null
+		},
 		notice: 'Tidied with AI. Nothing changes until you save.',
 		site: null,
 		source: 'recipe',

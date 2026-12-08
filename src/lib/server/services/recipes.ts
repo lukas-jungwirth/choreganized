@@ -52,6 +52,7 @@ import {
 	RECIPE_NAME_MAX,
 	RECIPE_SERVINGS_MAX,
 	RECIPE_TIME_MAX,
+	readSourceUrl,
 	STEPS_MAX,
 	STEP_TEXT_MAX,
 	type RecipeInput,
@@ -129,6 +130,8 @@ export type RecipeStepRow = {
 };
 
 export type RecipeDetail = RecipeSummary & {
+	/** The link to the original recipe, or null (→ `readSourceUrl`). */
+	sourceUrl: string | null;
 	ingredients: RecipeIngredientRow[];
 	steps: RecipeStepRow[];
 	/** Null once the housemate who added it has left ("Added by E" [7a]). */
@@ -371,6 +374,7 @@ export function getRecipe(householdId: string, recipeId: string): RecipeDetail |
 	const row = db
 		.select({
 			...summaryColumns,
+			sourceUrl: recipes.sourceUrl,
 			createdByName: members.displayName,
 			createdByColor: members.color
 		})
@@ -390,6 +394,8 @@ export function getRecipe(householdId: string, recipeId: string): RecipeDetail |
 			tagsByRecipe(householdId, recipeId).get(recipeId) ?? [],
 			null
 		),
+		// Read again on the way out: only an http(s) link ever reaches an `href`.
+		sourceUrl: readSourceUrl(row.sourceUrl),
 		ingredients,
 		steps: listSteps(recipeId),
 		createdBy:
@@ -610,6 +616,8 @@ export function duplicateRecipe(
 				imagePath,
 				timeMinutes: source.timeMinutes,
 				servings: source.servings,
+				// Still the same dish from the same page.
+				sourceUrl: source.sourceUrl,
 				// What it is travels with it; the heart doesn't — the copy is
 				// a draft to change, not the recipe the household loves.
 				diet: source.diet,
@@ -739,7 +747,9 @@ function normalize(input: RecipeInput) {
 		timeMinutes: normalizeCount(input.timeMinutes, RECIPE_TIME_MAX),
 		servings: normalizeCount(input.servings, RECIPE_SERVINGS_MAX),
 		// Absent = the caller has no opinion (an older importer): leave it be.
-		...(input.diet === undefined ? {} : { diet: input.diet })
+		...(input.diet === undefined ? {} : { diet: input.diet }),
+		// The same for the link; anything that is not an http(s) link is none.
+		...(input.sourceUrl === undefined ? {} : { sourceUrl: readSourceUrl(input.sourceUrl) })
 	};
 }
 

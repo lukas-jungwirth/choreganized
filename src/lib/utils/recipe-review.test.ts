@@ -25,15 +25,18 @@ import {
 	openChecks,
 	openCount,
 	openLeftOut,
+	pageName,
 	putBack,
 	readStored,
 	removeAdded,
 	removeIngredient,
 	removeStep,
+	reviewSourceUrl,
 	setServings,
 	startReview,
 	stillLeftOut,
 	useAnswer,
+	usePageName,
 	usePageText,
 	withoutEmptySteps,
 	type ImportDraft,
@@ -444,5 +447,76 @@ describe('a sentence left out, counted per source (plan 48)', () => {
 		assert.equal(openCount(review, 'recipe'), rest);
 		assert.ok(posted(review, 'step').includes(first.text));
 		assert.ok(!posted(review, 'step').includes(second.text));
+	});
+});
+
+/**
+ * The page's own title where the AI cleaned it (`renamed`, DECISIONS #354):
+ * the Chefkoch page calls it "… von Callista", the answer leaves the author
+ * out. The title is offered under the name, and is never one of the questions.
+ */
+describe('the page’s title, offered under the name', () => {
+	const title = 'Lasagne alla Bolognese mit Béchamelsoße von Callista';
+
+	it('is offered, and not counted among the things to check', () => {
+		const review = open('clean');
+		assert.equal(review.name, 'Lasagne alla Bolognese mit Béchamelsoße');
+		assert.equal(pageName(review)?.page, title);
+		assert.equal(openChecks(review).length, 0);
+		assert.equal(openCount(review, 'page'), 0);
+		assert.equal(askedAny(review, 'page'), false);
+		assert.deepEqual(notes(review), []);
+	});
+
+	it('one tap takes it, and then it is no longer offered', () => {
+		const review = open('lasagne');
+		const taken = usePageName(review, pageName(review)!.id);
+		assert.equal(taken.name, title);
+		assert.equal(pageName(taken), null);
+		// The questions are where they were.
+		assert.equal(openChecks(taken).length, openChecks(review).length);
+	});
+
+	it('is not offered once the name reads as the title anyway', () => {
+		const review = open('lasagne');
+		const typed = editBasics(review, {
+			name: title,
+			timeMinutes: review.timeMinutes,
+			servings: review.servings
+		});
+		assert.equal(pageName(typed), null);
+	});
+
+	it('only answers its own kind', () => {
+		const review = open('lasagne');
+		assert.equal(usePageName(review, itemOf(review, 'choice').id), review);
+	});
+});
+
+describe('the link to the original, through the review', () => {
+	it('is the page the import fetched, and what Save posts', () => {
+		const draft = load('lasagne');
+		const review = startReview(draft, keyMaker('t'));
+		assert.equal(review.sourceUrl, 'https://www.chefkoch.de/rezepte/lasagne');
+		assert.equal(reviewSourceUrl(review, draft), 'https://www.chefkoch.de/rezepte/lasagne');
+	});
+
+	it('follows "Edit everything": a link changed or cleared there is what Save posts', () => {
+		const draft = load('lasagne');
+		const review = { ...startReview(draft, keyMaker('t')), sourceUrl: null };
+		assert.equal(reviewSourceUrl(review, draft), null);
+	});
+
+	it('a tidy kept before drafts carried the link keeps the recipe’s own', () => {
+		const draft = load('tidy');
+		delete draft.prefill.sourceUrl;
+		const review = startReview(draft, keyMaker('t'));
+		assert.equal('sourceUrl' in review, false);
+		assert.equal(
+			reviewSourceUrl(review, draft, { sourceUrl: 'https://example.org/curry' }),
+			'https://example.org/curry'
+		);
+		// Nobody says: Save posts no link, and the saved one stays.
+		assert.equal(reviewSourceUrl(review, draft), undefined);
 	});
 });

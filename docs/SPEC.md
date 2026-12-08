@@ -859,6 +859,14 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
 
 - Hero photo (placeholder art when none), name, meta row (⏱ {time} min · 👥 Serves {n}). Who
   added the recipe is not shown (→ DECISIONS #345).
+- **Where it came from** (→ DECISIONS #353): a recipe with a link to the original ends the
+  meta row with a quiet link, "Original on chefkoch.de ↗" / "Original auf chefkoch.de ↗" (the
+  host without `www.`), in the meta row's grey, underlined; it opens in a new tab
+  (`rel="noopener noreferrer"`). Metadata, not a third button. A link import saves the page it
+  fetched; the editor's last basics field, **Link to the original recipe** (`type=url`), adds,
+  changes or (emptied) removes it for any recipe. Only an http(s) link is ever kept; anything
+  else is refused on Save under that field. Duplicate and Tidy keep it; Share ends the text with
+  "Original: {url}".
 - A **heart** beside the ••• in the photo's bar (→ plan 40): filled = a household favourite;
   a tap sets or clears it.
 - The recipe's **tags** under the meta row as small pills — meals, kinds, the diet (with a leaf
@@ -1138,8 +1146,12 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
     rewrites by (`locateAmounts`), in the row's unit and not more than the row; a failed one is
     cleared and the link stays. An exact ingredient name in a step nobody linked is linked. Steps
     that give an ingredient more than the recipe has, and an ingredient no step uses, are said.
-  - **the recipe**: the card's name (or the model's when it only shortens it), servings and
-    time; servings missing, or 1 where the page counted a cake, is asked; no method is said.
+  - **the recipe**: the card's name, or the model's when it only **leaves words out** of it (the
+    author, the blog, "von CookingJulie", "Julies feine": the prompt asks for the dish only, and
+    `cleansName` accepts a name every word of which stands in the title, never one with a word
+    of its own; → DECISIONS #354). Then the title is kept as an `info` item, `renamed`, which
+    the review offers under the name and never counts. Servings and time are the card's;
+    servings missing, or 1 where the page counted a cake, is asked; no method is said.
     Parts only where the page names them.
     Whatever fails becomes a **check item** (`{ kind, level: 'check' | 'info', at }`) for a
     person, never a saved guess. **Without a provider, or when both fail**, the card is read by
@@ -1158,7 +1170,11 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   nightly.
 - **The review: the recipe as it will look, with what to check** (`components/cooking/review/`,
   `utils/recipe-review.ts`). Not a form: the photo, the name and "100 min · Serves 4 ·
-  chefkoch.de", the server's line ("Made with AI. Check it over before saving."), then the
+  Original on chefkoch.de ↗" (the same link to the page the saved recipe shows, §4.5, which
+  Save keeps; a paste or photos have none), under it, where the AI cleaned the page's title,
+  a quiet grey line "On the page: “Julies feine Gemüselasagne von CookingJulie”" with **Use
+  that** (one tap: the name is the title; not a question, the banner does not count it;
+  DECISIONS #354), the server's line ("Made with AI. Check it over before saving."), then the
   ingredients under their part headings with notes and the steps with their linked words
   underlined, drawn by the recipe view's own row components (`RecipeIngredientRow`,
   `RecipeStepRow`, `viewRuns`), so the saved recipe looks like the review did. A recipe with one

@@ -65,6 +65,11 @@ export type EditorOpening = {
 	timeMinutes: number | null;
 	servings: number | null;
 	editor: EditorState;
+	/**
+	 * The link to the original as the review holds it (→ `readSourceUrl`);
+	 * absent: the editor opens on the draft's or the recipe's own.
+	 */
+	sourceUrl?: string | null;
 };
 
 /** Keys from a counter, so the server render and the browser agree on them. */

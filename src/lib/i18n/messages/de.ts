@@ -1065,7 +1065,10 @@ export const de: Messages = {
 			favourite: 'Favorit',
 			tags: 'Tags',
 			showTagged: (name: string) => `Rezepte mit „${name}“ zeigen`,
-			withNote: (line: string, note: string) => `${line}, ${note}`
+			withNote: (line: string, note: string) => `${line}, ${note}`,
+			source: (host: string) => `Original auf ${host}`,
+			sourceLabel: (host: string) => `Original auf ${host}, öffnet in einem neuen Tab`,
+			sharedSource: (url: string) => `Original: ${url}`
 		},
 
 		menu: {
@@ -1103,6 +1106,8 @@ export const de: Messages = {
 			namePlaceholder: 'Cremige Pilzpasta',
 			time: 'Dauer (Min.)',
 			servingsLabel: 'Portionen',
+			sourceUrl: 'Link zum Originalrezept',
+			sourceUrlPlaceholder: 'https://',
 			ingredients: 'Zutaten',
 			ingredientRow: (line: string) => `${line}, bearbeiten`,
 			reorder: (name: string) => `${name} verschieben`,
@@ -1426,6 +1431,14 @@ export const de: Messages = {
 				editIngredient: (name: string) => `${name} bearbeiten`,
 				editStep: (number: number) => `Schritt ${number} bearbeiten`,
 				editBasics: 'Name, Zeit und Portionen bearbeiten',
+				pageName: (from: ImportSource, name: string) =>
+					({
+						page: `Auf der Seite: „${name}“`,
+						text: `In deinem Text: „${name}“`,
+						photo: `Auf den Fotos: „${name}“`,
+						recipe: `Bisher: „${name}“`
+					})[from],
+				usePageName: 'Den nehmen',
 				checked: 'Geprüft',
 
 				choice: (from: ImportSource, name: string, alternative: string) =>
@@ -2501,6 +2514,8 @@ export const de: Messages = {
 		recipes: {
 			name: 'Gib dem Rezept einen Namen.',
 			nameTooLong: (max: number) => `Der Name darf höchstens ${max} Zeichen haben.`,
+			sourceUrl:
+				'Der Link sieht nicht richtig aus. Füg die ganze Adresse ein, mit https:// am Anfang.',
 			gone: 'Das Rezept gibt es nicht mehr.',
 			gonePickAnother:
 				'Das Rezept gibt es nicht mehr. Wähl ein anderes oder schreib, was ihr kocht.',
