@@ -24,8 +24,8 @@ import { parseIngredient } from './ingredients.ts';
 import type { RecipePrefill, StepTimer } from './recipes.ts';
 import {
 	amountFits,
-	linkWord,
-	suggestLinks,
+	occurrences,
+	offeredLinks,
 	tokens,
 	type EditorLink,
 	type LinkTarget
@@ -196,27 +196,36 @@ export function fromPrefill(
 export function openPrefill(
 	prefill: Pick<RecipePrefill, 'ingredientLines' | 'ingredientDetails' | 'steps'>,
 	key: () => string,
-	known?: ReadonlySet<string>
+	known?: ReadonlySet<string>,
+	/**
+	 * Lines named as a pair ("Salz und Pfeffer") become two rows (→ `splitPair`),
+	 * except the ones in `keep`: the review's checks stand on those.
+	 */
+	split?: { keep: ReadonlySet<number> }
 ): { state: EditorState; rows: (string | null)[]; steps: string[] } {
-	const byIndex = new Map<number, string>();
+	/** Each line's rows: one, or two for a pair split in two. */
+	const byIndex = new Map<number, { id: string; name: string }[]>();
 	const rows = prefill.ingredientLines.flatMap((line, at) => {
 		const parsed = parseIngredient(line, known);
 		if (!parsed) return [];
-		const id = key();
-		byIndex.set(at, id);
 		const details = prefill.ingredientDetails?.[at];
-		return [
-			{
-				row: {
-					id,
-					name: parsed.name,
-					quantity: parsed.quantity,
-					unit: parsed.unit,
-					note: details?.note ?? null
-				},
-				section: details?.section ?? null
-			}
-		];
+		const pair =
+			split && !split.keep.has(at) && parsed.quantity === null && !details?.note
+				? splitPair(parsed.name)
+				: null;
+		const names = pair ?? [parsed.name];
+		const made = names.map((name) => ({ id: key(), name }));
+		byIndex.set(at, made);
+		return made.map(({ id, name }) => ({
+			row: {
+				id,
+				name,
+				quantity: parsed.quantity,
+				unit: parsed.unit,
+				note: details?.note ?? null
+			},
+			section: details?.section ?? null
+		}));
 	});
 
 	const steps = toParts(
@@ -225,17 +234,28 @@ export function openPrefill(
 				id: key(),
 				text: step.text,
 				links: (step.uses ?? []).flatMap((use) => {
-					const ingredient = byIndex.get(use.ingredient);
-					return ingredient
-						? [
-								{
-									ingredient,
-									phrase: use.phrase ?? null,
-									amountPhrase: use.amountPhrase ?? null,
-									quantity: use.quantity
-								}
-							]
-						: [];
+					const made = byIndex.get(use.ingredient) ?? [];
+					if (made.length === 1) {
+						return [
+							{
+								ingredient: made[0].id,
+								phrase: use.phrase ?? null,
+								amountPhrase: use.amountPhrase ?? null,
+								quantity: use.quantity
+							}
+						];
+					}
+					// A pair split in two: each half linked by its own word, where the
+					// phrase says it; a phrase naming neither links both without words.
+					const said = made.filter(
+						({ name }) => use.phrase && occurrences(use.phrase, name).length
+					);
+					return (said.length ? said : made).map(({ id, name }) => ({
+						ingredient: id,
+						phrase: said.length && use.phrase ? name : null,
+						amountPhrase: null,
+						quantity: null
+					}));
 				}),
 				timer: step.timer,
 				suggest: step.uses === null,
@@ -252,9 +272,26 @@ export function openPrefill(
 			ingredients: toParts(rows, key),
 			steps: steps.length ? steps : [part(key, [newStep(key)])]
 		},
-		rows: prefill.ingredientLines.map((_, at) => byIndex.get(at) ?? null),
+		rows: prefill.ingredientLines.map((_, at) => byIndex.get(at)?.[0]?.id ?? null),
 		steps: steps.flatMap((one) => one.rows.map((row) => row.id))
 	};
+}
+
+/**
+ * An ingredient named as a pair, as two (Lukas, 2026-12-08, DECISIONS #357):
+ * "Salz und Pfeffer" is two things to buy and two words to link. Only two
+ * single words joined by "und", "and" or "&": "Rot- und Weißwein" or
+ * "Mac and Cheese" stay one row, as do lines with an amount or a note (the
+ * caller's part).
+ */
+export function splitPair(name: string): [string, string] | null {
+	const found = /^(\p{L}+)\s+(?:und|and|&)\s+(\p{L}+)$/iu.exec(name.trim());
+	if (!found) return null;
+	const [, first, second] = found;
+	// The second word takes the first's capital: "Salz und pfeffer" reads as a row of its own.
+	const capital = (word: string) =>
+		first[0] === first[0].toUpperCase() ? word[0].toUpperCase() + word.slice(1) : word;
+	return [first, capital(second)];
 }
 
 /** A new recipe: no ingredients yet, one empty step to type into. */
@@ -428,20 +465,17 @@ export function suggestionsFor(
 ): (EditorLink & { start: number; end: number })[] {
 	if (!suggesting(step)) return [];
 	const all = tokens(step.text, known);
-	const byKey = new Map(targets.map((row) => [row.key, row]));
-	return suggestLinks(step.text, targets, step.links, step.dismissed).flatMap((one) => {
-		const row = byKey.get(one.ingredient);
-		return row
-			? [{ ...linkWord(step.text, all, one.start, one.end, row), start: one.start, end: one.end }]
-			: [];
-	});
+	// The step's links and every other suggested word compete for an amount:
+	// it goes to the word it belongs to, never to two (→ DECISIONS #355).
+	return offeredLinks(step.text, all, targets, step.links, step.dismissed);
 }
 
 /**
  * A step's links as they will be saved: its own, and, for a step that came
- * without stored links, what is still suggested (→ DECISIONS #325). A step that
- * had its own answer keeps it: what an edit of its text offers waits for a tap,
- * so a link turned down in an earlier session never comes back unasked.
+ * without stored links, what the matcher recognises (→ DECISIONS #325); the
+ * screens show those as linked (#355). A saved step whose text was edited
+ * keeps its own answer: a word it left unlinked is not linked behind its back.
+ * Its link sheet opens with the new words linked, so Done there is the yes.
  */
 export function savedLinks(
 	step: EditorStep,
@@ -458,6 +492,16 @@ export function savedLinks(
 		})
 	);
 	return [...step.links, ...offered];
+}
+
+/** The names a step links as Save stores them, in the ingredient list's order. */
+export function linkedNames(
+	step: EditorStep,
+	targets: readonly LinkTarget[],
+	known?: ReadonlySet<string>
+): string[] {
+	const linked = new Set(savedLinks(step, targets, known).map((link) => link.ingredient));
+	return [...new Set(targets.filter((row) => linked.has(row.key)).map((row) => row.name))];
 }
 
 /**

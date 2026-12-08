@@ -11,6 +11,9 @@ import {
 	hasStoredLinks,
 	linkWord,
 	locateAmounts,
+	offeredLinks,
+	ownsAmount,
+	placeAmounts,
 	renderStep,
 	scaleAmountPhrase,
 	stepShare,
@@ -469,5 +472,80 @@ describe('a household’s own word in a step (plan 46 review)', () => {
 			fits: true,
 			share: null
 		});
+	});
+});
+
+describe('an amount has one owner (DECISIONS #355)', () => {
+	const rowsHere: LinkTarget[] = [
+		...targets,
+		{ key: 'senf', name: 'Senf', quantity: 2, unit: 'tsp' },
+		{ key: 'schmand', name: 'Schmand', quantity: 200, unit: 'g' },
+		{ key: 'kaese', name: 'Käse', quantity: 150, unit: 'g' }
+	];
+	const offered = (text: string) =>
+		Object.fromEntries(
+			offeredLinks(text, tokens(text), rowsHere, []).map((one) => [one.phrase, one.amountPhrase])
+		);
+
+	it('gives an amount to the word it stands before, not to the next one too', () => {
+		assert.deepEqual(offered('2 TL Senf, Schmand und 150 g Käse verrühren.'), {
+			Senf: '2 TL',
+			Schmand: null,
+			Käse: '150 g'
+		});
+	});
+
+	it('across a line break the amount still goes to its own word', () => {
+		assert.deepEqual(offered('Schmand mit 2 TL Senf und 150 g\nKäse verrühren.'), {
+			Schmand: null,
+			Senf: '2 TL',
+			Käse: '150 g'
+		});
+	});
+
+	it('standing before beats standing after; brackets after a word are that word’s', () => {
+		// "Butter 100 g Zucker": before Zucker, after Butter: the Zucker's.
+		assert.deepEqual(offered('Butter 100 g Zucker verrühren.'), {
+			Butter: null,
+			Zucker: '100 g'
+		});
+		assert.deepEqual(offered('Butter (100 g) und Zucker verrühren.'), {
+			Butter: '100 g',
+			Zucker: null
+		});
+	});
+
+	it('never takes an amount another link already holds', () => {
+		const text = '100 g Butter und Zucker verrühren.';
+		const all = tokens(text);
+		const amount = all.find((token) => token.kind === 'amount')!;
+		const start = text.indexOf('Zucker');
+		assert.equal(
+			ownsAmount(text, all, amount, start, start + 6, [
+				{ phrase: 'Butter', amountPhrase: '100 g' }
+			]),
+			false
+		);
+	});
+});
+
+describe('an amount linked by hand, away from its words (DECISIONS #355)', () => {
+	it('is found at its one place in the step and scaled there', () => {
+		const text = 'Alles mit 150 g verrühren, dann den Käse darüber.';
+		assert.deepEqual(placeAmounts(text, [], '150 g'), [[10, 15]]);
+		assert.equal(
+			show(text, [link('mehl', null, '150 g')], 2),
+			'Alles mit {300 g|150 g} verrühren, dann den Käse darüber.'
+		);
+	});
+
+	it('is nowhere when the step says it twice, or only as a time', () => {
+		assert.deepEqual(placeAmounts('150 g hier, 150 g dort.', [], '150 g'), []);
+		assert.deepEqual(placeAmounts('5 Minuten warten.', [], '5'), []);
+	});
+
+	it('beside its words still wins over its one place', () => {
+		const text = '2 EL Wasser und 2 EL Olivenöl.';
+		assert.deepEqual(placeAmounts(text, [[21, 29]], '2 EL'), [[16, 20]]);
 	});
 });

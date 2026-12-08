@@ -18,11 +18,8 @@
 		parts: EditorPart<EditorStep>[];
 		showParts: boolean;
 		canAdd: boolean;
-		/** What a step's two rows say: the names it links, those suggested, its timer. */
-		describe: (
-			step: EditorStep,
-			number: number
-		) => { linked: string[]; suggested: string[]; timer: string | null };
+		/** What a step's two rows say: the names it links, its timer. */
+		describe: (step: EditorStep, number: number) => { linked: string[]; timer: string | null };
 		ontext: (id: string, text: string) => void;
 		onlinks: (id: string) => void;
 		ontimer: (id: string) => void;
@@ -82,7 +79,6 @@
 					only={total === 1}
 					{showParts}
 					linked={said.linked}
-					suggested={said.suggested}
 					timer={said.timer}
 					ontext={(text) => ontext(step.id, text)}
 					onlinks={() => onlinks(step.id)}
