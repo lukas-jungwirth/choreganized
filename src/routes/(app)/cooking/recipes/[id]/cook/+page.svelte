@@ -21,18 +21,18 @@
 <script lang="ts">
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
+	import CookAllIngredients from '$lib/components/cooking/CookAllIngredients.svelte';
 	import CookGetReady from '$lib/components/cooking/CookGetReady.svelte';
 	import CookStepIngredients from '$lib/components/cooking/CookStepIngredients.svelte';
 	import CookStepText from '$lib/components/cooking/CookStepText.svelte';
 	import CookTimerBar from '$lib/components/cooking/CookTimerBar.svelte';
 	import CookTimerRing from '$lib/components/cooking/CookTimerRing.svelte';
-	import IngredientsPeekSheet from '$lib/components/cooking/IngredientsPeekSheet.svelte';
 	import SetTimerSheet from '$lib/components/cooking/SetTimerSheet.svelte';
-	import BasketIcon from '$lib/components/icons/BasketIcon.svelte';
+	import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
 	import { cookTimers } from '$lib/cook-timer.svelte';
 	import { keepScreenAwake } from '$lib/wake-lock';
 	import {
-		compactList,
+		listsUnderStep,
 		readTicks,
 		showsParts,
 		stepIngredientLines,
@@ -80,13 +80,13 @@
 	 * How many this is cooked for: `?serves=`, else what the recipe was written
 	 * for. Null for a recipe that never said, which has no count to change
 	 * (→ DECISIONS #124). Get ready's stepper moves it (→ plan 47) and writes it
-	 * back to the address, so the steps, the peek sheet, the timers' labels and
+	 * back to the address, so the steps, the Ingredients tab, the timers' labels and
 	 * a reload all follow. Read off the URL once, like `cursor`.
 	 */
 	let count = $state(untrack(() => countFromUrl()));
 
 	/**
-	 * The step Get ready was opened from, out of the ingredients sheet: its
+	 * The step Get ready was opened from, off the Ingredients tab: its
 	 * button goes back there instead of to step 1.
 	 */
 	let returnTo = $state<number | null>(null);
@@ -108,6 +108,7 @@
 		count = untrack(() => countFromUrl());
 		field = count;
 		returnTo = null;
+		pane = 'step';
 	});
 
 	/**
@@ -233,7 +234,19 @@
 	 */
 	const suggestions = $derived([...new Set(read.used.map((row) => plainName(row.name)))]);
 
-	let peeking = $state(false);
+	/**
+	 * Which tab a step shows (→ DECISIONS #346): its text, or every ingredient
+	 * with the step's own on top. Every step opens on its text — the tab is a
+	 * look-up, and the next instruction is what Next promises.
+	 */
+	let pane = $state<'step' | 'ingredients'>('step');
+	/** How many rows the step uses, on the tab's badge. */
+	const usedCount = $derived(new Set(read.used.map((row) => row.id)).size);
+	const tabs = $derived([
+		{ value: 'step', label: m.cooking.cook.tabStep },
+		{ value: 'ingredients', label: m.cooking.cook.ingredients, count: usedCount }
+	]);
+
 	let setting = $state(false);
 
 	/**
@@ -264,8 +277,13 @@
 		}
 	}
 
-	/** The cook is over, so its ticks are too. */
+	/**
+	 * The cook is over, so its ticks are too, and so are its timers: a countdown
+	 * left in the dock after Finish is one nobody is cooking to any more
+	 * (→ DECISIONS #348). Another recipe's timers are not this cook's, so they run on.
+	 */
 	function finish() {
+		cookTimers.stopRecipe(recipe.id);
 		try {
 			localStorage.removeItem(ticksKey(recipe.id));
 		} catch {
@@ -284,8 +302,8 @@
 
 	/** The ring's timer: this recipe, this step. Get ready is no step, so it has none. */
 	const ring = $derived(step ? cookTimers.forStep(recipe.id, index) : null);
-	/** By the step's length, one size down while its ring runs (→ `stepTextSize`). */
-	const size = $derived(stepTextSize(step?.text ?? '', ring !== null));
+	/** By the step's length; a long one stops at 24px and scrolls (→ `stepTextSize`). */
+	const size = $derived(stepTextSize(step?.text ?? ''));
 
 	/** Everything else, soonest first — at most two, since the cap is three. */
 	const bars = $derived(cookTimers.all.filter((timer) => timer !== ring));
@@ -294,12 +312,49 @@
 	$effect(keepScreenAwake);
 
 	/**
+	 * The scrolling middle, and whether there is more of it below. The fade at
+	 * its bottom edge says "keep scrolling", so it shows only while that is
+	 * true: drawn always, it greyed out the timer chip of a step that just
+	 * fitted (→ DECISIONS #346).
+	 */
+	let scroller = $state<HTMLElement | null>(null);
+	let content = $state<HTMLElement | null>(null);
+	let more = $state(false);
+
+	function measure() {
+		const el = scroller;
+		if (el) more = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+	}
+
+	$effect(() => {
+		const el = scroller;
+		const inner = content;
+		if (!el || !inner) return;
+		const watch = new ResizeObserver(measure);
+		watch.observe(el);
+		watch.observe(inner);
+		measure();
+		return () => watch.disconnect();
+	});
+
+	// A new step, or the other tab, starts at its top.
+	$effect(() => {
+		position;
+		pane;
+		untrack(() => {
+			if (scroller) scroller.scrollTop = 0;
+			measure();
+		});
+	});
+
+	/**
 	 * Replace rather than push: the back button should leave cook mode, not walk
 	 * you backwards through eleven steps of a lasagne.
 	 */
 	function goTo(next: number) {
 		cursor = next;
 		returnTo = null;
+		pane = 'step';
 		writeAddress();
 	}
 
@@ -308,10 +363,9 @@
 		goTo(stepIndex + 1);
 	}
 
-	/** From the ingredients sheet: Get ready, and back to this step after. */
+	/** From the Ingredients tab: Get ready, and back to this step after. */
 	function backToReady() {
 		const from = position;
-		peeking = false;
 		goTo(0);
 		returnTo = from;
 	}
@@ -389,54 +443,71 @@
 			{/each}
 		</ol>
 
-		<div class="body">
-			{#if step}
-				<!-- The step's part beside its number [C2] (→ plans 43, 47). -->
-				<p class="eyebrow">
-					{m.cooking.cook.step(position, steps.length)}{#if stepParts && step.section}<span
-							class="part">{m.cooking.cook.stepPart(step.section)}</span
-						>{/if}
-				</p>
-
-				<CookStepText {segments} {ingredients} {size} />
-
-				<!-- [7h] gives the ring the room under the step; the list stays, because
-					 "how much goes in now?" is the question a timer does not answer. -->
-				<CookStepIngredients {lines} compact={compactList(size)} />
-
-				<div class="chips" class:compact={compactList(size)}>
-					{#if !ring}
-						<button type="button" class="chip" disabled={cookTimers.atCap} onclick={startParsed}>
-							<TimerIcon size={20} strokeWidth={1.9} class="amber" aria-hidden="true" />
-							{parsed === null
-								? m.cooking.cook.startTimer
-								: named
-									? m.cooking.cook.startNamedTimer(named, formatDuration(parsed))
-									: m.cooking.cook.startParsedTimer(formatDuration(parsed))}
-						</button>
-					{/if}
-					<button type="button" class="chip outlined" onclick={() => (peeking = true)}>
-						<BasketIcon size={19} strokeWidth={1.9} />
-						{m.cooking.cook.ingredients}
-					</button>
-				</div>
-
-				{#if !ring}
-					{#if cookTimers.atCap}
-						<p class="note">{m.cooking.cook.timerCapped(TIMERS_MAX)}</p>
-					{:else if cookTimers.lastError}
-						<p class="error">{cookTimers.lastError}</p>
-					{/if}
-				{/if}
-			{:else}
-				<CookGetReady
-					{ingredients}
-					writtenFor={recipe.servings}
-					bind:serves={field}
-					{ticked}
-					ontoggle={toggle}
+		<!-- Step | Ingredients (→ DECISIONS #346): outside the scroll, so the
+			 ingredients are one tap away however long the step. Not on Get ready,
+			 which is the list already, nor for a recipe without one. -->
+		{#if step && hasReady}
+			<div class="tabs">
+				<SegmentedControl
+					options={tabs}
+					bind:value={pane}
+					label={m.cooking.cook.tabsLabel}
+					tone="dark"
 				/>
-			{/if}
+			</div>
+		{/if}
+
+		<div class="body" class:more bind:this={scroller} onscroll={measure}>
+			<div bind:this={content}>
+				{#if step && pane === 'ingredients'}
+					<CookAllIngredients
+						{ingredients}
+						used={read.used}
+						onready={hasReady ? backToReady : undefined}
+					/>
+				{:else if step}
+					<!-- The step's part beside its number [C2] (→ plans 43, 47). -->
+					<p class="eyebrow">
+						{m.cooking.cook.step(position, steps.length)}{#if stepParts && step.section}<span
+								class="part">{m.cooking.cook.stepPart(step.section)}</span
+							>{/if}
+					</p>
+
+					<CookStepText {segments} {ingredients} {size} />
+
+					<!-- A short step keeps its own list under the text, timer or not: "how
+					 much goes in now?" is the question a timer does not answer. A long
+					 one has it on the Ingredients tab (→ DECISIONS #346). -->
+					{#if listsUnderStep(size)}<CookStepIngredients {lines} />{/if}
+
+					{#if !ring}
+						<div class="chips">
+							<button type="button" class="chip" disabled={cookTimers.atCap} onclick={startParsed}>
+								<TimerIcon size={20} strokeWidth={1.9} class="amber" aria-hidden="true" />
+								{parsed === null
+									? m.cooking.cook.startTimer
+									: named
+										? m.cooking.cook.startNamedTimer(named, formatDuration(parsed))
+										: m.cooking.cook.startParsedTimer(formatDuration(parsed))}
+							</button>
+						</div>
+
+						{#if cookTimers.atCap}
+							<p class="note">{m.cooking.cook.timerCapped(TIMERS_MAX)}</p>
+						{:else if cookTimers.lastError}
+							<p class="error">{cookTimers.lastError}</p>
+						{/if}
+					{/if}
+				{:else}
+					<CookGetReady
+						{ingredients}
+						writtenFor={recipe.servings}
+						bind:serves={field}
+						{ticked}
+						ontoggle={toggle}
+					/>
+				{/if}
+			</div>
 		</div>
 
 		<!-- Outside the scrolling half on purpose: a countdown you have to scroll
@@ -494,16 +565,6 @@
 		</div>
 	{/if}
 </main>
-
-{#if peeking}
-	<IngredientsPeekSheet
-		{ingredients}
-		servings={count}
-		used={read.used}
-		onready={hasReady ? backToReady : undefined}
-		onclose={() => (peeking = false)}
-	/>
-{/if}
 
 {#if setting}
 	<SetTimerSheet
@@ -587,24 +648,36 @@
 		margin-left: 8px;
 	}
 
-	/* The only part that scrolls. A six-line step, a running ring and the Next
+	/* The only part that scrolls. A long step, a running ring and the Next
 		 button together are taller than a phone, and of the three the step is the
 		 one you can afford to move. */
 	.body {
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;
-		padding: 22px 24px 8px;
-		/* A five-line step at 33px is taller than what's left once a ring is
-			 running, so the bottom edge fades instead of slicing a chip in half —
-			 and the scrollbar goes, because this screen is read from a metre away.
-			 With nothing to scroll the fade sits over empty padding and shows. */
+		padding: 22px 24px 20px;
+		/* No scrollbar: this screen is read from a metre away. */
 		scrollbar-width: none;
-		/* A luminance mask, not a paint colour — `black`/`transparent` are its
-			 opaque/clear channels, so no design token applies (cf. the mask keywords
-			 the design system leaves ungoverned). */
+	}
+
+	/* The bottom edge fades only while there is more below (→ `more`), so a
+	   chip that just fits is never greyed out by it (→ DECISIONS #346). A
+	   luminance mask, not a paint colour — `black`/`transparent` are its
+	   opaque/clear channels, so no design token applies (cf. the mask keywords
+	   the design system leaves ungoverned). */
+	.more {
 		-webkit-mask-image: linear-gradient(to bottom, black calc(100% - 26px), transparent);
 		mask-image: linear-gradient(to bottom, black calc(100% - 26px), transparent);
+	}
+
+	/* Step | Ingredients, under the progress bar and outside the scroll. */
+	.tabs {
+		flex: none;
+		padding: 16px 24px 0;
+	}
+
+	.tabs + .body {
+		padding-top: 18px;
 	}
 
 	.body::-webkit-scrollbar {
@@ -645,18 +718,6 @@
 		color: var(--cook-text);
 	}
 
-	/* Under a long step the two chips share one row, so the step, its list and
-	   the chips fit one phone screen (→ plan 47). */
-	.compact {
-		margin-top: 14px;
-	}
-
-	.compact .chip {
-		gap: 7px;
-		padding: 10px 14px;
-		font-size: var(--fs-16);
-	}
-
 	.chip :global(svg) {
 		color: var(--cook-amber);
 	}
@@ -667,10 +728,6 @@
 	.round:disabled {
 		opacity: 0.45;
 		cursor: default;
-	}
-
-	.outlined {
-		border-color: var(--cook-amber-line);
 	}
 
 	/* Not an error — the app declining to start a fourth. In amber, because it

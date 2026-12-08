@@ -69,12 +69,19 @@ export async function openLasagneEditor(
 
 /** The words cook mode's shots find things by (→ plan 47). */
 export const COOK_WORDS = {
-	en: { start: 'Start cooking', more: 'Increase cooking for', next: 'Next', step: /^Step \d+ of/ },
+	en: {
+		start: 'Start cooking',
+		more: 'Increase cooking for',
+		next: 'Next',
+		step: /^Step \d+ of/,
+		ingredients: /^Ingredients/
+	},
 	de: {
 		start: 'Los geht’s',
 		more: 'Für wie viele erhöhen',
 		next: 'Nächster Schritt',
-		step: /^Schritt \d+ von/
+		step: /^Schritt \d+ von/,
+		ingredients: /^Zutaten/
 	}
 };
 
@@ -121,7 +128,17 @@ export function cookShots(
 				await page.getByText(words.step).waitFor();
 			}
 		},
-		{ name: 'cook-long-step', account: 'cook', navigate: (page) => openRisottoCook(page, 2) }
+		{ name: 'cook-long-step', account: 'cook', navigate: (page) => openRisottoCook(page, 2) },
+		// The step's Ingredients tab (→ DECISIONS #346): its five on top, the rest below.
+		{
+			name: 'cook-ingredients-tab',
+			account: 'cook',
+			navigate: async (page) => {
+				await openRisottoCook(page, 2);
+				await page.getByRole('tab', { name: words.ingredients }).click();
+				await page.getByRole('button', { name: /Get ready|Bereitlegen/ }).waitFor();
+			}
+		}
 	];
 }
 

@@ -122,7 +122,8 @@ CheckCircle — but `RowGroup` also gained `list`. Plan 10: `BottomSheet` gained
 added no `ui/` primitive but gave **`BottomSheet` and `Stepper` a `tone="dark"`** for the
 cook-mode sheets [7b], and the cook screen's own parts are feature components in
 `components/cooking/` — **`CookStepText`** (the amber ingredient underlines), **`CookTimerRing`**
-[7h], **`CookTimerBar`** (the compact chip on other steps), **`IngredientsPeekSheet`** [7b] and
+[7h], **`CookTimerBar`** (the compact chip on other steps), **`CookAllIngredients`** (the step's
+Ingredients tab, which replaced the `IngredientsPeekSheet` [7b], → DECISIONS #346) and
 **`SetTimerSheet`** — driven by the `CookTimer` state machine in `lib/cook-timer.svelte.ts`.
 Extend these rather than forking a variant; look at them side by side at **`/dev/kit`** (dev-only
 gallery, → [DECISIONS #39](DECISIONS.md)) and add to it when you add a component. `BottomSheet` gained `action` (a header control in place of the ×, All activity's "Clear all" [9f]).
@@ -271,6 +272,9 @@ amount in `--gold-deep` (new, light and dark), its switch a `--gold-tint` pill (
   `bind:value` over `{value,label}` options. Give the options an `href` and it becomes real
   navigation instead (`<nav>` + `<a aria-current="page">`) — that's the Tasks tab's To do /
   History switch (→ [DECISIONS #53](DECISIONS.md)).
+  `tone="dark"` is cook mode's "Step | Ingredients" switch: `--cook-surface` track r14,
+  `--cook-sheet` active segment, 44px tall. An option's `count` adds a round badge after its
+  label (amber on the active segment in the dark tone) (→ [DECISIONS #346](DECISIONS.md)).
 - **Select** — TextField's shape around a real `<select>`: micro-label, `--input-surface`
   field, decorative chevron, optional `hint` line ("pcs · g · kg · ml · L …" [3a]). The hint is
   `aria-describedby`-linked to the `<select>`, so it is announced with the field rather than

@@ -5111,3 +5111,38 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      competed with the two above it. The meta row **no longer says who added the recipe** — a household of a
      few people knows, and it crowded the line a cook reads. The design's [7a] still shows
      all three; the screen deviates from it on purpose.
+346. **Cook mode: long steps stay at 24 px and scroll, and a step has two tabs, Step and
+     Ingredients** (2026-12-08; Lukas's cook-mode feedback, sketch
+     `design/sketches/cook-long-step.html`; replaces #337's two smallest sizes and plan 47's
+     "fits without a scroll"). Plan 47 shrank a long imported step to 18 px so the text, its list
+     and the chips fitted a 390 × 844 screen; at the counter that was too small to read. Now
+     `stepTextSize` has three sizes, the last one (`--fs-24`) for anything over 220 characters,
+     and a running ring takes no size off: the text scrolls in what is left. To give the text the
+     room, the ingredients moved: a dark `SegmentedControl` (new `tone="dark"`, and a `count`
+     badge on an option) under the progress bar, outside the scroll, switches between **Step**
+     and **Ingredients** — every ingredient, the step's on top as one amber block, the rest
+     below in recipe order (`CookAllIngredients`). It replaces the Ingredients chip and the
+     peek sheet, whose highlighted rows had lost their inner padding to a CSS specificity slip
+     (`.list li` beat `.here`). A short step (≤ 220) keeps its own list under the text as
+     before (`listsUnderStep`); a long one shows only its text. Every step opens on Step. Get
+     ready has no switch. Weighed and dropped, all four drawn in the sketch: a folded strip under
+     the text (below the fold on exactly the steps it was for), pills pinned above Next (a new
+     row on every step), amounts inside the sentence (Lukas preferred the tabs), and plain text
+     tabs in the eyebrow (Lukas and I found the segmented switch clearer, and bigger for a wet
+     hand). **The fade at the scroll's bottom edge now shows only while there is more below**:
+     drawn always, it greyed out the timer chip of a step that just fitted on a slightly shorter
+     phone. The e2e journey that held the list in view under a running ring now holds that the
+     edge fades and a scroll reaches it.
+347. **Every underline in cook mode answers a tap** (2026-12-08; amends #133). #133 left an
+     amount-less underline as plain text, "nothing for a tap to reveal". In use, "Pfeffer" was
+     underlined, ignored the finger, and never said that the row is "Salz und Pfeffer": an
+     underline that does nothing reads as broken. Now every one is a button; the bubble shows the
+     amount when there is one, the row's full name, and its note. A screen reader hears the name
+     beside the word only when it says more than the word does.
+348. **Finish stops the recipe's timers** (2026-12-08; amends #103 for one case). Timers belong
+     to the app, not to cook mode, so walking out leaves them running in the dock — right for ×
+     and for a timer bar's jump, wrong for Finish, which says the cook is over: the timer kept
+     counting above the tab bar. `cookTimers.stopRecipe` cancels this recipe's running and paused
+     timers and dismisses a rung one (its notification with it); another recipe's, or one set on
+     no recipe, runs on. No confirmation: a timer still running at Finish is one the cook has
+     already decided about.

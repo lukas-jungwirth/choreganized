@@ -9,6 +9,7 @@ import {
 	readTicks,
 	showsParts,
 	stepIngredientLines,
+	listsUnderStep,
 	stepTextSize,
 	tickKey,
 	TICKS_KEEP_MS
@@ -33,25 +34,28 @@ const row = (
 ) => ({ id, name, quantity, unit, note, section: null });
 
 describe('stepTextSize', () => {
-	it('keeps a short step large and steps down as it grows', () => {
+	it('keeps a short step large and stops a long one at the smallest readable size', () => {
 		assert.equal(stepTextSize('Im Ofen bei 180 °C etwa 40 Min. backen.'), 'large');
 		assert.equal(stepTextSize('x'.repeat(100)), 'large');
 		assert.equal(stepTextSize('x'.repeat(101)), 'medium');
 		assert.equal(stepTextSize('x'.repeat(220)), 'medium');
 		assert.equal(stepTextSize('x'.repeat(221)), 'small');
-		assert.equal(stepTextSize('x'.repeat(320)), 'small');
-		assert.equal(stepTextSize('x'.repeat(400)), 'smallest');
-	});
-
-	it('goes one size down while a timer ring takes the lower half', () => {
-		assert.equal(stepTextSize('x'.repeat(50), true), 'medium');
-		assert.equal(stepTextSize('x'.repeat(150), true), 'small');
-		assert.equal(stepTextSize('x'.repeat(400), true), 'smallest');
+		// A 400-character step used to drop to 18 px; it now stays at 24 and scrolls.
+		assert.equal(stepTextSize('x'.repeat(400)), 'small');
+		assert.equal(stepTextSize('x'.repeat(2000)), 'small');
 	});
 
 	it('counts characters, not UTF-16 units, and ignores the edges', () => {
 		assert.equal(stepTextSize(`  ${'ä'.repeat(100)}  `), 'large');
 		assert.equal(stepTextSize('🍅'.repeat(100)), 'large');
+	});
+});
+
+describe('listsUnderStep', () => {
+	it('keeps the list under a short step and moves a long step’s to the tab', () => {
+		assert.equal(listsUnderStep('large'), true);
+		assert.equal(listsUnderStep('medium'), true);
+		assert.equal(listsUnderStep('small'), false);
 	});
 });
 
