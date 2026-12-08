@@ -931,36 +931,52 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   this cook**: Prev, Next and a reload keep them, Finish clears them, and they are dropped
   twelve hours after the last tick. It carries the **"Cooking for" stepper** (the recipe
   screen's, §4.5, with "written for {n}" beside it): moving it rewrites every amount on the
-  screen at once and writes `?serves=`, so the steps, the peek sheet and the timers' labels
+  screen at once and writes `?serves=`, so the steps, the Ingredients tab and the timers' labels
   follow and a reload keeps it. Hidden for a recipe that never recorded its servings. Its
   button is **Start cooking**, or **Back to step {n}** when it was opened from a step's
-  ingredients sheet. A recipe without ingredients has no Get ready and opens on step 1. Get ready
+  Ingredients tab. A recipe without ingredients has no Get ready and opens on step 1. Get ready
   is no step: no timer, dock bar or notification points at it, and a timer set there from the
   header has no step.
 - "STEP {i} OF {n}" in amber, and beside it the step's **part** in the quieter grey when the
   recipe has two or more parts ("STEP 5 OF 10 · BÉCHAMEL", → plans 43, 47; a recipe whose
   steps are all in one part never names it); the step text in Fraunces, **sized by its
-  length** (→ plan 47): up to 100 characters ~33px, up to 220 the sketch's 27px, up to 320
-  ~22px, longer ~16px, one size down while the step's timer ring runs, so a 400-character
-  imported step, its ingredient list and its chips fit a 390 × 844 phone without a scroll.
+  length** (→ plan 47, [DECISIONS #346](DECISIONS.md)): up to 100 characters ~33px, up to 220
+  the sketch's 27px, anything longer **24px and no smaller** — a long step scrolls rather than
+  shrinking out of reading distance. A running timer ring takes no size off; the text scrolls in
+  the room left above it. The scrolling area's bottom edge fades **only while there is more
+  below**, so a chip that just fits is never greyed out.
   The ingredients the step uses — **its stored links, else the ones pinned to it in the form,
   else the ones its text names** (§4.4) — are underlined in amber where the text names them: a
   stored link underlines every whole-word occurrence of its own words ("Zwiebelwürfel"), never
   inside a longer word, and a link stored without words is underlined wherever the word matcher
   finds its ingredient's name (never inside a run another link claimed).
+- **Step | Ingredients** (→ [DECISIONS #346](DECISIONS.md)): on every step of a recipe with
+  ingredients, a dark segmented switch under the progress bar, outside the scroll. "Ingredients"
+  carries a badge with how many ingredients this step uses. **Step** is the text, its list (for
+  a short step) and the timer chip; **Ingredients** is every ingredient of the recipe: this
+  step's first, as one amber block headed "For this step" (its share in amber with the row's
+  total behind it — "20 g of 40 g"), then "Other ingredients" in recipe order, quieter, under
+  their parts' names when the recipe has two or more, each note under its name, and at the
+  bottom **Back to Get ready** (→ plan 47). Every step — Prev, Next, a timer bar's jump — opens on
+  **Step**. Get ready has no switch: it is the list already. A running timer's ring sits outside
+  the switch, so it counts down on both.
 - **What the step needs** [C2, C3] (→ plan 47) is a list under the text, one row per
   ingredient the step uses, including any the text never mentions: the amount in amber, the
   name, the note in a smaller line, and "of 500 g" under the amount when the step takes only a
   share. Scaled for the count. The ones with no amount and no note share one last row
-  ("Salz · Pfeffer"). It **stays while a timer runs**. A long step gets tighter rows. A step
-  pinned to nothing shows no list. Tips the import left out (plan 44) are never stored, so they
+  ("Salz · Pfeffer"). It **stays while a timer runs** (a scroll away, if the ring needs the
+  room). **Only a step of up to 220 characters has it**; a longer one shows just its text, and
+  its ingredients lead the Ingredients tab (→ DECISIONS #346). A step pinned to nothing shows no
+  list. Tips the import left out (plan 44) are never stored, so they
   never appear here.
 - **Tapping an underlined ingredient says how much of it** (→ [DECISIONS #133](DECISIONS.md)) —
   the amount in amber with the name behind it, and the row's total behind that when the step
   takes only a share of it ("200 g mushrooms of 500 g"), in a bubble against the word itself. It
   sits above the word wherever the step has a line to spare, so what it covers is a line already
-  read; any tap, Escape or the next step closes it. An underline with **no** amount to give
-  ("Salt", "a splash of oil") is not a button — there is nothing for a tap to reveal.
+  read; any tap, Escape or the next step closes it. **Every underline answers** (→
+  [DECISIONS #347](DECISIONS.md)): one with no amount shows the ingredient's full name and its
+  note — "Pfeffer" says "Salz und Pfeffer · nach Geschmack" — and a screen reader hears that
+  name when it says more than the word.
 - **Timer chip** — the step's own timer when it has one, by name: "Start Nudeln · 10:00"
   (→ §4.4, plan 21). Otherwise shown when a duration is parsed from the step text, in English or
   German ("8 min", "8:00", "8–10 minutes", "10 Minuten", "1 Std. 30 Min.", "1½ Std.", "5 bis
@@ -974,14 +990,8 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   parsed chip stays one tap and takes the step's name. Naming used to be a guess — the step's
   first ingredient — which is how a 20-minute bake ended up called after the butter the dish was
   greased with.
-- **Ingredients chip** → bottom peek sheet listing all ingredients, under their parts' names when
-  the recipe has two or more parts, each note under its name (→ plans 43, 47), and at the
-  bottom **Back to Get ready** (→ plan 47); the current step's are
-  highlighted in amber [7b]. One the step takes only a share of shows that share in amber with
-  the row's total behind it — "20 g of 30 g" — so "how much of that was it again?" is answered
-  for _now_ without losing what the recipe holds.
 - **Inherits "cooking for {n}"** from the recipe screen through `?serves=` (§4.5) — Get ready,
-  the peek sheet, the list under each step, a step's own shares of an ingredient (§4.4), the
+  the Ingredients tab, the list under each step, a step's own shares of an ingredient (§4.4), the
   amounts the step's sentence gives its ingredients (in amber, → §4.5, plan 23) and the timer
   labels all show the scaled amounts. The count is changed **only on Get ready** (→ plan 47,
   which replaced "no stepper in cook mode"): that is the moment before the hands are wet; the
@@ -1007,7 +1017,9 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   exactly once and a locked phone still gets exactly one push. Honest limit: a **paused** timer
   exists only in the tab that paused it and is lost on reload, because pause deletes the row
   (→ DECISIONS #15).
-- Prev / **Next step** buttons pinned at the bottom. Last step → "Finish" closes cook mode.
+- Prev / **Next step** buttons pinned at the bottom. Last step → "Finish" closes cook mode and
+  **stops this recipe's timers** — running, paused or rung — so none is left counting in the dock
+  for a cook that is over; another recipe's keep running (→ [DECISIONS #348](DECISIONS.md)).
 - **A timer that goes off calls you, without frightening you** (→
   [DECISIONS #134](DECISIONS.md), [#251](DECISIONS.md)). Three rising wooden notes every 3.2
   seconds, starting quietly and swelling to full volume over 20 seconds, **repeating until
