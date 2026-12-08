@@ -1648,8 +1648,6 @@ export const en = {
 			/** The Ingredients tab: the step's own on top, then the rest. */
 			forThisStep: 'For this step',
 			otherIngredients: 'Other ingredients',
-			/** The list under a step [C2], for a screen reader (→ plan 47). */
-			stepNeeds: 'What this step needs',
 			/** The header on a step when the count is known: "Lasagne · for 8" [C2]. */
 			titleFor: (recipe: string, servings: number) => `${recipe} · for ${servings}`,
 			/** "Get ready", the screen before step 1 [C1] (→ plan 47). */

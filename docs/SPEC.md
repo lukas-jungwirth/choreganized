@@ -940,10 +940,10 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
 - "STEP {i} OF {n}" in amber, and beside it the step's **part** in the quieter grey when the
   recipe has two or more parts ("STEP 5 OF 10 · BÉCHAMEL", → plans 43, 47; a recipe whose
   steps are all in one part never names it); the step text in Fraunces, **sized by its
-  length** (→ plan 47, [DECISIONS #346](DECISIONS.md)): up to 100 characters ~33px, up to 220
-  the sketch's 27px, anything longer **24px and no smaller** — a long step scrolls rather than
-  shrinking out of reading distance. A running timer ring takes no size off; the text scrolls in
-  the room left above it. The scrolling area's bottom edge fades **only while there is more
+  length** (→ plan 47, [DECISIONS #350](DECISIONS.md)): up to 100 characters ~33px, anything
+  longer the sketch's 27px, **and never smaller** — a long step scrolls rather than shrinking
+  out of reading distance. A running timer ring takes no size off; the text scrolls in the room
+  left above it. The scrolling area's bottom edge fades **only while there is more
   below**, so a chip that just fits is never greyed out.
   The ingredients the step uses — **its stored links, else the ones pinned to it in the form,
   else the ones its text names** (§4.4) — are underlined in amber where the text names them: a
@@ -952,23 +952,20 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   finds its ingredient's name (never inside a run another link claimed).
 - **Step | Ingredients** (→ [DECISIONS #346](DECISIONS.md)): on every step of a recipe with
   ingredients, a dark segmented switch under the progress bar, outside the scroll. "Ingredients"
-  carries a badge with how many ingredients this step uses. **Step** is the text, its list (for
-  a short step) and the timer chip; **Ingredients** is every ingredient of the recipe: this
-  step's first, as one amber block headed "For this step" (its share in amber with the row's
-  total behind it — "20 g of 40 g"), then "Other ingredients" in recipe order, quieter, under
+  carries a badge with how many ingredients this step uses. **Step** is the text and the timer
+  chip, nothing else; **Ingredients** is every ingredient of the recipe: this step's first, as
+  one amber block headed "For this step" — every ingredient the step uses, including any the
+  text never mentions, scaled for the count, its share in amber with the row's total behind it
+  ("20 g of 40 g") — then "Other ingredients" in recipe order, quieter, under
   their parts' names when the recipe has two or more, each note under its name, and at the
   bottom **Back to Get ready** (→ plan 47). Every step — Prev, Next, a timer bar's jump — opens on
   **Step**. Get ready has no switch: it is the list already. A running timer's ring sits outside
   the switch, so it counts down on both.
-- **What the step needs** [C2, C3] (→ plan 47) is a list under the text, one row per
-  ingredient the step uses, including any the text never mentions: the amount in amber, the
-  name, the note in a smaller line, and "of 500 g" under the amount when the step takes only a
-  share. Scaled for the count. The ones with no amount and no note share one last row
-  ("Salz · Pfeffer"). It **stays while a timer runs** (a scroll away, if the ring needs the
-  room). **Only a step of up to 220 characters has it**; a longer one shows just its text, and
-  its ingredients lead the Ingredients tab (→ DECISIONS #346). A step pinned to nothing shows no
-  list. Tips the import left out (plan 44) are never stored, so they
-  never appear here.
+- **No list under the step** (→ [DECISIONS #350](DECISIONS.md)): plan 47's "What the step
+  needs" list [C2, C3] sat under the text, and #346 kept it for short steps only; a step's
+  ingredients now live on the Ingredients tab for every step, so the screen has the same shape
+  from step to step. Tips the import left out (plan 44) are never stored, so they never appear
+  there.
 - **Tapping an underlined ingredient says how much of it** (→ [DECISIONS #133](DECISIONS.md)) —
   the amount in amber with the name behind it, and the row's total behind that when the step
   takes only a share of it ("200 g mushrooms of 500 g"), in a bubble against the word itself. It
@@ -991,7 +988,7 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   first ingredient — which is how a 20-minute bake ended up called after the butter the dish was
   greased with.
 - **Inherits "cooking for {n}"** from the recipe screen through `?serves=` (§4.5) — Get ready,
-  the Ingredients tab, the list under each step, a step's own shares of an ingredient (§4.4), the
+  the Ingredients tab, a step's own shares of an ingredient (§4.4), the
   amounts the step's sentence gives its ingredients (in amber, → §4.5, plan 23) and the timer
   labels all show the scaled amounts. The count is changed **only on Get ready** (→ plan 47,
   which replaced "no stepper in cook mode"): that is the moment before the hands are wet; the

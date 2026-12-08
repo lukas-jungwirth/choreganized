@@ -44,9 +44,7 @@
 	import TextField from '$lib/components/ui/TextField.svelte';
 	import CodeInput from '$lib/components/ui/CodeInput.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
-	import CookStepIngredients from '$lib/components/cooking/CookStepIngredients.svelte';
 	import CookStepText from '$lib/components/cooking/CookStepText.svelte';
-	import { stepIngredientLines } from '$lib/utils/cook';
 	import type { NextChore } from '$lib/server/services/home';
 	import type { FeedEntry, Podium as PodiumData } from '$lib/server/services/history';
 	import { messages } from '$lib/i18n';
@@ -568,7 +566,6 @@
 		</p>
 		<div class="cook-panel">
 			<CookStepText segments={COOK_STEP.segments} ingredients={COOK_INGREDIENTS} />
-			<CookStepIngredients lines={stepIngredientLines(COOK_STEP.used, COOK_INGREDIENTS)} />
 		</div>
 		<div class="sheet-cta">
 			<Button variant="secondary" onclick={() => (darkSheetOpen = true)}>Open dark sheet</Button>

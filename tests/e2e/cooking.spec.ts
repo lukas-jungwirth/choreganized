@@ -689,7 +689,7 @@ test.describe('on an Android phone', () => {
 	});
 });
 
-/** Get ready, and what each step needs, at reading size (→ plan 47). */
+/** Get ready, and what each step needs, a tab away (→ plan 47, DECISIONS #350). */
 test('Get ready keeps its ticks, sets the count, and the steps show what they need (plan 47)', async ({
 	page
 }) => {
@@ -750,17 +750,14 @@ test('Get ready keeps its ticks, sets the count, and the steps show what they ne
 	await field.blur();
 	await expect(field).toHaveValue('8');
 
-	// Step 5 says its part and lists its three ingredients, doubled.
+	// Step 5 says its part; its three ingredients, doubled, are on the Ingredients
+	// tab, never under the text (→ DECISIONS #350).
 	await page.getByRole('button', { name: 'Start cooking' }).click();
 	for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Next' }).click();
 	await expect(page.locator('.eyebrow')).toHaveText('Step 5 of 7 · Béchamel');
 	await expect(page.locator('header .recipe')).toHaveText('Lasagne · for 8');
-	const needs = page.getByRole('list', { name: 'What this step needs' });
-	await expect(needs.getByRole('listitem')).toHaveText([
-		/^1 L ?Milch$/,
-		/^2 Msp\. ?Muskatnuss ?frisch gerieben$/,
-		/^ ?Salz$/
-	]);
+	// A short step used to keep its own list under the text; no step does now.
+	await expect(page.locator('.body').getByRole('list')).toHaveCount(0);
 
 	// An underline with no amount still answers a tap (→ DECISIONS #347): before,
 	// "Salz" was plain underlined text that ignored the finger.
@@ -770,7 +767,18 @@ test('Get ready keeps its ticks, sets the count, and the steps show what they ne
 	await expect(page.locator('.bubble')).toContainText('Salz');
 	await page.keyboard.press('Escape');
 
-	// A running timer leaves the list under the step.
+	const tab = page.getByRole('tab', { name: /^Ingredients/ });
+	await expect(tab).toContainText('3');
+	await tab.click();
+	const mine = page.getByRole('list', { name: 'For this step' });
+	await expect(mine.getByRole('listitem')).toHaveText([
+		/^Milch ?1 L$/,
+		/^Muskatnuss ?frisch gerieben ?2 Msp\.$/,
+		/^Salz ?$/
+	]);
+	await page.getByRole('tab', { name: 'Step', exact: true }).click();
+
+	// A running timer keeps its ring on both tabs.
 	const recipeId = new URL(page.url()).pathname.split('/')[3];
 	const started = await page.request.post('/api/timers', {
 		data: { seconds: 600, label: 'Milch', recipeId, stepIndex: 4, replaces: null }
@@ -778,16 +786,11 @@ test('Get ready keeps its ticks, sets the count, and the steps show what they ne
 	expect(started.ok()).toBe(true);
 	await page.reload();
 	await expect(page.getByRole('timer')).toBeVisible();
-	await expect(needs.getByRole('listitem')).toHaveCount(3);
-	// The text keeps its size under a ring now (→ DECISIONS #346), so the list may
-	// be a scroll away; the fading edge says so, and the scroll reaches it.
-	const body = page.locator('.body');
-	await expect.poll(() => body.evaluate((el) => getComputedStyle(el).maskImage)).not.toBe('none');
-	await needs.scrollIntoViewIfNeeded();
-	await expect(needs).toBeInViewport();
+	await tab.click();
+	await expect(mine.getByRole('listitem')).toHaveCount(3);
+	await expect(page.getByRole('timer')).toBeVisible();
 
 	// The Ingredients tab leads back to Get ready, and Get ready back to the step.
-	await page.getByRole('tab', { name: /^Ingredients/ }).click();
 	await page.getByRole('button', { name: 'Back to Get ready' }).click();
 	await expect(page.getByRole('heading', { name: 'Get ready', level: 1 })).toBeVisible();
 	await page.getByRole('button', { name: 'Back to step 5', exact: true }).click();
@@ -818,9 +821,10 @@ test('a step read by the matcher lists what it names; one part says no part (pla
 	await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Start cooking' }).click();
 	await expect(page.locator('.eyebrow')).toHaveText(/^Step 1 of \d+$/);
-	await expect(
-		page.getByRole('list', { name: 'What this step needs' }).getByRole('listitem')
-	).toHaveText([/^2 tbsp ?Curry paste$/]);
+	await page.getByRole('tab', { name: /^Ingredients/ }).click();
+	await expect(page.getByRole('list', { name: 'For this step' }).getByRole('listitem')).toHaveText([
+		/^Curry paste ?2 tbsp$/
+	]);
 });
 
 test.describe('a 400-character step', () => {
@@ -837,12 +841,13 @@ test.describe('a 400-character step', () => {
 		await page.getByRole('heading', { name: 'Risotto', level: 1 }).waitFor();
 		await page.goto(`${new URL(page.url()).pathname}/cook?step=2`);
 
-		// 24px at least: it used to drop to 18px to fit its list on the screen.
+		// The ordinary step size, 30px: it used to drop to 18px, then 24px, to make
+		// room for a list under it (→ DECISIONS #350).
 		const size = await page
 			.locator('.step')
 			.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-		expect(size).toBeGreaterThanOrEqual(24);
-		await expect(page.getByRole('list', { name: 'What this step needs' })).toHaveCount(0);
+		expect(size).toBeGreaterThanOrEqual(30);
+		await expect(page.getByRole('list', { name: 'For this step' })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Next' })).toBeInViewport();
 
 		// The bottom edge fades while there is more to read, and not once the end
@@ -874,6 +879,6 @@ test.describe('a 400-character step', () => {
 			'aria-selected',
 			'true'
 		);
-		await expect(page.getByRole('list', { name: 'What this step needs' })).toBeVisible();
+		await expect(page.getByRole('list', { name: 'For this step' })).toHaveCount(0);
 	});
 });
