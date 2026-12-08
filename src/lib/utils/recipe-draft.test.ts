@@ -418,6 +418,14 @@ describe('cleansName — the model may only leave words out of the title (→ DE
 		assert.ok(cleansName('Lasagne alla Bolognese', 'Lasagne alla Bolognese | Chefkoch'));
 	});
 
+	it('refuses a piece from inside a word, and a word from the byline', () => {
+		assert.ok(!cleansName('Eis', 'Milchreis mit Zimt'));
+		assert.ok(!cleansName('Torte', 'Tortellini in Brodo'));
+		assert.ok(!cleansName('Reis', 'Hühnerbrust mit Preiselbeeren'));
+		assert.ok(!cleansName('Julie', title));
+		assert.ok(cleansName('Lasagne alla Bolognese', 'Lasagne alla Bolognese von Mama'));
+	});
+
 	it('refuses a word the title does not have, and a stub', () => {
 		assert.ok(!cleansName('Spinatlasagne', title));
 		assert.ok(!cleansName('Crêpes', 'Palatschinken (Grundrezept)'));

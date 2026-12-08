@@ -445,19 +445,26 @@ function joinModelParts(rows: Row[], card: SourceRecipe): void {
 /**
  * Whether the model's recipe name is the card's title with words left out —
  * the author, the blog, a "von CookingJulie", "Julies feine" — and nothing
- * added: every word of it stands in the title, compared without case, a word
- * of the title's own may also be part of a longer one ("Lasagne" from
- * "Gemüselasagne"). A name with a word the title does not have is the
+ * added: every word of it is a word of the title, compared without case, or
+ * the end of a longer one, four letters at least ("Lasagne" from
+ * "Gemüselasagne", never "Eis" from "Milchreis" or "Torte" from
+ * "Tortellini"). Only the title before its byline counts: "Julie" is no name
+ * from "… von CookingJulie". A name with a word the title does not have is the
  * model's invention, and the title stands. Three letters at least: an empty
  * or one-word stub is no name.
  */
 export function cleansName(name: string, title: string): boolean {
 	const said = words(name).map((word) => word.toLowerCase());
-	const page = words(title)
-		.map((word) => word.toLowerCase())
-		.join(' ');
-	return name.replace(/[^\p{L}]/gu, '').length >= 3 && said.every((word) => page.includes(word));
+	const all = words(title).map((word) => word.toLowerCase());
+	const byline = all.findIndex((word, at) => at > 0 && BYLINE.has(word));
+	const page = byline > 0 ? all.slice(0, byline) : all;
+	const found = (word: string) =>
+		page.some((one) => one === word || (word.length >= 4 && one.endsWith(word)));
+	return name.replace(/[^\p{L}]/gu, '').length >= 3 && said.every(found);
 }
+
+/** The words a title's byline starts with: "von CookingJulie", "by Nagi". */
+const BYLINE = new Set(['von', 'by', 'from']);
 
 /** Two recipe names the same but for case, spacing and punctuation. */
 function sameName(a: string, b: string): boolean {

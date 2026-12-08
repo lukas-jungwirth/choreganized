@@ -136,12 +136,14 @@
 <RecipeTagsField {tags} {diet} {suggested} />
 
 <!-- Optional, and last: where the recipe came from online. A link import fills
-	 it in; emptied, the recipe has none. -->
+	 it in; emptied, the recipe has none. A text field with a URL keyboard, not
+	 type="url": the browser's own check would refuse "chefkoch.de/…", which
+	 `readSourceUrl` reads as https, and speak in the browser's language. -->
 <div class="source">
 	<TextField
 		label={m.cooking.form.sourceUrl}
 		name="sourceUrl"
-		type="url"
+		type="text"
 		inputmode="url"
 		bind:value={sourceUrl}
 		error={sourceError}
