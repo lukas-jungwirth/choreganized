@@ -2,14 +2,12 @@ import { error, fail, type RequestEvent } from '@sveltejs/kit';
 import { catalog } from '$lib/i18n';
 import { requireMember } from '$lib/server/guards';
 import { homeBalance } from '$lib/server/services/expenses';
-import { getHousehold, listMembers } from '$lib/server/services/household';
+import { getHousehold } from '$lib/server/services/household';
 import { answerHolidayNotice, readHolidayAnswer } from '$lib/server/services/holidays';
 import { getHomeSummary, wakeRaccoon } from '$lib/server/services/home';
 import { albumSummary, recordSighting } from '$lib/server/services/raccoons';
 import {
 	completeTask,
-	memberStanding,
-	monthPointsByMember,
 	parseSnapshot,
 	setAway,
 	snoozeTask,
@@ -116,14 +114,7 @@ export const actions: Actions = {
 		}
 
 		return {
-			completed: {
-				completion,
-				standing: memberStanding(
-					member.id,
-					listMembers(householdId),
-					monthPointsByMember(householdId, context)
-				)
-			}
+			completed: { completion }
 		};
 	},
 
@@ -133,9 +124,8 @@ export const actions: Actions = {
 	 * whole new celebration, so the modal redraws from it.
 	 */
 	doers: async (event) => {
-		const { householdId, member } = requireMember(event);
+		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
-		const context = clockOf(event, householdId);
 		const failed = catalog(event.locals.locale).tasks.done.whoFailed;
 
 		const snapshot = parseSnapshot(form.get('snapshot'));
@@ -151,14 +141,7 @@ export const actions: Actions = {
 		if (!completion) return fail(404, { error: failed });
 
 		return {
-			completed: {
-				completion,
-				standing: memberStanding(
-					member.id,
-					listMembers(householdId),
-					monthPointsByMember(householdId, context)
-				)
-			}
+			completed: { completion }
 		};
 	},
 

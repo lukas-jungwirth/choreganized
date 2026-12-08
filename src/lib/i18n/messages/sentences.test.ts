@@ -82,16 +82,17 @@ describe('the add-expense sentence', () => {
 	});
 });
 
-describe('a task done together (→ SPEC §5.4)', () => {
-	it('says the points were split up, in the words the expenses use', () => {
+describe('the done pop-up (→ SPEC §5.4)', () => {
+	it('says when the task comes round again, and whose it is then', () => {
+		assert.equal(catalog('en').tasks.done.nextDue('Dec 15', 'Lukas'), 'Due again Dec 15 · Lukas');
 		assert.equal(
-			catalog('en').tasks.done.shared('Bathroom', 20, 3),
-			'Bathroom · 20 points shared by 3'
+			catalog('de').tasks.done.nextDue('15. Dez.', 'Lukas'),
+			'Wieder fällig am 15. Dez. · Lukas'
 		);
-		// "aufgeteilt", as in "gleich aufgeteilt": "durch 3 geteilt" reads as a sum.
-		assert.equal(
-			catalog('de').tasks.done.shared('Bad putzen', 20, 3),
-			'Bad putzen · 20 Punkte, auf 3 aufgeteilt'
-		);
+	});
+
+	it('names nobody when anyone can take it', () => {
+		assert.equal(catalog('en').tasks.done.nextDue('Dec 15', null), 'Due again Dec 15');
+		assert.equal(catalog('de').tasks.done.nextDue('15. Dez.', null), 'Wieder fällig am 15. Dez.');
 	});
 });

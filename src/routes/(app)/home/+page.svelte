@@ -42,7 +42,7 @@
 	import { MASCOTS } from '$lib/assets/mascot';
 	import { messages } from '$lib/i18n';
 	import type { NextChore } from '$lib/server/services/home';
-	import type { CompletionResult, Standing } from '$lib/server/services/tasks';
+	import type { CompletionResult } from '$lib/server/services/tasks';
 	import { enhance } from '$app/forms';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import Bell from '@lucide/svelte/icons/bell';
@@ -99,7 +99,7 @@
 	 * closing animation after the data underneath it has already changed.
 	 */
 	let snoozing = $state<NextChore | null>(null);
-	let done = $state<{ completion: CompletionResult; standing: Standing } | null>(null);
+	let done = $state<{ completion: CompletionResult } | null>(null);
 
 	/**
 	 * The same handler shape the to-do list gives every check circle [4a], so
@@ -243,7 +243,6 @@
 {#if done}
 	<TaskDoneModal
 		completion={done.completion}
-		standing={done.standing}
 		members={data.members}
 		currentMemberId={data.currentMember.id}
 		onclose={() => (done = null)}

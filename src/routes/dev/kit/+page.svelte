@@ -151,6 +151,7 @@
 	let checked = $state(false);
 	let away = $state(false);
 	let view = $state('todo');
+	let cookPane = $state('step');
 	let effort = $state(10);
 	let assignee = $state('e');
 	let quantity = $state<number | null>(1);
@@ -173,9 +174,9 @@
 
 	/** The design's own step [7b], so the underlines can be checked against it. */
 	const COOK_INGREDIENTS = [
-		{ id: 'p', name: 'Pasta', quantity: 400, unit: 'g' },
-		{ id: 'm', name: 'Mushrooms', quantity: 250, unit: 'g' },
-		{ id: 'b', name: 'Butter', quantity: 30, unit: 'g' }
+		{ id: 'p', name: 'Pasta', quantity: 400, unit: 'g', note: null, section: null },
+		{ id: 'm', name: 'Mushrooms', quantity: 250, unit: 'g', note: null, section: null },
+		{ id: 'b', name: 'Butter', quantity: 30, unit: 'g', note: null, section: null }
 	];
 
 	const COOK_STEP = highlightStep(
@@ -363,6 +364,21 @@
 				{ value: 'history', label: 'History', href: '/tasks/history' }
 			]}
 		/>
+		<p class="note">
+			`tone="dark"` on cook mode's screen, taller for a wet hand; an option's `count` is the badge
+			after its label:
+		</p>
+		<div class="cook-strip">
+			<SegmentedControl
+				label="Step or ingredients"
+				tone="dark"
+				bind:value={cookPane}
+				options={[
+					{ value: 'step', label: 'Step' },
+					{ value: 'ingredients', label: 'Ingredients', count: 5 }
+				]}
+			/>
+		</div>
 	</section>
 
 	<section>
@@ -550,9 +566,6 @@
 		</p>
 		<div class="cook-panel">
 			<CookStepText segments={COOK_STEP.segments} ingredients={COOK_INGREDIENTS} />
-			<p class="cook-uses">
-				This step uses <b>{COOK_STEP.used.map((i) => i.name).join(' · ')}</b>
-			</p>
 		</div>
 		<div class="sheet-cta">
 			<Button variant="secondary" onclick={() => (darkSheetOpen = true)}>Open dark sheet</Button>
@@ -695,6 +708,13 @@
 </CenterModal>
 
 <style>
+	/* The cook screen behind the dark switch, so it is seen where it lives. */
+	.cook-strip {
+		padding: 16px;
+		border-radius: var(--r-block);
+		background: var(--cook-bg);
+	}
+
 	.kit {
 		max-width: 480px;
 		margin: 0 auto;
@@ -810,17 +830,6 @@
 		padding: 22px;
 		border-radius: var(--r-card);
 		background: var(--cook-bg);
-	}
-
-	.cook-uses {
-		margin: 14px 0 0;
-		font-size: var(--fs-14);
-		color: var(--cook-faint);
-	}
-
-	.cook-uses b {
-		font-weight: 600;
-		color: var(--cook-text-2);
 	}
 
 	.pop {

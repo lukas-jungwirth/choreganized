@@ -1,21 +1,23 @@
 <!--
-	The step itself [7b] — Fraunces 33px, with every ingredient it names
-	underlined in amber.
+	The step itself [7b] — Fraunces, with every ingredient it names underlined
+	in amber. Its size follows its length (→ `stepTextSize`): a short step is
+	33px, every longer one the sketch's 27px, and a long imported step scrolls
+	rather than shrinking (→ DECISIONS #350).
 
 	The underlines are the step's own ingredients (→ SPEC §4.4,
 	`$lib/utils/step-highlight`): the ones pinned to it in the form, else the ones
 	its text names.
 
-	**Tapping one says how much.** The amount is already on screen twice — the
-	"This step uses…" line and the ingredients peek — but the first goes away
-	while a timer ring is running and the second is a whole list to read, and the
-	question in a kitchen is always about *one* word: how much of that? So the
+	**Tapping one says how much.** The amount is a tap away on the Ingredients
+	tab (→ DECISIONS #350), but that is a list to read, and the question in
+	a kitchen is always about *one* word: how much of that? So the
 	underline is the answer's own button, and the answer appears against the word
-	rather than somewhere else on the screen (→ DECISIONS #133). An underline with
-	no amount to give ("Salt", "a splash of oil") stays plain text — there is
-	nothing for a tap to reveal, and a button that does nothing is worse than no
-	button. Screen readers don't tap: the amount rides along in the button, so the
-	sentence reads "sauté the mushrooms, 500 g, in butter" without a popup.
+	rather than somewhere else on the screen (→ DECISIONS #133). **Every**
+	underline answers (→ DECISIONS #347): one with no amount still has its full
+	name and note to give — "Pfeffer" is "Salz und Pfeffer, nach Geschmack" —
+	and an underline that ignores a tap reads as broken. Screen readers don't
+	tap: what the bubble says rides along in the button, so the sentence reads
+	"sauté the mushrooms, 500 g, in butter" without a popup.
 
 	Cooking for a different number of people, an amount the sentence gives an
 	ingredient ("2 Tomaten") arrives already rewritten ("4 Tomaten") and marked
@@ -29,6 +31,7 @@
 <script lang="ts">
 	import { messages } from '$lib/i18n';
 	import type { RecipeIngredientRow } from '$lib/server/services/recipes';
+	import type { StepTextSize } from '$lib/utils/cook';
 	import type { StepSegment } from '$lib/utils/step-highlight';
 	import { untrack } from 'svelte';
 
@@ -37,31 +40,42 @@
 		/**
 		 * The whole list, scaled the way the segments are. Only the totals are
 		 * read out of it, for a step that takes a share of a row — "1 tbsp of
-		 * 3 tbsp", the peek sheet's line, on the peek sheet's terms.
+		 * 3 tbsp", the Ingredients tab's line, on its terms.
 		 */
 		ingredients?: RecipeIngredientRow[];
+		/** By the step's length (→ `stepTextSize`). */
+		size?: StepTextSize;
 	};
 
-	let { segments, ingredients = [] }: Props = $props();
+	let { segments, ingredients = [], size = 'large' }: Props = $props();
 
 	const m = messages();
 
 	const totals = $derived(new Map(ingredients.map((row) => [row.id, row])));
 
-	/** What one underline has to say, or `null` when it has nothing. */
-	function amountOf(row: RecipeIngredientRow) {
+	/**
+	 * What one underline has to say: the amount (if the recipe gives one), the
+	 * row's total behind a share, and the note. `spoken` is what a screen reader
+	 * hears beside the word: the amount, or for a row without one, its name
+	 * when that says more than the word does ("Pfeffer" → "Salz und Pfeffer").
+	 */
+	function amountOf(row: RecipeIngredientRow, word: string) {
 		const amount = m.units.amount(row.quantity, row.unit);
-		if (!amount) return null;
-
 		const whole = totals.get(row.id);
 		const total =
-			whole && whole.quantity !== row.quantity ? m.units.amount(whole.quantity, whole.unit) : '';
+			amount && whole && whole.quantity !== row.quantity
+				? m.units.amount(whole.quantity, whole.unit)
+				: '';
+		const note = row.note?.trim() ?? '';
+		const named = row.name.trim().toLowerCase() !== word.trim().toLowerCase();
 
-		return {
-			amount,
-			total,
-			spoken: total ? `${amount} ${m.cooking.cook.peekShare(total)}` : amount
-		};
+		const said = amount
+			? total
+				? `${amount} ${m.cooking.cook.peekShare(total)}`
+				: amount
+			: [named ? row.name : '', note].filter(Boolean).join(', ');
+
+		return { amount, total, note, spoken: said };
 	}
 
 	/** Which underline is open, and where its last line sits inside this block. */
@@ -191,22 +205,24 @@
 />
 
 <div class="block" bind:this={host}>
-	<p class="step">
+	<p class="step {size}">
 		{#each segments as segment, index (index)}{@const row = segment.ingredient}{@const said =
-				row && amountOf(row)}{#if row && said}<button
+				row && amountOf(row, segment.text)}{#if row && said}<button
 					type="button"
 					class="mark"
 					class:open={anchor?.at === index}
 					onclick={(event) => open(index, row, event)}
-					>{segment.text}<span class="said">{m.cooking.cook.stepAmount(said.spoken)}</span></button
-				>{:else if row}<mark>{segment.text}</mark>{:else if segment.scaledFrom}<span class="scaled"
+					>{segment.text}{#if said.spoken}<span class="said"
+							>{m.cooking.cook.stepAmount(said.spoken)}</span
+						>{/if}</button
+				>{:else if segment.scaledFrom}<span class="scaled"
 					>{segment.text}<span class="said">{m.cooking.cook.scaledFrom(segment.scaledFrom)}</span
 					></span
 				>{:else}{segment.text}{/if}{/each}
 	</p>
 
 	{#if anchor}
-		{@const said = amountOf(anchor.row)}
+		{@const said = amountOf(anchor.row, '')}
 		<!-- Its whole content is already in the button above, so a screen reader
 			 that has just read the word does not hear the amount a second time. -->
 		<span
@@ -217,9 +233,10 @@
 			aria-hidden="true"
 			style="top: {spot?.top ?? 0}px; left: {spot?.left ?? 0}px; --arrow: {spot?.arrow ?? 0}px"
 		>
-			<span class="amount">{said?.amount}</span>
+			{#if said.amount}<span class="amount">{said.amount}</span>{/if}
 			<span class="name">{anchor.row.name}</span>
-			{#if said?.total}<span class="of">{m.cooking.cook.peekShare(said.total)}</span>{/if}
+			{#if said.total}<span class="of">{m.cooking.cook.peekShare(said.total)}</span>{/if}
+			{#if said.note}<span class="note">{said.note}</span>{/if}
 		</span>
 	{/if}
 </div>
@@ -242,10 +259,13 @@
 		overflow-wrap: anywhere;
 	}
 
-	/* `<mark>` because that is exactly what this is; only the browser's yellow
-		 highlight is being replaced. The button carries the same treatment: it is
-		 the same underline, and nothing about the sentence should say "control". */
-	mark,
+	/* The sketch's 27px [C2], for most steps. */
+	.medium {
+		font-size: var(--fs-30);
+	}
+
+	/* The underline is the button: nothing about the sentence should say
+		 "control" (→ DECISIONS #133). */
 	.mark {
 		display: inline;
 		background: none;
@@ -279,7 +299,7 @@
 		white-space: nowrap;
 	}
 
-	/* The peek sheet's row, said against one word: the amount in amber, what it
+	/* The Ingredients tab's row, said against one word: the amount in amber, what it
 		 is behind it, and the row's total behind that. */
 	.bubble {
 		position: absolute;
@@ -345,6 +365,14 @@
 	/* Typed as "250 g mushrooms", read back as "Mushrooms" [7b]. */
 	.name::first-letter {
 		text-transform: uppercase;
+	}
+
+	/* What the row says besides its name ("zum Würzen"): quiet, and free to wrap. */
+	.note {
+		min-width: 0;
+		font-size: var(--fs-16);
+		color: var(--cook-muted);
+		overflow-wrap: anywhere;
 	}
 
 	/* The row's total, behind the step's share — quiet, and never bold with it. */

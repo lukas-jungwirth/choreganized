@@ -7,7 +7,11 @@
 	you're on. Without one it's a local switch you `bind:value` to.
 
 	An option may carry an icon in front of its label — "Shopping list |
-	Checklist" in the New list sheet [L6].
+	Checklist" in the New list sheet [L6] — and a count behind it, in a small
+	badge: cook mode's "Step | Ingredients 5" (→ DECISIONS #346).
+
+	`tone="dark"` is cook mode's: the same shape on the dark screen, taller, so
+	a wet hand finds it (→ `BottomSheet`'s `tone`, the same idea).
 -->
 <script lang="ts">
 	import type { Component } from 'svelte';
@@ -19,6 +23,8 @@
 		href?: string;
 		/** A lucide icon drawn before the label. */
 		icon?: Component<{ size?: number; strokeWidth?: number; 'aria-hidden'?: boolean | 'true' }>;
+		/** A number in a badge after the label; nothing for 0 or none. */
+		count?: number;
 	};
 
 	type Props = {
@@ -26,9 +32,11 @@
 		value: string;
 		/** Names the group for screen readers, e.g. "Task view". */
 		label: string;
+		/** Cook mode's dark screen. */
+		tone?: 'light' | 'dark';
 	};
 
-	let { options, value = $bindable(), label }: Props = $props();
+	let { options, value = $bindable(), label, tone = 'light' }: Props = $props();
 
 	const navigational = $derived(options.some((option) => option.href));
 </script>
@@ -40,6 +48,7 @@
 			<a class="segment" class:active href={option.href} aria-current={active ? 'page' : undefined}>
 				{#if option.icon}<option.icon size={17} strokeWidth={1.9} aria-hidden="true" />{/if}
 				{option.label}
+				{#if option.count}<span class="count">{option.count}</span>{/if}
 			</a>
 		{:else}
 			<button
@@ -52,15 +61,18 @@
 			>
 				{#if option.icon}<option.icon size={17} strokeWidth={1.9} aria-hidden="true" />{/if}
 				{option.label}
+				{#if option.count}<span class="count">{option.count}</span>{/if}
 			</button>
 		{/if}
 	{/each}
 {/snippet}
 
 {#if navigational}
-	<nav class="track" aria-label={label}>{@render segments()}</nav>
+	<nav class="track" class:dark={tone === 'dark'} aria-label={label}>{@render segments()}</nav>
 {:else}
-	<div class="track" role="tablist" aria-label={label}>{@render segments()}</div>
+	<div class="track" class:dark={tone === 'dark'} role="tablist" aria-label={label}>
+		{@render segments()}
+	</div>
 {/if}
 
 <style>
@@ -100,6 +112,50 @@
 		background: var(--card);
 		box-shadow: var(--shadow-card);
 		color: var(--ink);
+	}
+
+	/* The step's share of the list, small and round after the label. */
+	.count {
+		display: inline-grid;
+		place-items: center;
+		flex: none;
+		min-width: 1.5em;
+		height: 1.5em;
+		padding: 0 0.4em;
+		border-radius: var(--r-chip);
+		background: var(--sunken-2);
+		font-size: min(var(--fs-13), 16px);
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* Cook mode: the cook surface for the track, the sheet's tone for the one
+	   picked, and 48px to aim at (→ DECISIONS #346). */
+	.dark {
+		padding: 4px;
+		border-radius: var(--r-input);
+		background: var(--cook-surface);
+	}
+
+	.dark .segment {
+		min-height: 44px;
+		font-size: min(var(--fs-16), 20px);
+		color: var(--cook-muted);
+	}
+
+	.dark .active {
+		background: var(--cook-sheet);
+		box-shadow: var(--shadow-card);
+		color: var(--cook-text);
+	}
+
+	.dark .count {
+		background: var(--cook-surface);
+		color: var(--cook-text);
+	}
+
+	.dark .active .count {
+		background: var(--cook-amber);
+		color: var(--cook-bg);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

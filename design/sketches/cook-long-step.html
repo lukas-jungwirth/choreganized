@@ -1,0 +1,425 @@
+<meta charset="utf-8" />
+<title>Cook mode · long steps</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet" />
+<style>
+	/*
+		Sketch (2026-12-08), not built. Cook mode with a long step: the text gets a floor
+		instead of shrinking to 18px, and the ingredients make room for it. Four layouts
+		(A–D) of one step, the 428-character risotto step from the seed, at 390 × 844,
+		plus three small fixes. Token names and values from src/app.css.
+	*/
+	:root {
+		--page: #f1f0ec; --page-ink: #24231f; --page-muted: #66645c; --page-line: #d6d4cc;
+		--font-display: 'Fraunces', Georgia, serif;
+		--font-body: 'Figtree', system-ui, sans-serif;
+		--sage: #74a585; --on-sage: #12100d;
+		--cook-bg: #12100d; --cook-text: #efe9de; --cook-text-2: #cfc7ba; --cook-muted: #a5a096;
+		--cook-faint: #6e675e; --cook-sheet: #252220; --cook-amber: #e8b36a;
+		--cook-surface: rgba(255,255,255,.1); --cook-track: rgba(255,255,255,.15);
+		--cook-divider: rgba(255,255,255,.07);
+		--cook-amber-line: color-mix(in srgb, var(--cook-amber) 40%, transparent);
+		--cook-amber-tint: color-mix(in srgb, var(--cook-amber) 10%, transparent);
+	}
+	* { box-sizing: border-box; margin: 0; }
+	body { background: var(--page); color: var(--page-ink); font: 16px/1.5 var(--font-body); padding: 32px 20px 64px; }
+	.wrap { max-width: 1760px; margin: 0 auto; display: grid; gap: 48px; }
+	.intro { max-width: 72ch; display: grid; gap: 10px; }
+	.kicker { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--page-muted); }
+	h1 { font: 600 38px/1.1 var(--font-display); }
+	h2 { font: 600 24px/1.2 var(--font-display); }
+	.intro p, .note { color: var(--page-muted); }
+	.row { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+	figure { display: grid; gap: 14px; width: 390px; }
+	figcaption { display: grid; gap: 6px; font-size: 15px; }
+	figcaption b { font-size: 17px; }
+	figcaption ul { padding-left: 18px; color: var(--page-muted); }
+	.plus { color: #3e5d49; } .minus { color: #9a4b2a; }
+	.pick { display: inline-block; padding: 2px 8px; border-radius: 6px; background: #5f8d72; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .06em; }
+
+	/* ── The phone ── */
+	.phone { position: relative; width: 390px; height: 844px; border-radius: 36px; overflow: hidden;
+		background: var(--cook-bg); color: var(--cook-text); display: flex; flex-direction: column;
+		padding: 28px 0 40px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.5); }
+	.phone button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+	header { display: flex; justify-content: space-between; align-items: center; padding: 0 24px; color: var(--cook-muted); font-size: 16px; }
+	.tools { display: flex; gap: 8px; }
+	.round { width: 32px; height: 32px; border-radius: 50%; background: var(--cook-surface); display: grid; place-items: center; color: var(--cook-text); font-size: 13px; }
+	.progress { display: flex; gap: 6px; padding: 16px 24px 0; }
+	.progress i { flex: 1; height: 4px; border-radius: 2px; background: var(--cook-track); }
+	.progress i.done { background: var(--sage); }
+	.body { flex: 1; min-height: 0; overflow-y: auto; padding: 22px 24px 28px; scrollbar-width: none; position: relative; }
+	.body::-webkit-scrollbar { display: none; }
+	/* The fix for the fade: only while there is more below, and the content ends clear of it. */
+	.fade { -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 26px), transparent); mask-image: linear-gradient(to bottom, black calc(100% - 26px), transparent); }
+	.eyebrow { margin-bottom: 14px; font-size: 15px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--cook-amber); }
+	.step { font: 600 24px/1.28 var(--font-display); }
+	.step.tiny { font-size: 18px; line-height: 1.25; }
+	.step u { text-decoration: underline 2px var(--cook-amber); text-underline-offset: 5px; }
+	/* D: the amount rides in the sentence. */
+	.amt { font-family: var(--font-body); font-size: .62em; font-weight: 600; color: var(--cook-amber); background: var(--cook-amber-tint);
+		border: 1px solid var(--cook-amber-line); border-radius: 6px; padding: 1px 5px; vertical-align: .22em; white-space: nowrap; margin-left: 3px; }
+	.needs { margin-top: 20px; border-top: 1px solid var(--cook-divider); display: grid; grid-template-columns: fit-content(45%) 1fr; column-gap: 14px; }
+	.needs li { display: contents; }
+	.needs span { padding: 7px 0; border-bottom: 1px solid var(--cook-divider); font-size: 18px; }
+	.needs .a { color: var(--cook-amber); font-weight: 600; }
+	.needs small { color: var(--cook-muted); font-size: 15px; margin-left: 5px; }
+	.chips { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+	.chip { display: inline-flex; gap: 8px; align-items: center; padding: 10px 14px; border-radius: 14px; background: var(--cook-surface); font-size: 16px; font-weight: 600; border: 1px solid transparent; }
+	.chip.out { border-color: var(--cook-amber-line); }
+	.chip .ic { color: var(--cook-amber); }
+	nav { padding: 12px 24px 0; display: grid; gap: 10px; }
+	.buttons { display: flex; gap: 12px; }
+	.prev { width: 64px; height: 64px; border-radius: 18px; background: var(--cook-surface); display: grid; place-items: center !important; text-align: center !important; font-size: 22px; }
+	.next { flex: 1; height: 64px; border-radius: 18px; background: var(--sage); color: var(--on-sage) !important; font-size: 20px; font-weight: 700; display: grid; place-items: center; text-align: center !important; }
+	ul { list-style: none; padding: 0; }
+
+	/* A — folded strip */
+	.strip { margin-top: 18px; border: 1px solid var(--cook-amber-line); border-radius: 14px; background: var(--cook-amber-tint); }
+	.strip > button { display: flex; width: 100%; align-items: center; gap: 10px; padding: 12px 14px; font-size: 17px; }
+	.strip .sum { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--cook-text-2); }
+	.strip .sum b { color: var(--cook-amber); font-weight: 600; }
+	.strip .chev { color: var(--cook-amber); transition: transform .2s; }
+	.strip.open .chev { transform: rotate(180deg); }
+	.strip .needs { display: none; margin: 0 14px 6px; }
+	.strip.open .needs { display: grid; }
+	.strip.open .sum { visibility: hidden; }
+
+	/* B — pinned tray */
+	.tray { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 0 24px; margin: 0 -24px; }
+	.tray::-webkit-scrollbar { display: none; }
+	.pill { flex: none; display: grid; padding: 7px 12px; border-radius: 12px; background: var(--cook-surface); line-height: 1.2; }
+	.pill b { color: var(--cook-amber); font-size: 17px; font-weight: 600; }
+	.pill span { font-size: 14px; color: var(--cook-text-2); }
+	.pill.all { place-items: center; border: 1px solid var(--cook-amber-line); background: none; font-size: 15px; font-weight: 600; }
+	.tray-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cook-muted); }
+	.tray-head .t { color: var(--cook-amber); display: inline-flex; gap: 6px; align-items: center; letter-spacing: 0; text-transform: none; font-size: 15px; font-weight: 600; }
+
+	/* C — two tabs */
+	.seg { display: flex; padding: 4px; border-radius: 14px; background: var(--cook-surface); margin: 16px 24px 0; }
+	.seg button { flex: 1; text-align: center !important; padding: 9px 0; border-radius: 10px; font-size: 16px; font-weight: 600; color: var(--cook-muted) !important; }
+	.seg button.on { background: var(--cook-sheet); color: var(--cook-text) !important; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+	.seg .n { color: var(--cook-amber); margin-left: 4px; }
+	[data-pane] { display: none; } [data-pane].on { display: block; }
+
+	/* C refined — the eyebrow is the tab row */
+	.ttabs { display: flex; gap: 22px; padding: 18px 24px 0; border-bottom: 1px solid var(--cook-divider); margin: 0 24px; padding-inline: 0; }
+	.ttabs button { padding: 10px 0 11px; min-height: 44px; font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--cook-muted) !important; border-bottom: 3px solid transparent !important; margin-bottom: -1px; }
+	.ttabs button.on { color: var(--cook-amber) !important; border-bottom-color: var(--cook-amber) !important; }
+	.ttabs .n { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-left: 6px; padding: 0 6px; border-radius: 11px; background: var(--cook-surface); color: var(--cook-text); font-size: 13px; letter-spacing: 0; vertical-align: 1px; }
+	.ttabs button.on .n { background: var(--cook-amber); color: var(--on-sage); }
+	.part-lbl { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cook-amber); margin: 0 0 8px; }
+	.part-lbl.mut { color: var(--cook-muted); margin-top: 20px; }
+	.full { display: grid; }
+	.full li { display: flex; align-items: baseline; gap: 12px; padding: 11px 0; font-size: 19px; }
+	.full li + li { border-top: 1px solid var(--cook-divider); }
+	.full .nm { flex: 1; min-width: 0; } .full .nm small { display: block; font-size: 15px; color: var(--cook-muted); }
+	.full .am { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+	.full .am small { display: block; font-size: 14px; font-weight: 400; color: var(--cook-muted); }
+	.full.here { padding: 2px 16px; border-radius: 14px; background: var(--cook-amber-tint); border: 1px solid var(--cook-amber-line); }
+	.full.here .am { color: var(--cook-amber); }
+	.full.rest li { color: var(--cook-text-2); }
+	.linkish { display: block; margin-top: 18px; padding: 13px 0; text-align: center; border: 1px solid var(--cook-amber-line); border-radius: 14px; font-size: 16px; font-weight: 600; }
+	.ring { flex: none; display: grid; place-items: center; padding: 6px 0 4px; }
+	.ring-row { display: flex; gap: 10px; justify-content: center; padding: 0 24px; }
+	.ring-row span { padding: 10px 16px; border-radius: 14px; background: var(--cook-surface); font-size: 16px; font-weight: 600; }
+	.hint { margin-top: 18px; display: flex; gap: 8px; align-items: center; font-size: 16px; color: var(--cook-muted); }
+	.hint b { color: var(--cook-amber); font-weight: 600; }
+
+	/* Small fixes */
+	.mini { width: 390px; border-radius: 24px; background: var(--cook-bg); color: var(--cook-text); padding: 24px; display: grid; gap: 14px; }
+	.bubble { display: inline-flex; gap: 6px; align-items: baseline; padding: 9px 14px; border: 1px solid var(--cook-amber-line); border-radius: 14px; background: var(--cook-sheet); font-size: 16px; }
+	.bubble b { color: var(--cook-amber); font-size: 17px; font-weight: 600; }
+	.bubble em { font-style: normal; color: var(--cook-muted); }
+	.sheet { background: var(--cook-sheet); border-radius: 24px 24px 0 0; padding: 18px 22px; }
+	.sheet h3 { font: 600 24px var(--font-display); margin-bottom: 10px; }
+	.sheet .lbl { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cook-amber); margin: 6px 0 6px; }
+	.sheet .lbl.mut { color: var(--cook-muted); margin-top: 14px; }
+	.sheet .grp { border-radius: 12px; background: var(--cook-amber-tint); padding: 0 14px; }
+	.sheet li { display: flex; align-items: center; gap: 11px; padding: 11px 0; font-size: 17px; }
+	.sheet li + li { border-top: 1px solid var(--cook-divider); }
+	.sheet .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cook-faint); flex: none; }
+	.sheet .grp .dot { background: var(--cook-amber); }
+	.sheet .nm { flex: 1; } .sheet .nm small { display: block; color: var(--cook-muted); font-size: 14px; }
+	.sheet .am { font-weight: 600; } .sheet .grp .am { color: var(--cook-amber); }
+	.sheet .am small { color: var(--cook-muted); font-weight: 400; margin-left: 4px; }
+	.dock { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #fff; color: var(--page-ink); font-size: 15px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+	.dock b { font-variant-numeric: tabular-nums; }
+	.strike { text-decoration: line-through; opacity: .5; }
+</style>
+
+<div class="wrap">
+	<div class="intro">
+		<span class="kicker">Sketch · 2026-12-08 · not built</span>
+		<h1>Cook mode: long steps</h1>
+		<p>
+			Today a step over 320 characters drops to 18px so the step <i>and</i> its ingredient list fit on one
+			screen. That is too small to read from the counter. All four layouts below hold the step text at
+			<b>24px at least</b> (one fixed size for every long step, short steps stay bigger as now) and let it
+			scroll. They differ in where the ingredients go. Same step everywhere: risotto, step 2, 428 characters.
+		</p>
+	</div>
+
+	<section class="intro">
+		<span class="kicker">Round 2 · C refined</span>
+		<h2>Two tabs: the step, and every ingredient</h2>
+		<p>
+			The "Schritt 2 von 3" label <i>is</i> the tab row now, so the tabs cost no extra height. The Zutaten
+			tab shows the <b>whole recipe</b>, with this step's rows as one amber block on top, which makes the
+			Zutaten button and its sheet unnecessary. Rules: every new step opens on Schritt; a short step still shows
+			its own list under the text (it fits, as today), a long one shows only the text; a running timer sits
+			outside the tabs, so it's there on both. Tap the tabs.
+		</p>
+	</section>
+	<section class="row">
+		<figure>
+			<div class="phone">
+				<header>Risotto · für 4<div class="tools"><span class="round">⏱</span><span class="round">✕</span></div></header>
+				<div class="progress"><i class="done"></i><i class="done"></i><i></i></div>
+				<div class="ttabs"><button class="on" type="button" onclick="seg(this,0)">Schritt 2 von 3</button><button type="button" onclick="seg(this,1)">Zutaten<span class="n">5</span></button></div>
+				<div class="body fade" style="padding-top:20px">
+					<div data-pane class="on">
+						<p class="step">Die <u>Butter</u> in einem breiten Topf bei mittlerer Hitze schmelzen und die <u>Zwiebelwürfel</u> darin glasig anschwitzen, ohne dass sie Farbe nehmen. Den <u>Risottoreis</u> dazugeben und unter Rühren etwa 2 Minuten mitrösten, bis die Körner glänzen und am Rand durchscheinend werden. Mit dem <u>Weißwein</u> ablöschen und rühren, bis er fast ganz verkocht ist. Dann einen Schöpfer heiße <u>Brühe</u> angießen und weiterrühren, bis der Reis sie aufgenommen hat.</p>
+						<div class="chips"><span class="chip"><span class="ic">⏱</span>2:00-Timer starten</span></div>
+					</div>
+					<div data-pane>
+						<p class="part-lbl">Für diesen Schritt</p>
+						<ul class="full here"><li><span class="nm">Butter</span><span class="am">20 g<small>von 40 g</small></span></li><li><span class="nm">Zwiebel</span><span class="am">1</span></li><li><span class="nm">Risottoreis</span><span class="am">320 g</span></li><li><span class="nm">Weißwein<small>trocken</small></span><span class="am">125 ml</span></li><li><span class="nm">Gemüsebrühe<small>heiß</small></span><span class="am">1 l</span></li></ul>
+						<p class="part-lbl mut">Restliche Zutaten</p>
+						<ul class="full rest"><li><span class="nm">Parmesan<small>gerieben</small></span><span class="am">60 g</span></li><li><span class="nm">Salz · Pfeffer</span><span class="am"></span></li></ul>
+						<span class="linkish">Zurück zum Bereitlegen</span>
+					</div>
+				</div>
+				<nav><div class="buttons"><span class="prev">‹</span><span class="next">Nächster Schritt ›</span></div></nav>
+			</div>
+			<figcaption><b>Long step, Schritt tab</b>
+				<ul><li>Text at 24px, scrolls if it has to. Only the timer button under it; the Zutaten button is gone.</li>
+				<li>The badge says how many ingredients this step uses.</li></ul></figcaption>
+		</figure>
+
+		<figure>
+			<div class="phone">
+				<header>Risotto · für 4<div class="tools"><span class="round">⏱</span><span class="round">✕</span></div></header>
+				<div class="progress"><i class="done"></i><i class="done"></i><i></i></div>
+				<div class="ttabs"><button type="button" onclick="seg(this,0)">Schritt 2 von 3</button><button class="on" type="button" onclick="seg(this,1)">Zutaten<span class="n">5</span></button></div>
+				<div class="body fade" style="padding-top:20px">
+					<div data-pane>
+						<p class="step">Die <u>Butter</u> in einem breiten Topf bei mittlerer Hitze schmelzen und die <u>Zwiebelwürfel</u> darin glasig anschwitzen, ohne dass sie Farbe nehmen. Den <u>Risottoreis</u> dazugeben und unter Rühren etwa 2 Minuten mitrösten, bis die Körner glänzen und am Rand durchscheinend werden. Mit dem <u>Weißwein</u> ablöschen und rühren, bis er fast ganz verkocht ist. Dann einen Schöpfer heiße <u>Brühe</u> angießen und weiterrühren, bis der Reis sie aufgenommen hat.</p>
+						<div class="chips"><span class="chip"><span class="ic">⏱</span>2:00-Timer starten</span></div>
+					</div>
+					<div data-pane class="on">
+						<p class="part-lbl">Für diesen Schritt</p>
+						<ul class="full here"><li><span class="nm">Butter</span><span class="am">20 g<small>von 40 g</small></span></li><li><span class="nm">Zwiebel</span><span class="am">1</span></li><li><span class="nm">Risottoreis</span><span class="am">320 g</span></li><li><span class="nm">Weißwein<small>trocken</small></span><span class="am">125 ml</span></li><li><span class="nm">Gemüsebrühe<small>heiß</small></span><span class="am">1 l</span></li></ul>
+						<p class="part-lbl mut">Restliche Zutaten</p>
+						<ul class="full rest"><li><span class="nm">Parmesan<small>gerieben</small></span><span class="am">60 g</span></li><li><span class="nm">Salz · Pfeffer</span><span class="am"></span></li></ul>
+						<span class="linkish">Zurück zum Bereitlegen</span>
+					</div>
+				</div>
+				<nav><div class="buttons"><span class="prev">‹</span><span class="next">Nächster Schritt ›</span></div></nav>
+			</div>
+			<figcaption><b>Zutaten tab: all of them</b>
+				<ul><li>This step's rows first, in one amber block with room inside; everything else below, quieter, in recipe order.</li>
+				<li>Replaces the Zutaten sheet, including its "Zurück zum Bereitlegen" link.</li></ul></figcaption>
+		</figure>
+
+		<figure>
+			<div class="phone">
+				<header>Risotto · für 4<div class="tools"><span class="round">⏱</span><span class="round">✕</span></div></header>
+				<div class="progress"><i class="done"></i><i class="done"></i><i class="done"></i></div>
+				<div class="ttabs"><button class="on" type="button" onclick="seg(this,0)">Schritt 3 von 3</button><button type="button" onclick="seg(this,1)">Zutaten<span class="n">3</span></button></div>
+				<div class="body fade" style="padding-top:20px">
+					<div data-pane class="on">
+						<p class="step" style="font-size:30px;line-height:1.22">Nach und nach die restliche <u>Brühe</u> angießen und 18 Min. köcheln lassen. Die übrige <u>Butter</u> und den <u>Parmesan</u> unterrühren.</p>
+						<ul class="needs"><li><span class="a">1 l</span><span>Gemüsebrühe</span></li><li><span class="a">20 g<small>von 40 g</small></span><span>Butter</span></li><li><span class="a">60 g</span><span>Parmesan</span></li></ul>
+						<div class="chips"><span class="chip"><span class="ic">⏱</span>18:00-Timer starten</span></div>
+					</div>
+					<div data-pane>
+						<p class="part-lbl">Für diesen Schritt</p>
+						<ul class="full here"><li><span class="nm">Gemüsebrühe<small>heiß</small></span><span class="am">1 l</span></li><li><span class="nm">Butter</span><span class="am">20 g<small>von 40 g</small></span></li><li><span class="nm">Parmesan<small>gerieben</small></span><span class="am">60 g</span></li></ul>
+						<p class="part-lbl mut">Restliche Zutaten</p>
+						<ul class="full rest"><li><span class="nm">Risottoreis</span><span class="am">320 g</span></li><li><span class="nm">Zwiebel</span><span class="am">1</span></li><li><span class="nm">Weißwein<small>trocken</small></span><span class="am">125 ml</span></li><li><span class="nm">Salz · Pfeffer</span><span class="am"></span></li></ul>
+						<span class="linkish">Zurück zum Bereitlegen</span>
+					</div>
+				</div>
+				<nav><div class="buttons"><span class="prev">‹</span><span class="next">Fertig ✓</span></div></nav>
+			</div>
+			<figcaption><b>Short step: list stays under the text</b>
+				<ul><li>Up to ~220 characters the step's own list still fits, so it stays, as today. Same tabs, so the screen doesn't change shape from step to step.</li></ul></figcaption>
+		</figure>
+
+		<figure>
+			<div class="phone">
+				<header>Risotto · für 4<div class="tools"><span class="round" style="opacity:.45">⏱</span><span class="round">✕</span></div></header>
+				<div class="progress"><i class="done"></i><i class="done"></i><i></i></div>
+				<div class="ttabs"><button class="on" type="button" onclick="seg(this,0)">Schritt 2 von 3</button><button type="button" onclick="seg(this,1)">Zutaten<span class="n">5</span></button></div>
+				<div class="body fade" style="padding-top:20px">
+					<div data-pane class="on">
+						<p class="step">Die <u>Butter</u> in einem breiten Topf bei mittlerer Hitze schmelzen und die <u>Zwiebelwürfel</u> darin glasig anschwitzen, ohne dass sie Farbe nehmen. Den <u>Risottoreis</u> dazugeben und unter Rühren etwa 2 Minuten mitrösten, bis die Körner glänzen und am Rand durchscheinend werden. Mit dem <u>Weißwein</u> ablöschen und rühren, bis er fast ganz verkocht ist. Dann einen Schöpfer heiße <u>Brühe</u> angießen und weiterrühren, bis der Reis sie aufgenommen hat.</p>
+					</div>
+					<div data-pane>
+						<p class="part-lbl">Für diesen Schritt</p>
+						<ul class="full here"><li><span class="nm">Butter</span><span class="am">20 g<small>von 40 g</small></span></li><li><span class="nm">Zwiebel</span><span class="am">1</span></li><li><span class="nm">Risottoreis</span><span class="am">320 g</span></li><li><span class="nm">Weißwein<small>trocken</small></span><span class="am">125 ml</span></li><li><span class="nm">Gemüsebrühe<small>heiß</small></span><span class="am">1 l</span></li></ul>
+						<p class="part-lbl mut">Restliche Zutaten</p>
+						<ul class="full rest"><li><span class="nm">Parmesan<small>gerieben</small></span><span class="am">60 g</span></li><li><span class="nm">Salz · Pfeffer</span><span class="am"></span></li></ul>
+					</div>
+				</div>
+				<div class="ring">
+					<svg width="200" height="200" viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="10"/><circle cx="100" cy="100" r="88" fill="none" stroke="#74a585" stroke-width="10" stroke-linecap="round" stroke-dasharray="553" stroke-dashoffset="90" transform="rotate(-90 100 100)"/><text x="100" y="108" text-anchor="middle" fill="#efe9de" font-family="Fraunces, serif" font-weight="600" font-size="54">1:41</text><text x="100" y="136" text-anchor="middle" fill="#a5a096" font-family="Figtree, sans-serif" font-size="14">Schritt 2 · 2:00</text></svg>
+				</div>
+				<div class="ring-row"><span>Ⅱ Pause</span><span>+1:00</span><span>✕ Abbrechen</span></div>
+				<nav><div class="buttons"><span class="prev">‹</span><span class="next">Nächster Schritt ›</span></div></nav>
+			</div>
+			<figcaption><b>Timer running</b>
+				<ul><li>The ring stays outside the tabs, so it counts down on both. The text keeps its 24px (today it gets smaller again) and scrolls in the space left.</li></ul></figcaption>
+		</figure>
+	</section>
+
+	<section class="row">
+		<figure>
+			<div class="phone">
+				<header>Risotto · für 4<div class="tools"><span class="round">⏱</span><span class="round">✕</span></div></header>
+				<div class="progress"><i class="done"></i><i class="done"></i><i></i></div>
+				<div class="body fade" style="padding-bottom:8px">
+					<p class="eyebrow">Schritt 2 von 3</p>
+					<p class="step tiny">Die <u>Butter</u> in einem breiten Topf bei mittlerer Hitze schmelzen und die <u>Zwiebelwürfel</u> darin glasig anschwitzen, ohne dass sie Farbe nehmen. Den <u>Risottoreis</u> dazugeben und unter Rühren etwa 2 Minuten mitrösten, bis die Körner glänzen und am Rand durchscheinend werden. Mit dem <u>Weißwein</u> ablöschen und rühren, bis er fast ganz verkocht ist. Dann einen Schöpfer heiße <u>Brühe</u> angießen und weiterrühren, bis der Reis sie aufgenommen hat.</p>
+					<ul class="needs"><li><span class="a">20 g<small>von 40 g</small></span><span>Butter</span></li><li><span class="a">1</span><span>Zwiebel</span></li><li><span class="a">320 g</span><span>Risottoreis</span></li><li><span class="a">125 ml</span><span>Weißwein</span></li><li><span class="a">1 l</span><span>Gemüsebrühe</span></li></ul>
+					<div class="chips"><span class="chip"><span class="ic">⏱</span>2:00-Timer starten</span><span class="chip out"><span class="ic">🧺</span>Zutaten</span></div>
+				</div>
+				<nav><div class="buttons"><span class="prev">‹</span><span class="next">Nächster Schritt ›</span></div></nav>
+			</div>
+			<figcaption><b>Today</b><ul><li>Step at 18px, list fits, chips in the fade on shorter phones.</li></ul></figcaption>
+		</figure>
+
+		<figure>
+			<div class="phone">
+				<header>Risotto · für 4<div class="tools"><span class="round">⏱</span><span class="round">✕</span></div></header>
+				<div class="progress"><i class="done"></i><i class="done"></i><i></i></div>
+				<div class="body fade">
+					<p class="eyebrow">Schritt 2 von 3</p>
+					<p class="step">Die <u>Butter</u> in einem breiten Topf bei mittlerer Hitze schmelzen und die <u>Zwiebelwürfel</u> darin glasig anschwitzen, ohne dass sie Farbe nehmen. Den <u>Risottoreis</u> dazugeben und unter Rühren etwa 2 Minuten mitrösten, bis die Körner glänzen und am Rand durchscheinend werden. Mit dem <u>Weißwein</u> ablöschen und rühren, bis er fast ganz verkocht ist. Dann einen Schöpfer heiße <u>Brühe</u> angießen und weiterrühren, bis der Reis sie aufgenommen hat.</p>
+					<div class="strip" onclick="this.classList.toggle('open')">
+						<button type="button"><span class="ic" style="color:var(--cook-amber)">🧺</span><span class="sum"><b>20 g</b> Butter · <b>1</b> Zwiebel · <b>320 g</b> Risottoreis · <b>125 ml</b> Weißwein · <b>1 l</b> Brühe</span><span class="chev">⌄</span></button>
+						<ul class="needs"><li><span class="a">20 g<small>von 40 g</small></span><span>Butter</span></li><li><span class="a">1</span><span>Zwiebel</span></li><li><span class="a">320 g</span><span>Risottoreis</span></li><li><span class="a">125 ml</span><span>Weißwein</span></li><li><span class="a">1 l</span><span>Gemüsebrühe</span></li></ul>
+					</div>
+					<div class="chips"><span class="chip"><span class="ic">⏱</span>2:00-Timer starten</span><span class="chip out"><span class="ic">🧺</span>Alle Zutaten</span></div>
+				</div>
+				<nav><div class="buttons"><span class="prev">‹</span><span class="next">Nächster Schritt ›</span></div></nav>
+			</div>
+			<figcaption><b>A · Text first, list folded</b> (tap the strip)
+				<ul><li class="plus">+ Least change: same screen, list becomes a one-line summary for long steps.</li>
+				<li class="plus">+ "Hide ingredients" for free: it stays folded until you open it.</li>
+				<li class="minus">− On a step this long the strip is below the fold: you scroll to reach it.</li>
+				<li class="minus">− Amounts are in the strip only as long as one line holds them.</li></ul></figcaption>
+		</figure>
+
+		<figure>
+			<div class="phone">
+				<header>Risotto · für 4<div class="tools"><span class="round">⏱</span><span class="round">✕</span></div></header>
+				<div class="progress"><i class="done"></i><i class="done"></i><i></i></div>
+				<div class="body fade">
+					<p class="eyebrow">Schritt 2 von 3</p>
+					<p class="step">Die <u>Butter</u> in einem breiten Topf bei mittlerer Hitze schmelzen und die <u>Zwiebelwürfel</u> darin glasig anschwitzen, ohne dass sie Farbe nehmen. Den <u>Risottoreis</u> dazugeben und unter Rühren etwa 2 Minuten mitrösten, bis die Körner glänzen und am Rand durchscheinend werden. Mit dem <u>Weißwein</u> ablöschen und rühren, bis er fast ganz verkocht ist. Dann einen Schöpfer heiße <u>Brühe</u> angießen und weiterrühren, bis der Reis sie aufgenommen hat.</p>
+				</div>
+				<nav>
+					<div class="tray-head">Dieser Schritt<span class="t">⏱ 2:00 starten</span></div>
+					<div class="tray"><span class="pill"><b>20 g</b><span>Butter</span></span><span class="pill"><b>1</b><span>Zwiebel</span></span><span class="pill"><b>320 g</b><span>Risottoreis</span></span><span class="pill"><b>125 ml</b><span>Weißwein</span></span><span class="pill"><b>1 l</b><span>Brühe</span></span><span class="pill all">Alle</span></div>
+					<div class="buttons"><span class="prev">‹</span><span class="next">Nächster Schritt ›</span></div>
+				</nav>
+			</div>
+			<figcaption><b>B · Ingredients pinned above Next</b> (swipe the pills)
+				<ul><li class="plus">+ Text gets the whole scroll area; amounts always one glance away.</li>
+				<li class="plus">+ Timer and Zutaten move out of the scroll, so nothing ever sits in the fade.</li>
+				<li class="minus">− A new element on every step (short ones too, for consistency); costs ~80px.</li></ul></figcaption>
+		</figure>
+
+		<figure>
+			<div class="phone">
+				<header>Risotto · für 4<div class="tools"><span class="round">⏱</span><span class="round">✕</span></div></header>
+				<div class="progress"><i class="done"></i><i class="done"></i><i></i></div>
+				<div class="seg" data-seg><button class="on" type="button" onclick="seg(this,0)">Schritt</button><button type="button" onclick="seg(this,1)">Zutaten<span class="n">5</span></button></div>
+				<div class="body fade" style="padding-top:18px">
+					<div data-pane class="on">
+						<p class="eyebrow">Schritt 2 von 3</p>
+						<p class="step">Die <u>Butter</u> in einem breiten Topf bei mittlerer Hitze schmelzen und die <u>Zwiebelwürfel</u> darin glasig anschwitzen, ohne dass sie Farbe nehmen. Den <u>Risottoreis</u> dazugeben und unter Rühren etwa 2 Minuten mitrösten, bis die Körner glänzen und am Rand durchscheinend werden. Mit dem <u>Weißwein</u> ablöschen und rühren, bis er fast ganz verkocht ist. Dann einen Schöpfer heiße <u>Brühe</u> angießen und weiterrühren, bis der Reis sie aufgenommen hat.</p>
+						<div class="chips"><span class="chip"><span class="ic">⏱</span>2:00-Timer starten</span></div>
+					</div>
+					<div data-pane>
+						<p class="eyebrow">Für Schritt 2</p>
+						<ul class="needs" style="margin-top:0"><li><span class="a" style="font-size:22px">20 g<small>von 40 g</small></span><span style="font-size:22px">Butter</span></li><li><span class="a" style="font-size:22px">1</span><span style="font-size:22px">Zwiebel</span></li><li><span class="a" style="font-size:22px">320 g</span><span style="font-size:22px">Risottoreis</span></li><li><span class="a" style="font-size:22px">125 ml</span><span style="font-size:22px">Weißwein</span></li><li><span class="a" style="font-size:22px">1 l</span><span style="font-size:22px">Gemüsebrühe</span></li></ul>
+						<div class="chips"><span class="chip out"><span class="ic">🧺</span>Alle Zutaten</span></div>
+					</div>
+				</div>
+				<nav><div class="buttons"><span class="prev">‹</span><span class="next">Nächster Schritt ›</span></div></nav>
+			</div>
+			<figcaption><b>C · Step | Zutaten tabs</b> (tap the tabs)
+				<ul><li class="plus">+ Each gets the full screen, both large.</li>
+				<li class="minus">− An extra tap with wet hands, and it's easy to miss what's on the other tab.</li>
+				<li class="minus">− Needs a rule for which tab a new step opens on.</li></ul></figcaption>
+		</figure>
+
+		<figure>
+			<div class="phone">
+				<header>Risotto · für 4<div class="tools"><span class="round">⏱</span><span class="round">✕</span></div></header>
+				<div class="progress"><i class="done"></i><i class="done"></i><i></i></div>
+				<div class="body fade">
+					<p class="eyebrow">Schritt 2 von 3</p>
+					<p class="step">Die <u>Butter</u><span class="amt">20 g</span> in einem breiten Topf bei mittlerer Hitze schmelzen und die <u>Zwiebelwürfel</u><span class="amt">1</span> darin glasig anschwitzen, ohne dass sie Farbe nehmen. Den <u>Risottoreis</u><span class="amt">320 g</span> dazugeben und unter Rühren etwa 2 Minuten mitrösten, bis die Körner glänzen und am Rand durchscheinend werden. Mit dem <u>Weißwein</u><span class="amt">125 ml</span> ablöschen und rühren, bis er fast ganz verkocht ist. Dann einen Schöpfer heiße <u>Brühe</u><span class="amt">1 l</span> angießen und weiterrühren, bis der Reis sie aufgenommen hat.</p>
+					<div class="chips"><span class="chip"><span class="ic">⏱</span>2:00-Timer starten</span><span class="chip out"><span class="ic">🧺</span>Zutaten</span></div>
+				</div>
+				<nav><div class="buttons"><span class="prev">‹</span><span class="next">Nächster Schritt ›</span></div></nav>
+			</div>
+			<figcaption><b>D · Amounts in the sentence, no list</b> <span class="pick">My pick</span>
+				<ul><li class="plus">+ You read the amount at the moment you need it, no looking down.</li>
+				<li class="plus">+ No list, so the step text owns the screen; also replaces the tap-for-amount bubble.</li>
+				<li class="minus">− Notes ("trocken", "heiß") move to the Zutaten sheet only.</li>
+				<li class="minus">− Busier sentence; I'd use it for long steps (over ~220 chars) and keep the list for short ones.</li></ul></figcaption>
+		</figure>
+	</section>
+
+	<section class="intro"><h2>Three small fixes (no design choice needed)</h2></section>
+	<section class="row">
+		<figure>
+			<div class="mini">
+				<p class="step" style="font-size:24px">… mit <u>Salz</u> und <u>Pfeffer</u> abschmecken.</p>
+				<span class="bubble" style="justify-self:end">Salz und Pfeffer <em>nach Geschmack</em></span>
+			</div>
+			<figcaption><b>Every underline answers a tap</b>
+				<ul><li>Today an ingredient without an amount is underlined but does nothing (a deliberate rule, DECISIONS #133). The bubble would then show the ingredient's full name and note, so "Pfeffer" reveals "Salz und Pfeffer".</li></ul></figcaption>
+		</figure>
+		<figure>
+			<div class="sheet">
+				<h3>Zutaten · für 4</h3>
+				<p class="lbl">Dieser Schritt</p>
+				<ul class="grp"><li><span class="dot"></span><span class="nm">Butter</span><span class="am">20 g<small>von 40 g</small></span></li><li><span class="dot"></span><span class="nm">Zwiebel</span><span class="am">1</span></li><li><span class="dot"></span><span class="nm">Risottoreis</span><span class="am">320 g</span></li></ul>
+				<p class="lbl mut">Sonst</p>
+				<ul><li><span class="dot"></span><span class="nm">Parmesan<small>gerieben</small></span><span class="am">60 g</span></li><li><span class="dot"></span><span class="nm">Salz</span><span class="am"></span></li></ul>
+			</div>
+			<figcaption><b>Zutaten sheet: one block with room inside</b>
+				<ul><li>Today each highlighted row is its own tinted box, and a CSS slip drops its inner padding, so the dot and the amount touch the edge. Proposal: this step's rows as one padded block at the top, the rest below. (Minimum fix: just restore the padding, keep the order.)</li></ul></figcaption>
+		</figure>
+		<figure>
+			<div class="mini" style="background:#f5f3ee;color:var(--page-ink)">
+				<div class="dock"><span>⏱</span><b class="strike">17:57</b><span class="strike">Risotto · Schritt 3</span></div>
+				<p style="font-size:15px;color:var(--page-muted)">After "Fertig": this recipe's timers are stopped, so the dock above the tab bar is gone. Timers of <i>another</i> recipe keep running.</p>
+			</div>
+			<figcaption><b>Finish stops the recipe's timers</b>
+				<ul><li>Today Finish only clears the Get-ready ticks; timers belong to the app (DECISIONS #103), so they keep running in the dock.</li></ul></figcaption>
+		</figure>
+		<figure>
+			<div class="mini">
+				<div style="height:120px;border-radius:12px;background:var(--cook-surface);display:grid;place-items:center;color:var(--cook-muted);font-size:14px;text-align:center;padding:0 16px">Fade only while there is more to scroll, and 28px of room under the last button</div>
+			</div>
+			<figcaption><b>No fade over the buttons</b>
+				<ul><li>The 26px fade at the bottom of the scroll area is always on, so on a phone a bit shorter than 844px the timer and Zutaten buttons sit inside it and look greyed out. Show it only while more is below, and end the content clear of it.</li></ul></figcaption>
+		</figure>
+	</section>
+</div>
+
+<script>
+	function seg(btn, i) {
+		const phone = btn.closest('.phone');
+		phone.querySelectorAll('.seg button, .ttabs button').forEach((b, j) => b.classList.toggle('on', j === i));
+		phone.querySelectorAll('[data-pane]').forEach((p, j) => p.classList.toggle('on', j === i));
+	}
+</script>

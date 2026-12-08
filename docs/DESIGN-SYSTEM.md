@@ -41,6 +41,7 @@ Dark is not an inversion. Three rules decide a value:
 | Terracotta | `--terracotta` `--terracotta-tint(-2)` `--terracotta-deep`                                                                                                          | points (`+10`), second member, "due today" meta                                                                                                                                                                                                                                                                                                                                  |
 | Money      | `--owed` `--owed-tint` `--owe` `--owe-tint`                                                                                                                         | the expenses balance [9a]: sage = you are owed, terracotta = you owe — deepened for text in light, lifted in dark, each on a tint of itself                                                                                                                                                                                                                                      |
 | Danger     | `--danger` `--danger-tint` `--danger-border` `--danger-deep` `--danger-soft`                                                                                        | overdue, destructive actions, badges; `-soft` = subtitle copy on a danger tint                                                                                                                                                                                                                                                                                                   |
+| Heart      | `--heart`                                                                                                                                                           | a favourite recipe's heart (→ plan 40): warmer than `--danger`, so a loved recipe never reads as an error                                                                                                                                                                                                                                                                        |
 | Info       | `--info-tint` `--info-border` `--info-soft`                                                                                                                         | the holiday banner [4a]; its title uses `--sage-deep`                                                                                                                                                                                                                                                                                                                            |
 | Accents    | `--gold` `--gold-tint`                                                                                                                                              | crown / 1st place                                                                                                                                                                                                                                                                                                                                                                |
 | Members    | `--member-sage/-terracotta/-blue/-amber/-plum/-teal/-indigo/-rose` `--on-member` `--member-shade`                                                                   | avatar palette (onboarding colour picker); the last two are theme-independent — the initial _on_ a member colour, and the deepening at the foot of the winner's plinth [8a]                                                                                                                                                                                                      |
@@ -48,7 +49,7 @@ Dark is not an inversion. Three rules decide a value:
 | Cook mode  | `--cook-bg` `--cook-text(-2)` `--cook-muted` `--cook-faint` `--cook-sheet` `--cook-amber` `--cook-sage` `--cook-surface`                                            | the app's darkest screen in **both** themes (it goes deeper still in dark); `-surface` = the 10% white its chips and buttons fill with                                                                                                                                                                                                                                           |
 | Toast      | `--toast` `--toast-text` `--toast-muted` `--toast-accent` `--toast-dot` `--toast-border` `--toast-press`                                                            | the undo bar [03]: inverted in light, _elevated_ above `--card` + hairline in dark — never bright at night                                                                                                                                                                                                                                                                       |
 | Album      | `--season-any/-winter/-spring/-summer/-autumn` (+ `-ink` each) `--holo-1…5` `--holo` `--holo-ink` `--new-badge` `--on-new-badge` `--silhouette` `--silhouette-back` | the raccoon album's frames (plan 35): the season picks the hue, the theme only the shade; several seasons blend first → last; spring is pink so it can't pass for sage; `--silhouette` fills an unmet raccoon's outline (a mask, since `light-dark()` can't carry an opacity), `--silhouette-back` the same on Home's deck, lighter at night because a shadow would vanish on it |
-| Buttons    | `--btn-dark` `--btn-dark-text` `--btn-dark-border`                                                                                                                  | `Button variant="dark"` ("Start cook mode") — a swatch of the screen it opens, so it stays dark in both themes rather than inverting                                                                                                                                                                                                                                             |
+| Buttons    | `--btn-dark` `--btn-dark-text` `--btn-dark-border`                                                                                                                  | `Button variant="dark"`, and the recipe view's "Cook" [7a] — a swatch of the screen it opens, so it stays dark in both themes rather than inverting                                                                                                                                                                                                                              |
 | Type       | `--font-display` (Fraunces) `--font-body` (Figtree)                                                                                                                 | see scale below                                                                                                                                                                                                                                                                                                                                                                  |
 | Radii      | `--r-input 14` `--r-button 16` `--r-block 16` `--r-card 20` `--r-card-lg 22` `--r-deck 11` `--r-sheet 28` `--r-chip 999`                                            | `--r-block` = grouped block: quick-add [03], sheet menus [7c], add-a-store [7g]                                                                                                                                                                                                                                                                                                  |
 | Shadows    | `--shadow-card/-card-stacked/-button/-fab/-sheet/-modal/-knob/-tabbar/-toast`                                                                                       | `-knob` is the toggle's white knob; on dark all go black and carry further (a paper-tinted shadow vanishes on a dark canvas), and `-toast` is the one whose geometry changes too                                                                                                                                                                                                 |
@@ -108,7 +109,7 @@ Built so far — plan 01: **Button · TextField · Avatar · ColorPicker** + `sh
 480px page shell for onboarding/login). Plan 02: **Card · AvatarStack · CheckCircle · Chip ·
 SegmentedControl · Toggle · ProgressBar · Banner · EmptyState · FAB · BottomSheet ·
 CenterModal**, plus `shell/TabBar` · `shell/PageHeader` and the bespoke icons in
-`components/icons/`. Plan 03: **Select · Stepper** + `shell/SubHeader`. Plan 04: **DateField**. Plan 31: **CodeInput**.
+`components/icons/`. Plan 03: **Select · Stepper** + `shell/SubHeader`. Plan 04: **DateField**. Plan 31: **CodeInput**. The recipe fixes of 2026-12-08: **ActionBar**.
 Plan 05: **RowGroup**, `Banner` gained an acting/dismissable form, plus the feature component
 **`components/EnablePush`** (the push permission state machine, in a Settings row or as Home's
 one-time prompt card). Plan 07: **SearchField**, and `RowGroup` gained the `surface="sunken"`
@@ -121,7 +122,8 @@ CheckCircle — but `RowGroup` also gained `list`. Plan 10: `BottomSheet` gained
 added no `ui/` primitive but gave **`BottomSheet` and `Stepper` a `tone="dark"`** for the
 cook-mode sheets [7b], and the cook screen's own parts are feature components in
 `components/cooking/` — **`CookStepText`** (the amber ingredient underlines), **`CookTimerRing`**
-[7h], **`CookTimerBar`** (the compact chip on other steps), **`IngredientsPeekSheet`** [7b] and
+[7h], **`CookTimerBar`** (the compact chip on other steps), **`CookAllIngredients`** (the step's
+Ingredients tab, which replaced the `IngredientsPeekSheet` [7b], → DECISIONS #346) and
 **`SetTimerSheet`** — driven by the `CookTimer` state machine in `lib/cook-timer.svelte.ts`.
 Extend these rather than forking a variant; look at them side by side at **`/dev/kit`** (dev-only
 gallery, → [DECISIONS #39](DECISIONS.md)) and add to it when you add a component. `BottomSheet` gained `action` (a header control in place of the ×, All activity's "Clear all" [9f]).
@@ -186,10 +188,19 @@ click event; out of the tab order, since the field keeps focus and drives them t
 what to offer, what the keyboard is on, when the list is up — is `lib/item-suggest.svelte.ts`,
 a closure rather than a class because everything in it derives from the caller's two values.
 
-[3c] draws a single-line ingredient row with a drag grip and no amount fields, so the form's
-**amount chip has no visual ground truth**: it borrows [7a]'s amount column — `--r-chip`,
-`--sunken` on `--card`, `--text-4`, 12.5px/600, `tabular-nums`, and `--text-disabled` with no
-background at all when there is nothing to measure.
+The recipe editor was rebuilt by plan 46 to `design/sketches/recipe-rebuild.html` (E1–E3b),
+again without a `ui/` primitive: its parts are feature components in `components/cooking/`
+(→ DECISIONS #327). Ingredient rows sit in a `--card` block at `--r-card` with a 40px grip
+(`svelte-dnd-action`'s `dragHandle`, as on a list) and a foot add field with a 24px
+`--sage-tint` plus; part headings are Fraunces `--fs-20` with a 44px ✎. A step is a card whose
+two **action rows** (label left, value right, chevron, ≥ 48px, `--divider` between) say what they
+hold; its ⋯ opens a `--shadow-modal` menu of 48px rows. **`UnitPanel`** is a grid of 46px
+`--sunken` tiles (four across for the units, three for the counting words), picked `--sage` /
+`--on-sage`, a household's own word outlined with `--border-dashed`. **`StepLinkSheet`** shows
+the step at `--fs-20`, a linked word underlined 2.5px in `--gold`, a suggestion dotted, a linked
+amount in `--gold-deep` (new, light and dark), its switch a `--gold-tint` pill (struck out on
+`--sunken` when it stays as written). "Add part" and "Add step" are 48px dashed
+`--border-dashed` buttons.
 
 - **Button** — primary (sage bg, white 700 16px, `--r-button`, `--shadow-button`), secondary
   (white, 1.5px `--border`), danger (only in confirm dialogs), dark (`--ink` bg — "Start cook
@@ -207,7 +218,9 @@ background at all when there is nothing to measure.
   last digit; `invalid` outlines every box (→ DECISIONS #184).
 - **ColorPicker** — the member palette (`$lib/member-colors`) as a radio group: 38px dots, six
   to a row, spread so the row ends where the fields above end (gaps capped at 16px on wider
-  phones), the rest below from the left (→ DECISIONS #300); `taken` colours render disabled.
+  phones), the rest below from the left (→ DECISIONS #300); `taken` colours (each
+  with its wearer's initial) render as that member's 38px Avatar and can't be picked, rather than a
+  faded dot that reads as "broken" (→ DECISIONS #301).
   Pair it with a 52px Avatar preview [5c].
 - **RowGroup** — the white block a settings-style list sits in: `--r-card`, `--shadow-card`, a
   `--divider` hairline between every direct child, corners clipped. Settings' sections [6a] and
@@ -226,7 +239,9 @@ background at all when there is nothing to measure.
   fields inside it sink. Padding belongs to the caller, because it varies card by card;
   internal rows split by `--divider` (13–14px vertical, 15–16px horizontal).
 - **BottomSheet** — `bind:open`, `title`, optional `eyebrow` (uppercase, above), `subtitle`
-  (under the title) and a `lead` snippet (an avatar beside it, [6c]); white, top radius
+  (under the title), a `lead` snippet (an avatar beside it, [6c]) and a `footer` snippet — a bar
+  pinned to the panel's bottom edge while the content scrolls (the recipe filter sheet's live
+  "Show 6 recipes", → plan 40); white, top radius
   `--r-sheet`, drag handle (38×5 pill `--border`), `--shadow-sheet`, `--scrim`. Native
   `<dialog>`: focus trap and Escape included, closes on scrim tap. Content is only mounted
   while open, so each opening starts from a clean form. While open it is sized to the
@@ -250,11 +265,16 @@ background at all when there is nothing to measure.
 - **Chip** — pill `--r-chip`, 1.5px border; selected = sage bg/white. Pass a member `color` and
   selection switches to that member's tint + hairline + darkened label. Stores, effort,
   assignees, snooze presets. Extra attributes are forwarded, and `class` is merged rather than
-  replacing the base class.
+  replacing the base class. Give it an `href` and it renders a **link** drawn as a chip — the
+  recipe library's filter row (→ plan 40), where each chip is the address of the next list;
+  `selected` then only paints it.
 - **SegmentedControl** — `--sunken-2` track r13, active segment white r10 + `--shadow-card`;
   `bind:value` over `{value,label}` options. Give the options an `href` and it becomes real
   navigation instead (`<nav>` + `<a aria-current="page">`) — that's the Tasks tab's To do /
   History switch (→ [DECISIONS #53](DECISIONS.md)).
+  `tone="dark"` is cook mode's "Step | Ingredients" switch: `--cook-surface` track r14,
+  `--cook-sheet` active segment, 44px tall. An option's `count` adds a round badge after its
+  label (amber on the active segment in the dark tone) (→ [DECISIONS #346](DECISIONS.md)).
 - **Select** — TextField's shape around a real `<select>`: micro-label, `--input-surface`
   field, decorative chevron, optional `hint` line ("pcs · g · kg · ml · L …" [3a]). The hint is
   `aria-describedby`-linked to the `<select>`, so it is announced with the field rather than
@@ -275,6 +295,11 @@ none` — the knob's `transform` otherwise paints it over the input and swallows
   (→ [DECISIONS #51](DECISIONS.md)).
 - **EmptyState** — 88px icon well (`--sunken`, r26), Fraunces 21px title, `--text-4` copy,
   free-form `action` snippet ([7f] pairs starters with a button).
+- **ActionBar** — a screen's primary action at the bottom of the column (DECISIONS #351):
+  sticky, so it rides at the end of the page's flow and never covers the last row, lifted
+  above the tab bar and the timer dock (`--tabbar-h` + `--timer-dock-h` + the safe area), the
+  page fading out under it (`--bg` gradient). Holds a full-width `Button`. Used by the recipe
+  editor and the import review; no screen keeps its primary action top right.
 - **FAB** — 54px sage circle, `--shadow-fab`, above the tab bar and pinned to the 480px
   column's right edge, not the viewport's.
 - **TabBar** — fixed, 84px, `--tabbar-bg` + `backdrop-filter: blur(16px)`, top hairline

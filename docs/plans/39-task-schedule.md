@@ -39,7 +39,8 @@ Off by default, so every existing task behaves exactly as today.
    `TaskDetailSheet`, `NextChoreCard` on Home, the custom-repeat hint in `TaskFormSheet`.
 5. **The done pop-up** [S2]: "Next due Sun 3 Jan", sub line "On schedule · first Sunday"
    instead of "Rescheduled". As built it keeps the turn half instead: "On schedule ·
-   Lukas's turn next" (→ DECISIONS #299).
+   Lukas's turn next" (→ DECISIONS #299). Since 2026-12-08 the pop-up has one line,
+   "Due again {date} · {name}", without that word (→ DECISIONS #349).
 
 ## The rules
 
