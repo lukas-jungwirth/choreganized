@@ -5147,7 +5147,7 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      no recipe, runs on. No confirmation: a timer still running at Finish is one the cook has
      already decided about.
 
-346. **The done pop-up gets a raccoon, a Done button, and loses the standings** (2026-12-08;
+349. **The done pop-up gets a raccoon, a Done button, and loses the standings** (2026-12-08;
      amends #277 and #299, deviates from the design's [4d]). Lukas found the pop-up crowded
      and without a real way out: six blocks in three container styles, and the only button
      was Undo. Three sketches, then three raccoon variants; he picked [R2] of
