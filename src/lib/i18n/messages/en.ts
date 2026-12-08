@@ -802,6 +802,8 @@ export const en = {
 			cooking: (cook: string) => `${cook} is cooking`,
 			/** The rest of today, counted rather than listed — the tab is the list. */
 			more: (count: number) => (count === 1 ? '+1 more today' : `+${count} more today`),
+			/** Every dish of the meal the card shows: "Schnitzel + Salad" (→ #358). */
+			dishes: (names: string[]) => names.join(' + '),
 			add: 'Add tonight’s dinner'
 		},
 
@@ -1158,8 +1160,8 @@ export const en = {
 			showRecipe: 'Show recipe',
 			startCooking: 'Start cook mode',
 			change: 'Change meal',
-			/** The day's own action, offered on the meal that raised the sheet. */
-			addAnother: (weekday: string) => `Add another meal on ${weekday}`,
+			/** Opens on the tapped dish's meal — a salad beside the main (→ #358). */
+			addAnother: (weekday: string) => `Add another dish on ${weekday}`,
 			remove: 'Remove from the plan'
 		},
 
@@ -1210,8 +1212,8 @@ export const en = {
 			notSavedPlaceholder: 'Pizza night',
 			/** The chips above: which meal of that day this one is (→ #126). */
 			whichMeal: 'Which meal?',
-			/** Said under them when that slot is taken, before it's taken over. */
-			replaces: (meal: string) => `Replaces ${meal}`,
+			/** Under them when that meal already has dishes: the new one joins them. */
+			alongside: (dishes: string[]) => `Served with ${dishes.join(', ')}`,
 			cooking: 'Who’s cooking?',
 			optional: 'optional',
 			addIngredients: 'Add ingredients to shopping list',

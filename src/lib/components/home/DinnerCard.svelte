@@ -33,7 +33,7 @@
 			</span>
 			<span class="body">
 				<span class="eyebrow">{m.home.dinner.eyebrow(dinner.slot)}</span>
-				<span class="name">{dinner.name}</span>
+				<span class="name">{m.home.dinner.dishes([dinner.name, ...dinner.sides])}</span>
 				{#if dinner.cook || dinner.others > 0}
 					<span class="cook">
 						{#if dinner.cook}
