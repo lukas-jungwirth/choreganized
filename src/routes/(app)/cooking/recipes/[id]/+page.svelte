@@ -25,7 +25,7 @@
 	import { messages } from '$lib/i18n';
 	import type { IngredientPick } from '$lib/server/services/recipe-shopping';
 	import type { CalendarDate } from '$lib/utils/dates';
-	import type { MealSlot } from '$lib/utils/meals';
+	import { slotForRecipe, type MealSlot } from '$lib/utils/meals';
 	import { scaleIngredients, servingsFactor } from '$lib/utils/ingredients';
 	import { emptyFilter, recipeFilterHref, type RecipeFilter } from '$lib/utils/recipe-filter';
 	import { isMeatFree, splitTag, type RecipeTag } from '$lib/utils/recipe-tags';
@@ -53,8 +53,8 @@
 	let choosingDay = $state(false);
 	/**
 	 * The day picked, and the slot on it this recipe would take — always a new
-	 * meal from here, on whatever that day still has free, so "add to plan"
-	 * never lands on top of a dinner by default (→ `$lib/utils/meals`).
+	 * dish from here, on the meal the recipe is tagged for, added beside
+	 * whatever is there (→ `$lib/utils/meals`, DECISIONS #358).
 	 */
 	let planning = $state<{ date: CalendarDate; slot: MealSlot } | null>(null);
 	let menu = $state(false);
@@ -369,9 +369,12 @@
 	<DayPickerSheet
 		weeks={data.plan.weeks}
 		onclose={() => (choosingDay = false)}
-		onpick={(date, slot) => {
+		onpick={(date) => {
 			choosingDay = false;
-			planning = { date, slot };
+			planning = {
+				date,
+				slot: slotForRecipe(data.recipes.find((entry) => entry.id === recipe.id)?.tags ?? [])
+			};
 		}}
 	/>
 {/if}

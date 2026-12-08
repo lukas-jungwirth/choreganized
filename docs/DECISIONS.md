@@ -5295,3 +5295,16 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      linked where a step's link names it, both without words where it names neither. "Rot-
      und Weißwein", "Mac and Cheese Sauce" and "Salz oder Pfeffer" stay one row, and a tidy
      keeps the household's rows as they are. Linking two words to one row already worked.
+
+358. **A meal holds several dishes** (2026-12-08; Lukas: "a salad and a main dish for dinner").
+     The `UNIQUE(household, date, slot)` from #126 is gone (migration 0033); a row is a dish.
+     `planMeal` adds unless it was given the dish being edited, so the plan sheet's "Replaces
+     {name}" became "Served with {names}" and nothing on a day is overwritten any more. Defaults
+     chosen with Lukas: a cook per dish (one makes the salad, the other the main); the first
+     dish planned leads — Home's card shows "Schnitzel + Salad" with its photo, link and cook,
+     and "+N more today" counts other meals' dishes only; a meal of several dishes is tagged
+     once in the week, and a dinner-only day stays untagged. A new dish opens on dinner from an
+     empty day, on the tapped dish's meal from "Add another dish", and on the recipe's tagged
+     meal from "Add to plan" (`slotForRecipe`, replacing `nextFreeSlot`), so a salad joins
+     dinner rather than landing on a free lunch. The shopping pick stays one per dish; cook mode
+     stays one recipe.

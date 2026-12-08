@@ -43,11 +43,15 @@
 	const weekday = $derived(m.date.weekdayLong(day.date));
 
 	/**
-	 * The lone dinner *is* the day, so it goes untagged; anything else says
-	 * which meal it is. Decided per day rather than per meal, so a Saturday
-	 * that gained a breakfast tags both of its rows, not just the new one.
+	 * Dinner alone *is* the day, so its dishes go untagged — a salad and a
+	 * schnitzel are two bare names; anything else says which meal it is.
+	 * Decided per day rather than per meal, so a Saturday that gained a
+	 * breakfast tags both meals, not just the new one. A meal of several
+	 * dishes is tagged once, on its first: the rest sit under it (→ #358).
 	 */
-	const tagged = $derived(!(day.meals.length === 1 && day.meals[0].slot === 'dinner'));
+	const tagged = $derived(day.meals.some((meal) => meal.slot !== 'dinner'));
+	const leads = (index: number) =>
+		index === 0 || day.meals[index - 1].slot !== day.meals[index].slot;
 </script>
 
 <li class="day" class:today={day.isToday}>
@@ -61,7 +65,7 @@
 
 			<span class="body">
 				<span class="name">{planned.name}</span>
-				{#if tagged}<span class="slot">{m.cooking.slots[planned.slot]}</span>{/if}
+				{#if tagged && leads(index)}<span class="slot">{m.cooking.slots[planned.slot]}</span>{/if}
 			</span>
 
 			{#if planned.cook}

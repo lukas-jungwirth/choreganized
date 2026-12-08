@@ -54,7 +54,9 @@ export type TonightsDinner = {
 	/** Path under UPLOADS_DIR; null renders the placeholder tile. */
 	imagePath: string | null;
 	cook: { displayName: string; color: string } | null;
-	/** How many *other* meals today — the card's "+2 more today" (→ #126). */
+	/** The other dishes of the same meal, in planned order — "+ Salad" (→ #358). */
+	sides: string[];
+	/** How many dishes of *other* meals today — the card's "+2 more today" (→ #126). */
 	others: number;
 };
 
@@ -266,9 +268,9 @@ function choresInWindow(householdId: string, member: Member, today: CalendarDate
 /**
  * Today's dinner, whether it came from the library or is a free-text meal.
  *
- * A day can hold four now (→ DECISIONS #126), and Home still shows **one**:
- * the dinner, because that is the meal this card has always been about and the
- * one still ahead of you when Home is read. With no dinner planned it shows the
+ * A day can hold four meals (→ DECISIONS #126), and Home still shows **one**:
+ * the dinner — every dish of it, "Schnitzel + Salad" (#358) — because that
+ * is the meal this card has always been about and the one still ahead of you when Home is read. With no dinner planned it shows the
  * latest meal the day does have — a card that went blank because lunch isn't
  * dinner would be a worse answer than "today's lunch" — and says how many
  * others are behind it rather than listing them; the Cooking tab is the list.
@@ -288,6 +290,8 @@ function tonightsDinner(householdId: string, today: CalendarDate): TonightsDinne
 		.leftJoin(recipes, eq(meals.recipeId, recipes.id))
 		.leftJoin(members, eq(meals.cookMemberId, members.id))
 		.where(and(eq(meals.householdId, householdId), eq(meals.date, today)))
+		// Planned order inside a slot; the stable sort below keeps it.
+		.orderBy(asc(meals.createdAt), asc(meals.id))
 		.all()
 		// `title` doubles as the name snapshot for a deleted recipe, so the recipe
 		// name wins while it exists (→ docs/DATA-MODEL.md → meals). A row with
@@ -302,6 +306,8 @@ function tonightsDinner(householdId: string, today: CalendarDate): TonightsDinne
 	if (rows.length === 0) return null;
 
 	const meal = rows.find((row) => row.slot === 'dinner') ?? rows[rows.length - 1];
+	// The first dish planned leads — its photo, its link, its cook.
+	const sameMeal = rows.filter((row) => row.slot === meal.slot);
 
 	return {
 		name: meal.name,
@@ -312,7 +318,8 @@ function tonightsDinner(householdId: string, today: CalendarDate): TonightsDinne
 			meal.cookName && meal.cookColor
 				? { displayName: meal.cookName, color: meal.cookColor }
 				: null,
-		others: rows.length - 1
+		sides: sameMeal.slice(1).map((row) => row.name),
+		others: rows.length - sameMeal.length
 	};
 }
 

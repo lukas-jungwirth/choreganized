@@ -29,7 +29,7 @@
 	import type { PlannedMeal, WeekDay } from '$lib/server/services/meals';
 	import type { IngredientPick } from '$lib/server/services/recipe-shopping';
 	import type { CalendarDate } from '$lib/utils/dates';
-	import { nextFreeSlot, type MealSlot } from '$lib/utils/meals';
+	import { DEFAULT_MEAL_SLOT, type MealSlot } from '$lib/utils/meals';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { untrack } from 'svelte';
 	import type { PageProps } from './$types';
@@ -43,8 +43,8 @@
 
 	/**
 	 * What the plan sheet is open on. Null = closed; a `mealId` of null is a new
-	 * meal on `slot`, which is whichever one the day still had free
-	 * (→ `$lib/utils/meals`).
+	 * dish on `slot` — dinner on an empty day, the tapped meal's slot when
+	 * adding another dish from its sheet (→ DECISIONS #358).
 	 */
 	let planning = $state<{ date: CalendarDate; mealId: string | null; slot: MealSlot } | null>(null);
 
@@ -106,12 +106,12 @@
 	/** What the last plan did to the shopping list — the only trace it leaves. */
 	const shopping = $derived(form && 'shopping' in form ? form.shopping : null);
 
-	/** Raise the plan sheet on one of a day's meals, or blank on its free slot. */
-	function plan(entry: WeekDay, meal: PlannedMeal | null) {
+	/** Raise the plan sheet on one of a day's dishes, or blank on `slot`. */
+	function plan(entry: WeekDay, meal: PlannedMeal | null, slot: MealSlot = DEFAULT_MEAL_SLOT) {
 		planning = {
 			date: entry.date,
 			mealId: meal?.id ?? null,
-			slot: meal?.slot ?? nextFreeSlot(entry.meals.map((planned) => planned.slot))
+			slot: meal?.slot ?? slot
 		};
 		acting = null;
 	}
@@ -199,7 +199,7 @@
 		day={actingDay}
 		meal={actingMeal}
 		onchange={() => plan(actingDay, actingMeal)}
-		onadd={() => plan(actingDay, null)}
+		onadd={() => plan(actingDay, null, actingMeal.slot)}
 		onclose={() => (acting = null)}
 	/>
 {/if}

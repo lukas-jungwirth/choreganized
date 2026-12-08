@@ -1,7 +1,7 @@
 <!--
 	"Add to plan" from a recipe [7a] asks which day before it can open the plan
 	sheet — both plannable weeks, with whatever is already on each day, so
-	replacing Thursday's dinner is a decision rather than a surprise.
+	adding a second dish to Thursday's dinner is a decision rather than a surprise.
 
 	Fourteen rows rather than seven, because a recipe you just wrote down is
 	exactly the kind of thing you plan for next week (→ DECISIONS #99). Each
@@ -14,17 +14,13 @@
 	import { messages } from '$lib/i18n';
 	import type { MealWeek } from '$lib/server/services/meals';
 	import type { CalendarDate } from '$lib/utils/dates';
-	import { nextFreeSlot, type MealSlot } from '$lib/utils/meals';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 
 	type Props = {
 		/** This week and the next: "add to plan" reaches both (→ DECISIONS #99). */
 		weeks: MealWeek[];
-		/**
-		 * The day, and the slot it still has free — worked out here because this
-		 * is the component holding what each day already contains.
-		 */
-		onpick: (date: CalendarDate, slot: MealSlot) => void;
+		/** The day. The recipe decides the slot; a new dish never replaces one. */
+		onpick: (date: CalendarDate) => void;
 		onclose: () => void;
 	};
 
@@ -51,7 +47,7 @@
 			<RowGroup surface="sunken">
 				{#each week.days as day (day.date)}
 					<!-- The label spells the day out; the row itself abbreviates it to fit.
-						 A day can hold four meals, so what it holds is listed rather than
+						 A day can hold several dishes, so what it holds is listed rather than
 						 named — the answer to "is Thursday free?" is all of them. -->
 					{@const planned = m.cooking.dayPicker.mealList(day.meals.map((meal) => meal.name))}
 					<button
@@ -63,7 +59,7 @@
 							day.dayOfMonth,
 							planned || m.cooking.dayPicker.freeQuiet
 						)}
-						onclick={() => onpick(day.date, nextFreeSlot(day.meals.map((meal) => meal.slot)))}
+						onclick={() => onpick(day.date)}
 					>
 						<span class="when">
 							<span class="weekday">{day.weekday}</span>
