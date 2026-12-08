@@ -558,27 +558,22 @@
 		font-size: var(--fs-20);
 	}
 
-	/* The only way to the picker here, so it reads as a button, not a link:
-	   a 36px pill whose tap area reaches 44px above and below (→ #345). */
+	/* The only way to the picker here, so it needs a thumb's target — but not a
+	   third button competing with the two above: sage text with the basket, its
+	   box 44px tall and a little wider than the words, pulled back by negative
+	   margins so the heading row keeps its height and the text its edge (→ #345). */
 	.add-list {
-		position: relative;
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
 		flex-shrink: 0;
-		min-height: 36px;
-		padding: 0 14px 0 12px;
-		border-radius: var(--r-chip);
-		background: var(--sage-tint);
-		font-size: var(--fs-14);
+		min-height: 44px;
+		margin: -10px -8px -10px 0;
+		padding: 0 8px;
+		border-radius: var(--r-input);
+		font-size: var(--fs-15);
 		font-weight: 700;
-		color: var(--sage-deep);
-	}
-
-	.add-list::after {
-		content: '';
-		position: absolute;
-		inset: -4px 0;
+		color: var(--sage);
 	}
 
 	.ingredients {

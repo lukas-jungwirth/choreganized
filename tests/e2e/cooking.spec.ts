@@ -90,12 +90,12 @@ test('a recipe opens with the way into cook mode on top, one way to the list, no
 	await expect(page.getByRole('button', { name: /shopping list/i })).toHaveCount(0);
 	const addToList = page.getByRole('button', { name: 'Add to list' });
 	await expect(addToList).toHaveCount(1);
-	// …and being the only one, it's a thumb's size: a 36px pill whose tap area
-	// reaches 4px past it on both sides, 44px in all.
-	const pill = (await addToList.boundingBox())!;
-	expect(pill.height).toBeGreaterThanOrEqual(36);
-	const x = pill.x + pill.width / 2;
-	for (const y of [pill.y - 3, pill.y + pill.height + 3]) {
+	// …and being the only one, it's a thumb's size: 44px tall, though it still
+	// reads as text — the box is wider and taller than the words it holds.
+	const target = (await addToList.boundingBox())!;
+	expect(target.height).toBeGreaterThanOrEqual(44);
+	const x = target.x + target.width / 2;
+	for (const y of [target.y + 2, target.y + target.height - 2]) {
 		const hit = await page.evaluate(
 			([px, py]) => document.elementFromPoint(px, py)?.closest('button')?.textContent?.trim(),
 			[x, y]
