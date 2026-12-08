@@ -80,7 +80,7 @@
 		type ReviewItem,
 		type StoredImport
 	} from '$lib/utils/recipe-review';
-	import { uploadUrl, type RecipeFormField } from '$lib/utils/recipes';
+	import { readSourceUrl, uploadUrl, type RecipeFormField } from '$lib/utils/recipes';
 	import { viewRuns } from '$lib/utils/step-links';
 	import { formatDuration } from '$lib/utils/timer-parse';
 	import { onMount } from 'svelte';
@@ -228,6 +228,8 @@
 	const sourceUrl = $derived(
 		review && stored ? reviewSourceUrl(review, stored.draft, recipe) : undefined
 	);
+	/** The link as it will be shown: one typed in "Edit everything" that is no link shows nothing. */
+	const shownUrl = $derived(sourceUrl ? readSourceUrl(sourceUrl) : null);
 	const site = $derived(sourceUrl ? null : (stored?.draft.site ?? null));
 	/** The page's own title, where the AI cleaned it: one tap away, never a question. */
 	const titled = $derived(review ? pageName(review) : null);
@@ -304,7 +306,8 @@
 	const fields = $derived(review ? postedFields(review.editor, known) : []);
 </script>
 
-{#if edit && review && prefill}
+<!-- A link the server refused is fixed where it was typed: the editor, with its error. -->
+{#if (edit || field === 'sourceUrl') && review && prefill}
 	<RecipeForm
 		{recipe}
 		{prefill}
@@ -317,6 +320,8 @@
 			name: review.name,
 			timeMinutes: review.timeMinutes,
 			servings: review.servings,
+			// The review's own link, so one changed or cleared here survives Cancel and a reload.
+			sourceUrl,
 			editor: review.editor
 		}}
 		onchange={(state) => {
@@ -386,19 +391,33 @@
 		 link of its own, so it sits outside the button (a link in a button is
 		 neither). -->
 	<div class="basics">
-		<button type="button" class="name" aria-label={t.editBasics} onclick={() => (basics = true)}>
+		<button
+			type="button"
+			class="name"
+			aria-label={t.editBasics}
+			aria-describedby={meta ? 'review-meta' : undefined}
+			onclick={() => (basics = true)}
+		>
 			{review.name}
 		</button>
-		{#if meta || sourceUrl || site}
+		{#if meta || shownUrl || site}
 			<p class="meta">
 				{#if meta}
-					<!-- The same sheet as the name, for a thumb that lands here; one stop for the keyboard. -->
-					<button type="button" class="meta-edit" tabindex="-1" onclick={() => (basics = true)}>
+					<!-- The same sheet as the name, for a thumb that lands here; one stop for the
+						 keyboard, and for a screen reader the name button's description. -->
+					<button
+						type="button"
+						class="meta-edit"
+						id="review-meta"
+						tabindex="-1"
+						aria-hidden="true"
+						onclick={() => (basics = true)}
+					>
 						{meta}
 					</button>
 				{/if}
-				{#if meta && (sourceUrl || site)}<span aria-hidden="true">·</span>{/if}
-				{#if sourceUrl}<SourceLink url={sourceUrl} />{:else if site}<span>{site}</span>{/if}
+				{#if meta && (shownUrl || site)}<span aria-hidden="true">·</span>{/if}
+				{#if shownUrl}<SourceLink url={shownUrl} />{:else if site}<span>{site}</span>{/if}
 			</p>
 		{/if}
 		{#if titled?.page}

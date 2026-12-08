@@ -314,7 +314,9 @@ test('tapping a row edits that one row; "Edit everything" keeps the draft', asyn
  */
 test('the page’s own title is one tap away, and no question', async ({ page, baseURL }) => {
 	await openDraft(page, 'clean');
-	await expect(page.getByText('Nothing to check')).toBeVisible();
+	// The title offered back is no question: the banner counts nothing.
+	await expect(page.getByText('Imported automatically')).toBeVisible();
+	await expect(page.getByRole('button', { name: /to check$/ })).toHaveCount(0);
 	const title = 'Lasagne alla Bolognese mit Béchamelsoße von Callista';
 	const offer = page.getByText(`On the page: “${title}”`);
 	await expect(offer).toBeVisible();
@@ -324,7 +326,7 @@ test('the page’s own title is one tap away, and no question', async ({ page, b
 	await expect(page.getByRole('button', { name: 'Edit name, time and servings' })).toHaveText(
 		title
 	);
-	await expect(page.getByText('Nothing to check')).toBeVisible();
+	await expect(page.getByRole('button', { name: /to check$/ })).toHaveCount(0);
 
 	await page.getByRole('button', SAVE).click();
 	await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
@@ -362,4 +364,49 @@ test('the link to the original is changed and taken away in the editor', async (
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 	await expect(page.getByRole('link', { name: /^Original on/ })).toHaveCount(0);
 	await deleteRecipe(page, baseURL!);
+});
+
+/**
+ * Review of PR #197: the link changed in "Edit everything" is the review's,
+ * through Cancel and back; one typed without https:// is taken as a link,
+ * and one that is no link shows nothing and is fixed in the editor.
+ */
+test('"Edit everything" keeps the link as changed there, and a bad one is fixed there', async ({
+	page
+}) => {
+	const id = await openDraft(page, 'clean');
+	const field = page.getByRole('textbox', { name: 'Link to the original recipe' });
+
+	// Cleared, Cancel: the review has none, and the editor opens on none again.
+	await page.getByRole('button', { name: 'Edit everything' }).click();
+	await field.fill('');
+	await page.getByRole('link', { name: 'Cancel' }).click();
+	await expect(page.getByRole('heading', { name: 'Check recipe', level: 1 })).toBeVisible();
+	await expect(page.getByRole('link', { name: /^Original on/ })).toHaveCount(0);
+	await page.reload();
+	await page.getByRole('button', { name: 'Edit everything' }).click();
+	await expect(field).toHaveValue('');
+
+	// Typed as people copy it, without https://: the browser lets it through.
+	await field.fill('gutekueche.at/lasagne');
+	await page.getByRole('link', { name: 'Cancel' }).click();
+	await expect(page.getByRole('heading', { name: 'Check recipe', level: 1 })).toBeVisible();
+	await expect(
+		page.getByRole('link', { name: 'Original on gutekueche.at, opens in a new tab' })
+	).toHaveAttribute('href', 'https://gutekueche.at/lasagne');
+
+	// No link at all: the review shows nothing for it, and Save opens the editor on it.
+	await page.getByRole('button', { name: 'Edit everything' }).click();
+	await field.fill('javascript:alert(1)');
+	await page.getByRole('link', { name: 'Cancel' }).click();
+	await expect(page.getByRole('heading', { name: 'Check recipe', level: 1 })).toBeVisible();
+	await expect(page.getByRole('link', { name: /^Original on/ })).toHaveCount(0);
+	await expect(page.locator('.meta')).not.toContainText(/·\s*$/);
+	await page.getByRole('button', SAVE).click();
+	await expect(field).toBeVisible();
+	await expect(field).toHaveValue('javascript:alert(1)');
+	await expect(
+		page.getByText('That link does not look right.', { exact: false }).first()
+	).toBeVisible();
+	await page.goto(`/cooking/recipes/import?draft=${id}`);
 });
