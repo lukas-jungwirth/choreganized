@@ -90,7 +90,8 @@
 			}
 		],
 		"leftOut": [],
-		"photo": null
+		"photo": null,
+		"sourceUrl": null
 	},
 	"notice": "Tidied with AI. Nothing changes until you save.",
 	"site": null,

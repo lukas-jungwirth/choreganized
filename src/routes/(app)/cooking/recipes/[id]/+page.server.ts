@@ -113,7 +113,13 @@ export const actions: Actions = {
 				units: listUnits(householdId).map((unit) => unit.word)
 			});
 			const { fellBackFrom, used } = result;
-			const draft: RecipePrefill = { ...result.value, photo: null, suggested: null };
+			// The link to the original goes through the review with it, so Save keeps it.
+			const draft: RecipePrefill = {
+				...result.value,
+				photo: null,
+				suggested: null,
+				sourceUrl: recipe.sourceUrl
+			};
 			return {
 				tidy: {
 					recipeId: recipe.id,

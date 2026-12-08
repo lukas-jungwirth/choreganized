@@ -93,7 +93,7 @@ export type ImportInput = { card: SourceRecipe | null; text: string | null } | {
  * stated" as null. Ranges and lists are the gate's job, not the schema's.
  */
 export const RECIPE_DRAFT_SCHEMA = object({
-	name: string({ description: 'The recipe title.' }),
+	name: string({ description: 'The name of the dish, without author, site or brand.' }),
 	servings: nullable(integer({ description: 'How many portions it makes, or null.' })),
 	timeMinutes: nullable(integer({ description: 'Total time in whole minutes, or null.' })),
 	ingredients: array(
@@ -189,6 +189,7 @@ export function buildRecipePrompt(
 		'',
 		'The recipe:',
 		'- name, servings (number of portions) and timeMinutes (total time): null when not stated.',
+		'- "name" is the dish only, taken from the title by leaving words out, never adding any: no author, blog, website or brand ("von CookingJulie", "by …", "| Chefkoch", "Rezept"), no person\'s name or possessive ("Julies", "Oma\'s"), and no praise that is about the cook rather than the dish ("feine", "beste", "einfach", "My Favorite"). Keep every word that says what the dish is ("Vegetarische Lasagne", "Wiener Schnitzel mit Erdäpfelsalat"). "Julies feine Gemüselasagne von CookingJulie" → "Gemüselasagne". A title that is already just the dish stays as it is.',
 		'- tags: what the dish is, only from the listed values, only when the recipe clearly is that. "meal:…" for when it is eaten (breakfast, lunch, dinner, snack), "kind:…" for what it is (main, soup, salad, side, dessert, baking), "free:gluten" / "free:lactose" only when no ingredient contains gluten / lactose. An empty list when unsure.',
 		'- diet: from the ingredients. "meat" when any is meat (gelatine counts), else "fish" when any is fish or seafood, else "vegan" when none is dairy, egg or honey, else "vegetarian". null when there are no ingredients.',
 		'- If the input contains no recipe, return an empty name with no ingredients and no steps.',

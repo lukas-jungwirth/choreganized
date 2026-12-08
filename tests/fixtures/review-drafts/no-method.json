@@ -121,6 +121,12 @@
 		"suggested": null,
 		"checks": [
 			{
+				"kind": "renamed",
+				"level": "info",
+				"at": "recipe",
+				"page": "Lasagne alla Bolognese mit Béchamelsoße von Callista"
+			},
+			{
 				"kind": "servings",
 				"level": "check",
 				"at": "recipe"
@@ -317,7 +323,8 @@
 			}
 		],
 		"leftOut": [],
-		"photo": null
+		"photo": null,
+		"sourceUrl": "https://www.chefkoch.de/rezepte/lasagne"
 	},
 	"notice": "Made with AI. Check it over before saving.",
 	"site": "chefkoch.de",

@@ -19,6 +19,9 @@ import { FAKE_PANCAKE_TEXT } from '../../scripts/fake-ai';
 import { ACCOUNTS, DATABASE_PATH } from './accounts';
 
 const SAVE = { name: 'Save recipe', exact: true } as const;
+/** The page the saved drafts were read from (`tests/integration/review-drafts.test.ts`). */
+const LASAGNE_PAGE = 'https://www.chefkoch.de/rezepte/lasagne';
+const ORIGINAL = { name: 'Original on chefkoch.de, opens in a new tab' } as const;
 
 /** One saved draft, opened the way the import page opens a fresh one. */
 async function openDraft(page: Page, name: string): Promise<string> {
@@ -97,6 +100,8 @@ test.describe('a pasted recipe, through the fake AI', () => {
 		await expect(page.getByText('Made with AI. Check it over before saving.')).toBeVisible();
 		// The banner claims no match with anything: it asks for a look.
 		await expect(page.getByText('Have a quick look that everything was read right.')).toBeVisible();
+		// A paste comes from no page: there is nothing to link to.
+		await expect(page.getByRole('link', { name: /^Original on/ })).toHaveCount(0);
 
 		await check(page, 'Which do you use?').getByRole('button', { name: 'cherries' }).click();
 		await expect(page.getByText('Nothing left to check')).toBeVisible();
@@ -139,7 +144,10 @@ test('the Chefkoch lasagne: the page’s amount, the other choice, a sentence pu
 }) => {
 	const id = await openDraft(page, 'lasagne');
 	await expect(page.getByRole('button', { name: '2 things to check' })).toBeVisible();
-	await expect(page.getByText('chefkoch.de')).toBeVisible();
+	// Where it came from, as the recipe will link it (DECISIONS #353).
+	const source = page.getByRole('link', ORIGINAL);
+	await expect(source).toHaveAttribute('href', LASAGNE_PAGE);
+	await expect(source).toHaveAttribute('target', '_blank');
 
 	// The amount: the page says 500 g, the AI read 50 g. Keep the page's.
 	const amount = check(page, 'The page says “500 g Rinderhackfleisch”');
@@ -164,6 +172,11 @@ test('the Chefkoch lasagne: the page’s amount, the other choice, a sentence pu
 
 	await page.getByRole('button', SAVE).click();
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Lasagne');
+	// The link came along: the recipe names its page, quietly, on the meta line.
+	const original = page.getByRole('link', ORIGINAL);
+	await expect(original).toHaveText(/^Original on chefkoch\.de/);
+	await expect(original).toHaveAttribute('href', LASAGNE_PAGE);
+	await expect(original).toHaveAttribute('rel', 'noopener noreferrer');
 	const broth = page.locator('.ingredients li', { hasText: 'oder Rotwein' });
 	await expect(broth).toContainText('Gemüsebrühe');
 	await expect(page.locator('.ingredients li', { hasText: 'Rinderhackfleisch' })).toContainText(
@@ -293,4 +306,60 @@ test('tapping a row edits that one row; "Edit everything" keeps the draft', asyn
 	expect(await stored(page, id)).toBeNull();
 	await page.goto(`/cooking/recipes/import?draft=${id}`);
 	await expect(page.getByText('This import is no longer here.')).toBeVisible();
+});
+
+/**
+ * The AI left the author out of the name (DECISIONS #354): the page's title is
+ * offered under it, one tap away, and is not one of the things to check.
+ */
+test('the page’s own title is one tap away, and no question', async ({ page, baseURL }) => {
+	await openDraft(page, 'clean');
+	await expect(page.getByText('Nothing to check')).toBeVisible();
+	const title = 'Lasagne alla Bolognese mit Béchamelsoße von Callista';
+	const offer = page.getByText(`On the page: “${title}”`);
+	await expect(offer).toBeVisible();
+
+	await page.getByRole('button', { name: 'Use that' }).click();
+	await expect(offer).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Edit name, time and servings' })).toHaveText(
+		title
+	);
+	await expect(page.getByText('Nothing to check')).toBeVisible();
+
+	await page.getByRole('button', SAVE).click();
+	await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+	await deleteRecipe(page, baseURL!);
+});
+
+test('the link to the original is changed and taken away in the editor', async ({
+	page,
+	baseURL
+}) => {
+	await openDraft(page, 'clean');
+	await page.getByRole('button', SAVE).click();
+	// The recipe itself, not the review (which shows the same link).
+	await expect(page).toHaveURL(/\/cooking\/recipes\/[\w-]+$/);
+	await expect(page.getByRole('link', ORIGINAL)).toHaveAttribute('href', LASAGNE_PAGE);
+	const recipe = page.url();
+
+	// Changed by hand: another page, typed as people copy it.
+	await page.goto(`${recipe}/edit`);
+	const field = page.getByRole('textbox', { name: 'Link to the original recipe' });
+	await expect(field).toHaveValue(LASAGNE_PAGE);
+	await field.fill('https://www.gutekueche.at/lasagne-rezept-1234');
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page).toHaveURL(recipe);
+	const moved = page.getByRole('link', {
+		name: 'Original on gutekueche.at, opens in a new tab'
+	});
+	await expect(moved).toHaveAttribute('href', 'https://www.gutekueche.at/lasagne-rezept-1234');
+
+	// Emptied: the recipe has none, and says nothing about it.
+	await page.goto(`${recipe}/edit`);
+	await field.fill('');
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page).toHaveURL(recipe);
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(page.getByRole('link', { name: /^Original on/ })).toHaveCount(0);
+	await deleteRecipe(page, baseURL!);
 });

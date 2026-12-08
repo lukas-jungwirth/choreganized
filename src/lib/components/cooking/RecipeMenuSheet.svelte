@@ -78,7 +78,8 @@
 				timeMinutes: recipe.timeMinutes,
 				servings: recipe.servings,
 				ingredients: recipe.ingredients,
-				steps: recipe.steps
+				steps: recipe.steps,
+				sourceUrl: recipe.sourceUrl
 			},
 			m
 		)

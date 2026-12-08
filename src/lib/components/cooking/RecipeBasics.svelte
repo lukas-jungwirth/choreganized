@@ -1,8 +1,8 @@
 <!--
-	The top of the recipe editor [3c] (→ plan 46): photo, name, time, servings
-	and tags. Behaviour as before the rebuild; split out of `RecipeForm` so the
-	form is the parts and links it is about. Every field here posts by its own
-	`name` inside the recipe's form.
+	The top of the recipe editor [3c] (→ plan 46): photo, name, time, servings,
+	tags and the link to the original (→ DECISIONS #353). Behaviour as before
+	the rebuild; split out of `RecipeForm` so the form is the parts and links it
+	is about. Every field here posts by its own `name` inside the recipe's form.
 -->
 <script lang="ts">
 	import TextField from '$lib/components/ui/TextField.svelte';
@@ -12,6 +12,7 @@
 		RECIPE_NAME_MAX,
 		RECIPE_SERVINGS_MAX,
 		RECIPE_TIME_MAX,
+		SOURCE_URL_MAX,
 		type TagSuggestion
 	} from '$lib/utils/recipes';
 	import Camera from '@lucide/svelte/icons/camera';
@@ -22,6 +23,9 @@
 		name: string;
 		time: string;
 		servings: string;
+		/** The link to the original recipe as typed; empty for none. */
+		sourceUrl: string;
+		sourceError?: string;
 		/** The photo shown now: a pick's preview, the stored one, or the import's. */
 		photo: string | null;
 		nameError?: string;
@@ -37,6 +41,8 @@
 		name = $bindable(),
 		time = $bindable(),
 		servings = $bindable(),
+		sourceUrl = $bindable(),
+		sourceError,
 		photo,
 		nameError,
 		photoError,
@@ -128,6 +134,24 @@
 </div>
 
 <RecipeTagsField {tags} {diet} {suggested} />
+
+<!-- Optional, and last: where the recipe came from online. A link import fills
+	 it in; emptied, the recipe has none. -->
+<div class="source">
+	<TextField
+		label={m.cooking.form.sourceUrl}
+		name="sourceUrl"
+		type="url"
+		inputmode="url"
+		bind:value={sourceUrl}
+		error={sourceError}
+		placeholder={m.cooking.form.sourceUrlPlaceholder}
+		maxlength={SOURCE_URL_MAX}
+		autocapitalize="off"
+		autocomplete="off"
+		spellcheck={false}
+	/>
+</div>
 
 <style>
 	.photo {
@@ -234,5 +258,9 @@
 	.pair > :global(*) {
 		flex: 1;
 		min-width: 0;
+	}
+
+	.source {
+		margin-top: 18px;
 	}
 </style>

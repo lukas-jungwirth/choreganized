@@ -17,6 +17,7 @@
 	import RecipeIngredientRow from '$lib/components/cooking/RecipeIngredientRow.svelte';
 	import RecipeMenuSheet from '$lib/components/cooking/RecipeMenuSheet.svelte';
 	import RecipeStepRow from '$lib/components/cooking/RecipeStepRow.svelte';
+	import SourceLink from '$lib/components/cooking/SourceLink.svelte';
 	import { dietName, tagName } from '$lib/components/cooking/tag-names';
 	import ShoppingResultBanner from '$lib/components/cooking/ShoppingResultBanner.svelte';
 	import BasketIcon from '$lib/components/icons/BasketIcon.svelte';
@@ -242,12 +243,14 @@
 <article class="panel">
 	<h1>{recipe.name}</h1>
 
-	{#if meta.length > 0}
+	{#if meta.length > 0 || recipe.sourceUrl}
 		<p class="meta">
 			{#each meta as entry (entry.text)}
 				{@const Icon = entry.icon}
 				<span><Icon size={16} strokeWidth={1.9} aria-hidden="true" />{entry.text}</span>
 			{/each}
+			<!-- Where it came from: metadata on the meta line, not a third button (→ #353). -->
+			<SourceLink url={recipe.sourceUrl} />
 		</p>
 	{/if}
 
@@ -503,6 +506,10 @@
 		display: flex;
 		align-items: center;
 		gap: 7px;
+		color: var(--text-4);
+	}
+
+	.meta :global(.source) {
 		color: var(--text-4);
 	}
 

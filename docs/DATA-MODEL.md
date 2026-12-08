@@ -235,6 +235,14 @@ sortOrder)` with `UNIQUE(step_id, ingredient_id, phrase)` (migration 0029, → p
   rather than a tag because a recipe has one and "vegetarian includes vegan" is a rule on that
   value. `recipes.favourite` (boolean, default false) is the heart, one per household.
   Duplicate copies tags and diet, not the heart.
+- **The link to the original** (migration 0032, → DECISIONS #353). `recipes.source_url` is the
+  page a link import fetched (where its redirects ended) or a link typed in the editor, NULL
+  for none. Only an absolute http(s) URL up to 2000 characters is ever stored
+  (`readSourceUrl` in `src/lib/utils/recipes.ts`, run by the form reader, which refuses
+  anything else, and again by the service, which stores anything else as NULL), so the recipe
+  view can put it in an `href` as it is. Like tags, a save that sends no `sourceUrl`
+  (`RecipeInput.sourceUrl` absent: a page from before the field) leaves it be; an empty field
+  clears it. Duplicate and a tidy keep it.
 - **"Last planned"** (the library's "Not cooked lately") isn't stored: `listRecipes` with a
   `today` reads `max(meals.date)` per recipe over this household's days up to and including
   today. Meals are never pruned, so that history is whole.

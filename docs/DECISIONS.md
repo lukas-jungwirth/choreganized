@@ -5216,3 +5216,47 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      tags or says where they came from (the whole draft came from the same page), and Diet
      lost its "pick one" (one chip or none says so by itself). The sorting pass keeps its
      dots, where a guess sits next to tags somebody chose.
+353. **A recipe keeps its link to the original** (2026-12-08; Lukas, on the import). The import
+     showed the page's host in the review and lost it on Save. Now `recipes.source_url`
+     (migration 0032) holds the page a link import fetched, `page.finalUrl` (where the
+     redirects ended, so a shortened share link is stored as the recipe page), carried as
+     `RecipePrefill.sourceUrl` through the review (`Review.sourceUrl`, posted as a hidden
+     field) and "Edit everything" (`EditorOpening.sourceUrl`). The editor's last basics field,
+     "Link to the original recipe" (`type=url`), adds, changes or (emptied) removes it for any
+     recipe. **Only an http(s) link is ever stored** (`readSourceUrl`): the form reader refuses
+     anything else on its own field (`RecipeFormField` gains `sourceUrl`), the service stores
+     anything else as NULL, and the read path runs it once more, because the value lands in an
+     `href`. A link typed without its scheme is read as https; credentials in it are refused;
+     2000 characters at most. **Absent leaves it be**, as with tags: a page open from before
+     the field, or a tidy draft kept before drafts carried it, posts no field and keeps the
+     link (`reviewSourceUrl` falls back to the saved recipe's). The recipe view puts it at the
+     end of the meta row as "Original on chefkoch.de ↗" (host without `www.`, new tab,
+     `noopener noreferrer`, the meta row's grey and an underline), metadata rather than a third
+     button beside Add to plan and Cook; the review shows the same link in its meta line,
+     outside the name's button (a link inside a button is neither). Duplicate copies it, the
+     tidy action puts the recipe's own into its draft, Share ends the text with
+     "Original: {url}". Paste and photo imports have none.
+354. **The AI import cleans the recipe name; the page's title stays one tap away** (2026-12-08;
+     Lukas: "Julies feine Gemüselasagne von CookingJulie" should be "Gemüselasagne"; amends the
+     gate's "the card's name, or the model's when it only shortens it"). The prompt asks for
+     the dish only, taken from the title by leaving words out: no author, blog, site or brand,
+     no possessive person, no praise about the cook, every word about the dish kept. The gate
+     used to accept the model's name only as a **prefix** of the card's, which threw away
+     exactly this kind of cleaning; it now accepts any name whose every word stands in the
+     card's title (`cleansName`: lower-cased, a word may be part of a longer one, "Lasagne"
+     from "Gemüselasagne"; three letters at least), and refuses one with a word of its own
+     ("Crêpes" for "Palatschinken" still gets the card's). Where the kept name differs from
+     the title (not just in case or spacing), the gate adds an **`info`** item, `renamed`, with
+     the title. The review shows it as a quiet grey line under the name, "On the page:
+     „…“" / "Auf der Seite: „…“" with **Use that** / **Den nehmen**, gone once taken or once
+     the name reads as the title. Not a `check`: it does not raise "N things to check", because
+     a cleaned name is not a doubt about the recipe, and the title is never lost. A tidy (#340)
+     runs the same prompt and gate on the saved name, so "Julies feine Gemüselasagne von
+     CookingJulie" saved before this is cleaned too, with "Saved as „…“" / "Bisher: „…“" and
+     the same one tap back; a name the household gave ("Omas Apfelstrudel") can lose words
+     there, and that line is how it gets them back. Considered a
+     second name field in the basics sheet (hidden), and a `check` item (it would make every
+     blog import look unsure). An instructed import ("vegan, please") keeps the model's name
+     as before and offers nothing. The fake AI echoes the card's name, so its drafts and the
+     recorded answers are unchanged; the review's saved drafts gained the item (the Chefkoch
+     answer leaves "von Callista" out).

@@ -60,11 +60,13 @@
 		notes,
 		openCount,
 		openChecks,
+		pageName,
 		putBack,
 		readStored,
 		removeAdded,
 		removeIngredient,
 		removeStep,
+		reviewSourceUrl,
 		setServings,
 		setStepLinks,
 		sourceOf,
@@ -72,6 +74,7 @@
 		stillLeftOut,
 		useAnswer,
 		withoutEmptySteps,
+		usePageName,
 		usePageText,
 		type Review,
 		type ReviewItem,
@@ -85,6 +88,7 @@
 	import RecipeForm from '../RecipeForm.svelte';
 	import RecipeIngredientRow from '../RecipeIngredientRow.svelte';
 	import RecipeStepRow from '../RecipeStepRow.svelte';
+	import SourceLink from '../SourceLink.svelte';
 	import StepLinkSheet from '../StepLinkSheet.svelte';
 	import BasicsSheet from './BasicsSheet.svelte';
 	import CheckBanner from './CheckBanner.svelte';
@@ -210,13 +214,23 @@
 		review
 			? [
 					review.timeMinutes ? m.cooking.cookTime(review.timeMinutes) : null,
-					review.servings ? m.cooking.serves(review.servings) : null,
-					stored?.draft.site ?? null
+					review.servings ? m.cooking.serves(review.servings) : null
 				]
 					.filter(Boolean)
 					.join(' · ')
 			: ''
 	);
+	/**
+	 * Where it came from: the link Save keeps, shown as the recipe will show it
+	 * (→ DECISIONS #353). A draft kept before drafts carried the link names its
+	 * site as plain text.
+	 */
+	const sourceUrl = $derived(
+		review && stored ? reviewSourceUrl(review, stored.draft, recipe) : undefined
+	);
+	const site = $derived(sourceUrl ? null : (stored?.draft.site ?? null));
+	/** The page's own title, where the AI cleaned it: one tap away, never a question. */
+	const titled = $derived(review ? pageName(review) : null);
 
 	/** A step as the saved recipe will hold it: its links, and the offers that save with it. */
 	function asSaved(step: EditorStep) {
@@ -349,6 +363,9 @@
 		{#if prefill.photo && !recipe}
 			<input type="hidden" name="importedPhoto" value={prefill.photo.path} />
 		{/if}
+		{#if sourceUrl !== undefined}
+			<input type="hidden" name="sourceUrl" value={sourceUrl ?? ''} />
+		{/if}
 	</form>
 
 	<!-- Discard and the title; Save is the bar at the bottom (Lukas, 2026-12-08). -->
@@ -365,10 +382,35 @@
 		<img class="hero" src={hero} alt="" />
 	{/if}
 
-	<button type="button" class="basics" aria-label={t.editBasics} onclick={() => (basics = true)}>
-		<span class="name">{review.name}</span>
-		{#if meta}<span class="meta">{meta}</span>{/if}
-	</button>
+	<!-- The name and its line are the basics sheet's; the link beside them is a
+		 link of its own, so it sits outside the button (a link in a button is
+		 neither). -->
+	<div class="basics">
+		<button type="button" class="name" aria-label={t.editBasics} onclick={() => (basics = true)}>
+			{review.name}
+		</button>
+		{#if meta || sourceUrl || site}
+			<p class="meta">
+				{#if meta}
+					<!-- The same sheet as the name, for a thumb that lands here; one stop for the keyboard. -->
+					<button type="button" class="meta-edit" tabindex="-1" onclick={() => (basics = true)}>
+						{meta}
+					</button>
+				{/if}
+				{#if meta && (sourceUrl || site)}<span aria-hidden="true">·</span>{/if}
+				{#if sourceUrl}<SourceLink url={sourceUrl} />{:else if site}<span>{site}</span>{/if}
+			</p>
+		{/if}
+		{#if titled?.page}
+			{@const itemId = titled.id}
+			<p class="page-name">
+				<span>{t.pageName(from, titled.page)}</span>
+				<button type="button" onclick={() => answer((r) => usePageName(r, itemId))}>
+					{t.usePageName}
+				</button>
+			</p>
+		{/if}
+	</div>
 
 	{#if stored?.draft.notice}
 		<p class="notice">{stored.draft.notice}</p>
@@ -611,26 +653,52 @@
 	}
 
 	.basics {
-		display: block;
-		width: 100%;
 		margin-top: 14px;
-		text-align: left;
 	}
 
 	.name {
 		display: block;
+		width: 100%;
 		font-family: var(--font-display);
 		font-size: var(--fs-30);
 		font-weight: 600;
 		line-height: 1.1;
+		text-align: left;
 		overflow-wrap: anywhere;
 	}
 
 	.meta {
-		display: block;
-		margin-top: 6px;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 6px;
+		margin: 6px 0 0;
 		font-size: var(--fs-15);
 		color: var(--text-4);
+	}
+
+	.meta-edit {
+		text-align: left;
+	}
+
+	/* The page's own title, offered quietly under the name: not one of the questions. */
+	.page-name {
+		margin: 8px 0 0;
+		font-size: var(--fs-14);
+		line-height: 1.45;
+		color: var(--text-4);
+		overflow-wrap: anywhere;
+	}
+
+	/* A thumb's target, pulled back so the line keeps its height (as the recipe's "Add to list"). */
+	.page-name button {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		margin: -12px 0;
+		padding: 0 8px;
+		font-weight: 700;
+		color: var(--sage);
 	}
 
 	.notice {

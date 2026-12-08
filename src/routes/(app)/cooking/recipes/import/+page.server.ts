@@ -53,7 +53,12 @@ import {
 	uploadErrorMessage
 } from '$lib/server/uploads';
 import { readDraftId } from '$lib/utils/recipe-review';
-import { mergeSuggestions, readRecipeForm, type RecipePrefill } from '$lib/utils/recipes';
+import {
+	mergeSuggestions,
+	readRecipeForm,
+	readSourceUrl,
+	type RecipePrefill
+} from '$lib/utils/recipes';
 import type { Actions, PageServerLoad } from './$types';
 
 /** A cookbook spread is a page or two — more than three photos is a different job. */
@@ -172,6 +177,8 @@ export const actions: Actions = {
 		// The photo downloads while the model works.
 		const photo = importPagePhoto(page);
 		const fromPage = page.card ? cardSuggestion(page.card) : null;
+		// The page it came from, where its redirects ended: the recipe's link to the original.
+		const sourceUrl = readSourceUrl(page.finalUrl) ?? readSourceUrl(url);
 
 		try {
 			const imported = await importPage(connections, page, context);
@@ -181,13 +188,14 @@ export const actions: Actions = {
 						...imported.result.value,
 						photo: await photo,
 						// The page's own word first; the model's fills what it left out (→ plan 41).
-						suggested: mergeSuggestions(fromPage, imported.result.value.suggested)
+						suggested: mergeSuggestions(fromPage, imported.result.value.suggested),
+						sourceUrl
 					},
 					notice: aiNotice(imported.result, context, m)
 				};
 			}
 			return {
-				draft: { ...imported.draft, photo: await photo, suggested: fromPage },
+				draft: { ...imported.draft, photo: await photo, suggested: fromPage, sourceUrl },
 				notice: imported.cause
 					? m.cooking.import.ai.withoutAi(aiImportErrorMessage(imported.cause, m))
 					: undefined

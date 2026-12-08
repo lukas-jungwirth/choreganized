@@ -1384,7 +1384,12 @@ export const en = {
 			tags: 'Tags',
 			showTagged: (name: string) => `Show recipes tagged ${name}`,
 			/** An ingredient line and its note in the shared text (→ plan 43). */
-			withNote: (line: string, note: string) => `${line}, ${note}`
+			withNote: (line: string, note: string) => `${line}, ${note}`,
+			/** The quiet link on the meta line to where the recipe came from: the host only. */
+			source: (host: string) => `Original on ${host}`,
+			sourceLabel: (host: string) => `Original on ${host}, opens in a new tab`,
+			/** The last line of the shared text. */
+			sharedSource: (url: string) => `Original: ${url}`
 		},
 
 		/** The ••• menu [7c]. */
@@ -1425,6 +1430,9 @@ export const en = {
 			namePlaceholder: 'Creamy mushroom pasta',
 			time: 'Time (min)',
 			servingsLabel: 'Servings',
+			/** Optional: where the recipe came from online; empty takes it away. */
+			sourceUrl: 'Link to the original recipe',
+			sourceUrlPlaceholder: 'https://',
 			ingredients: 'Ingredients',
 			/** A row of the list [E1]: tapping it opens the ingredient sheet. */
 			ingredientRow: (line: string) => `${line}, edit`,
@@ -1853,6 +1861,15 @@ export const en = {
 				editIngredient: (name: string) => `Edit ${name}`,
 				editStep: (number: number) => `Edit step ${number}`,
 				editBasics: 'Edit name, time and servings',
+				/** Under the name, where the AI cleaned the page's title: the title, one tap away. */
+				pageName: (from: ImportSource, name: string) =>
+					({
+						page: `On the page: “${name}”`,
+						text: `In your text: “${name}”`,
+						photo: `In the photos: “${name}”`,
+						recipe: `Saved as “${name}”`
+					})[from],
+				usePageName: 'Use that',
 				/** An answered question, in its place. */
 				checked: 'Checked',
 
@@ -3141,6 +3158,7 @@ export const en = {
 		recipes: {
 			name: 'Give the recipe a name.',
 			nameTooLong: (max: number) => `Keep the name under ${max} characters.`,
+			sourceUrl: 'That link does not look right. Paste the whole address, starting with https://',
 			gone: 'That recipe is gone.',
 			gonePickAnother: 'That recipe is gone. Pick another, or name what you’re cooking.',
 			mealDay: 'Pick a day for this meal.',
