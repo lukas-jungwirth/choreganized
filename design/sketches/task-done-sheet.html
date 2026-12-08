@@ -1,0 +1,389 @@
+<meta charset="utf-8" />
+<title>Task Done Sheet</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet" />
+<style>
+	/* Sketch (2026-12-08): the pop-up after ticking a task, three ways to tidy it and give it a real way out. Tokens copied from src/app.css. The phones work: tap the faces. */
+	:root {
+		/* The page around the phones */
+		--page: light-dark(#f1f0ec, #171613);
+		--page-ink: light-dark(#24231f, #ecebe5);
+		--page-muted: light-dark(#66645c, #a4a298);
+		--page-line: light-dark(#d6d4cc, #35332d);
+		--page-card: light-dark(#fbfaf7, #1f1d19);
+
+		/* The app (src/app.css, the subset these screens use) */
+		--font-display: 'Fraunces', serif;
+		--font-body: 'Figtree', system-ui, sans-serif;
+		--bg: light-dark(#f5f3ee, #191510);
+		--card: light-dark(#ffffff, #221e18);
+		--sunken: light-dark(#efebe2, #15110c);
+		--sunken-2: light-dark(#eae6dd, #110e0a);
+		--field: light-dark(#f5f3ee, #1c1813);
+		--ink: light-dark(#22201c, #efe9de);
+		--text-2: light-dark(#57534c, #cfc7ba);
+		--text-3: light-dark(#6e6a62, #b3aba0);
+		--text-4: light-dark(#8a867e, #a5a096);
+		--text-5: light-dark(#a7a29a, #857f74);
+		--sage: light-dark(#5f8d72, #74a585);
+		--sage-tint: light-dark(#edf3ee, #1e2a22);
+		--sage-deep: light-dark(#3e5d49, #a9cfb6);
+		--on-sage: light-dark(#ffffff, #12100d);
+		--terracotta: light-dark(#c67c51, #d9946b);
+		--danger: light-dark(#c0473a, #dc6152);
+		--danger-tint: light-dark(#f7e9e6, #2e1b17);
+		--border: light-dark(#e4dfd5, #322c24);
+		--divider: light-dark(#f1eee7, #262019);
+		--divider-sheet: light-dark(#e9e5dc, #2c261e);
+		--border-dashed: light-dark(#d8d3c9, #3d362c);
+		--scrim: light-dark(rgba(34, 32, 28, 0.4), rgba(0, 0, 0, 0.62));
+		--shadow-card: 0 1px 3px light-dark(rgba(40, 34, 24, 0.05), rgba(0, 0, 0, 0.45));
+		--shadow-sheet: 0 -12px 40px light-dark(rgba(40, 34, 24, 0.18), rgba(0, 0, 0, 0.7));
+		--shadow-modal: 0 24px 60px -12px light-dark(rgba(40, 34, 24, 0.4), rgba(0, 0, 0, 0.8));
+		--shadow-fab: 0 8px 20px -4px light-dark(rgba(95, 141, 114, 0.6), rgba(0, 0, 0, 0.7));
+		--shadow-button: 0 8px 20px -6px light-dark(rgba(95, 141, 114, 0.5), rgba(0, 0, 0, 0.6));
+		/* Member colours never change with the theme (→ DESIGN-SYSTEM). */
+		--member-sage: #5f8d72;
+		--member-terracotta: #c67c51;
+		--member-blue: #5c7fa3;
+		--member-amber: #d69b4a;
+		--member-plum: #9a6b8f;
+		--on-member: #ffffff;
+	}
+	@media (prefers-color-scheme: dark) {
+		:root:not([data-theme='light']) { color-scheme: dark; }
+	}
+	:root[data-theme='dark'] { color-scheme: dark; }
+	:root[data-theme='light'] { color-scheme: light; }
+
+
+	* { box-sizing: border-box; margin: 0; }
+	body {
+		background: var(--page); color: var(--page-ink); font-family: var(--font-body); font-size: 16px; line-height: 1.5;
+		padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+		padding-block: 32px 64px;
+	}
+	.wrap { max-width: 1560px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
+	.intro { display: grid; gap: 10px; max-width: 68ch; }
+	.kicker { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--page-muted); }
+	h2 { font-family: var(--font-display); font-size: 26px; font-weight: 600; line-height: 1.2; margin-bottom: -22px; }
+	h1 { font-family: var(--font-display); font-size: clamp(30px, 5vw, 40px); font-weight: 600; line-height: 1.1; text-wrap: balance; }
+	.intro p { color: var(--page-muted); }
+	.theme { display: flex; gap: 8px; }
+	.theme button { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--page-line); background: var(--page-card); color: var(--page-ink); cursor: pointer; }
+	.row { display: grid; grid-auto-flow: column; grid-auto-columns: min(360px, calc(100vw - 40px)); grid-template-rows: auto auto; column-gap: 26px; row-gap: 12px; overflow-x: auto; padding: 4px 2px 18px; scroll-snap-type: x proximity; }
+	figure { display: grid; grid-row: span 2; grid-template-rows: subgrid; scroll-snap-align: center; min-width: 0; }
+	figcaption { display: grid; gap: 2px; font-size: 14px; line-height: 1.4; color: var(--page-muted); align-content: start; }
+	figcaption b { color: var(--page-ink); font-size: 16px; font-weight: 600; display: flex; gap: 8px; align-items: baseline; }
+	.tag { font-size: 12px; font-weight: 700; color: var(--page-muted); border: 1px solid var(--page-line); border-radius: 6px; padding: 0 5px; }
+	.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; padding: 0; list-style: none; }
+	.notes li { background: var(--page-card); border: 1px solid var(--page-line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; }
+	.notes b { font-weight: 600; }
+	.notes span { color: var(--page-muted); font-size: 15px; }
+
+	/* ── The phone ── */
+	.phone {
+		position: relative; width: 100%; height: 760px; overflow: hidden; border-radius: 34px; align-self: start;
+		background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.3;
+		box-shadow: 0 0 0 1px var(--page-line), 0 18px 40px -22px rgba(0, 0, 0, 0.45); isolation: isolate;
+	}
+	.phone button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+	.phone :focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
+	.ic { flex: none; display: block; }
+	.scroll { position: absolute; inset: 0; padding: 34px 18px 30px; overflow: hidden; }
+	.phone h3 { font-family: var(--font-display); font-weight: 600; font-size: 32px; line-height: 1.05; }
+	.sub { font-size: 14px; color: var(--text-4); font-weight: 500; margin: 4px 0 16px; }
+	.sect { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-4); margin: 0 4px 8px; }
+	.task { display: flex; align-items: center; gap: 12px; padding: 14px; margin-bottom: 10px; background: var(--card); border-radius: 18px; box-shadow: var(--shadow-card); }
+	.task .circle { width: 26px; height: 26px; border-radius: 50%; border: 1.7px solid var(--border-dashed); flex: none; }
+	.task .grow { flex: 1; min-width: 0; }
+	.task b { display: block; font-weight: 600; }
+	.task small { font-size: 13.5px; color: var(--text-4); }
+	.task .pts { font-size: 14px; font-weight: 700; color: var(--terracotta); }
+	.av { width: var(--s, 20px); height: var(--s, 20px); border-radius: 50%; display: grid; place-items: center; flex: none; font-size: calc(var(--s, 20px) * 0.46); font-weight: 700; color: var(--on-member); background: var(--c); }
+	.scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 8; }
+
+	/* Shared pieces */
+	.modal { position: absolute; left: 22px; right: 22px; top: 50%; transform: translateY(-50%); z-index: 9; background: var(--card); border-radius: 28px; box-shadow: var(--shadow-modal); padding: 26px 20px 16px; text-align: center; }
+	.badge { width: var(--b, 64px); height: var(--b, 64px); border-radius: 50%; background: var(--sage); color: var(--on-sage); display: grid; place-items: center; flex: none; }
+	.modal > .badge { margin: 0 auto 14px; box-shadow: var(--shadow-fab); }
+	h4 { font-family: var(--font-display); font-weight: 600; font-size: 27px; line-height: 1.12; text-wrap: balance; }
+	.what { font-size: 15.5px; color: var(--text-4); margin-top: 5px; }
+	.points { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px; background: var(--sage-tint); font-size: 19px; font-weight: 700; color: var(--sage-deep); font-variant-numeric: tabular-nums; }
+	.points .ic { color: var(--sage); }
+	.standing { font-size: 14.5px; color: var(--text-4); font-variant-numeric: tabular-nums; }
+	.wholabel { font-size: 13px; font-weight: 600; color: var(--text-4); margin-bottom: 9px; }
+	.wholabel em { font-style: normal; font-weight: 500; color: var(--text-5); }
+	.faces { display: flex; justify-content: center; }
+	.phone .who { display: grid; justify-items: center; gap: 4px; flex: 0 1 76px; min-width: 0; padding: 2px 0; border-radius: 12px; }
+	.who .face { position: relative; --s: 38px; border-radius: 50%; padding: 3px; margin: -3px; box-shadow: inset 0 0 0 2px transparent; transition: box-shadow 0.15s; }
+	.who .av { opacity: 0.32; transition: opacity 0.15s; }
+	.who small { font-size: 12px; font-weight: 500; color: var(--text-5); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.who .tick { position: absolute; right: -2px; bottom: -2px; width: 17px; height: 17px; border-radius: 50%; background: var(--sage); color: var(--on-sage); display: grid; place-items: center; box-shadow: 0 0 0 2px var(--card); transform: scale(0); transition: transform 0.15s; }
+	.who[aria-pressed='true'] .face { box-shadow: inset 0 0 0 2px var(--sage); }
+	.who[aria-pressed='true'] .av { opacity: 1; }
+	.who[aria-pressed='true'] .tick { transform: scale(1); }
+	.who[aria-pressed='true'] small { color: var(--ink); font-weight: 700; }
+	.due { display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 14.5px; color: var(--text-4); }
+	.phone .cta { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border-radius: 16px; background: var(--sage); color: var(--on-sage); font-weight: 600; font-size: 17px; box-shadow: var(--shadow-button); }
+	.phone .quiet { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 14px; font-size: 15.5px; font-weight: 600; color: var(--text-4); }
+	.rule { height: 1px; background: var(--divider-sheet); margin: 16px 0 14px; }
+
+	/* 0 · today */
+	.v0 .what { margin-bottom: 16px; }
+	.v0 .points { margin-bottom: 16px; }
+	.v0 .next { display: flex; align-items: center; gap: 11px; margin-bottom: 14px; padding: 12px 14px; border-radius: 16px; background: var(--field); text-align: left; color: var(--text-4); }
+	.v0 .next b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
+	.v0 .next small { font-size: 14px; }
+	.v0 .whobox { border: 1px solid var(--border); border-radius: 16px; padding: 11px 6px 9px; margin-bottom: 14px; }
+	.v0 .standing { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px; font-size: 15px; }
+
+	/* A · tidied */
+	.vA > .badge { --b: 52px; }
+	.vA .points { margin: 16px 0 7px; }
+	.vA .cta { margin-top: 16px; }
+	.vA .due { margin-top: 14px; }
+
+	/* B · raccoon */
+	.vB { padding-top: 78px; }
+	.vB .mascot { position: absolute; left: 50%; top: -62px; height: 132px; transform: translateX(-50%); filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.18)); }
+	.phone .vB .close { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--text-3); }
+	.vB .close span { width: 32px; height: 32px; border-radius: 50%; background: var(--field); display: grid; place-items: center; }
+	.vB .score { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0 0; padding: 12px 16px; border-radius: 16px; background: var(--sage-tint); text-align: left; }
+	.vB .score b { display: flex; align-items: center; gap: 7px; font-size: 19px; font-weight: 700; color: var(--sage-deep); font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.vB .score b .ic { color: var(--sage); }
+	.vB .score .standing { color: var(--sage-deep); opacity: 0.85; text-align: right; }
+	.vB .wholabel { margin-top: 16px; }
+	.vB .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px -6px 0; }
+	.vB .foot .due { justify-content: flex-start; padding-left: 6px; white-space: nowrap; }
+	.vB .foot .quiet { white-space: nowrap; }
+
+	/* C · bottom sheet */
+	.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 9; background: var(--card); border-radius: 28px 28px 0 0; box-shadow: var(--shadow-sheet); padding: 10px 20px 22px; }
+	.handle { width: 38px; height: 4px; border-radius: 2px; background: var(--border); margin: 0 auto 18px; }
+	.vC .top { display: flex; align-items: center; gap: 11px; }
+	.vC .top .badge { --b: 46px; }
+	.vC .top .grow { flex: 1; min-width: 0; }
+	.vC h4 { font-size: 20px; }
+	.vC .what { font-size: 14.5px; margin-top: 2px; }
+	.vC .points { font-size: 16px; padding: 7px 13px; gap: 6px; }
+	.vC .wholabel { text-align: center; margin-top: 0; }
+	.vC .facts { display: grid; gap: 9px; margin-top: 16px; }
+	.vC .fact { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+	.vC .fact .ic { color: var(--text-5); }
+	.vC .btns { display: grid; grid-template-columns: auto 1fr; gap: 10px; margin-top: 18px; }
+	.phone .vC .ghost { min-height: 52px; padding: 0 18px; border-radius: 16px; background: var(--field); font-weight: 600; font-size: 16px; color: var(--text-2); display: flex; align-items: center; gap: 7px; }
+
+	/* R · round two: the new "task done" raccoon (design/new-raccoons). The art is cut flat at the bottom, so it always stands on an edge. */
+	.racc { display: block; overflow: hidden; }
+	.racc img { display: block; width: 100%; }
+	.vR { top: 56%; padding-top: 22px; }
+	.vR > .racc { position: absolute; left: 50%; bottom: calc(100% - 1px); width: 158px; transform: translateX(-50%); }
+	.phone .vR .close, .phone .vR3 .close { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--text-3); }
+	.vR .close span, .vR3 .close span { width: 32px; height: 32px; border-radius: 50%; background: var(--field); display: grid; place-items: center; }
+	.score { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0 0; padding: 12px 16px; border-radius: 16px; background: var(--sage-tint); text-align: left; }
+	.score b { display: flex; align-items: center; gap: 7px; font-size: 19px; font-weight: 700; color: var(--sage-deep); font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.score b .ic { color: var(--sage); }
+	.score .standing { color: var(--sage-deep); opacity: 0.85; text-align: right; }
+	.vR .wholabel, .vR3 .wholabel { margin-top: 16px; }
+	.foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px -6px 0; }
+	.foot .due { justify-content: flex-start; padding-left: 6px; white-space: nowrap; }
+	.foot .quiet { white-space: nowrap; }
+	.vR2 .due { margin-top: 16px; }
+	.vR2 .cta { margin-top: 14px; }
+	.vR3 { padding-top: 0; }
+	.vR3 .band { position: relative; height: 148px; margin: 0 -20px 18px; border-radius: 28px 28px 0 0; background: var(--sage-tint); overflow: hidden; }
+	.vR3 .band .racc { position: absolute; left: 50%; bottom: 0; width: 136px; transform: translateX(-50%); }
+	.vR3 .close span { background: var(--card); }
+	.vR3 .due { margin-top: 16px; }
+	.btns { display: grid; grid-template-columns: auto 1fr; gap: 10px; margin-top: 14px; }
+	.phone .ghost { min-height: 52px; padding: 0 16px; border-radius: 16px; background: var(--field); font-weight: 600; font-size: 16px; color: var(--text-2); display: flex; align-items: center; gap: 7px; }
+
+	@media (prefers-reduced-motion: reduce) { .who .face, .who .av, .who .tick { transition: none; } }
+</style>
+
+<div class="wrap">
+	<header class="intro">
+		<span class="kicker">Haushaltsheld · sketch · Tasks</span>
+		<h1>The pop-up after a tick, tidied</h1>
+		<p>Today's pop-up next to three ways to rebuild it. All three keep the row of faces, give the screen a real way out, and put the points and the standing in one place. The phones work: tap the faces and the points follow.</p>
+		<div class="theme"><button data-t="">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
+	</header>
+
+	<h2>Round two: the raccoon</h2>
+	<div class="row" id="round2">
+		<figure id="R1"><figcaption><b><span class="tag">R1</span>Over the edge, with X</b>The new raccoon stands behind the card. X or a tap outside closes, Undo sits beside the next date.</figcaption><div class="phone" data-v="R1"></div></figure>
+		<figure id="R2"><figcaption><b><span class="tag">R2</span>Over the edge, with "Fertig"</b><strong>Chosen, 2026-12-08.</strong> Only the points, no standing line. A labelled button closes it and Undo is the quiet link below. No X.</figcaption><div class="phone" data-v="R2"></div></figure>
+		<figure id="R3"><figcaption><b><span class="tag">R3</span>Inside the card</b>The raccoon stands in a green band at the top of the card. Undo and "Fertig" side by side.</figcaption><div class="phone" data-v="R3"></div></figure>
+	</div>
+
+	<h2>Round one</h2>
+	<div class="row">
+		<figure id="D0"><figcaption><b><span class="tag">D0</span>Today</b>Six blocks in three container styles. The only button is Undo.</figcaption><div class="phone" data-v="0"></div></figure>
+		<figure id="DA"><figcaption><b><span class="tag">DA</span>Tidied</b>Same pop-up, less in it. No boxes, the standing sits under the points, "Fertig" closes and Undo is the quiet link below.</figcaption><div class="phone" data-v="A"></div></figure>
+		<figure id="DB"><figcaption><b><span class="tag">DB</span>With the raccoon</b>The raccoon replaces the check. Points and standing share one green card. A close button top right, Undo stays at the bottom beside the next date.</figcaption><div class="phone" data-v="B"></div></figure>
+		<figure id="DC"><figcaption><b><span class="tag">DC</span>Bottom sheet</b>Built like the other sheets: drag down or tap outside to close, both buttons at the thumb. Calmer, less of a celebration.</figcaption><div class="phone" data-v="C"></div></figure>
+	</div>
+
+	<ul class="notes">
+		<li><b>Gone in all three</b><span>"in der Historie vermerkt", "Neu geplant · weiterhin", "Zum Ändern antippen", the grey box around the date and the outline around the faces.</span></li>
+		<li><b>Closing</b><span>DA: a "Fertig" button. DB: an X, plus tap outside. DC: drag, tap outside, or "Fertig". They can be mixed, for example the raccoon of DB with the button of DA.</span></li>
+		<li><b>Shared points</b><span>Tap a second face: the pill says "je", the standing recounts. Same rules as today.</span></li>
+	</ul>
+</div>
+
+<script>
+	const PEOPLE = [
+		{ id: 'L', name: 'Lukas', color: 'var(--member-sage)', score: 220 },
+		{ id: 'E', name: 'Elisabeth', color: 'var(--member-terracotta)', score: 220 },
+		{ id: 'J', name: 'Jakob', color: 'var(--member-blue)', score: 180 },
+		{ id: 'M', name: 'Mira', color: 'var(--member-amber)', score: 150 },
+		{ id: 'T', name: 'Theo', color: 'var(--member-plum)', score: 95 }
+	];
+	const ME = 'L';
+	const TASK = { name: 'Take out the bins', points: 5 };
+	const PATHS = {
+		check: '<path d="M20 6 9 17l-5-5"/>',
+		star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+		calendar: '<path d="M8 2v4M16 2v4M3 10h18"/><rect x="3" y="4" width="18" height="18" rx="2"/>',
+		undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+		x: '<path d="M18 6 6 18M6 6l12 12"/>',
+		trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/>'
+	};
+	const icon = (name, size = 19, width = 1.9) =>
+		`<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[name]}</svg>`;
+	const av = (p, size) => `<span class="av" style="--s:${size}px;--c:${p.color}">${p.id}</span>`;
+
+	const backdrop = () => `
+		<div class="scroll" aria-hidden="true">
+			<h3>Aufgaben</h3>
+			<p class="sub">1 überfällig · 2 heute</p>
+			<p class="sect">Heute</p>
+			<div class="task"><span class="circle"></span><span class="grow"><b>Take out the bins</b><small>Wöchentlich · heute fällig</small></span>${av(PEOPLE[0], 22)}<span class="pts">+5</span></div>
+			<div class="task"><span class="circle"></span><span class="grow"><b>Clean the bathroom</b><small>Alle 2 Wochen · heute fällig</small></span>${av(PEOPLE[1], 22)}<span class="pts">+20</span></div>
+			<p class="sect" style="margin-top:18px">Demnächst</p>
+			<div class="task"><span class="circle"></span><span class="grow"><b>Change the bedsheets</b><small>Monatlich · fällig Sa.</small></span>${av(PEOPLE[2], 22)}<span class="pts">+10</span></div>
+			<div class="task"><span class="circle"></span><span class="grow"><b>Water the plants</b><small>Alle 3 Tage · fällig So.</small></span>${av(PEOPLE[3], 22)}<span class="pts">+5</span></div>
+			<div class="task"><span class="circle"></span><span class="grow"><b>Vacuum the living room</b><small>Wöchentlich · fällig Mo.</small></span>${av(PEOPLE[4], 22)}<span class="pts">+10</span></div>
+			<div class="task"><span class="circle"></span><span class="grow"><b>Clean the windows</b><small>Alle 3 Monate · fällig Di.</small></span>${av(PEOPLE[0], 22)}<span class="pts">+20</span></div>
+		</div>
+		<div class="scrim"></div>`;
+
+	function draw(phone) {
+		const v = phone.dataset.v;
+		const doers = (phone.dataset.doers ?? ME).split(',');
+		const n = doers.length;
+		const each = n === 1 ? TASK.points : Math.max(1, Math.round(TASK.points / n));
+		const names = PEOPLE.filter((p) => doers.includes(p.id)).map((p) => p.name);
+		const title = n === 1 ? `Gut gemacht, ${names[0]}!` : n === 2 ? 'Gut gemacht, ihr zwei!' : 'Gut gemacht, ihr alle!';
+		const pts = `+${each} ${each === 1 ? 'Punkt' : 'Punkte'}${n > 1 ? ' je' : ''}`;
+
+		const total = (p) => p.score + (doers.includes(p.id) ? each : 0);
+		const mine = total(PEOPLE[0]);
+		const rival = PEOPLE.slice(1).sort((a, b) => total(b) - total(a))[0];
+		const gap = mine - total(rival);
+		const word = (g) => (Math.abs(g) === 1 ? 'Punkt' : 'Punkte');
+		const long = gap > 0 ? `Du liegst ${gap} ${word(gap)} vor ${rival.name}` : gap === 0 ? `Du liegst gleichauf mit ${rival.name}` : `Du liegst ${-gap} ${word(gap)} hinter ${rival.name}`;
+		const short = gap > 0 ? `${gap} vor ${rival.name}` : gap === 0 ? `Gleichauf mit ${rival.name}` : `${-gap} hinter ${rival.name}`;
+
+		const faces = `<div class="faces">${PEOPLE.map(
+			(p) => `<button type="button" class="who" data-id="${p.id}" aria-pressed="${doers.includes(p.id)}" aria-label="${p.name}">
+				<span class="face">${av(p, 38)}<span class="tick">${icon('check', 11, 3.4)}</span></span><small>${p.id === ME ? 'Du' : p.name}</small></button>`
+		).join('')}</div>`;
+		const due = 'Wieder fällig am 15. Dez. · Lukas';
+
+		const racc = '<span class="racc"><img src="../../artwork/raccoon/task-done.png" alt="" /></span>';
+		const BODY = {
+			R1: `<div class="modal vR">
+				${racc}
+				<button type="button" class="close" aria-label="Schließen"><span>${icon('x', 17, 2.4)}</span></button>
+				<h4 style="padding:0 26px">${title}</h4>
+				<p class="what">${TASK.name}</p>
+				<div class="score"><b>${icon('star', 18, 2)}${pts}</b><span class="standing">${short}</span></div>
+				<p class="wholabel">Wer hat's gemacht?</p>${faces}
+				<div class="rule"></div>
+				<div class="foot"><p class="due">${icon('calendar', 15, 2)}Wieder am 15. Dez.</p><button type="button" class="quiet">${icon('undo', 15, 2.2)}Rückgängig</button></div>
+			</div>`,
+			R2: `<div class="modal vR vR2">
+				${racc}
+				<h4>${title}</h4>
+				<p class="what">${TASK.name}</p>
+				<p class="points" style="margin-top:16px">${icon('star', 18, 2)}${pts}</p>
+				<p class="wholabel">Wer hat's gemacht?</p>${faces}
+				<p class="due">${icon('calendar', 15, 2)}${due}</p>
+				<button type="button" class="cta">Fertig</button>
+				<button type="button" class="quiet">${icon('undo', 15, 2.2)}Rückgängig</button>
+			</div>`,
+			R3: `<div class="modal vR3">
+				<div class="band">${racc}</div>
+				<h4>${title}</h4>
+				<p class="what">${TASK.name}</p>
+				<p class="points" style="margin:14px 0 6px">${icon('star', 18, 2)}${pts}</p>
+				<p class="standing">${long}</p>
+				<p class="wholabel">Wer hat's gemacht?</p>${faces}
+				<p class="due">${icon('calendar', 15, 2)}${due}</p>
+				<div class="btns"><button type="button" class="ghost">${icon('undo', 16, 2.2)}Rückgängig</button><button type="button" class="cta">Fertig</button></div>
+			</div>`,
+			0: `<div class="modal v0">
+				<div class="badge">${icon('check', 30, 2.6)}</div>
+				<h4>${title}</h4>
+				<p class="what">${TASK.name} · in der Historie vermerkt</p>
+				<p class="points">${icon('star', 18, 2)}${pts}</p>
+				<div class="next">${icon('calendar', 20)}<span><b>Nächste Fälligkeit 15. Dez.</b><small>Neu geplant · weiterhin Lukas</small></span></div>
+				<div class="whobox"><p class="wholabel">Wer hat's gemacht? <em>Zum Ändern antippen</em></p>${faces}</div>
+				<p class="standing">${av(PEOPLE[0], 20)}${long}</p>
+				<button type="button" class="quiet">Rückgängig</button>
+			</div>`,
+			A: `<div class="modal vA">
+				<div class="badge">${icon('check', 25, 2.6)}</div>
+				<h4>${title}</h4>
+				<p class="what">${TASK.name}</p>
+				<p class="points">${icon('star', 18, 2)}${pts}</p>
+				<p class="standing">${long}</p>
+				<div class="rule"></div>
+				<p class="wholabel">Wer hat's gemacht?</p>${faces}
+				<p class="due">${icon('calendar', 15, 2)}${due}</p>
+				<button type="button" class="cta">Fertig</button>
+				<button type="button" class="quiet">${icon('undo', 15, 2.2)}Rückgängig</button>
+			</div>`,
+			B: `<div class="modal vB">
+				<img class="mascot" src="../../src/lib/assets/mascot/tasks.avif" alt="" />
+				<button type="button" class="close" aria-label="Schließen"><span>${icon('x', 17, 2.4)}</span></button>
+				<h4>${title}</h4>
+				<p class="what">${TASK.name}</p>
+				<div class="score"><b>${icon('star', 18, 2)}${pts}</b><span class="standing">${short}</span></div>
+				<p class="wholabel">Wer hat's gemacht?</p>${faces}
+				<div class="rule"></div>
+				<div class="foot"><p class="due">${icon('calendar', 15, 2)}Wieder am 15. Dez.</p><button type="button" class="quiet">${icon('undo', 15, 2.2)}Rückgängig</button></div>
+			</div>`,
+			C: `<div class="sheet vC">
+				<div class="handle"></div>
+				<div class="top"><div class="badge">${icon('check', 22, 2.8)}</div><div class="grow"><h4>${title}</h4><p class="what">${TASK.name}</p></div><p class="points">${pts.replace(' Punkte', '').replace(' Punkt', '')}</p></div>
+				<div class="rule"></div>
+				<p class="wholabel">Wer hat's gemacht?</p>${faces}
+				<div class="rule"></div>
+				<div class="facts" style="margin-top:0">
+					<p class="fact">${icon('trophy', 17)}${long}</p>
+					<p class="fact">${icon('calendar', 17)}${due}</p>
+				</div>
+				<div class="btns"><button type="button" class="ghost">${icon('undo', 16, 2.2)}Rückgängig</button><button type="button" class="cta">Fertig</button></div>
+			</div>`
+		};
+		phone.innerHTML = backdrop() + BODY[v];
+		phone.querySelectorAll('.who').forEach((button) =>
+			button.addEventListener('click', () => {
+				const id = button.dataset.id;
+				const set = doers.includes(id) ? doers.filter((d) => d !== id) : [...doers, id];
+				if (set.length === 0) return;
+				phone.dataset.doers = set.join(',');
+				draw(phone);
+				phone.querySelector(`.who[data-id="${id}"]`).focus({ preventScroll: true });
+			})
+		);
+	}
+	document.querySelectorAll('.phone').forEach(draw);
+	document.querySelectorAll('.theme button').forEach((b) =>
+		b.addEventListener('click', () => (b.dataset.t ? (document.documentElement.dataset.theme = b.dataset.t) : delete document.documentElement.dataset.theme))
+	);
+</script>

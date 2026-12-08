@@ -25,7 +25,7 @@
 	import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
 	import SwipeViews from '$lib/components/ui/SwipeViews.svelte';
 	import { messages } from '$lib/i18n';
-	import type { CompletionResult, Standing, TaskListItem } from '$lib/server/services/tasks';
+	import type { CompletionResult, TaskListItem } from '$lib/server/services/tasks';
 	import { STARTERS } from '$lib/utils/tasks';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import Check from '@lucide/svelte/icons/check';
@@ -46,7 +46,7 @@
 		| { kind: 'snooze'; task: TaskListItem };
 
 	let sheet = $state<Sheet | null>(null);
-	let done = $state<{ completion: CompletionResult; standing: Standing } | null>(null);
+	let done = $state<{ completion: CompletionResult } | null>(null);
 	/** The task awaiting a "who did it?" answer — someone else's, ticked off [4d]. */
 	let choice = $state<TaskListItem | null>(null);
 
@@ -267,7 +267,6 @@
 {#if done}
 	<TaskDoneModal
 		completion={done.completion}
-		standing={done.standing}
 		members={data.members}
 		currentMemberId={data.currentMember.id}
 		onclose={() => (done = null)}

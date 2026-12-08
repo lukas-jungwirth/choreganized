@@ -724,29 +724,15 @@ export const de: Messages = {
 				const count = ['drei', 'vier', 'fünf'][names.length - 3] ?? String(names.length);
 				return `Gut gemacht, alle ${count}!`;
 			},
-			logged: (task: string) => `${task} · in der Historie vermerkt`,
-			shared: (task: string, points: number, people: number) =>
-				`${task} · ${points} ${points === 1 ? 'Punkt' : 'Punkte'}, auf ${people} aufgeteilt`,
 			points: (points: number) => `+${points} Punkte`,
 			pointsEach: (points: number) => `je +${points} ${points === 1 ? 'Punkt' : 'Punkte'}`,
 			who: 'Wer hat’s gemacht?',
-			whoHint: 'Zum Ändern antippen',
 			whoYou: 'Du',
 			whoLast: 'Jemand muss es gemacht haben. Mit Rückgängig nimmst du es zurück.',
 			whoFailed: 'Das ließ sich nicht ändern.',
-			nextDue: (date: string) => `Nächste Fälligkeit ${date}`,
-			handoverAnyone: (kept: boolean) =>
-				`${kept ? 'Nach Plan' : 'Neu geplant'} · kann jemand übernehmen`,
-			handoverNext: (name: string, kept: boolean) =>
-				`${kept ? 'Nach Plan' : 'Neu geplant'} · als Nächstes ist ${name} dran`,
-			handoverSame: (name: string, kept: boolean) =>
-				`${kept ? 'Nach Plan' : 'Neu geplant'} · weiterhin ${name}`,
-			standingsSolo: (points: number) => `${points} Punkte diesen Monat`,
-			standingsAhead: (gap: number, name: string) =>
-				`Du liegst ${gap} ${gap === 1 ? 'Punkt' : 'Punkte'} vor ${name}`,
-			standingsTied: (name: string) => `Du liegst gleichauf mit ${name}`,
-			standingsBehind: (gap: number, name: string) =>
-				`Du liegst ${gap} ${gap === 1 ? 'Punkt' : 'Punkte'} hinter ${name}`,
+			nextDue: (date: string, name: string | null) =>
+				name ? `Wieder fällig am ${date} · ${name}` : `Wieder fällig am ${date}`,
+			close: 'Fertig',
 			undo: 'Rückgängig',
 			undoFailed: 'Das ließ sich nicht rückgängig machen.'
 		},

@@ -1,59 +1,54 @@
 <!--
-	The celebration [4d]. It does three jobs at once: says well done, says where
-	the task went (a recurring one hasn't disappeared, it has moved), and says
-	what it did to the month's standings. Plus the way out — **Undo** puts the
-	due date, the assignee, the reminder flags and, for a one-off, the whole task
-	row back (→ services/tasks.ts).
+	The celebration [4d], as the sketch's [R2] (design/sketches/task-done-sheet.html,
+	→ SPEC §5.4, DECISIONS #349). The raccoon stands on the card's top edge and
+	holds up the ticked list; under it: well done, the points, who did it, and
+	when the task comes round again (a recurring one hasn't disappeared, it has
+	moved). Two ways out, and they are told apart: **Done** closes, **Undo**
+	puts the due date, the assignee, the reminder flags and, for a one-off, the
+	whole task row back (→ services/tasks.ts).
 
-	No confetti: the design celebrates with words.
+	No confetti: the design celebrates with words and a raccoon.
 
-	It is also where the credit is corrected (→ SPEC §5.4, DECISIONS #277). The
-	tick credited one person; the row of faces says who it really was. Tap a face
-	on and the points are shared, tap one off and they are not. Every tap posts
-	`?/doers` and the whole modal redraws from the answer, so the points, the next
-	turn and the standings line can't disagree with what was saved.
+	It is also where the credit is corrected (→ DECISIONS #277). The tick
+	credited one person; the row of faces says who it really was. Tap a face on
+	and the points are shared, tap one off and they are not. Every tap posts
+	`?/doers` and the whole modal redraws from the answer, so the points and the
+	next turn can't disagree with what was saved.
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Avatar from '$lib/components/ui/Avatar.svelte';
+	import Button from '$lib/components/ui/Button.svelte';
 	import CenterModal from '$lib/components/ui/CenterModal.svelte';
+	import Mascot from '$lib/components/ui/Mascot.svelte';
 	import { messages } from '$lib/i18n';
 	import type { HouseholdMember } from '$lib/server/services/household';
-	import type { CompletionResult, Standing } from '$lib/server/services/tasks';
+	import type { CompletionResult } from '$lib/server/services/tasks';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import Calendar from '@lucide/svelte/icons/calendar';
 	import Check from '@lucide/svelte/icons/check';
 	import Star from '@lucide/svelte/icons/star';
+	import Undo2 from '@lucide/svelte/icons/undo-2';
 
 	type Props = {
 		/** What the tick logged. The faces can replace it while the modal is up. */
 		completion: CompletionResult;
-		/** The reader's own place this month, whoever was credited. */
-		standing: Standing;
 		/** The household, in join order: one face each. */
 		members: HouseholdMember[];
 		currentMemberId: string;
 		onclose: () => void;
 	};
 
-	let {
-		completion: logged,
-		standing: loggedStanding,
-		members,
-		currentMemberId,
-		onclose
-	}: Props = $props();
+	let { completion: logged, members, currentMemberId, onclose }: Props = $props();
 
 	const m = messages();
 
 	let open = $state(true);
 	let submitting = $state(false);
 	/** The answer to the last change of faces; until then, what the tick logged. */
-	let changed = $state<{ completion: CompletionResult; standing: Standing } | null>(null);
+	let changed = $state<{ completion: CompletionResult } | null>(null);
 	const completion = $derived(changed?.completion ?? logged);
-	const standing = $derived(changed?.standing ?? loggedStanding);
 
-	const me = $derived(members.find((member) => member.id === currentMemberId));
 	const doerIds = $derived(completion.doers.map((doer) => doer.id));
 	const together = $derived(completion.doers.length > 1);
 
@@ -64,11 +59,6 @@
 			: m.tasks.done.niceWork(names[0] ?? '');
 	});
 
-	const what = $derived(
-		together
-			? m.tasks.done.shared(completion.taskName, completion.taskPoints, completion.doers.length)
-			: m.tasks.done.logged(completion.taskName)
-	);
 	const points = $derived(
 		together ? m.tasks.done.pointsEach(completion.points) : m.tasks.done.points(completion.points)
 	);
@@ -116,152 +106,156 @@
 		if (!open) onclose();
 	});
 
-	/** "Rescheduled · Lukas's turn next" — or the truth, when nothing changed hands. */
-	const handover = $derived.by(() => {
-		const name = completion.nextAssigneeName;
-		const kept = completion.onSchedule;
-		if (!name) return m.tasks.done.handoverAnyone(kept);
-		return completion.rotated
-			? m.tasks.done.handoverNext(name, kept)
-			: m.tasks.done.handoverSame(name, kept);
-	});
-
-	/** The gap to the rival, not the two totals: "5 points ahead of Elisabeth". */
-	const standings = $derived.by(() => {
-		const { points: mine, rival, state } = standing;
-		if (!rival) return m.tasks.done.standingsSolo(mine);
-		if (state === 'tied') return m.tasks.done.standingsTied(rival.displayName);
-		const gap = Math.abs(mine - rival.points);
-		return state === 'leading'
-			? m.tasks.done.standingsAhead(gap, rival.displayName)
-			: m.tasks.done.standingsBehind(gap, rival.displayName);
-	});
+	/** "Due again 15 Dec · Lukas": when it comes round, and whose it is then. */
+	const due = $derived(
+		completion.nextDueDate
+			? m.tasks.done.nextDue(m.date.short(completion.nextDueDate), completion.nextAssigneeName)
+			: null
+	);
 </script>
 
-<CenterModal bind:open label={m.tasks.done.label}>
-	<div class="badge" aria-hidden="true"><Check size={36} strokeWidth={3} /></div>
+<CenterModal bind:open label={m.tasks.done.label} bare>
+	<div class="stage">
+		<Mascot name="task-done" height={148} class="raccoon" />
 
-	<h2>{title}</h2>
-	<p class="what">{what}</p>
+		<div class="card">
+			<h2>{title}</h2>
+			<p class="what">{completion.taskName}</p>
 
-	<p class="points">
-		<Star size={18} strokeWidth={2} aria-hidden="true" />{points}
-	</p>
-
-	<!-- A tap on a face redraws the lines above without moving focus, so a screen
-		 reader would hear nothing: this says what the tap came to. Empty until then,
-		 because opening the dialog already reads it. -->
-	<p class="sr-only" role="status">
-		{#if changed}
-			<span>{title}</span>
-			<span>{what}</span>
-			<span>{points}</span>
-			{#if completion.nextDueDate}<span>{handover}</span>{/if}
-		{/if}
-	</p>
-
-	{#if completion.nextDueDate}
-		<div class="next">
-			<Calendar size={20} strokeWidth={1.9} aria-hidden="true" />
-			<span class="when">
-				<span class="due">{m.tasks.done.nextDue(m.date.short(completion.nextDueDate))}</span>
-				<span class="hand">{handover}</span>
-			</span>
-		</div>
-	{/if}
-
-	<!-- Who did it. One small form per face: each posts the doers as they would be
-		 after that tap, so it works the same with no JavaScript. Alone in the
-		 household there is nobody to share with, and no row. -->
-	{#if members.length > 1}
-		<div class="who" role="group" aria-labelledby="who-label">
-			<p class="who-label">
-				<span id="who-label">{m.tasks.done.who}</span>
-				<span class="hint">{m.tasks.done.whoHint}</span>
+			<p class="points">
+				<Star size={18} strokeWidth={2} aria-hidden="true" />{points}
 			</p>
-			<div class="faces" class:many={members.length > 5}>
-				{#each members as member (member.id)}
-					{@const on = doerIds.includes(member.id)}
-					{@const next = toggled(member.id)}
-					<form method="POST" action="?/doers" use:enhance={change}>
-						<input type="hidden" name="completionId" value={completion.completionId} />
-						<input type="hidden" name="snapshot" value={JSON.stringify(completion.snapshot)} />
-						{#each next as id (id)}
-							<input type="hidden" name="memberId" value={id} />
+
+			<!-- A tap on a face redraws the lines above without moving focus, so a
+				 screen reader would hear nothing: this says what the tap came to.
+				 Empty until then, because opening the dialog already reads it. -->
+			<p class="sr-only" role="status">
+				{#if changed}
+					<span>{title}</span>
+					<span>{points}</span>
+					{#if due}<span>{due}</span>{/if}
+				{/if}
+			</p>
+
+			<!-- Who did it. One small form per face: each posts the doers as they
+				 would be after that tap, so it works the same with no JavaScript.
+				 Alone in the household there is nobody to share with, and no row. -->
+			{#if members.length > 1}
+				<div class="who" role="group" aria-labelledby="who-label">
+					<p class="who-label" id="who-label">{m.tasks.done.who}</p>
+					<div class="faces" class:many={members.length > 5}>
+						{#each members as member (member.id)}
+							{@const on = doerIds.includes(member.id)}
+							{@const next = toggled(member.id)}
+							<form method="POST" action="?/doers" use:enhance={change}>
+								<input type="hidden" name="completionId" value={completion.completionId} />
+								<input type="hidden" name="snapshot" value={JSON.stringify(completion.snapshot)} />
+								{#each next as id (id)}
+									<input type="hidden" name="memberId" value={id} />
+								{/each}
+								<!-- The last face stays: a completion is always somebody's.
+									 Taking it back altogether is what Undo is for, and the
+									 face says so. Its name is the word under it ("You" for
+									 the reader), so what is heard is what is seen. -->
+								<button
+									type="submit"
+									class="face"
+									aria-pressed={on}
+									aria-disabled={next.length === 0}
+									aria-describedby={next.length === 0 ? 'who-last' : undefined}
+								>
+									<span class="disc" aria-hidden="true">
+										<Avatar name={member.displayName} color={member.color} size={38} />
+										<span class="tick"><Check size={11} strokeWidth={3.4} /></span>
+									</span>
+									<span class="name">
+										{member.id === currentMemberId ? m.tasks.done.whoYou : member.displayName}
+									</span>
+								</button>
+							</form>
 						{/each}
-						<!-- The last face stays: a completion is always somebody's. Taking
-							 it back altogether is what Undo is for, and the face says so.
-							 Its name is the word under it ("You" for the reader), so what
-							 is heard is what is seen. -->
-						<button
-							type="submit"
-							class="face"
-							aria-pressed={on}
-							aria-disabled={next.length === 0}
-							aria-describedby={next.length === 0 ? 'who-last' : undefined}
-						>
-							<span class="disc" aria-hidden="true">
-								<Avatar name={member.displayName} color={member.color} size={38} />
-								<span class="tick"><Check size={11} strokeWidth={3.4} /></span>
-							</span>
-							<span class="name">
-								{member.id === currentMemberId ? m.tasks.done.whoYou : member.displayName}
-							</span>
-						</button>
-					</form>
-				{/each}
-			</div>
-			<p id="who-last" class="sr-only">{m.tasks.done.whoLast}</p>
+					</div>
+					<p id="who-last" class="sr-only">{m.tasks.done.whoLast}</p>
+				</div>
+			{/if}
+
+			{#if due}
+				<p class="due">
+					<Calendar size={15} strokeWidth={2} aria-hidden="true" /><span>{due}</span>
+				</p>
+			{/if}
+
+			<!-- Either form's rejection, outside both so it belongs to neither. -->
+			{#if error}<p class="error" role="alert">{error}</p>{/if}
+
+			<Button type="button" onclick={() => (open = false)}>{m.tasks.done.close}</Button>
+
+			<form
+				method="POST"
+				action="?/undo"
+				use:enhance={() => {
+					submitting = true;
+					error = undefined;
+					return async ({ result, update }) => {
+						await update({ reset: false });
+						submitting = false;
+						// A rejected undo keeps the modal — and the points it is offering
+						// to take back — on screen, rather than closing as if it had worked.
+						if (result.type === 'failure') {
+							error =
+								typeof result.data?.error === 'string'
+									? result.data.error
+									: m.tasks.done.undoFailed;
+							return;
+						}
+						open = false;
+					};
+				}}
+			>
+				<input type="hidden" name="completionId" value={completion.completionId} />
+				<!-- Everything needed to put the world back, straight from the response
+					 that opened this modal (→ services/tasks.ts `TaskSnapshot`). -->
+				<input type="hidden" name="snapshot" value={JSON.stringify(completion.snapshot)} />
+				<button type="submit" class="undo" disabled={submitting}>
+					<Undo2 size={15} strokeWidth={2.2} aria-hidden="true" />{m.tasks.done.undo}
+				</button>
+			</form>
 		</div>
-	{/if}
-
-	<p class="standings">
-		{#if me}<Avatar name={me.displayName} color={me.color} size={20} />{/if}{standings}
-	</p>
-
-	<!-- Either form's rejection, outside both so it belongs to neither. -->
-	{#if error}<p class="error" role="alert">{error}</p>{/if}
-
-	<form
-		method="POST"
-		action="?/undo"
-		use:enhance={() => {
-			submitting = true;
-			error = undefined;
-			return async ({ result, update }) => {
-				await update({ reset: false });
-				submitting = false;
-				// A rejected undo keeps the modal — and the points it is offering to
-				// take back — on screen, rather than closing as if it had worked.
-				if (result.type === 'failure') {
-					error =
-						typeof result.data?.error === 'string' ? result.data.error : m.tasks.done.undoFailed;
-					return;
-				}
-				open = false;
-			};
-		}}
-	>
-		<input type="hidden" name="completionId" value={completion.completionId} />
-		<!-- Everything needed to put the world back, straight from the response
-			 that opened this modal (→ services/tasks.ts `TaskSnapshot`). -->
-		<input type="hidden" name="snapshot" value={JSON.stringify(completion.snapshot)} />
-		<button type="submit" class="undo" disabled={submitting}>{m.tasks.done.undo}</button>
-	</form>
+	</div>
 </CenterModal>
 
 <style>
-	.badge {
+	/* The modal is `bare`: the raccoon stands above the card, so the white
+	   surface is drawn here and not by the panel, which would clip it. */
+	.stage {
 		display: flex;
+		flex-direction: column;
 		align-items: center;
-		justify-content: center;
-		width: 72px;
-		height: 72px;
-		margin: 0 auto 20px;
-		border-radius: 50%;
-		background: var(--sage);
-		color: var(--on-sage);
-		box-shadow: var(--shadow-fab);
+	}
+
+	/* Perched: the card hides its bottom 2px (→ DECISIONS #213). It takes the
+	   height the card leaves in the panel's 88dvh, so a shorter phone gets a
+	   smaller raccoon rather than a pop-up that scrolls; under 80px it would be
+	   a smudge, so a phone that short gets the card alone. */
+	.stage :global(.raccoon) {
+		width: auto;
+		height: clamp(80px, calc(88dvh - 580px), 148px);
+		margin-bottom: -2px;
+	}
+
+	@media (max-height: 750px) {
+		.stage :global(.raccoon) {
+			display: none;
+		}
+	}
+
+	.card {
+		position: relative;
+		align-self: stretch;
+		padding: 26px 22px 12px;
+		border-radius: var(--r-sheet);
+		background: var(--card);
+		box-shadow: var(--shadow-modal);
 	}
 
 	h2 {
@@ -271,7 +265,7 @@
 	}
 
 	.what {
-		margin: 0 0 20px;
+		margin: 0 0 16px;
 		font-size: var(--fs-16);
 		color: var(--text-4);
 		overflow-wrap: anywhere;
@@ -281,7 +275,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
-		margin: 0 0 20px;
+		margin: 0 0 18px;
 		padding: 10px 20px;
 		border-radius: var(--r-chip);
 		background: var(--sage-tint);
@@ -294,59 +288,17 @@
 		color: var(--sage);
 	}
 
-	.next {
-		display: flex;
-		align-items: center;
-		gap: 11px;
-		margin-bottom: 20px;
-		padding: 14px 16px;
-		border-radius: var(--r-block);
-		background: var(--field);
-		text-align: left;
-		color: var(--text-4);
-	}
-
-	.when {
-		flex: 1;
-		min-width: 0;
-	}
-
-	.due {
-		display: block;
-		font-size: var(--fs-15);
-		font-weight: 600;
-		color: var(--ink);
-	}
-
-	.hand {
-		display: block;
-		margin-top: 1px;
-		font-size: var(--fs-14);
-	}
-
 	/* The row of faces. Up to 76px each, so a name has room in a small household;
 	   five still share one line of the 390px modal. */
 	.who {
-		margin-bottom: 18px;
-		padding: 12px 6px 10px;
-		border: 1px solid var(--border);
-		border-radius: var(--r-block);
+		margin-bottom: 16px;
 	}
 
 	.who-label {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 0 6px;
 		margin: 0 0 10px;
 		font-size: var(--fs-14);
 		font-weight: 600;
 		color: var(--text-4);
-	}
-
-	.hint {
-		font-weight: 500;
-		color: var(--text-5);
 	}
 
 	.faces {
@@ -460,14 +412,23 @@
 		}
 	}
 
-	.standings {
+	.due {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 8px;
-		margin: 0 0 18px;
+		gap: 7px;
+		margin: 0 0 16px;
 		font-size: var(--fs-15);
 		color: var(--text-4);
+	}
+
+	.due :global(svg) {
+		flex: none;
+	}
+
+	.due span {
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 
 	.error {
@@ -477,8 +438,13 @@
 	}
 
 	.undo {
-		width: 100%;
-		padding: 6px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 7px;
+		min-height: 44px;
+		margin-top: 4px;
+		padding: 0 16px;
 		font-size: var(--fs-16);
 		font-weight: 600;
 		color: var(--text-4);

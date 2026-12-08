@@ -9,7 +9,7 @@
 import { error, fail, type RequestEvent } from '@sveltejs/kit';
 import { catalog, type Messages } from '$lib/i18n';
 import { requireMember } from '$lib/server/guards';
-import { getHousehold, listMembers } from '$lib/server/services/household';
+import { getHousehold } from '$lib/server/services/household';
 import {
 	completeTask,
 	countDoneSince,
@@ -17,8 +17,6 @@ import {
 	deleteTask,
 	getTaskList,
 	hasCompletions,
-	memberStanding,
-	monthPointsByMember,
 	parseSnapshot,
 	reassignTask,
 	setAway,
@@ -182,16 +180,7 @@ export const actions: Actions = {
 		}
 
 		return {
-			completed: {
-				completion,
-				// The standings line is the reader's own, whoever was credited: with
-				// several doers there is no single "their" line to show.
-				standing: memberStanding(
-					member.id,
-					listMembers(householdId),
-					monthPointsByMember(householdId, context)
-				)
-			}
+			completed: { completion }
 		};
 	},
 
@@ -201,9 +190,8 @@ export const actions: Actions = {
 	 * whole new celebration, so the modal redraws from it.
 	 */
 	doers: async (event) => {
-		const { householdId, member } = requireMember(event);
+		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
-		const context = clockOf(event, householdId);
 		const failed = catalog(event.locals.locale).tasks.done.whoFailed;
 
 		const snapshot = parseSnapshot(form.get('snapshot'));
@@ -219,14 +207,7 @@ export const actions: Actions = {
 		if (!completion) return fail(404, { error: failed });
 
 		return {
-			completed: {
-				completion,
-				standing: memberStanding(
-					member.id,
-					listMembers(householdId),
-					monthPointsByMember(householdId, context)
-				)
-			}
+			completed: { completion }
 		};
 	},
 

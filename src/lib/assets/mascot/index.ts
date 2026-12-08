@@ -4,6 +4,7 @@ import cooking from './cooking.avif';
 import tasks from './tasks.avif';
 import expenses from './expenses.avif';
 import head from './head.avif';
+import taskDone from './task-done.avif';
 import reminderUpcoming from './reminder-upcoming.avif';
 import reminderOverdue from './reminder-overdue.avif';
 import birthday from './birthday.avif';
@@ -88,6 +89,7 @@ export const MASCOTS = {
 	tasks: { src: tasks, width: 241, height: 264, body: 0.5 },
 	expenses: { src: expenses, width: 264, height: 264, body: 0.5 },
 	head: { src: head, width: 324, height: 270, body: 0.5 },
+	'task-done': { src: taskDone, width: 471, height: 480, body: 0.58 },
 	'reminder-upcoming': { src: reminderUpcoming, width: 413, height: 408, body: 0.4 },
 	'reminder-overdue': { src: reminderOverdue, width: 467, height: 408, body: 0.42 },
 	birthday: { src: birthday, width: 348, height: 408, body: 0.52 },

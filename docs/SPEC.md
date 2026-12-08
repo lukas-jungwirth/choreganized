@@ -1399,16 +1399,18 @@ actually need is the chore this replaces (→ [DECISIONS #123](DECISIONS.md)).
   hands the next one back to them, while "{name} did it" alternates on as if they'd ticked it.
   One-offs remove the task row (history remains). A 0-point task logs a 0-point completion just
   the same.
-- Celebration modal: "Nice work, {name}!" (the doer), "{task} · logged to history", `+{points}`
-  chip, "Next due {date} · Rescheduled · {next member}'s turn next" (recurring only; "On
-  schedule · …" when the date came from the task's schedule), the
-  **Who did it?** row (below), the reader's own standings line, **Undo** (reverts the
-  completion, every doer's share at once, and restores due date/assignee/reminder flags).
-- **Standings line**: the gap to the rival, not the two totals: "You're 5 points ahead of
-  Elisabeth", "You're 5 points behind Elisabeth", "You're level with Elisabeth"; alone in the
-  household, "{n} points this month". It is always the reader's line, with the reader's avatar,
-  whoever was credited (→ DECISIONS #277).
-- **Who did it? · Tap to change** [T1–T3]: one face per member in join order (the reader's
+- Celebration modal (sketch [R2] in `design/sketches/task-done-sheet.html`, DECISIONS #349;
+  the design's [4d] deviates): the **task-done raccoon** standing on the card's top edge,
+  "Nice work, {name}!" (the doer), the task's name, the `+{points}` chip, the **Who did it?**
+  row (below), "Due again {date} · {next member}" (recurring only; no name when anyone can
+  take it), then the two ways out: **Done** (the primary button) closes and keeps the tick,
+  **Undo** (a quiet link under it) reverts the completion, every doer's share at once, and
+  restores due date/assignee/reminder flags. A tap outside and Escape close it too.
+  - **No standings line**: the pop-up says what the tick earned, not how the month stands.
+    Home's standings strip and History do that.
+  - The raccoon takes the height the card leaves it (148px at most) and is left out on a
+    viewport shorter than 750px, where the card needs the room.
+- **Who did it?** [T1–T3]: one face per member in join order (the reader's
   says "You"), the credited ones ringed and ticked. Up to five share one row; past five they
   wrap into rows of four, the last row centred, so every name stays whole. It is how the credit is corrected after
   the tick, on Tasks and on Home alike, in a household of two or more:
@@ -1416,8 +1418,8 @@ actually need is the chore this replaces (→ [DECISIONS #123](DECISIONS.md)).
     together", "somebody else did it" and "my own task, done by my housemate" are the same
     control. The last face can't be tapped off (taking it back altogether is Undo).
   - Each tap saves at once and the modal redraws from the answer: title ("Nice work, you
-    two!", "Nice work, Elisabeth and Jonas!", "Nice work, all three!"), "{task} · {points}
-    points shared by {n}", the chip "+{share} points each", the next turn, the standings.
+    two!", "Nice work, Elisabeth and Jonas!", "Nice work, all three!"), the chip "+{share}
+    points each", the next turn.
   - **Shared points**: an even split of the task's points, rounded to the nearest whole point
     for each (20 by three is 7 each), never below 1 for a task worth something.
   - **Next turn** on an alternating task: done alone it passes on from the doer, as above;

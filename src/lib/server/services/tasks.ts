@@ -1273,7 +1273,7 @@ export function pointsByMemberSince(householdId: string, since: Date | null): Ma
 
 /**
  * Points scored this household-local calendar month, per member — Home's
- * standings strip [8b], the members screen and the celebration's live line. The
+ * standings strip [8b] and the members screen. The
  * month is derived from the completion timestamps: no reset job, and every past
  * month stays answerable (→ DECISIONS #9).
  */
@@ -1285,41 +1285,6 @@ export function monthPointsByMember(
 		householdId,
 		zonedStartOfDay(startOfMonth(context.today), context.timezone)
 	);
-}
-
-export type Standing = {
-	/** This member's points this month. */
-	points: number;
-	/** Whoever the comparison is against: the runner-up if you lead, else the leader. */
-	rival: { displayName: string; points: number } | null;
-	state: 'leading' | 'tied' | 'behind' | 'alone';
-};
-
-/**
- * The celebration modal's live standings line, "You're now leading 240 – 235"
- * [4d]. Same competition logic as Home's standings strip: you look down at the
- * runner-up while you lead, and up at the leader while you don't.
- */
-export function memberStanding(
-	memberId: string,
-	roster: { id: string; displayName: string }[],
-	points: Map<string, number>
-): Standing {
-	const mine = points.get(memberId) ?? 0;
-
-	const others = roster
-		.filter((member) => member.id !== memberId)
-		.map((member) => ({ displayName: member.displayName, points: points.get(member.id) ?? 0 }))
-		.sort((a, b) => b.points - a.points);
-
-	const best = others[0];
-	if (!best) return { points: mine, rival: null, state: 'alone' };
-
-	return {
-		points: mine,
-		rival: best,
-		state: mine > best.points ? 'leading' : mine === best.points ? 'tied' : 'behind'
-	};
 }
 
 /* ── Stats [8a] ─────────────────────────────────────────────────────────────── */

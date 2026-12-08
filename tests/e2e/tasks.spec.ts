@@ -57,7 +57,6 @@ test('a chore done together splits the points, from the faces in the modal (#277
 	await elisabeth.click();
 	await expect(modal.getByRole('heading', { name: 'Nice work, you two!' })).toBeVisible();
 	await expect(modal.getByText(/points? each$/).first()).toBeVisible();
-	await expect(modal.getByText(/shared by 2$/).first()).toBeVisible();
 	// The tap keeps the focus it had, and the redrawn lines are announced.
 	await expect(elisabeth).toBeFocused();
 	await expect(modal.getByRole('status')).toContainText('Nice work, you two!');
@@ -73,6 +72,43 @@ test('a chore done together splits the points, from the faces in the modal (#277
 	await modal.getByRole('button', { name: 'Undo' }).click();
 	await expect(modal).toBeHidden();
 	await expect(page.getByRole('button', { name: `Mark ${name} done` })).toBeVisible();
+});
+
+test('Done closes the pop-up and keeps the tick; it shows the points, not the standings (#349)', async ({
+	page,
+	baseURL
+}) => {
+	await page.goto('/tasks');
+	const done = page.getByRole('button', { name: /^Mark .* done$/ }).first();
+	const name = (await done.getAttribute('aria-label'))!.replace(/^Mark (.*) done$/, '$1');
+	await done.click();
+
+	const modal = page.getByRole('dialog');
+	await expect(modal.getByRole('heading', { name: /Nice work, Lukas!/ })).toBeVisible();
+	// The line under the title is the task's name and nothing else.
+	await expect(modal.getByText(name, { exact: true })).toBeVisible();
+	await expect(modal.getByText(/^\+\d+ points$/)).toBeVisible();
+	await expect(modal.getByText(/ahead of|behind|level with|this month/)).toHaveCount(0);
+
+	// What Undo would send, kept for putting the seed back below.
+	const undo = modal.locator('form[action="?/undo"]');
+	const form = {
+		completionId: await undo.locator('input[name="completionId"]').inputValue(),
+		snapshot: await undo.locator('input[name="snapshot"]').inputValue()
+	};
+
+	await modal.getByRole('button', { name: 'Done', exact: true }).click();
+	await expect(modal).toBeHidden();
+	// Closed, not undone: History has it.
+	await page
+		.getByRole('navigation', { name: 'Task view' })
+		.getByRole('link', { name: 'History' })
+		.click();
+	await expect(page.getByText(name).first()).toBeVisible();
+
+	// The other journeys expect the seed's tasks where they were.
+	const undone = await page.request.post('/tasks?/undo', { headers: { origin: baseURL! }, form });
+	expect(undone.ok()).toBe(true);
 });
 
 test('a face tapped after the completion is gone says so, as an alert (#280)', async ({
@@ -214,8 +250,7 @@ test('a monthly chore keeps to the first Sunday, and says so (plan 39)', async (
 	// Done today, early: the next one is the schedule's next date, not a month from today.
 	await page.getByRole('button', { name: `Mark ${name} done` }).click();
 	const modal = page.getByRole('dialog');
-	await expect(modal.getByText('Next due Aug 3')).toBeVisible();
-	await expect(modal.getByText(/^On schedule · /)).toBeVisible();
+	await expect(modal.getByText(/^Due again Aug 3/)).toBeVisible();
 
 	await modal.getByRole('button', { name: 'Undo' }).click();
 	await expect(modal).toBeHidden();
