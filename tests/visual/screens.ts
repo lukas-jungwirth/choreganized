@@ -99,11 +99,11 @@ async function openRisottoCook(page: Page, step: number): Promise<void> {
 }
 
 /**
- * Cook mode with plan 47's Get ready and the list under a step: the lasagne's
+ * Cook mode with plan 47's Get ready and a step's Ingredients tab: the lasagne's
  * Get ready for 8, its step 5 for 8 (C3), and the risotto's 400-character step,
  * which belongs to the `cook` household. A step with its timer running is not
  * here: with a ring running, `settle`'s wait for an idle network timed out, and
- * a household left with a timer spoiled the long step's shot after it; the e2e
+ * journey holds that the ring stays on both tabs (→ DECISIONS #339, #350).
  * journey holds that the list stays in view (→ DECISIONS #339).
  */
 export function cookShots(
@@ -591,7 +591,7 @@ export const SCREENS: Screen[] = [
 		navigate: openLasagne,
 		bottom: true
 	},
-	// Get ready, the list under a step, a long step, a running timer (→ plan 47).
+	// Get ready, a step, a long step, its Ingredients tab (→ plan 47, DECISIONS #350).
 	...cookShots(COOK_WORDS.en).map((shot) => ({
 		...shot,
 		route: '/(app)/cooking/recipes/[id]/cook',

@@ -206,7 +206,7 @@ function trailingAmount(line: string): ParsedIngredient | null {
 
 /**
  * The amount on its own — the right-aligned column of the recipe view [7a] and
- * the amber column of the list under a step in cook mode. Empty when there is
+ * the amber amounts of cook mode's Ingredients tab. Empty when there is
  * no amount to speak of.
  */
 export function formatAmount(

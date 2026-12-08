@@ -89,8 +89,8 @@ const MAX_DROPPED_WORDS = 3;
  *
  * A pinned ingredient that no longer exists (deleted from the list on another
  * phone) is dropped rather than rendered as a gap, and one with its own amount
- * comes back carrying it — so the list under the step ("1 tbsp of 3 tbsp") and the peek
- * sheet both say the step's share rather than the recipe's total.
+ * comes back carrying it — so the Ingredients tab ("1 tbsp of 3 tbsp") and the
+ * bubble on the word both say the step's share rather than the recipe's total.
  */
 export function readStep<T extends { id: string; name: string; quantity: number | null }>(
 	step: { text: string; uses: readonly StepUse[] | null },

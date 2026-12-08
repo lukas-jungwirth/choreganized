@@ -5169,3 +5169,15 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        answer, and the task row and sheet still say "monthly, first Sunday". Also gone:
        "logged to history", "{points} points shared by {n}" (the chip says "+10 points
        each"), "Tap to change", and the outline around the faces.
+350. **Every step's ingredients are on the Ingredients tab, and a long step is 27 px, not 24**
+     (2026-12-08; Lukas, after trying #346; replaces #346's list rule and its 24 px floor, and
+     retires #338's list). #346 kept a short step's list under its text and moved a long one's
+     to the tab, so walking through a recipe the list appeared and disappeared from one step to
+     the next. Lukas: always in the tab, for consistency, and bigger text for long steps too;
+     people can scroll if one is really too long. So the Step tab is the text and the timer
+     chip, nothing else, and `stepTextSize` has two sizes: up to 100 characters `--fs-36`,
+     anything longer `--fs-30` (the sketch's 27 px). `CookStepIngredients`,
+     `stepIngredientLines` and `listsUnderStep` are gone; the tab's "For this step" block
+     already lists every ingredient the step uses, including ones the text never names, with
+     the step's share. "Salz · Pfeffer" on one shared row (#338) went with the list: on the
+     tab each is its own row, as in the recipe's own list.

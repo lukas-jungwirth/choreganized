@@ -1,15 +1,15 @@
 <!--
 	The step itself [7b] — Fraunces, with every ingredient it names underlined
-	in amber. Its size follows its length (→ `stepTextSize`): a short step stays
-	at 33px, the sketch's 27px is the ordinary one, and a long imported step
-	stops at 24px and scrolls (→ DECISIONS #346).
+	in amber. Its size follows its length (→ `stepTextSize`): a short step is
+	33px, every longer one the sketch's 27px, and a long imported step scrolls
+	rather than shrinking (→ DECISIONS #350).
 
 	The underlines are the step's own ingredients (→ SPEC §4.4,
 	`$lib/utils/step-highlight`): the ones pinned to it in the form, else the ones
 	its text names.
 
-	**Tapping one says how much.** The amount is already on screen in the list
-	under the step (→ plan 47), but that is a list to read, and the question in
+	**Tapping one says how much.** The amount is a tap away on the Ingredients
+	tab (→ DECISIONS #350), but that is a list to read, and the question in
 	a kitchen is always about *one* word: how much of that? So the
 	underline is the answer's own button, and the answer appears against the word
 	rather than somewhere else on the screen (→ DECISIONS #133). **Every**
@@ -262,12 +262,6 @@
 	/* The sketch's 27px [C2], for most steps. */
 	.medium {
 		font-size: var(--fs-30);
-	}
-
-	/* The floor: anything longer scrolls rather than shrinking (→ DECISIONS #346). */
-	.small {
-		font-size: var(--fs-24);
-		line-height: 1.28;
 	}
 
 	/* The underline is the button: nothing about the sentence should say

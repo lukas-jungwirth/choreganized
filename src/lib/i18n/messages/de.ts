@@ -1283,7 +1283,6 @@ export const de: Messages = {
 			tabsLabel: 'Schritt oder Zutaten',
 			forThisStep: 'Für diesen Schritt',
 			otherIngredients: 'Restliche Zutaten',
-			stepNeeds: 'Das braucht dieser Schritt',
 			titleFor: (recipe: string, servings: number) => `${recipe} · für ${servings}`,
 			readyEyebrow: 'Bevor es losgeht',
 			readyTitle: 'Alles bereitlegen',

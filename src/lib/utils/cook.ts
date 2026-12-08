@@ -1,6 +1,6 @@
 /**
  * Cook mode's arithmetic that has nothing to do with the screen (→ plan 47,
- * SPEC §4.6): how big a step's text is, which rows its ingredient list shows,
+ * SPEC §4.6): how big a step's text is, whether a recipe names its parts,
  * and which ticks on "Get ready" still belong to tonight's cook.
  *
  * Pure, no `$lib`, so the unit tests read it without Vite.
@@ -8,114 +8,20 @@
 
 /**
  * How big a step's text is drawn, by its length. A short step is read from a
- * metre away; a long one stops at 24 px and scrolls, because a step you can't
- * read from the counter is worse than one you scroll (→ DECISIONS #346, which
- * replaced plan 47's 18 px floor). The steps are the type scale's, so the
- * reader's text size still moves each of them (→ DECISIONS #201).
+ * metre away at the largest size; every other step gets the sketch's
+ * ordinary size and scrolls when it is longer than the screen — the step owns
+ * the screen now that its ingredients live on the Ingredients tab, so it never
+ * shrinks to make room (→ DECISIONS #350, which replaced #346's 24 px floor).
+ * The steps are the type scale's, so the reader's text size still moves each
+ * of them (→ DECISIONS #201).
  */
-export type StepTextSize = 'large' | 'medium' | 'small';
+export type StepTextSize = 'large' | 'medium';
 
-/** The longest step each size takes, in characters; anything longer is `small`. */
-export const STEP_TEXT_SIZES: readonly [StepTextSize, number][] = [
-	['large', 100],
-	['medium', 220]
-];
+/** Up to this many characters a step is `large`; anything longer is `medium`. */
+export const LARGE_STEP_MAX = 100;
 
-/**
- * The size a step's text is drawn at. A running timer no longer takes a size
- * off: the ring sits below the scrolling text, which keeps its size and
- * scrolls in what is left (→ DECISIONS #346).
- */
 export function stepTextSize(text: string): StepTextSize {
-	const length = [...text.trim()].length;
-	return STEP_TEXT_SIZES.find(([, most]) => length <= most)?.[0] ?? 'small';
-}
-
-/**
- * Whether the step's own list sits under its text. A short step has the room,
- * so it keeps it (→ plan 47); a long one shows only the text, and its
- * ingredients are on the Ingredients tab, at the top (→ DECISIONS #346).
- */
-export const listsUnderStep = (size: StepTextSize) => size !== 'small';
-
-type Row = {
-	id: string;
-	name: string;
-	quantity: number | null;
-	unit: string | null;
-	note?: string | null;
-};
-
-/** One line of the list under a step [C2]. */
-export type StepIngredientLine = {
-	key: string;
-	/** One name, or every amount-less, note-less ingredient of the step together ("Salz · Pfeffer"). */
-	names: string[];
-	/** The step's amount: the whole row's, or the share the step takes. */
-	quantity: number | null;
-	unit: string | null;
-	note: string | null;
-	/** What the row holds in all, when the step takes only part of it ("200 g of 400 g"). */
-	total: { quantity: number; unit: string | null } | null;
-};
-
-const hasAmount = (quantity: number | null): quantity is number =>
-	quantity !== null && quantity > 0;
-
-/**
- * The rows a step's ingredient list shows, from the ingredients the step uses
- * (`used`, each carrying the step's own amount, → `renderStep`) and the whole
- * list (`ingredients`, scaled the same way, for the totals). Both already for
- * the number cooked for.
- *
- * In the order the step uses them, except that the ones with nothing to
- * measure and nothing to say ("Salz", "Pfeffer") share one last line, as in
- * the sketch's C3: a row each would be a column of blanks.
- */
-export function stepIngredientLines(
-	used: readonly Row[],
-	ingredients: readonly Row[]
-): StepIngredientLine[] {
-	const totals = new Map(ingredients.map((row) => [row.id, row]));
-	const lines: StepIngredientLine[] = [];
-	const bare: Row[] = [];
-
-	for (const row of used) {
-		const note = row.note?.trim() || null;
-		if (!hasAmount(row.quantity) && !note) {
-			bare.push(row);
-			continue;
-		}
-
-		const whole = totals.get(row.id);
-		const share =
-			hasAmount(row.quantity) &&
-			whole !== undefined &&
-			hasAmount(whole.quantity) &&
-			whole.quantity !== row.quantity;
-
-		lines.push({
-			key: row.id,
-			names: [row.name],
-			quantity: hasAmount(row.quantity) ? row.quantity : null,
-			unit: hasAmount(row.quantity) ? row.unit : null,
-			note,
-			total: share ? { quantity: whole.quantity as number, unit: whole.unit } : null
-		});
-	}
-
-	if (bare.length > 0) {
-		lines.push({
-			key: bare.map((row) => row.id).join(' '),
-			names: [...new Set(bare.map((row) => row.name))],
-			quantity: null,
-			unit: null,
-			note: null,
-			total: null
-		});
-	}
-
-	return lines;
+	return [...text.trim()].length <= LARGE_STEP_MAX ? 'large' : 'medium';
 }
 
 /**

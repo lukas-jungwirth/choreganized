@@ -23,7 +23,6 @@
 	import { page } from '$app/state';
 	import CookAllIngredients from '$lib/components/cooking/CookAllIngredients.svelte';
 	import CookGetReady from '$lib/components/cooking/CookGetReady.svelte';
-	import CookStepIngredients from '$lib/components/cooking/CookStepIngredients.svelte';
 	import CookStepText from '$lib/components/cooking/CookStepText.svelte';
 	import CookTimerBar from '$lib/components/cooking/CookTimerBar.svelte';
 	import CookTimerRing from '$lib/components/cooking/CookTimerRing.svelte';
@@ -31,14 +30,7 @@
 	import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
 	import { cookTimers } from '$lib/cook-timer.svelte';
 	import { keepScreenAwake } from '$lib/wake-lock';
-	import {
-		listsUnderStep,
-		readTicks,
-		showsParts,
-		stepIngredientLines,
-		stepTextSize,
-		ticksKey
-	} from '$lib/utils/cook';
+	import { readTicks, showsParts, stepTextSize, ticksKey } from '$lib/utils/cook';
 	import { scaleIngredients, servingsFactor } from '$lib/utils/ingredients';
 	import { readServings } from '$lib/utils/recipes';
 	import { plainName } from '$lib/utils/step-highlight';
@@ -145,7 +137,7 @@
 	/**
 	 * The amounts for however many people this is being cooked for (→ SPEC
 	 * §4.6). Only the numbers move. Names are what the matcher works on, so the
-	 * underlines and the list under the step find the same words either way —
+	 * underlines and the Ingredients tab find the same words either way —
 	 * and a step's own share of an ingredient scales by the same factor as the
 	 * ingredient, or the parts would stop adding up to the whole.
 	 */
@@ -182,7 +174,7 @@
 	});
 
 	/**
-	 * Underlines, the list under the step, and the amounts rewritten for
+	 * Underlines, the Ingredients tab's step block, and the amounts rewritten for
 	 * tonight's count: from the step's stored links and the words they name
 	 * (→ plan 43), else — a step nobody has linked, or one pinned before the
 	 * links carried words — read out of the text and the number before an
@@ -192,9 +184,6 @@
 		renderStep({ text: step?.text ?? '', uses: step?.uses ?? null }, ingredients, factor)
 	);
 	const segments = $derived(read.segments);
-
-	/** What the step needs, under its text [C2] (→ plan 47). */
-	const lines = $derived(stepIngredientLines(read.used, ingredients));
 
 	/** Part names only for a recipe that has two or more (→ plan 47). */
 	const stepParts = $derived(showsParts(steps));
@@ -302,7 +291,7 @@
 
 	/** The ring's timer: this recipe, this step. Get ready is no step, so it has none. */
 	const ring = $derived(step ? cookTimers.forStep(recipe.id, index) : null);
-	/** By the step's length; a long one stops at 24px and scrolls (→ `stepTextSize`). */
+	/** By the step's length; a long one scrolls rather than shrinking (→ `stepTextSize`). */
 	const size = $derived(stepTextSize(step?.text ?? ''));
 
 	/** Everything else, soonest first — at most two, since the cap is three. */
@@ -474,11 +463,6 @@
 					</p>
 
 					<CookStepText {segments} {ingredients} {size} />
-
-					<!-- A short step keeps its own list under the text, timer or not: "how
-					 much goes in now?" is the question a timer does not answer. A long
-					 one has it on the Ingredients tab (→ DECISIONS #346). -->
-					{#if listsUnderStep(size)}<CookStepIngredients {lines} />{/if}
 
 					{#if !ring}
 						<div class="chips">
