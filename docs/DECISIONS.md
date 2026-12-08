@@ -5111,3 +5111,26 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      competed with the two above it. The meta row **no longer says who added the recipe** — a household of a
      few people knows, and it crowded the line a cook reads. The design's [7a] still shows
      all three; the screen deviates from it on purpose.
+
+346. **The done pop-up gets a raccoon, a Done button, and loses the standings** (2026-12-08;
+     amends #277 and #299, deviates from the design's [4d]). Lukas found the pop-up crowded
+     and without a real way out: six blocks in three container styles, and the only button
+     was Undo. Three sketches, then three raccoon variants; he picked [R2] of
+     `design/sketches/task-done-sheet.html` and asked for the points alone.
+     - **A raccoon instead of the check badge**: new art, `task-done` (clipboard with a tick,
+       fist up), perched on the card's top edge. It is a screen raccoon like `tasks`: listed
+       in `mascots.json` with `perched` (so the flat-cut test holds it) and no album number.
+       The modal is `bare` and draws its own card, because the panel's scroll would clip a
+       raccoon standing above it. The raccoon's height is what the card leaves of the
+       panel's 88dvh, 148px at most, and it is left out under a 750px viewport: a pop-up
+       that scrolls to reach its buttons is worse than one without the picture.
+     - **Done closes, Undo undoes**: a primary button, and Undo as a quiet link with an icon
+       under it (44px tall). Before, the bottom of the pop-up read as "the way out is to take
+       it back".
+     - **Only the points**: the standings line ("5 points ahead of Elisabeth") is gone, with
+       `memberStanding` and its copy. Home's strip and History say how the month stands.
+     - **One line for what comes next**: "Due again 15 Dec · Lukas". The grey box, "Next due",
+       and the "Rescheduled / On schedule" word (#299) are gone; the date itself is the
+       answer, and the task row and sheet still say "monthly, first Sunday". Also gone:
+       "logged to history", "{points} points shared by {n}" (the chip says "+10 points
+       each"), "Tap to change", and the outline around the faces.

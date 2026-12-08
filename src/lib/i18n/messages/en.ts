@@ -950,35 +950,19 @@ export const en = {
 				const count = ['three', 'four', 'five'][names.length - 3] ?? String(names.length);
 				return `Nice work, all ${count}!`;
 			},
-			logged: (task: string) => `${task} · logged to history`,
-			/** The same line when the points were split: what the task was worth, and by how many. */
-			shared: (task: string, points: number, people: number) =>
-				`${task} · ${points} ${points === 1 ? 'point' : 'points'} shared by ${people}`,
 			points: (points: number) => `+${points} points`,
 			pointsEach: (points: number) => `+${points} ${points === 1 ? 'point' : 'points'} each`,
 			/** The row of faces: who it is credited to, changeable until the pop-up closes. */
 			who: 'Who did it?',
-			whoHint: 'Tap to change',
 			whoYou: 'You',
 			/** Read out on the last face left on: why a tap does nothing. */
 			whoLast: 'Somebody has to have done it. Undo takes it back.',
 			whoFailed: 'Couldn’t change that.',
-			nextDue: (date: string) => `Next due ${date}`,
-			/** Where the chore went next — or the truth, when nothing changed hands. */
-			/** `kept`: the date came from the task's schedule, not from today (→ SPEC §5.2). */
-			handoverAnyone: (kept: boolean) =>
-				`${kept ? 'On schedule' : 'Rescheduled'} · anyone can take it`,
-			handoverNext: (name: string, kept: boolean) =>
-				`${kept ? 'On schedule' : 'Rescheduled'} · ${name}'s turn next`,
-			handoverSame: (name: string, kept: boolean) =>
-				`${kept ? 'On schedule' : 'Rescheduled'} · still ${name}'s`,
-			/** The month's standings, in one line (→ SPEC §5.4). */
-			standingsSolo: (points: number) => `${points} points this month`,
-			standingsAhead: (gap: number, name: string) =>
-				`You're ${gap} ${gap === 1 ? 'point' : 'points'} ahead of ${name}`,
-			standingsTied: (name: string) => `You're level with ${name}`,
-			standingsBehind: (gap: number, name: string) =>
-				`You're ${gap} ${gap === 1 ? 'point' : 'points'} behind ${name}`,
+			/** When it comes round again, and whose it is then; nobody's when anyone can take it. */
+			nextDue: (date: string, name: string | null) =>
+				name ? `Due again ${date} · ${name}` : `Due again ${date}`,
+			/** The way out that keeps the tick; Undo is the other one. */
+			close: 'Done',
 			undo: 'Undo',
 			undoFailed: 'Couldn’t undo that one.'
 		},

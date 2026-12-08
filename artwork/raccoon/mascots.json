@@ -21,6 +21,12 @@
 			"height": 270
 		},
 		{
+			"name": "task-done",
+			"body": 0.58,
+			"height": 480,
+			"perched": true
+		},
+		{
 			"name": "reminder-upcoming",
 			"height": 408,
 			"perched": true,

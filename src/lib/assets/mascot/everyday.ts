@@ -103,6 +103,7 @@ export const EVERYDAY: ReadonlyArray<{
 
 /** The raccoons that sit on a card's top edge, so must be cut flat at the waist. */
 export const PERCHED: readonly MascotName[] = [
+	'task-done',
 	'reminder-upcoming',
 	'reminder-overdue',
 	'birthday',

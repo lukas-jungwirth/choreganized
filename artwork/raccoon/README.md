@@ -45,6 +45,7 @@ checks that simulated members meet every pose of every season. The app icons are
 | `shopping.png`            | Shopping title                                                 |
 | `cooking.png`             | Cooking title                                                  |
 | `tasks.png`               | Tasks + History titles                                         |
+| `task-done.png`           | the pop-up after a task is ticked, perched on its card         |
 | `expenses.png`            | Expenses title                                                 |
 | `head.png`                | login, join, invite link                                       |
 | `welcome-a.png` / `-b`    | Home, everyday, all year                                       |
