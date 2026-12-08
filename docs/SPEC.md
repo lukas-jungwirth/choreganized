@@ -846,15 +846,17 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
 
 ### 4.5 Recipe view [7a]
 
-- Hero photo (placeholder art when none), name, meta row (⏱ {time} min · 👥 Serves {n} ·
-  Added by {member initial}).
+- Hero photo (placeholder art when none), name, meta row (⏱ {time} min · 👥 Serves {n}). Who
+  added the recipe is not shown (→ DECISIONS #345).
 - A **heart** beside the ••• in the photo's bar (→ plan 40): filled = a household favourite;
   a tap sets or clears it.
 - The recipe's **tags** under the meta row as small pills — meals, kinds, the diet (with a leaf
   when meat-free), free-from — each a link to the library filtered by it. No tags, no row.
-- Actions: **Add to plan** (day picker → plan sheet flow), basket button + per-section
-  **"Add to list"** → both open the **ingredient picker [3e]** (§4.8). Neither appears when the
-  recipe has no ingredients.
+- Actions, under the tags: **Add to plan** (day picker → plan sheet flow) and **Cook** (dark
+  button → cook mode) side by side, two halves of one row that stack at a large text size;
+  Cook only when the recipe has steps (→ DECISIONS #345). **"Add to list"** — sage text
+  with the basket, on a 44px tap area that doesn't grow the row — beside the Ingredients heading opens the **ingredient picker [3e]** (§4.8) — the one way to it here; it
+  isn't there when the recipe has no ingredients.
 - Ingredients list (name + amount right-aligned), numbered steps. **A recipe in parts**
   (→ plan 43, DECISIONS #312) shows each part's name as a heading over its own card of
   ingredients, and again over its steps, which are **numbered straight through** (Bolognese 1–3,
@@ -868,7 +870,7 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   different number of people. The recipe keeps what it was written for (shown beside the
   stepper as "written for 4"); the amounts, the meta row's "Serves {n}", the picker [3e] and
   cook mode all follow the stepper. It lives in the URL (`?serves=`), so a reload comes back to
-  the same amounts and **Start cook mode** carries the count through the link.
+  the same amounts and **Cook** carries the count through the link.
   - **Only names and numbers**: six people need more grams of the same pasta, so units and
     names never change, and a line with no amount ("Salt") stays as written.
   - **Rounded to something a kitchen can act on**: below 10 the fraction is the amount and is
@@ -892,7 +894,6 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
     numbers that could be read two ways ("1.200"). Only the number changes: "2 EL" becomes
     "4 EL", a decimal comma stays a comma, a fraction stays a fraction. The editor always shows
     the text as written.
-- **Start cook mode** (dark button) → cook mode.
 - ••• menu [7c]: Edit recipe, **Tidy with AI** (only with a provider set up, below), Duplicate,
   Share (v1: share plain-text recipe via Web Share API), Delete (confirm; meal-plan entries keep
   the name via snapshot).

@@ -559,7 +559,7 @@ export const SCREENS: Screen[] = [
 		path: '',
 		navigate: async (page) => {
 			await openRecipe(page);
-			await page.getByRole('link', { name: 'Start cook mode' }).click();
+			await page.getByRole('link', { name: 'Cook', exact: true }).click();
 			await page.getByRole('button', { name: 'Start cooking' }).click();
 			await page.getByText(/^Step 1 of/).waitFor();
 		}

@@ -5096,3 +5096,18 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      had no test; `tests/e2e/cooking.spec.ts` now carries a row by its grip from one part into
      the other and checks it is saved there. While a row is carried, the gap the list opens is
      a hidden row, so a test counts it in the DOM, not by role.
+
+345. **The recipe view's actions, after Lukas used it** (2026-12-08). Three changes to [7a]:
+     the **way into cook mode moved to the top**, beside Add to plan as the other half of one
+     row, because you open a recipe to cook it and the dark button sat under the last step;
+     its label is **Cook / Kochen**, since "Kochmodus starten" wraps at half a 390px row. The
+     row wraps (`flex-basis` in `em`), so at a large phone text size the two stack rather
+     than squeeze. The **basket beside Add to plan is gone**: it opened the same picker [3e]
+     as "Add to list" one line below, so two identical doors sat on top of each other; the
+     link by the Ingredients heading stays, because it is labelled and stands beside what it
+     picks from. Being the only door now, it got the **basket in front and a 44px
+     tap area** (negative margins, so the heading row keeps its height): as a bare text link
+     it was an 80 × 17 px target. It stays text: a tinted pill made a third button that
+     competed with the two above it. The meta row **no longer says who added the recipe** — a household of a
+     few people knows, and it crowded the line a cook reads. The design's [7a] still shows
+     all three; the screen deviates from it on purpose.
