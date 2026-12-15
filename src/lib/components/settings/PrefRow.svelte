@@ -11,6 +11,7 @@
 	import { enhance } from '$app/forms';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
 	import type { NotificationPref } from '$lib/server/push';
+	import { connection } from '$lib/connection.svelte';
 	import { tick, untrack } from 'svelte';
 
 	type Props = {
@@ -45,6 +46,10 @@
 	/** After `tick` the checkbox's DOM state matches `on`, so the post is right. */
 	async function save() {
 		await tick();
+		if (connection.refuses()) {
+			on = checked;
+			return;
+		}
 		form?.requestSubmit();
 	}
 </script>

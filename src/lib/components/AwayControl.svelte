@@ -17,6 +17,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import DateField from '$lib/components/ui/DateField.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
+	import { connection } from '$lib/connection.svelte';
 	import { messages } from '$lib/i18n';
 	import { addDays, type CalendarDate } from '$lib/utils/dates';
 	import { DEFAULT_AWAY_DAYS } from '$lib/utils/tasks';
@@ -68,6 +69,7 @@
 	async function onAwayChange(checked: boolean) {
 		if (checked) return;
 		await tick();
+		if (connection.refuses()) return syncFromServer();
 		form?.requestSubmit();
 	}
 </script>

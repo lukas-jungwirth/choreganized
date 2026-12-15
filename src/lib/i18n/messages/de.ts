@@ -46,7 +46,7 @@ import type { ImportSource } from '$lib/utils/recipes';
 import { formatQuantity, type UnitLabels } from '$lib/utils/shopping';
 import type { RecurUnit, TaskSchedule } from '$lib/utils/tasks';
 import type { DaySlot, Weekday } from '$lib/assets/mascot/everyday';
-import type { Messages, RichText, SentencePart } from './en';
+import type { Messages, offlinePage as offlinePageEn, RichText, SentencePart } from './en';
 
 const L = 'de';
 
@@ -2500,6 +2500,21 @@ export const de: Messages = {
 		}
 	},
 
+	/* ── Keine Verbindung ──────────────────────────────────────────────────── */
+	offline: {
+		bar: 'Offline',
+		barAsOf: (time: string, date: CalendarDate, today: CalendarDate) => {
+			const days = daysBetween(today, date);
+			if (days === 0) return `Offline, Stand ${time}`;
+			if (days === -1) return `Offline, Stand gestern, ${time}`;
+			return `Offline, Stand ${formatDayStamp(date, L, needsYear(date, today))}, ${time}`;
+		},
+		refused: {
+			change: 'Offline nicht möglich',
+			screen: 'Offline nicht verfügbar'
+		}
+	},
+
 	/* ── Geburtstage (→ SPEC §15) ──────────────────────────────────────────── */
 	birthday: {
 		when: (date: CalendarDate, today: CalendarDate): string => {
@@ -3143,4 +3158,12 @@ export const de: Messages = {
 		pauseUntil: (date: string) => `Aufgaben pausieren bis ${date}`,
 		updateUntil: (date: string) => `Pause ändern auf ${date}`
 	}
+};
+
+/** Die eigene Seite des Service Workers (→ `en.ts`). */
+export const offlinePage: typeof offlinePageEn = {
+	title: 'Du bist offline',
+	copy: 'Diese Seite ist nicht auf deinem Handy gespeichert. Sobald du wieder online bist, ist sie da.',
+	retry: 'Nochmal versuchen',
+	home: 'Zur Startseite'
 };

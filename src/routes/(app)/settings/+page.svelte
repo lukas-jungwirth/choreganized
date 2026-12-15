@@ -16,6 +16,7 @@
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { signOut } from '$lib/auth-client';
+	import { forgetCopies } from '$lib/offline-copies';
 	import { cookTimers } from '$lib/cook-timer.svelte';
 	import AwayControl from '$lib/components/AwayControl.svelte';
 	import EnablePush from '$lib/components/EnablePush.svelte';
@@ -195,6 +196,7 @@
 		// keep ticking on the login screen — and beep there, since a claim against
 		// a 401 answers "I own this". Clear them with the rest of the session.
 		cookTimers.reset();
+		await forgetCopies();
 
 		// `invalidateAll` so nothing of this household is left in the client cache.
 		await goto('/login', { invalidateAll: true });

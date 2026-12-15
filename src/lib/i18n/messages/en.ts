@@ -3110,6 +3110,23 @@ export const en = {
 		}
 	},
 
+	/* ── No connection (→ SPEC §8, DECISIONS #368) ─────────────────────────── */
+	offline: {
+		bar: 'Offline',
+		/** On top of every screen while offline: when what is below it came from the server. */
+		barAsOf: (time: string, date: CalendarDate, today: CalendarDate) => {
+			const days = daysBetween(today, date);
+			if (days === 0) return `Offline, as of ${time}`;
+			if (days === -1) return `Offline, as of yesterday, ${time}`;
+			return `Offline, as of ${formatDayStamp(date, L, needsYear(date, today))}, ${time}`;
+		},
+		/** Why a tap did nothing. */
+		refused: {
+			change: 'Not possible offline',
+			screen: 'Not available offline'
+		}
+	},
+
 	/* ── Birthdays (→ SPEC §15) ────────────────────────────────────────────── */
 	birthday: {
 		/** The card's eyebrow: "Today", "Tomorrow", or "In 2 days" over a Sunday. */
@@ -3837,3 +3854,15 @@ export const en = {
 };
 
 export type Messages = typeof en;
+
+/**
+ * The service worker's own page, for a screen with no copy (→ SPEC §8). Beside
+ * the catalog rather than in it: the worker takes these words alone, and the
+ * rest stays out of its file.
+ */
+export const offlinePage = {
+	title: 'You’re offline',
+	copy: 'This screen isn’t saved on your phone. It’ll be right here when you’re back.',
+	retry: 'Try again',
+	home: 'Go to Home'
+};

@@ -19,6 +19,7 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
 	import { messages } from '$lib/i18n';
+	import { renewCopies } from '$lib/offline-copies';
 	import { THEMES, type Theme } from '$lib/theme';
 
 	type Props = {
@@ -79,6 +80,7 @@
 				// `update()`: the rows are submit buttons rather than fields, so there
 				// is nothing for a form reset to clear, and nothing here scrolls.
 				await update();
+				void renewCopies();
 				switching = false;
 				open = false;
 			};

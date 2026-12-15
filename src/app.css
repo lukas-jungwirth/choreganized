@@ -466,6 +466,20 @@ textarea {
 	outline-offset: 2px;
 }
 
+/*
+	Offline nothing can be changed, so everything that would change something is
+	faded, wherever it is (→ SPEC §8, DECISIONS #368). Faded and not `disabled`:
+	a tap on it still says why (→ `refuseChanges` in lib/connection.svelte.ts,
+	which goes by the same two rules).
+*/
+html[data-offline]
+	:is(
+		form[method='post' i] button:is([type='submit'], :not([type])),
+		[data-online-only]:not(.fab)
+	) {
+	opacity: 0.45;
+}
+
 /* Hide scrollbars on horizontal scrollers (day strip etc.) */
 .no-scrollbar::-webkit-scrollbar {
 	display: none;

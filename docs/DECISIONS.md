@@ -282,7 +282,8 @@ Agents: when you make a judgment call that isn't in SPEC/ARCHITECTURE, **append 
     offline" page when that fails. Caching rendered pages would be the other reading, and it
     buys a household staring at yesterday's shopping list believing it — plus one member's data
     sitting on the device after they sign out. There are no offline mutations in v1 (SPEC §8),
-    so there is nothing an offline page could usefully do anyway.
+    so there is nothing an offline page could usefully do anyway. _(Pages are kept since #368,
+    which answers both objections. The rest stands.)_
     Two follow-ons: the worker does **not** `skipWaiting()` (an open tab is still lazy-loading
     the previous build's chunks; the new worker takes over when the last tab closes, which is
     also when its `activate` deletes the old cache — verified), and the offline page is the one
@@ -5443,3 +5444,38 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        anywhere. No push on the day itself, and no way to dismiss the card: it is up for two or
        three days a year per housemate.
      - **The shopping list gets no "add a cake" shortcut**: the birthday person reads that list.
+368. **Offline shows what was there, read only** (Lukas 2026-12-15; replaces #56's "never pages").
+     #56 had two objections to keeping pages: a household believing yesterday's list, and data left
+     on the phone after signing out. The bar with the time answers the first, deleting the copies
+     on sign-out the second.
+     - **No ticking off offline**, on Lukas's word. It was offered as a second step (ticks kept on
+       the phone and sent later) and the answer was read only. So the list can be read in the shop and
+       ticked once there is signal.
+     - **The main tabs and what was opened, not the whole cookbook**: people mostly cook at home
+       with Wi-Fi, and it would need a download of its own.
+     - **Whole documents rather than data.** After a tap inside the app the browser has only the
+       part of the data that changed, so a copy is fetched again in full. One small extra request
+       per screen, and offline there is nothing but ordinary pages to open.
+     - **Changes are refused in one place**, a capture listener on the window, not in fifty forms:
+       a form added later is covered without knowing about it. Buttons are faded, not `disabled`,
+       so a tap can say why.
+     - **Asking first on coming back.** `refetchOnFocus` used to refetch blindly, and a failed
+       refetch makes SvelteKit load the page again: unlocking the phone with no signal replaced the
+       recipe on screen with "You're offline". Now `/api/health` is asked first.
+     - **Timers are noted on the phone** (`localStorage`, by when each ends). Offline every change
+       of screen is a new document, and the list in a copy could bring back a stopped timer.
+       Stopping one offline is noted too (`timer-client`) and sent on later. Before, the DELETE
+       was simply lost, and the stopped timer came back with the next load. It is noted before
+       the server is asked, so closing the app right after loses nothing, and sent on the next time
+       the app opens with a connection. Paused timers are noted as well: they exist on no server.
+     - **Old copies are renewed only by the worker of the build the server runs.** Two deploys in a
+       row otherwise had the worker in between fetch them all again on every screen, and file them
+       where it didn't look.
+     - **Copies survive a deploy**: they are fetched again from the new build before the old goes.
+       A copy whose build's scripts aren't on the phone yet is never opened: it would be a page
+       without a script or a style.
+     - **No deadline on data requests.** The first version failed one after 3 seconds in the
+       service worker. On a slow line that looped (the copy's own catching-up was cut off, which
+       loaded the page again), or ended on SvelteKit's error page. Now the page itself opens the
+       copy after 3 seconds, and the catching-up takes as long as it takes.
+     - Recipe photos are not copied: `/api/uploads` is already cached by the browser for a year.

@@ -3,7 +3,7 @@
  * empty it, and start over from onboarding with the AI key still there. On an
  * account and a household of its own, since it deletes the household.
  */
-import { expect, request, test, type Page } from '@playwright/test';
+import { expect, request, test, type Page, type Route } from '@playwright/test';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -54,12 +54,22 @@ test('fill and empty a tab, then start over and keep the AI key', async ({
 	await expect(row('Cooking')).toContainText('Cooking 3');
 	await expect(row('Tasks')).toContainText('Tasks 0');
 
-	// Offline, the sheet says so and stays; the page isn't swapped for an error.
-	await context.setOffline(true);
+	// A request that gets lost: the sheet says so and stays; the page isn't swapped for an error.
+	const lost = (route: Route) =>
+		route.request().method() === 'POST' ? route.abort() : route.fallback();
+	await context.route(/\/settings\?/, lost);
 	await sheet.getByRole('button', { name: 'Fill Tasks' }).click();
 	await expect(sheet.getByText("That didn't work. Try again.")).toBeVisible();
 	await expect(row('Tasks')).toContainText('Tasks 0');
+	await context.unroute(/\/settings\?/, lost);
+
+	// Offline nothing is sent at all (→ DECISIONS #368).
+	await context.setOffline(true);
+	await sheet.getByRole('button', { name: 'Fill Tasks' }).click();
+	await expect(page.getByText('Not possible offline')).toBeVisible();
+	await expect(row('Tasks')).toContainText('Tasks 0');
 	await context.setOffline(false);
+	await expect(page.getByText(/^Offline, as of /)).toBeHidden({ timeout: 15_000 });
 
 	await sheet.getByRole('button', { name: 'Fill Everything' }).click();
 	await expect(sheet.getByText('Everything: filled with example data.')).toBeVisible();

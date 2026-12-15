@@ -1739,8 +1739,27 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
   screen still refreshes on focus; they can subscribe the same way when they need to.
 - **Empty states**: every list has one (designs: [7d] [7e] [7f]).
 - **PWA**: installable (manifest + icons + service worker), portrait, `theme-color #F5F3EE`;
-  push works with the app closed. Offline: app shell renders with an offline notice; no offline
-  mutations in v1.
+  push works with the app closed.
+- **Offline the app is read only** (→ [DECISIONS #368](DECISIONS.md)). The phone keeps a copy of
+  Home, every tab, the recipe library, and each list, recipe (with its cook mode) and expense
+  that was opened on it. A screen's copy is replaced each time it loads or changes online, and
+  the main tabs' are refreshed in the background while the app is in use (at most every 2
+  minutes). Without a connection, or when the server takes longer than 3 seconds, the copy opens.
+  - A bar on top says how old it is: "Offline, as of 14:32", "… as of yesterday, 14:32". It goes
+    by itself once the server answers (asked again after 1.5 s, then every 10 s while the app is on
+    screen, and at once when a change is refused), and the
+    screen catches up.
+  - **Nothing can be changed.** Every button that would is faded; a tap on one, or a form sent
+    by the keyboard, says "Not possible offline". That includes ticking off a list.
+  - A link to a screen with no copy (Settings, the editors, a search or a filter, a recipe never
+    opened) stays where you are and says "Not available offline". Reached any other way it is the
+    "You're offline" page, in the phone's language, with a way to Home.
+  - Changing the language or the appearance fetches every copy again: both are part of it.
+  - Coming back to the app with no signal leaves the open screen alone.
+  - A cook timer already running goes on and rings in the open app. It can be stopped, which the
+    server hears of later; starting, pausing and "+1:00" wait for a connection. A
+    paused one stays paused from screen to screen.
+  - Signing out, or a session that has ended, deletes every copy on that device.
 
 ---
 
@@ -1795,7 +1814,7 @@ that comes forward gets lighter rather than darker (→ [DECISIONS #119, #120](D
   must not be.
 - **Member colours never change** between themes. A member's colour is household content, and
   someone whose avatar shifted hue at night would stop being recognisable at a glance.
-- The **offline page** follows the device only — it is served by the service worker, which
+- The **"You're offline" page** follows the device only — it is served by the service worker, which
   can't read the httpOnly cookie.
 
 ---

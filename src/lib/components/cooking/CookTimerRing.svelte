@@ -71,15 +71,15 @@
 			</button>
 		{:else}
 			{#if held}
-				<button type="button" class="control" onclick={() => timer.resume()}>
+				<button type="button" class="control" data-online-only onclick={() => timer.resume()}>
 					<Play size={17} strokeWidth={2} aria-hidden="true" />{m.cooking.cook.resume}
 				</button>
 			{:else}
-				<button type="button" class="control" onclick={() => timer.pause()}>
+				<button type="button" class="control" data-online-only onclick={() => timer.pause()}>
 					<Pause size={17} strokeWidth={2} aria-hidden="true" />{m.cooking.cook.pause}
 				</button>
 			{/if}
-			<button type="button" class="control" onclick={() => timer.addMinute()}>
+			<button type="button" class="control" data-online-only onclick={() => timer.addMinute()}>
 				{m.cooking.cook.addMinute}
 			</button>
 			<button type="button" class="control" onclick={() => timer.cancel()}>
