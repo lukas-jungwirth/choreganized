@@ -722,11 +722,6 @@ test('tapping a finished timer’s bar goes to look at it, and doesn’t stop it
 
 /** The warning over a timer just started (→ DECISIONS #360). */
 test.describe('the timer warning', () => {
-	// No track there (→ `canTrack`), which makes it the shorter list of what rings.
-	test.use({
-		userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1'
-	});
-
 	const warning = (page: Page) => page.getByRole('dialog', { name: 'Your timer is running' });
 	const chip = (page: Page) => page.getByRole('button', { name: 'Start 2:00 timer' });
 
@@ -744,13 +739,14 @@ test.describe('the timer warning', () => {
 		await openStepOne(page);
 		await chip(page).click();
 
-		// Only the open app rings on this phone. The timer is already going.
+		// Only the open app is promised, on this Android phone too (→ DECISIONS #363).
 		const sections = warning(page).locator('section');
 		await expect(sections.nth(0).getByRole('listitem')).toHaveText(['The app is open']);
 		await expect(sections.nth(1).getByRole('listitem')).toHaveText([
 			'The phone is locked',
 			'You are in another app',
-			'You swiped the app away'
+			'Music or a video is playing',
+			'The app is closed'
 		]);
 		// No notifications on this browser, so the sheet doesn't promise one.
 		await expect(sections.nth(1)).not.toContainText(/notification/i);
@@ -838,16 +834,7 @@ test.describe('on an Android phone', () => {
 		await page.getByRole('button', { name: 'Start cooking' }).click();
 		await page.getByRole('button', { name: 'Start 2:00 timer' }).click();
 
-		// This phone has the track, so a locked screen is on the list that rings (→ #360).
-		const warning = page.getByRole('dialog', { name: 'Your timer is running' });
-		await expect(warning.getByRole('listitem')).toHaveText([
-			'The app is open',
-			'The phone is locked',
-			'You are in another app',
-			'A video is playing, e.g. on YouTube',
-			'You swiped the app away'
-		]);
-		await warning.getByRole('button', { name: 'Got it' }).click();
+		await page.getByRole('button', { name: 'Got it' }).click();
 
 		// Two minutes of silence, and the minute the alarm rings for. The silence is
 		// measured once the ring has rendered, not at the tap (→ `AlarmTrack`), so a
@@ -858,6 +845,22 @@ test.describe('on an Android phone', () => {
 		};
 		await expect.poll(playing).toBeGreaterThan(175);
 		expect(await playing()).toBeLessThanOrEqual(180);
+
+		// Paused by the phone for three seconds, it resumes where the clock is (→ #364).
+		const position = () =>
+			page.evaluate(
+				() => (window as unknown as { tracks: HTMLMediaElement[] }).tracks[0].currentTime
+			);
+		await page.evaluate(() =>
+			(window as unknown as { tracks: HTMLMediaElement[] }).tracks[0].pause()
+		);
+		const stood = await position();
+		await page.waitForTimeout(3000);
+		expect(await position()).toBe(stood);
+		await page.evaluate(() =>
+			(window as unknown as { tracks: HTMLMediaElement[] }).tracks[0].play()
+		);
+		await expect.poll(position, { timeout: 1500 }).toBeGreaterThan(stood + 2.9);
 
 		const player = await page.evaluate(() => ({
 			title: navigator.mediaSession.metadata?.title,

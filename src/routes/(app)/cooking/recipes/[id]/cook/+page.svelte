@@ -29,7 +29,6 @@
 	import SetTimerSheet from '$lib/components/cooking/SetTimerSheet.svelte';
 	import TimerWarningSheet from '$lib/components/cooking/TimerWarningSheet.svelte';
 	import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
-	import { canTrack } from '$lib/alarm-track';
 	import { cookTimers, type CookTimer } from '$lib/cook-timer.svelte';
 	import { timerWarningDismissed } from '$lib/timer-warning';
 	import { keepScreenAwake } from '$lib/wake-lock';
@@ -572,10 +571,7 @@
 {/if}
 
 {#if warned?.phase === 'running'}
-	<TimerWarningSheet
-		hasTrack={canTrack(warned.totalSeconds * 1000)}
-		onclose={() => (warned = null)}
-	/>
+	<TimerWarningSheet onclose={() => (warned = null)} />
 {/if}
 
 <style>

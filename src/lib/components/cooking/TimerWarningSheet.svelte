@@ -1,8 +1,11 @@
 <!--
 	"Your timer is running" — what a started timer can and can't promise (→ SPEC
-	§4.6, DECISIONS #360, sketch design/sketches/timer-warning.html). It opens
+	§4.6, DECISIONS #360, #363, sketch design/sketches/timer-warning.html). It opens
 	over a timer that is already counting, so nobody waits for it, and the title
 	says so because the sheet covers the ring.
+
+	The same list on every phone: only the open app is sure enough to promise,
+	even where a track often rings a locked one (→ `alarm-track.ts`).
 
 	Only the button keeps the tick. Swiping the sheet away says "not now", which
 	is not the same as "never again".
@@ -12,8 +15,7 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import { messages } from '$lib/i18n';
 	import { readPushState } from '$lib/push-client';
-	import { dismissTimerWarning, timerCases, type TimerCase } from '$lib/timer-warning';
-	import ArrowUpFromLine from '@lucide/svelte/icons/arrow-up-from-line';
+	import { dismissTimerWarning } from '$lib/timer-warning';
 	import BellOff from '@lucide/svelte/icons/bell-off';
 	import BellRing from '@lucide/svelte/icons/bell-ring';
 	import Check from '@lucide/svelte/icons/check';
@@ -21,31 +23,30 @@
 	import Lock from '@lucide/svelte/icons/lock';
 	import Smartphone from '@lucide/svelte/icons/smartphone';
 	import SquarePlay from '@lucide/svelte/icons/square-play';
+	import SquareX from '@lucide/svelte/icons/square-x';
 
 	type Props = {
-		/** Whether this timer has a track that rings a locked phone (→ `canTrack`). */
-		hasTrack: boolean;
 		onclose: () => void;
 	};
 
-	let { hasTrack, onclose }: Props = $props();
+	let { onclose }: Props = $props();
 
 	const m = messages();
 
-	const ICONS = {
-		open: Smartphone,
-		locked: Lock,
-		otherApp: LayoutGrid,
-		video: SquarePlay,
-		swiped: ArrowUpFromLine
-	};
+	const { cases } = m.cooking.cook.warning;
+
+	const RINGS = [{ icon: Smartphone, text: cases.open }];
+	const SILENT = [
+		{ icon: Lock, text: cases.locked },
+		{ icon: LayoutGrid, text: cases.otherApp },
+		{ icon: SquarePlay, text: cases.media },
+		{ icon: SquareX, text: cases.closed }
+	];
 
 	let open = $state(true);
 	let never = $state(false);
 	/** Whether this device gets the notification. Where it doesn't, the sheet promises none. */
 	let notified = $state(false);
-
-	const cases = $derived(timerCases(hasTrack));
 
 	$effect(() => {
 		if (!open) onclose();
@@ -64,13 +65,12 @@
 	}
 </script>
 
-{#snippet lines(list: TimerCase[])}
+{#snippet lines(list: typeof SILENT)}
 	<ul>
-		{#each list as name (name)}
-			{@const Icon = ICONS[name]}
+		{#each list as { icon: Icon, text } (text)}
 			<li>
 				<Icon size={20} strokeWidth={2} aria-hidden="true" />
-				{m.cooking.cook.warning.cases[name]}
+				{text}
 			</li>
 		{/each}
 	</ul>
@@ -86,14 +86,14 @@
 		<h3>
 			<BellRing size={17} strokeWidth={2.2} aria-hidden="true" />{m.cooking.cook.warning.rings}
 		</h3>
-		{@render lines(cases.rings)}
+		{@render lines(RINGS)}
 	</section>
 
 	<section class="silent">
 		<h3>
 			<BellOff size={17} strokeWidth={2.2} aria-hidden="true" />{m.cooking.cook.warning.silent}
 		</h3>
-		{@render lines(cases.silent)}
+		{@render lines(SILENT)}
 		{#if notified}<p class="then">{m.cooking.cook.warning.notified}</p>{/if}
 	</section>
 

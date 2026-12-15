@@ -34,6 +34,17 @@ const SILENCE_CHUNK_BYTES = 1 << 20;
 /** About 230 MB of file. A roast still fits; twelve hours would be 1.4 GB. */
 export const MAX_WAIT_MS = 2 * 60 * 60 * 1000;
 
+/**
+ * How late anything still makes a noise for a timer nobody rang. The server
+ * rings on time unless it was down, and its catch-up stops at this same age
+ * (→ `CATCH_UP_MS` in `services/cook-timers.ts`): past it, a sudden alarm is a
+ * surprise about a pan that has long been dealt with, and the clock says enough.
+ */
+export const LATE_RING_MS = 10 * 60 * 1000;
+
+/** Further behind the clock than this, a track was paused, not just slow to start. */
+const DRIFT_SECONDS = 0.5;
+
 /** Rendered once, the first time a timer needs it. */
 let ring: Promise<Uint8Array> | null = null;
 
@@ -105,12 +116,34 @@ export class AlarmTrack {
 
 				// Measured here, not at the tap: rendering the ring the first time
 				// takes a moment, and the ring still has to land on the second.
-				this.#url = URL.createObjectURL(buildTrack(bytes, endsAt - Date.now()));
+				const builtAt = Date.now();
+				this.#url = URL.createObjectURL(buildTrack(bytes, endsAt - builtAt));
+				this.#audio.addEventListener('play', () => this.#catchUp(builtAt, endsAt));
 				this.#audio.src = this.#url;
 				this.#audio.play().catch(() => this.stop());
 			},
 			() => this.stop()
 		);
+	}
+
+	/**
+	 * Back on the clock after a pause (→ DECISIONS #364). A phone call or another
+	 * app can pause the track, and it resumes where it stood: three minutes of call
+	 * made the ring three minutes late, and the live alarm stood down for it. Past
+	 * zero it goes straight to the ring, and long past it, nowhere.
+	 */
+	#catchUp(builtAt: number, endsAt: number): void {
+		const now = Date.now();
+		const ringsFrom = (endsAt - builtAt) / 1000;
+		if (this.#audio.currentTime >= ringsFrom) return;
+
+		if (now - endsAt > LATE_RING_MS) {
+			this.stop();
+			return;
+		}
+
+		const due = Math.min((now - builtAt) / 1000, ringsFrom);
+		if (due - this.#audio.currentTime > DRIFT_SECONDS) this.#audio.currentTime = due;
 	}
 
 	/**
@@ -140,17 +173,13 @@ function supported(): boolean {
 	);
 }
 
-/** Whether a timer this long gets a track here. The warning sheet says what follows from it. */
-export function canTrack(waitMs: number): boolean {
-	return waitMs > 0 && waitMs <= MAX_WAIT_MS && supported();
-}
-
 /**
  * Start a track ringing at `endsAt`, if this phone and this length allow one.
  * Call it from a tap: `play()` refuses otherwise, and the track then quietly stops.
  */
 export function startTrack(endsAt: number): AlarmTrack | null {
-	if (!canTrack(endsAt - Date.now())) return null;
+	const waitMs = endsAt - Date.now();
+	if (waitMs <= 0 || waitMs > MAX_WAIT_MS || !supported()) return null;
 
 	try {
 		return new AlarmTrack(ringBytes(), endsAt);

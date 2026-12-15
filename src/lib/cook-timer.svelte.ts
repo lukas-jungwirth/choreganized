@@ -34,7 +34,14 @@
 import { browser } from '$app/environment';
 import type { Messages } from './i18n';
 import { primeAlarm, ringAlarm, stopAlarm } from './alarm';
-import { type AlarmTrack, clearPlayer, setPlayer, setPlayerStop, startTrack } from './alarm-track';
+import {
+	LATE_RING_MS,
+	type AlarmTrack,
+	clearPlayer,
+	setPlayer,
+	setPlayerStop,
+	startTrack
+} from './alarm-track';
 import { TIMERS_MAX, timerHref, type TimerStoppedMessage } from './utils/timer-parse';
 import {
 	claimTimerAlert,
@@ -82,14 +89,6 @@ const CLAIM_LEAD_MS = 2000;
  * cancelled — a timer on screen that rings nothing.
  */
 const RELEASE_GRACE_MS = 10_000;
-
-/**
- * How late this page will still make a noise for a timer nobody rang. The server
- * rings on time unless it was down, and its catch-up stops at this same age
- * (→ `CATCH_UP_MS` in `services/cook-timers.ts`): past it, a sudden alarm is a
- * surprise about a pan that has long been dealt with, and the clock says enough.
- */
-const LATE_RING_MS = 10 * 60 * 1000;
 
 /** DOM identity for `{#each}`, nothing more — see `CookTimer.key`. */
 let nextKey = 0;
@@ -618,7 +617,11 @@ export class CookTimer {
 
 		// `#id` stays: Stop still has to tell the server, or the row comes back.
 		// Stopped while the claim was out? Then there is nothing left to ring for.
-		if (owned && this.phase === 'rang' && this.overMs < LATE_RING_MS) ringAlarm();
+		if (owned && this.phase === 'rang' && this.overMs < LATE_RING_MS) {
+			// A paused track that comes back later would ring a second time.
+			this.silence();
+			ringAlarm();
+		}
 	}
 }
 

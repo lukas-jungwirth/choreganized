@@ -5371,3 +5371,18 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - The invite step and the invite landing no longer name the shopping list, tasks and meal
        plan: the household may not have them. The landing also stopped saying "with Google", since
        an email code works too (#178).
+363. **The timer warning promises the open app and nothing more** (Lukas 2026-12-15, after his
+     phone paused the track during a timer; replaces #360's "one sheet, sorted by phone"). #360
+     listed a locked phone and another app under "Normally rings" on Android, because the track had
+     rung there. A track the system can pause is not a promise, so both moved down, every phone
+     gets the same list, and "swiped away" is "closed" again: with no case that rings in the
+     background, the difference no longer matters. The track stays, since it often does ring;
+     the line under the group says "perhaps only the notification" for that reason.
+364. **A track the phone paused catches up with the clock** (2026-12-15; found while looking into
+     Lukas's paused track; → `AlarmTrack` `#catchUp`). A paused track resumed where it stood, so a
+     three-minute call made the ring three minutes late, even with the app open: the live alarm
+     saw a playing track and stood down. On resuming it now jumps to where the clock is, past zero
+     straight to the ring, and more than 10 minutes past it stays quiet. Once the live alarm has
+     rung in its place the track is dropped, so it can't ring again later.
+     - **Not resumed by force.** What paused it is unknown, and restarting a track from a hidden
+       page is what Android 17 restricts. Coming back to the app and tapping still starts a new one.

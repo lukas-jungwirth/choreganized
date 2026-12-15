@@ -1317,10 +1317,10 @@ export const de: Messages = {
 					open: 'Die App ist offen',
 					locked: 'Das Handy ist gesperrt',
 					otherApp: 'Du bist in einer anderen App',
-					video: 'Ein Video läuft, z.\u00a0B. auf YouTube',
-					swiped: 'Du hast die App weggewischt'
+					media: 'Musik oder ein Video läuft',
+					closed: 'Die App ist geschlossen'
 				},
-				notified: 'Dann kommt nur die Benachrichtigung.',
+				notified: 'Dann kommt vielleicht nur die Benachrichtigung.',
 				tip: 'Wenn es darauf ankommt, stell zusätzlich einen Timer.',
 				never: 'Nicht mehr anzeigen',
 				understood: 'Verstanden'
