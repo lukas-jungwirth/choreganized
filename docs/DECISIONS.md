@@ -5308,3 +5308,21 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      meal from "Add to plan" (`slotForRecipe`, replacing `nextFreeSlot`), so a salad joins
      dinner rather than landing on a free lunch. The shopping pick stays one per dish; cook mode
      stays one recipe.
+
+359. **The owner decides which tabs there are, every member their order** (2026-12-15; Lukas). First
+     proposed as one personal setting (hide and order your own bar). Lukas asked how a tab then
+     ever goes for everyone, and it couldn't: each member would have to hide it, and a housemate
+     could still put you in an expense on a tab you don't see. So on/off is the household's and the
+     owner's, like the name and the AI keys; only the order is yours. What that costs: you can't
+     hide a tab your housemates use, only drag it to the end.
+     - `households.tabsOff` stores what is **off**, so a tab the app gains later is on for everyone;
+       `members.tabOrder` is null until touched and keeps switched-off tabs in their place
+       (`$lib/utils/tabs`, migration 0034).
+     - Closed in one place: `requireMember` knows the route, so it sends every load and action under
+       an off tab Home. The sweeps (`reminders`, `holidays`, `expense-recurrences`) ask `isTabOff`.
+     - Turning Expenses on skips the occurrences missed, and turning Tasks on marks what slipped as
+       nudged: a backlog of rents or a burst of pushes is nobody's wish.
+     - The album still counts the two reminder raccoons, which a household without Tasks can't
+       meet; not worth an album size per household.
+     - "Features" / "Bereiche", not "Tabs": it turns off more than a tab. The onboarding step for
+       it comes later, at Lukas's request.

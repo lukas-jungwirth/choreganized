@@ -25,6 +25,7 @@ import {
 import { db } from '../db';
 import { holidayNotices, households, members } from '../db/schema';
 import { sendToUser, type PayloadFor } from '../push';
+import { isTabOff } from './household';
 import { isAway } from './tasks';
 
 /** What the banner renders — the closure, plus which notice a tap answers. */
@@ -177,6 +178,9 @@ export async function sendClosureReminders(
 
 	const closure = closureAhead(today);
 	if (!closure) return { notices: 0, devices: 0 };
+
+	// The notice is about shopping, and leads to the list (→ SPEC §14).
+	if (isTabOff(householdId, 'shopping')) return { notices: 0, devices: 0 };
 
 	// Rows for closures already under way can never be read again — the notice
 	// window ends before the first shut day. Swept here rather than in a job of

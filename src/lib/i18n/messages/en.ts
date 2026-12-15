@@ -2625,6 +2625,60 @@ export const en = {
 			remove: (word: string) => `Remove ${word}`
 		},
 
+		/**
+		 * Which tabs the household has (→ SPEC §14). The owner's switches; everyone
+		 * else reads the row. The tabs' names are `nav`'s.
+		 */
+		features: {
+			row: 'Features',
+			all: 'All on',
+			some: (on: number, total: number) => `${on} of ${total}`,
+			title: 'Features',
+			subtitle: 'Choose what your household uses. This changes the tabs for everyone.',
+			details: {
+				shopping: 'Shopping lists and checklists',
+				cooking: 'Meal plan and recipes',
+				tasks: 'Recurring chores and points',
+				expenses: 'Who paid and who owes whom'
+			},
+			note: 'Home is always there, and at least one other tab stays on.',
+			confirm: {
+				title: (tab: string) => `Turn off ${tab}?`,
+				forEveryone: 'The tab goes for everyone in your household.',
+				/** What stays behind it. Only asked when there is something. */
+				stays: {
+					shopping: (count: number) =>
+						count === 1
+							? 'Nothing is deleted. The open item is back when you turn it on again.'
+							: `Nothing is deleted. The ${count} open items are back when you turn it on again.`,
+					cooking: (count: number) =>
+						count === 1
+							? 'Nothing is deleted. Your recipe is back when you turn it on again.'
+							: `Nothing is deleted. Your ${count} recipes are back when you turn it on again.`,
+					tasks: (count: number) =>
+						count === 1
+							? 'Nothing is deleted. Your task is back when you turn it on again, and nobody is reminded until then.'
+							: `Nothing is deleted. Your ${count} tasks are back when you turn it on again, and nobody is reminded until then.`,
+					expenses: (count: number) =>
+						count === 1
+							? 'Nothing is deleted. The entry is back when you turn it on again.'
+							: `Nothing is deleted. The ${count} entries are back when you turn it on again.`
+				},
+				unsettled: (amount: string) => `${amount} is not settled yet.`,
+				repeating: 'Repeating expenses are not added while it is off.',
+				turnOff: 'Turn off for everyone'
+			}
+		},
+
+		/** The reader's own order of the tabs (→ SPEC §14). */
+		tabOrder: {
+			row: 'Tab order',
+			title: 'Tab order',
+			subtitle: 'Drag the tabs into your order. This changes only your own app.',
+			alwaysFirst: 'Always first',
+			move: (tab: string) => `Move ${tab}`
+		},
+
 		/** AI features [6a] — the household's own provider keys (→ plan 20, SPEC §6).
 		 *  The keys stay server-side; this screen only ever sees a masked hint. */
 		ai: {
@@ -3193,7 +3247,8 @@ export const en = {
 			'transfer-first': 'Make someone else the owner first. A household needs one.',
 			'remove-self': 'To leave yourself, use Leave household in Settings.',
 			'stale-roster':
-				'You’re the only one here now, so leaving would delete the household. Reload and confirm again.'
+				'You’re the only one here now, so leaving would delete the household. Reload and confirm again.',
+			'last-tab': 'At least one tab besides Home stays on.'
 		},
 
 		/** The two profile fields, wherever they're written. */

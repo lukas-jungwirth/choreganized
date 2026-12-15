@@ -21,6 +21,7 @@
 	import EnablePush from '$lib/components/EnablePush.svelte';
 	import HomeIcon from '$lib/components/icons/HomeIcon.svelte';
 	import AiFeaturesSheet from '$lib/components/settings/AiFeaturesSheet.svelte';
+	import FeaturesSheet from '$lib/components/settings/FeaturesSheet.svelte';
 	import FeedbackSheet from '$lib/components/settings/FeedbackSheet.svelte';
 	import HouseholdNameSheet from '$lib/components/settings/HouseholdNameSheet.svelte';
 	import LanguageSheet from '$lib/components/settings/LanguageSheet.svelte';
@@ -29,6 +30,7 @@
 	import ReceiptIcon from '$lib/components/icons/ReceiptIcon.svelte';
 	import PrefRow from '$lib/components/settings/PrefRow.svelte';
 	import ProfileSheet from '$lib/components/settings/ProfileSheet.svelte';
+	import TabOrderSheet from '$lib/components/settings/TabOrderSheet.svelte';
 	import ThemeSheet from '$lib/components/settings/ThemeSheet.svelte';
 	import UnitsSheet from '$lib/components/settings/UnitsSheet.svelte';
 	import SubHeader from '$lib/components/shell/SubHeader.svelte';
@@ -39,7 +41,9 @@
 	import { LOCALE_NAMES, isLocale, messages } from '$lib/i18n';
 	import { preloadData } from '$lib/preload';
 	import { legalHref } from '$lib/utils/legal';
+	import { TAB_KEYS } from '$lib/utils/tabs';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
 	import Info from '@lucide/svelte/icons/info';
 	import PawPrint from '@lucide/svelte/icons/paw-print';
 	import Scale from '@lucide/svelte/icons/scale';
@@ -61,7 +65,9 @@
 	let editingProfile = $state(false);
 	let choosingLanguage = $state(false);
 	let choosingTheme = $state(false);
+	let orderingTabs = $state(false);
 	let renamingHousehold = $state(false);
+	let choosingFeatures = $state(false);
 	let editingAi = $state(false);
 	let expenseSettings = $state(false);
 	let editingUnits = $state(false);
@@ -73,6 +79,31 @@
 
 	const me = $derived(data.currentMember);
 	const owner = $derived(me.role === 'owner');
+
+	/**
+	 * A setting for a tab the household turned off goes with it (→ SPEC §14): a
+	 * switch for pushes that can't come, or units for recipes nobody can open,
+	 * is a question without an answer.
+	 */
+	const has = $derived({
+		shopping: data.tabs.includes('shopping'),
+		cooking: data.tabs.includes('cooking'),
+		tasks: data.tabs.includes('tasks'),
+		expenses: data.tabs.includes('expenses')
+	});
+
+	/** "All on" or "3 of 4": which ones, the tab bar under it already says. */
+	const featuresValue = $derived(
+		data.tabs.length === TAB_KEYS.length
+			? m.settings.features.all
+			: m.settings.features.some(data.tabs.length, TAB_KEYS.length)
+	);
+
+	/** What is still owed across the household, for the confirm that turns Expenses off. */
+	const unsettled = $derived(
+		Object.values(data.expenses.balances).reduce((sum, balance) => sum + Math.max(balance, 0), 0)
+	);
+
 	/** Everyone else's colours — the picker marks each with its wearer (SPEC §1.5). */
 	const takenColors = $derived(
 		data.members
@@ -286,6 +317,14 @@
 			<ChevronRight size={15} strokeWidth={2} class="chevron" />
 		</span>
 	</button>
+	<!-- Your own bar only; which tabs there are is the household's, below. With
+		 one tab there is nothing to put in order. -->
+	{#if data.tabs.length > 1}
+		<button type="button" class="row" onclick={() => (orderingTabs = true)}>
+			<span class="label">{m.settings.tabOrder.row}</span>
+			<ChevronRight size={15} strokeWidth={2} class="chevron" />
+		</button>
+	{/if}
 </RowGroup>
 
 <!-- Two groups, not one list (→ DECISIONS #130). What you want to hear
@@ -293,42 +332,50 @@
 	 push can reach *this* browser is a separate, per-device fact the browser
 	 owns. Stacked in one `RowGroup` the first row read as a master switch over
 	 the other three, which it never was. Content first, delivery second. -->
-<h2 class="section">{m.settings.notifications}</h2>
+{#if has.tasks || has.shopping || has.expenses}
+	<h2 class="section">{m.settings.notifications}</h2>
 
-<RowGroup>
-	<PrefRow
-		pref="notifyTaskReminders"
-		label={m.settings.prefs.taskReminders}
-		detail={m.settings.prefs.taskRemindersDetail}
-		checked={data.prefs.notifyTaskReminders}
-	/>
-	<PrefRow
-		pref="notifyOverdueNudges"
-		label={m.settings.prefs.overdueNudges}
-		detail={m.settings.prefs.overdueNudgesDetail}
-		checked={data.prefs.notifyOverdueNudges}
-	/>
-	<PrefRow
-		pref="notifyShoppingUpdates"
-		label={m.settings.prefs.shoppingUpdates}
-		detail={m.settings.prefs.shoppingUpdatesDetail}
-		checked={data.prefs.notifyShoppingUpdates}
-	/>
-	<PrefRow
-		pref="notifyShopClosures"
-		label={m.settings.prefs.shopClosures}
-		detail={m.settings.prefs.shopClosuresDetail}
-		checked={data.prefs.notifyShopClosures}
-	/>
-	<PrefRow
-		pref="notifyExpenses"
-		label={m.settings.prefs.expenses}
-		detail={m.settings.prefs.expensesDetail}
-		checked={data.prefs.notifyExpenses}
-	/>
-</RowGroup>
+	<RowGroup>
+		{#if has.tasks}
+			<PrefRow
+				pref="notifyTaskReminders"
+				label={m.settings.prefs.taskReminders}
+				detail={m.settings.prefs.taskRemindersDetail}
+				checked={data.prefs.notifyTaskReminders}
+			/>
+			<PrefRow
+				pref="notifyOverdueNudges"
+				label={m.settings.prefs.overdueNudges}
+				detail={m.settings.prefs.overdueNudgesDetail}
+				checked={data.prefs.notifyOverdueNudges}
+			/>
+		{/if}
+		{#if has.shopping}
+			<PrefRow
+				pref="notifyShoppingUpdates"
+				label={m.settings.prefs.shoppingUpdates}
+				detail={m.settings.prefs.shoppingUpdatesDetail}
+				checked={data.prefs.notifyShoppingUpdates}
+			/>
+			<PrefRow
+				pref="notifyShopClosures"
+				label={m.settings.prefs.shopClosures}
+				detail={m.settings.prefs.shopClosuresDetail}
+				checked={data.prefs.notifyShopClosures}
+			/>
+		{/if}
+		{#if has.expenses}
+			<PrefRow
+				pref="notifyExpenses"
+				label={m.settings.prefs.expenses}
+				detail={m.settings.prefs.expensesDetail}
+				checked={data.prefs.notifyExpenses}
+			/>
+		{/if}
+	</RowGroup>
 
-<p class="note">{m.settings.prefs.note}</p>
+	<p class="note">{m.settings.prefs.note}</p>
+{/if}
 
 <h2 class="section">{m.settings.thisDevice}</h2>
 
@@ -355,11 +402,14 @@
 
 {#if testResult}<p class="result">{testResult}</p>{/if}
 
-<h2 class="section">{m.settings.awayMode}</h2>
+<!-- The pause is about chores, so it goes with them. -->
+{#if has.tasks}
+	<h2 class="section">{m.settings.awayMode}</h2>
 
-<RowGroup>
-	<AwayControl today={data.today} awayUntil={me.awayUntil} surface="row" />
-</RowGroup>
+	<RowGroup>
+		<AwayControl today={data.today} awayUntil={me.awayUntil} surface="row" />
+	</RowGroup>
+{/if}
 
 <h2 class="section">{m.settings.household}</h2>
 
@@ -388,45 +438,68 @@
 		</span>
 	</a>
 
-	<!-- AI features [plan 20] — the owner sets the providers, everyone else sees
-		 which one the house runs on (→ SPEC §6). Like the house name, a control for
-		 the owner and a plain fact for the rest. -->
+	<!-- Which tabs the house has (→ SPEC §14): the owner's switches, a plain fact
+		 for everyone else, like the name and the AI features. -->
 	{#if owner}
-		<button type="button" class="row" onclick={() => (editingAi = true)}>
-			<span class="tile" aria-hidden="true"><Sparkles size={18} strokeWidth={1.9} /></span>
-			<span class="label whole">{m.settings.ai.row}</span>
-			<span class="value long">{aiValue}</span>
+		<button type="button" class="row" onclick={() => (choosingFeatures = true)}>
+			<span class="tile" aria-hidden="true"><LayoutGrid size={18} strokeWidth={1.9} /></span>
+			<span class="label">{m.settings.features.row}</span>
+			<span class="value">{featuresValue}</span>
 			<ChevronRight size={15} strokeWidth={2} class="chevron" />
 		</button>
 	{:else}
 		<div class="row">
-			<span class="tile" aria-hidden="true"><Sparkles size={18} strokeWidth={1.9} /></span>
-			<span class="label whole">{m.settings.ai.row}</span>
-			<span class="value long">{aiValue}</span>
+			<span class="tile" aria-hidden="true"><LayoutGrid size={18} strokeWidth={1.9} /></span>
+			<span class="label">{m.settings.features.row}</span>
+			<span class="value">{featuresValue}</span>
 		</div>
 	{/if}
 
-	<!-- The currency (owner, before the first expense) and the default split
-		 (anyone) — one sheet, shared with the Expenses tab (→ SPEC §11.10). -->
-	<button type="button" class="row" onclick={() => (expenseSettings = true)}>
-		<span class="tile" aria-hidden="true"><ReceiptIcon size={18} strokeWidth={1.9} /></span>
-		<span class="label">{m.expenses.settings.row}</span>
-		<span class="end">
-			<span class="value">{data.expenses.currency}</span>
-			<ChevronRight size={15} strokeWidth={2} class="chevron" />
-		</span>
-	</button>
+	{#if has.cooking}
+		<!-- AI features [plan 20] — the owner sets the providers, everyone else sees
+			 which one the house runs on (→ SPEC §6). Like the house name, a control for
+			 the owner and a plain fact for the rest. -->
+		{#if owner}
+			<button type="button" class="row" onclick={() => (editingAi = true)}>
+				<span class="tile" aria-hidden="true"><Sparkles size={18} strokeWidth={1.9} /></span>
+				<span class="label whole">{m.settings.ai.row}</span>
+				<span class="value long">{aiValue}</span>
+				<ChevronRight size={15} strokeWidth={2} class="chevron" />
+			</button>
+		{:else}
+			<div class="row">
+				<span class="tile" aria-hidden="true"><Sparkles size={18} strokeWidth={1.9} /></span>
+				<span class="label whole">{m.settings.ai.row}</span>
+				<span class="value long">{aiValue}</span>
+			</div>
+		{/if}
+	{/if}
 
-	<!-- The household's own unit words (→ plan 46): added in a recipe's unit
-		 panel, removed here. -->
-	<button type="button" class="row" onclick={() => (editingUnits = true)}>
-		<span class="tile" aria-hidden="true"><Ruler size={18} strokeWidth={1.9} /></span>
-		<span class="label">{m.settings.units.row}</span>
-		<span class="end">
-			<span class="value">{data.units.length}</span>
-			<ChevronRight size={15} strokeWidth={2} class="chevron" />
-		</span>
-	</button>
+	{#if has.expenses}
+		<!-- The currency (owner, before the first expense) and the default split
+			 (anyone) — one sheet, shared with the Expenses tab (→ SPEC §11.10). -->
+		<button type="button" class="row" onclick={() => (expenseSettings = true)}>
+			<span class="tile" aria-hidden="true"><ReceiptIcon size={18} strokeWidth={1.9} /></span>
+			<span class="label">{m.expenses.settings.row}</span>
+			<span class="end">
+				<span class="value">{data.expenses.currency}</span>
+				<ChevronRight size={15} strokeWidth={2} class="chevron" />
+			</span>
+		</button>
+	{/if}
+
+	{#if has.cooking}
+		<!-- The household's own unit words (→ plan 46): added in a recipe's unit
+			 panel, removed here. -->
+		<button type="button" class="row" onclick={() => (editingUnits = true)}>
+			<span class="tile" aria-hidden="true"><Ruler size={18} strokeWidth={1.9} /></span>
+			<span class="label">{m.settings.units.row}</span>
+			<span class="end">
+				<span class="value">{data.units.length}</span>
+				<ChevronRight size={15} strokeWidth={2} class="chevron" />
+			</span>
+		</button>
+	{/if}
 </RowGroup>
 
 <!-- The app itself, under the house: reporting a bug is not a household
@@ -545,6 +618,20 @@
 
 {#if choosingTheme}
 	<ThemeSheet chosen={data.chosenTheme} onclose={() => (choosingTheme = false)} />
+{/if}
+
+{#if orderingTabs}
+	<TabOrderSheet tabs={data.tabs} onclose={() => (orderingTabs = false)} />
+{/if}
+
+{#if choosingFeatures}
+	<FeaturesSheet
+		tabs={data.tabs}
+		contents={data.tabContents}
+		unsettled={unsettled > 0 ? m.expenses.money(unsettled, data.expenses.currency) : null}
+		repeating={Object.values(data.expenses.series).some((names) => names.length > 0)}
+		onclose={() => (choosingFeatures = false)}
+	/>
 {/if}
 
 {#if renamingHousehold}

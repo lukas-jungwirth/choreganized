@@ -14,7 +14,7 @@
 import { fail, type Actions, type RequestEvent } from '@sveltejs/kit';
 import { catalog } from '$lib/i18n';
 import { readPlanForm, readServings } from '$lib/utils/recipes';
-import { requireMember } from './guards';
+import { requireMember, requireTab } from './guards';
 import { planMeal, removeMeal } from './services/meals';
 import { addRecipeIngredients } from './services/recipe-shopping';
 
@@ -47,6 +47,7 @@ export const mealPlanActions = {
 	 */
 	addToList: async (event: RequestEvent) => {
 		const { householdId, member } = requireMember(event);
+		requireTab(householdId, 'shopping');
 		const form = await event.request.formData();
 
 		const shopping = addRecipeIngredients(householdId, member.id, {

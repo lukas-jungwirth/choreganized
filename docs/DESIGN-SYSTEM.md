@@ -302,7 +302,8 @@ none` — the knob's `transform` otherwise paints it over the input and swallows
   editor and the import review; no screen keeps its primary action top right.
 - **FAB** — 54px sage circle, `--shadow-fab`, above the tab bar and pinned to the 480px
   column's right edge, not the viewport's.
-- **TabBar** — fixed, 84px, `--tabbar-bg` + `backdrop-filter: blur(16px)`, top hairline
+- **TabBar** — Home plus the tabs it is given (`tabs`, → SPEC §14; icons in `shell/tab-icons.ts`,
+  shared with Settings' Features and Tab order sheets), spaced evenly below four; fixed, 84px, `--tabbar-bg` + `backdrop-filter: blur(16px)`, top hairline
   `--border-soft`; icon 23px + 11px label; active sage/600, inactive `--text-5`/500;
   badge: `--danger` pill, white 10px 700, 1.5px white ring. Bottom-centred on the shell, so it
   lines up with the column on a desktop window.

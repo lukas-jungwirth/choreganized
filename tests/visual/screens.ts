@@ -29,9 +29,9 @@ export type Screen = {
 	 * Another seeded household than `visual` (→ tests/e2e/accounts.ts): `guests`
 	 * spent the sketch's weekend with Jonas (→ plan 38); `fullhouse` has a member
 	 * per colour, eight; `cookbook` has the recipe-filters sketch's tagged
-	 * library (→ plan 40). All unmutated, like `visual`.
+	 * library (→ plan 40); `fewtabs` has only Lists and Expenses on. All unmutated, like `visual`.
 	 */
-	account?: 'guests' | 'fullhouse' | 'cookbook' | 'cook';
+	account?: 'guests' | 'fullhouse' | 'cookbook' | 'cook' | 'fewtabs';
 };
 
 export async function openRecipe(page: Page): Promise<void> {
@@ -84,6 +84,13 @@ export const COOK_WORDS = {
 		ingredients: /^Zutaten/
 	}
 };
+
+/** Settings → Features, the owner's switches (→ SPEC §14). */
+async function openFeatures(page: Page): Promise<void> {
+	await page.goto('/settings');
+	await page.getByRole('button', { name: /^Features/ }).click();
+	await page.getByRole('dialog', { name: 'Features' }).waitFor();
+}
 
 /** The risotto's cook mode (`--long-step`, the `cook` account), at `step`. */
 async function openRisottoCook(page: Page, step: number): Promise<void> {
@@ -801,6 +808,30 @@ export const SCREENS: Screen[] = [
 		theme: 'dark',
 		bottom: true
 	},
+	// Which tabs there are, the confirm before one goes, and the order of your
+	// own bar (→ SPEC §14). Nothing is saved; `fewtabs` is what it comes to.
+	{ name: 'settings-features', route: '/(app)/settings', path: '', navigate: openFeatures },
+	{
+		name: 'settings-features-off',
+		route: '/(app)/settings',
+		path: '',
+		navigate: async (page) => {
+			await openFeatures(page);
+			await page.getByRole('dialog').getByRole('checkbox', { name: 'Expenses' }).click();
+			await page.getByRole('dialog', { name: 'Turn off Expenses?' }).waitFor();
+		}
+	},
+	{
+		name: 'settings-tab-order',
+		route: '/(app)/settings',
+		path: '',
+		navigate: async (page) => {
+			await page.goto('/settings');
+			await page.getByRole('button', { name: 'Tab order' }).click();
+			await page.getByRole('dialog', { name: 'Tab order' }).waitFor();
+		}
+	},
+	{ name: 'home-few-tabs', route: '/(app)/home', path: '/home', account: 'fewtabs' },
 	// A member per colour (`--full-house`): every place that lists the whole
 	// household, at its widest — the standings strip's "+4", the leaderboard,
 	// the roster, and the colour picker with seven of eight taken.

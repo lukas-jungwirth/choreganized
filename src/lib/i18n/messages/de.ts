@@ -2083,6 +2083,54 @@ export const de: Messages = {
 			remove: (word: string) => `${word} entfernen`
 		},
 
+		features: {
+			row: 'Bereiche',
+			all: 'Alle an',
+			some: (on: number, total: number) => `${on} von ${total}`,
+			title: 'Bereiche',
+			subtitle: 'Wähl aus, was euer Haushalt nutzt. Das ändert die Tabs für alle.',
+			details: {
+				shopping: 'Einkaufslisten und Checklisten',
+				cooking: 'Essensplan und Rezepte',
+				tasks: 'Wiederkehrende Aufgaben und Punkte',
+				expenses: 'Wer gezahlt hat und wer wem etwas schuldet'
+			},
+			note: 'Start ist immer da, und mindestens ein weiterer Tab bleibt an.',
+			confirm: {
+				title: (tab: string) => `${tab} ausschalten?`,
+				forEveryone: 'Der Tab verschwindet für alle in eurem Haushalt.',
+				stays: {
+					shopping: (count: number) =>
+						count === 1
+							? 'Es wird nichts gelöscht. Der offene Eintrag ist wieder da, sobald du den Bereich einschaltest.'
+							: `Es wird nichts gelöscht. Die ${count} offenen Einträge sind wieder da, sobald du den Bereich einschaltest.`,
+					cooking: (count: number) =>
+						count === 1
+							? 'Es wird nichts gelöscht. Euer Rezept ist wieder da, sobald du den Bereich einschaltest.'
+							: `Es wird nichts gelöscht. Eure ${count} Rezepte sind wieder da, sobald du den Bereich einschaltest.`,
+					tasks: (count: number) =>
+						count === 1
+							? 'Es wird nichts gelöscht. Eure Aufgabe ist wieder da, sobald du den Bereich einschaltest. Bis dahin wird niemand erinnert.'
+							: `Es wird nichts gelöscht. Eure ${count} Aufgaben sind wieder da, sobald du den Bereich einschaltest. Bis dahin wird niemand erinnert.`,
+					expenses: (count: number) =>
+						count === 1
+							? 'Es wird nichts gelöscht. Der Eintrag ist wieder da, sobald du den Bereich einschaltest.'
+							: `Es wird nichts gelöscht. Die ${count} Einträge sind wieder da, sobald du den Bereich einschaltest.`
+				},
+				unsettled: (amount: string) => `${amount} sind noch nicht ausgeglichen.`,
+				repeating: 'Wiederkehrende Ausgaben werden währenddessen nicht eingetragen.',
+				turnOff: 'Für alle ausschalten'
+			}
+		},
+
+		tabOrder: {
+			row: 'Reihenfolge der Tabs',
+			title: 'Reihenfolge der Tabs',
+			subtitle: 'Zieh die Tabs in deine Reihenfolge. Das ändert nur deine eigene App.',
+			alwaysFirst: 'Immer zuerst',
+			move: (tab: string) => `${tab} verschieben`
+		},
+
 		ai: {
 			row: 'KI-Funktionen',
 			notSet: 'Nicht eingerichtet',
@@ -2544,7 +2592,8 @@ export const de: Messages = {
 			'transfer-first': 'Mach zuerst jemand anderen zur Besitzer:in. Ein Haushalt braucht eine.',
 			'remove-self': 'Zum Selbst-Gehen nutze „Haushalt verlassen“ in den Einstellungen.',
 			'stale-roster':
-				'Du bist jetzt die einzige Person hier. Gehen würde den Haushalt löschen. Lade neu und bestätige nochmal.'
+				'Du bist jetzt die einzige Person hier. Gehen würde den Haushalt löschen. Lade neu und bestätige nochmal.',
+			'last-tab': 'Außer Start bleibt mindestens ein Tab an.'
 		},
 
 		displayName: 'Sag uns, wie wir dich nennen sollen.',

@@ -72,6 +72,7 @@ import {
 import { UNIT_WORD_MAX } from '$lib/utils/amounts';
 import { setAway } from '$lib/server/services/tasks';
 import { appVersion } from '$lib/server/version';
+import { setTab, setTabOrder, tabContents } from '$lib/server/services/tabs';
 import { isTheme, THEME_COOKIE, THEME_COOKIE_MAX_AGE } from '$lib/theme';
 import { birthdayFrom } from '$lib/utils/birthday';
 import { isCalendarDate, todayIn } from '$lib/utils/dates';
@@ -79,6 +80,7 @@ import { ALBUM_SIZE } from '$lib/utils/raccoon-album';
 import { FEEDBACK_BODY_MAX, isFeedbackKind } from '$lib/utils/feedback';
 import { isAiProvider, isAiSlot, looksLikeApiKey, looksLikeModelId } from '$lib/ai';
 import { DISPLAY_NAME_MAX, HOUSEHOLD_NAME_MAX } from '$lib/utils/household';
+import { isTabKey } from '$lib/utils/tabs';
 import type { Actions, PageServerLoad } from './$types';
 
 /** The switches [6a] draws, and the columns `push.ts` filters sends on. */
@@ -113,6 +115,8 @@ function refuse(cause: unknown, m: Messages) {
 				return fail(409, { error: m.errors.household['transfer-first'] });
 			case 'stale-roster':
 				return fail(409, { error: m.errors.household['stale-roster'] });
+			case 'last-tab':
+				return fail(409, { error: m.errors.household['last-tab'] });
 			case 'not-member':
 				// Removed from the household between loading this page and posting.
 				return fail(404, { error: m.errors.household['not-member'] });
@@ -159,6 +163,8 @@ export const load: PageServerLoad = (event) => {
 				mySeries: seriesByMember(householdId)[member.id] ?? []
 			};
 		})(),
+		/** How much sits behind each tab, for the confirm that turns one off (→ SPEC §14). */
+		tabContents: tabContents(householdId),
 		prefs: {
 			notifyTaskReminders: member.notifyTaskReminders,
 			notifyOverdueNudges: member.notifyOverdueNudges,
@@ -348,6 +354,33 @@ export const actions: Actions = {
 		);
 
 		return { awaySaved: true };
+	},
+
+	/** One tab on or off, for the whole household (→ SPEC §14). Owner-only, in the service. */
+	feature: async (event) => {
+		const { householdId, member } = requireMember(event);
+		const form = await event.request.formData();
+
+		const tab = form.get('tab');
+		if (!isTabKey(tab)) return fail(400, {});
+
+		try {
+			setTab(householdId, member.id, tab, form.get('on') !== null);
+		} catch (cause) {
+			return refuse(cause, catalog(event.locals.locale));
+		}
+
+		return { featureSaved: true };
+	},
+
+	/** This member's own order of the tabs they see, first to last (→ SPEC §14). */
+	tabOrder: async (event) => {
+		const { householdId, member } = requireMember(event);
+		const form = await event.request.formData();
+
+		setTabOrder(householdId, member.id, [...new Set(form.getAll('tab').filter(isTabKey))]);
+
+		return { tabOrderSaved: true };
 	},
 
 	/** Owner-only; the service is what enforces that (→ DECISIONS #10). */

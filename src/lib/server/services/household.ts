@@ -19,6 +19,7 @@ import type { Locale } from '$lib/i18n';
 import { isMemberColor, MAX_MEMBERS } from '$lib/member-colors';
 import { isBirthday } from '$lib/utils/birthday';
 import { toCalendarDate, type CalendarDate } from '$lib/utils/dates';
+import type { TabKey } from '$lib/utils/tabs';
 import {
 	generateInviteCode,
 	INVITE_CODE_LENGTH,
@@ -56,7 +57,9 @@ export type HouseholdErrorCode =
 	/** "Remove" is for housemates; leaving is its own door, with its own confirm. */
 	| 'remove-self'
 	/** Leaving would delete the household, which is not what the screen asked. */
-	| 'stale-roster';
+	| 'stale-roster'
+	/** Home alone is not an app: one other tab stays on (→ `services/tabs.ts`). */
+	| 'last-tab';
 
 /** Expected, user-facing failures — actions map these to inline messages. */
 export class HouseholdError extends Error {
@@ -253,6 +256,17 @@ export function joinHousehold(
 
 export function getHousehold(householdId: string): Household | undefined {
 	return db.select().from(households).where(eq(households.id, householdId)).get();
+}
+
+/**
+ * Whether the household does without this tab (→ SPEC §14). Asked by the guard
+ * for every screen under it, and by the sweeps that would otherwise go on
+ * reminding, announcing and logging for a feature nobody can open. The setting
+ * itself is `services/tabs.ts`; this half lives here so those can ask without
+ * importing the thing that calls them.
+ */
+export function isTabOff(householdId: string, tab: TabKey): boolean {
+	return getHousehold(householdId)?.tabsOff.includes(tab) ?? false;
 }
 
 /**

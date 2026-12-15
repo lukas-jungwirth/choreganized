@@ -190,6 +190,7 @@
 		dayMeals={day.meals}
 		recipes={data.recipes}
 		members={data.members}
+		lists={data.tabs.includes('shopping')}
 		onclose={() => (planning = null)}
 	/>
 {/if}

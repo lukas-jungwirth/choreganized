@@ -55,6 +55,9 @@ user ─┬─ session / account / verification        (Better Auth)
 - `aiInstructions` (migration 0015, → plan 22): the household's standing instructions for every
   AI import, ≤ 300 chars, whitespace collapsed and control/bidi characters stripped on write
   (`$lib/ai.ts` `cleanInstructions`); `NULL` = none. Owner-only, like the connections.
+- `tabsOff` (JSON, migration 0034, → SPEC §14, [DECISIONS #359](DECISIONS.md)): the tabs the
+  household does without, as what is **off**, default `[]`. Owner-only, never all four
+  (`services/tabs.ts` `setTab`). Ask `isTabOff(householdId, tab)`.
 - ~~`recipeWording`~~ (migration 0016, → plan 24) was **dropped by migration 0030** (plan 44,
   DECISIONS #317). Recipes imported with it keep their names.
 
@@ -96,6 +99,9 @@ user ─┬─ session / account / verification        (Better Auth)
 - `birthday`: optional `MM-DD` — day and month, never a year, so no age is kept. Set in the
   profile sheet; its only reader is Home's raccoon (`lib/utils/raccoon.ts`). Your own only:
   `listMembers` doesn't select it, so housemates never receive it.
+- `tabOrder` (JSON, migration 0034, → SPEC §14): the member's own order of all four tabs,
+  switched-off ones included; `NULL` = never arranged. Read it through `lib/utils/tabs.ts`, which
+  fills in a tab the list doesn't know.
 - Notification prefs live here (not on `user`) because they're household-app concerns.
   `notifyShopClosures` (→ `holiday_notices`, SPEC §3.6) defaults **on**, unlike
   `notifyShoppingUpdates` beside it: it fires around a dozen times a year rather than a dozen

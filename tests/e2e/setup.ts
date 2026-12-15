@@ -41,6 +41,14 @@ setup('sign up the test accounts and seed their households', async ({ baseURL })
 		);
 		expect(seed.status, `seed for ${account.email}:\n${seed.stdout}${seed.stderr}`).toBe(0);
 
+		for (const tab of account.off ?? []) {
+			const turnedOff = await api.post('/settings?/feature', {
+				headers: { origin: baseURL!, 'x-sveltekit-action': 'true' },
+				form: { tab }
+			});
+			expect((await turnedOff.json()).type, `turning off ${tab}`).toBe('success');
+		}
+
 		if (account.key !== 'owner') await answerClosureNotice(api, baseURL!);
 		// Meet today's Home raccoon once and open the album once (→ plan 35), so
 		// the album card's "New raccoon!" and the "New" badges are behind both accounts

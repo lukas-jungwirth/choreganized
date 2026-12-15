@@ -31,7 +31,7 @@ import {
 	type Member
 } from '../db/schema';
 import { completionRowColumns, groupCompletions, type FeedEntry } from './history';
-import type { HouseholdMember } from './household';
+import { isTabOff, type HouseholdMember } from './household';
 import { isFirstVisit, recordSighting } from './raccoons';
 import { notOnChecklist } from './shopping';
 import {
@@ -226,10 +226,11 @@ const NEXT_CHORE_CARDS = 5;
  * there ⇒ no card at all.
  *
  * Away means nothing is being asked of them, which is the whole promise of the
- * holiday pause: no banner, no badge, and no card either (→ SPEC §5.5).
+ * holiday pause: no banner, no badge, and no card either (→ SPEC §5.5). The same
+ * goes for a household without Tasks (→ SPEC §14), raccoon's reminder included.
  */
 function choresInWindow(householdId: string, member: Member, today: CalendarDate): NextChore[] {
-	if (isAway(member, today)) return [];
+	if (isAway(member, today) || isTabOff(householdId, 'tasks')) return [];
 
 	return (
 		db

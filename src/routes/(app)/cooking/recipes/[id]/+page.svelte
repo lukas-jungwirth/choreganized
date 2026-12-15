@@ -309,7 +309,7 @@
 			 A basket beside "Add to plan" used to open the same sheet (→ #345). -->
 		<div class="section-head">
 			<h2>{m.cooking.recipe.ingredients}</h2>
-			{#if data.pick}
+			{#if data.pick && data.tabs.includes('shopping')}
 				<button type="button" class="add-list" onclick={() => (picking = data.pick)}>
 					<BasketIcon size={16} strokeWidth={2} />{m.cooking.recipe.addToList}
 				</button>
@@ -388,6 +388,7 @@
 		preselectRecipeId={recipe.id}
 		recipes={data.recipes}
 		members={data.members}
+		lists={data.tabs.includes('shopping')}
 		onclose={() => (planning = null)}
 	/>
 {/if}

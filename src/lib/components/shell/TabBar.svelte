@@ -1,5 +1,6 @@
 <!--
-	The five tabs [02] [9a-tabbar], treatment [01/1d]: outline, icon-only when idle; the
+	Home, then up to four tabs: which ones is the household's choice, their order
+	the reader's (→ SPEC §14). [02] [9a-tabbar], treatment [01/1d]: outline, icon-only when idle; the
 	active tab fills its icon, reveals its label, and wears a soft sage pill.
 	That pill is a single element [.bubble] measured to the active tab and
 	transitioned between them, so switching tabs slides + resizes it into place.
@@ -11,47 +12,47 @@
 <script lang="ts">
 	import { preloadData } from '$lib/preload';
 	import { page } from '$app/state';
-	import BasketIcon from '$lib/components/icons/BasketIcon.svelte';
-	import ChecklistIcon from '$lib/components/icons/ChecklistIcon.svelte';
-	import ChefHatIcon from '$lib/components/icons/ChefHatIcon.svelte';
 	import HomeIcon from '$lib/components/icons/HomeIcon.svelte';
-	import ReceiptIcon from '$lib/components/icons/ReceiptIcon.svelte';
 	import { messages } from '$lib/i18n';
-	import type { Component } from 'svelte';
+	import type { TabKey } from '$lib/utils/tabs';
+	import { TAB_ICONS, type TabIcon } from './tab-icons';
 
 	type Props = {
+		/** The tabs after Home, in this member's order (→ `$lib/utils/tabs`). */
+		tabs: TabKey[];
 		/** Tasks badge; 0 hides it. */
 		overdueCount?: number;
 	};
 
-	let { overdueCount = 0 }: Props = $props();
+	let { tabs, overdueCount = 0 }: Props = $props();
 
 	const m = messages();
 
 	type Tab = {
 		href: string;
 		label: string;
-		icon: Component<{ size?: number; strokeWidth?: number; filled?: boolean }>;
+		icon: TabIcon;
 		badge?: boolean;
 	};
 
-	// Built once at init, not `$derived`: the language of a mounted page never
-	// changes under it (→ `$lib/i18n/context.ts`), and the bubble measures off
-	// these labels' widths.
-	const TABS: Tab[] = [
+	// The labels never change under a mounted page (→ `$lib/i18n/context.ts`);
+	// which tabs there are does, from Settings.
+	const items: Tab[] = $derived([
 		{ href: '/home', label: m.nav.home, icon: HomeIcon },
-		{ href: '/shopping', label: m.nav.shopping, icon: BasketIcon },
-		{ href: '/cooking', label: m.nav.cooking, icon: ChefHatIcon },
-		{ href: '/tasks', label: m.nav.tasks, icon: ChecklistIcon, badge: true },
-		{ href: '/expenses', label: m.nav.expenses, icon: ReceiptIcon }
-	];
+		...tabs.map((tab) => ({
+			href: `/${tab}`,
+			label: m.nav[tab],
+			icon: TAB_ICONS[tab],
+			badge: tab === 'tasks'
+		}))
+	]);
 
 	/** `/tasks/history` keeps the Tasks tab lit. */
 	function isActive(href: string, pathname: string) {
 		return pathname === href || pathname.startsWith(`${href}/`);
 	}
 
-	const activeIndex = $derived(TABS.findIndex((t) => isActive(t.href, page.url.pathname)));
+	const activeIndex = $derived(items.findIndex((t) => isActive(t.href, page.url.pathname)));
 	const badge = $derived(overdueCount > 99 ? '99+' : String(overdueCount));
 
 	// The sliding "bubble": one pill overlaid on the active tab. Tab widths
@@ -68,9 +69,11 @@
 		bubble = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
 	}
 
-	// Re-measure when the active tab changes (and when the badge could nudge widths).
+	// Re-measure when the active tab changes, when the bar is rearranged (and when
+	// the badge could nudge widths).
 	$effect(() => {
 		activeIndex;
+		items;
 		overdueCount;
 		measure();
 	});
@@ -89,14 +92,14 @@
 	});
 </script>
 
-<nav class="tabbar" bind:this={navEl} aria-label={m.nav.sections}>
+<nav class="tabbar" class:few={items.length < 4} bind:this={navEl} aria-label={m.nav.sections}>
 	<span
 		class="bubble"
 		class:ready={ready && activeIndex >= 0}
 		style="transform: translate({bubble.x}px, {bubble.y}px); width: {bubble.w}px; height: {bubble.h}px"
 		aria-hidden="true"
 	></span>
-	{#each TABS as tab, i (tab.href)}
+	{#each items as tab, i (tab.href)}
 		{@const active = i === activeIndex}
 		<a
 			class="tab"
@@ -138,6 +141,11 @@
 		box-shadow: var(--shadow-tabbar);
 		backdrop-filter: blur(18px) saturate(1.1);
 		-webkit-backdrop-filter: blur(18px) saturate(1.1);
+	}
+
+	/* Two or three tabs pushed to the edges read as two ends, not as one bar. */
+	.few {
+		justify-content: space-evenly;
 	}
 
 	.bubble {
