@@ -59,6 +59,12 @@
 		...data.members.filter((member) => member.id !== data.currentMember.id)
 	]);
 
+	/**
+	 * A card about a tab the household turned off goes with it (→ SPEC §14). What
+	 * the Tasks tab asks of you (chore cards, banner) the server already left out.
+	 */
+	const lists = $derived(data.tabs.includes('shopping'));
+	const tasks = $derived(data.tabs.includes('tasks'));
 	const names = $derived(stack.map((member) => member.displayName).join(', '));
 
 	const tasksLabel = $derived(m.home.stats.tasksDue(data.tasksDueCount));
@@ -199,34 +205,47 @@
 		 not already installed, and can be dismissed for good. -->
 	<InstallPrompt />
 
-	<DinnerCard dinner={data.dinner} />
+	{#if data.tabs.includes('cooking')}
+		<DinnerCard dinner={data.dinner} />
+	{/if}
 
-	<div class="stats">
-		<StatTile
-			href="/shopping"
-			value={data.shoppingCount}
-			label={m.home.stats.shopping}
-			color="var(--sage)"
-		>
-			{#snippet icon()}<BasketIcon size={22} strokeWidth={1.8} />{/snippet}
-		</StatTile>
-		<StatTile href="/tasks" value={data.tasksDueCount} label={tasksLabel} color="var(--terracotta)">
-			{#snippet icon()}<ChecklistIcon size={22} strokeWidth={1.8} />{/snippet}
-		</StatTile>
-	</div>
+	{#if lists || tasks}
+		<div class="stats">
+			{#if lists}
+				<StatTile
+					href="/shopping"
+					value={data.shoppingCount}
+					label={m.home.stats.shopping}
+					color="var(--sage)"
+				>
+					{#snippet icon()}<BasketIcon size={22} strokeWidth={1.8} />{/snippet}
+				</StatTile>
+			{/if}
+			{#if tasks}
+				<StatTile
+					href="/tasks"
+					value={data.tasksDueCount}
+					label={tasksLabel}
+					color="var(--terracotta)"
+				>
+					{#snippet icon()}<ChecklistIcon size={22} strokeWidth={1.8} />{/snippet}
+				</StatTile>
+			{/if}
+		</div>
+	{/if}
 
 	<AlbumCard album={data.album} />
 
-	{#if data.balance}
+	{#if data.balance && data.tabs.includes('expenses')}
 		<BalanceLine balance={data.balance} />
 	{/if}
 
-	{#if data.standings}
+	{#if tasks && data.standings}
 		<StandingsStrip standings={data.standings} members={data.members} />
 	{/if}
 
 	<!-- Last: nice to see, never the reason you opened the app. -->
-	{#if data.activity.length > 0}
+	{#if tasks && data.activity.length > 0}
 		<ActivityCard entries={data.activity} />
 	{/if}
 </div>
@@ -333,5 +352,10 @@
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: 12px;
+	}
+
+	/* One of the two tabs is off: its neighbour takes the row. */
+	.stats > :global(:only-child) {
+		grid-column: 1 / -1;
 	}
 </style>

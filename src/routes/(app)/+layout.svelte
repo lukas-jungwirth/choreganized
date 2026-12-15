@@ -55,7 +55,7 @@
 		{@render children()}
 	</main>
 	<TimerDock />
-	<TabBar overdueCount={data.overdue.length} />
+	<TabBar tabs={data.tabs} overdueCount={data.overdue.length} />
 {/if}
 
 <style>

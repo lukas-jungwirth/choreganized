@@ -3,6 +3,7 @@
  * with identical demo content (→ scripts/seed.ts): `owner` is the one the e2e
  * journeys sign in as and mutate; `visual` is screenshotted and never touched.
  */
+import type { TabKey } from '../../src/lib/utils/tabs';
 import {
 	SEED_HOUSEHOLD_NAME,
 	SEED_HOUSEMATE_NAME,
@@ -22,12 +23,20 @@ import {
 export const DATABASE_PATH = process.env.E2E_DATABASE_PATH ?? 'data/e2e/choreganized.db';
 
 export type Account = {
-	key: 'owner' | 'visual' | 'guests' | 'fullhouse' | 'cookbook' | 'cook';
+	key: 'owner' | 'visual' | 'guests' | 'fullhouse' | 'cookbook' | 'cook' | 'fewtabs';
 	name: string;
 	email: string;
 	password: string;
 	/** Extra `scripts/seed.ts` flags for this household. */
 	seed?: string[];
+	/** Tabs its owner turned off (→ SPEC §14), posted by the setup after the seed. */
+	off?: TabKey[];
+	/**
+	 * Its birthday is whatever day the tests run on. Without a chore to remind
+	 * them of, a member's raccoon is drawn by their random id, so no two runs
+	 * would show the same Home; the birthday raccoon comes before any draw.
+	 */
+	birthdayToday?: boolean;
 };
 
 export const ACCOUNTS: Account[] = [
@@ -79,6 +88,18 @@ export const ACCOUNTS: Account[] = [
 		email: 'cook@e2e.test',
 		password: 'e2e-password-cook',
 		seed: ['--long-step']
+	},
+	/**
+	 * A household with two tabs, Lists and Expenses (→ SPEC §14): what Home and
+	 * the tab bar look like with half the app turned off. Screenshots only.
+	 */
+	{
+		key: 'fewtabs',
+		name: 'Lukas Few Tabs',
+		email: 'fewtabs@e2e.test',
+		password: 'e2e-password-fewtabs',
+		off: ['cooking', 'tasks'],
+		birthdayToday: true
 	}
 ];
 

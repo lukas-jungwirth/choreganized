@@ -16,6 +16,7 @@ import { holidayNoticeFor } from '$lib/server/services/holidays';
 import { getHousehold, listMembers } from '$lib/server/services/household';
 import { listOverdueForMember, settleReturns } from '$lib/server/services/tasks';
 import { todayIn } from '$lib/utils/dates';
+import { visibleTabs } from '$lib/utils/tabs';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = (event) => {
@@ -33,10 +34,17 @@ export const load: LayoutServerLoad = (event) => {
 	// tasks overdue (→ DECISIONS #293). The guard's `member` was read before
 	// that, so a return date already behind us is reported as the null it now is.
 	settleReturns(householdId, today);
+	const tabs = visibleTabs(member.tabOrder, household.tabsOff);
 	const awayUntil = member.awayUntil !== null && member.awayUntil < today ? null : member.awayUntil;
 
 	return {
 		household: { name: household.name, timezone: household.timezone },
+		/**
+		 * The tabs after Home: this member's order of what the household uses
+		 * (→ SPEC §14). Also what every screen asks before it points at, or shows
+		 * something of, another tab.
+		 */
+		tabs,
 		/** In join order — the order avatars stack in. */
 		members: listMembers(householdId),
 		currentMember: {
@@ -50,14 +58,16 @@ export const load: LayoutServerLoad = (event) => {
 		},
 		today,
 		/** Drives the Tasks tab badge [4e]; Home reads the same rows for its banner. */
-		overdue: listOverdueForMember(householdId, member, today),
+		overdue: tabs.includes('tasks') ? listOverdueForMember(householdId, member, today) : [],
 		/**
 		 * The holiday shopping notice, on Home and on Shopping (→ SPEC §3.6). Read
 		 * here for the same reason the timers are: two screens show it, and neither
 		 * of them owns it. Cheap on the ~330 days a year with no closure in view —
 		 * pure calendar arithmetic, and no query at all.
 		 */
-		holidayNotice: holidayNoticeFor(householdId, member.id, household.timezone, today),
+		holidayNotice: tabs.includes('shopping')
+			? holidayNoticeFor(householdId, member.id, household.timezone, today)
+			: null,
 		/**
 		 * The dock above the tab bar and cook mode's ring are both a rendering of
 		 * these [7h]. Read here rather than only in cook mode, because a timer

@@ -61,6 +61,8 @@
 		preselectRecipeId?: string | null;
 		recipes: RecipeSummary[];
 		members: HouseholdMember[];
+		/** Whether the household has Lists: without it there is nowhere to add ingredients. */
+		lists: boolean;
 		onclose: () => void;
 	};
 
@@ -72,6 +74,7 @@
 		preselectRecipeId = null,
 		recipes,
 		members,
+		lists,
 		onclose
 	}: Props = $props();
 
@@ -169,7 +172,7 @@
 	}
 
 	/** Only a recipe that has ingredients can put any on the list (→ SPEC §4.2). */
-	const offersShopping = $derived(!custom && !!selected?.hasIngredients);
+	const offersShopping = $derived(lists && !custom && !!selected?.hasIngredients);
 
 	/** The other dishes on the chosen slot — what this one is served beside. */
 	const alongside = $derived(

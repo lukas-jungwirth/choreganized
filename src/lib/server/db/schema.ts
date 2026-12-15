@@ -40,6 +40,7 @@ import {
 	SPLIT_MODES
 } from '../../utils/expenses.ts';
 import { RECIPE_DIETS, RECIPE_TAGS } from '../../utils/recipe-tags.ts';
+import type { TabKey } from '../../utils/tabs.ts';
 
 const id = () =>
 	text('id')
@@ -160,6 +161,12 @@ export const households = sqliteTable('households', {
 	splitDefaultMode: text('split_default_mode', { enum: DEFAULT_SPLIT_MODES })
 		.notNull()
 		.default('equal'),
+	/**
+	 * The tabs this household does without, set by the owner (→ SPEC §14).
+	 * Stored as what is *off*, so a tab the app gains later is on for everyone.
+	 * Never all of them: `services/tabs.ts` keeps at least one.
+	 */
+	tabsOff: text('tabs_off', { mode: 'json' }).$type<TabKey[]>().notNull().default([]),
 	createdAt: createdAt()
 });
 
@@ -245,6 +252,13 @@ export const members = sqliteTable(
 		 * write a push notification in the language its recipient reads.
 		 */
 		locale: text('locale', { enum: LOCALES }),
+		/**
+		 * The order this member's tab bar is in (→ SPEC §14), every tab listed,
+		 * the household's switched-off ones included so they keep their place.
+		 * NULL = never arranged: the app's own order. Read it through
+		 * `$lib/utils/tabs`, which fills in a tab the list doesn't know yet.
+		 */
+		tabOrder: text('tab_order', { mode: 'json' }).$type<TabKey[]>(),
 		notifyTaskReminders: integer('notify_task_reminders', { mode: 'boolean' })
 			.notNull()
 			.default(true),

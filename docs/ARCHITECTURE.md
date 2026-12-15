@@ -136,7 +136,9 @@ same form means the same thing wherever it is posted from.
   subscribe, timers, uploads).
 - **Guards** (`lib/server/guards.ts`):
   `requireUser(event)` → session user or redirect `/login`;
-  `requireMember(event)` → `{ user, member, householdId }` or redirect `/onboarding`.
+  `requireMember(event)` → `{ user, member, householdId }` or redirect `/onboarding`; for a route
+  under a tab the household turned off it redirects to `/home` (→ SPEC §14), so no route checks
+  that itself. `requireTab` is the same question for an action that writes into another tab.
   Every `(app)` load/action starts with `requireMember`; **every service function takes
   `householdId` as its first argument**. That convention is the multi-tenancy boundary.
 - **Services own logic, actions stay thin.** Form actions parse/validate input, call one

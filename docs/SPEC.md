@@ -11,6 +11,7 @@
 The app is an installable PWA (Android-first) with five tabs — **Home, Shopping, Cooking,
 Tasks, Expenses** — plus onboarding and settings. No message board. Expenses, the
 household's shared tally, came after v1 (§11, → plans 29–30, [DECISIONS #167](DECISIONS.md)).
+A household can turn off any tab but Home, and each member orders their own bar (→ §14).
 
 The mascot is a raccoon in a green apron. Each tab's title line has its own pose beside the title
 — Shopping holds a grocery bag, Cooking a bowl, Tasks a checklist (History too), Expenses a
@@ -311,7 +312,11 @@ pose, first match wins, top to bottom (`lib/utils/raccoon.ts`, by the household'
    "All →" to Tasks → History. Hidden when there are no completions yet. Last on the screen:
    pleasant to see, never the reason the app was opened.
 
-Bottom tab bar on all five tabs: Home, Shopping, Cooking, Tasks, Expenses; active = sage. The fifth tab, Expenses, is §11. Tasks tab shows
+A card about a tab the household turned off isn't shown, and a lone stat tile takes the whole row
+(→ §14).
+
+Bottom tab bar on all five tabs: Home, Shopping, Cooking, Tasks, Expenses; active = sage. Which of
+the four after Home there are, and in what order, is §14. The fifth tab, Expenses, is §11. Tasks tab shows
 a danger badge with the current user's overdue count [4e].
 
 ---
@@ -1617,7 +1622,7 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
 - **Account**: Display name, Your colour (palette picker; taken colours disabled), **Birthday**
   (optional; day and month, no year — two selects in the profile sheet, "–" in both clears it,
   one without the other is refused; its only use is Home's birthday raccoon), **Language**
-  (→ §9), **Appearance** (→ §10). (No password row in v1 — Google only.)
+  (→ §9), **Appearance** (→ §10), **Tab order** (→ §14). (No password row in v1 — Google only.)
 - **Notifications**: Task reminders · Overdue nudges · Shopping list updates (shopping lists
   only, never a checklist → §3.7) · Shop closing days (→ §3.6) — toggles per member, so they follow the person between devices, under a caption
   saying they apply on every device switched on below.
@@ -1625,8 +1630,8 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
   notification. Its own group and heading, because permission is per-browser and the switch is
   not a master over the three above (→ DECISIONS #130).
 - **Away mode**: "Going away?" — same control as 5.5.
-- **Household**: name (owner can rename), **AI features** (→ plan 20), Members · {n} → members
-  screen.
+- **Household**: name (owner can rename), Members · {n} → members screen, **Features** (→ §14),
+  **AI features** (→ plan 20), Expenses, Units. A setting for a tab that is off is not shown.
 - **AI features** (owner only; members see the row read-only, e.g. "Gemini ·
   gemini-flash-latest", or "Not set up"). A sheet with a note on top — a free tier (Gemini, or
   OpenRouter's free models) is plenty for a household, but free tiers have limits and sometimes
@@ -1791,7 +1796,8 @@ balance card as a sentence (one person · `10a · 2` two owe you · `10a · 3` y
 
 ### 11.2 The tab [9a] (fifth tab, after Tasks)
 
-Tab bar order: **Home · Shopping · Cooking · Tasks · Expenses** ("Expenses" / "Ausgaben").
+Tab bar order, until a member changes their own (→ §14): **Home · Shopping · Cooking · Tasks ·
+Expenses** ("Expenses" / "Ausgaben").
 Only the active tab carries its label, in a sage pill; the others are icons — the bar's
 own treatment since [01/1d], which is what lets five fit at 390px in both languages
 [9a-tabbar] (→ [DECISIONS #171](DECISIONS.md)). Under the title: "{amount} this month", what
@@ -1971,7 +1977,8 @@ card updating. Edit and delete work as they do for expenses.
 - Each time it comes due, a normal expense is created at **06:00 household-local** with
   the template's amount, payer, category and split, and marked with a small repeat icon. The
   people in it get a push (§11.11). A missed day (server down) is caught up, once per
-  occurrence, never twice — with one push per series for the newest of them.
+  occurrence, never twice — with one push per series for the newest of them. While the household
+  has Expenses turned off nothing is logged, and those dates are not caught up (→ §14).
 - A series starts at most a year back, and only current members can pay or share in one: a
   former member is still pickable for a one-off while they have a balance, but nobody would be
   left to stop a series charging them (→ [DECISIONS #203](DECISIONS.md)).
@@ -2221,3 +2228,32 @@ Two public pages, `/legal/imprint` ("Imprint" / "Impressum") and `/legal/privacy
   `?from=invite-<CODE>` (→ that `/j/<CODE>`). Any other value is ignored, never followed: back
   then goes to Settings for a member and to sign-in for anyone else. The cross-link keeps the
   `from`.
+
+## 14. Which tabs, in which order (→ [DECISIONS #361](DECISIONS.md))
+
+Two settings with two owners. **Which** tabs there are is the household's, set by its owner; the
+**order** is each member's own. Home is neither: it is always there and always first, because the
+app opens on it and Settings hangs off it.
+
+- **Features** (de "Bereiche"), Settings → Household. The row says "All on" or "3 of 4". The owner
+  opens a sheet with four switches, Lists · Cooking · Tasks · Expenses, each with a line saying
+  what it is; everyone else reads the row. The last one that is on can't be turned off.
+  - Turning one **off** with something in it asks first: the tab goes for everyone, nothing is
+    deleted, how much stays behind ("Your 14 recipes…"), and for Expenses how much is not settled
+    yet and that repeating expenses pause. Cancel puts the switch back. An empty tab goes without
+    a question, and turning one **on** never asks.
+- **Tab order** (de "Reihenfolge der Tabs"), Settings → Account, for every member: the tabs under a
+  fixed Home row, dragged by their grip (or moved with the keyboard) and saved on every drop. Not
+  shown when only one tab is on. A tab that is off keeps its place for when it comes back.
+- **Off means off.** The tab, its cards and counts on Home, its notification switches and its other
+  settings go: for Tasks the chore cards, the standings, the activity and Away mode; for Cooking
+  the AI features and Units; for Lists the shop-closing notice and every "Add to list" in a recipe
+  or the plan sheet. Opening one of its pages (an old notification, a bookmark, a phone that
+  hadn't refreshed) lands on Home.
+- **Nothing goes on behind it.** No task reminders, no shop-closing pushes, no repeating expenses.
+  A cook timer already running still rings. A guest's link (§11.15) still shows what they owe.
+- **Back on starts from today.** Everything is as it was left. Repeating expenses go on from their
+  next date and the ones missed are not made up; tasks that slipped show as overdue, without a
+  push for each of them.
+- With two or three tabs the bar spaces them evenly instead of pushing them to the edges.
+- Creating a household will ask the same question later; today it starts with everything on.

@@ -17,7 +17,7 @@
  * logged is an expense like any other and is edited on its own. Stopping keeps
  * the series row and every occurrence; it only ends the copying.
  */
-import { and, asc, count, eq, isNull, lte, TransactionRollbackError } from 'drizzle-orm';
+import { and, asc, count, eq, isNull, lt, lte, TransactionRollbackError } from 'drizzle-orm';
 import { addRepeat, isCalendarDate, type CalendarDate } from '$lib/utils/dates';
 import {
 	readRepeat,
@@ -38,6 +38,7 @@ import {
 	type ExpenseInput,
 	type ExpenseShareRow
 } from './expenses';
+import { isTabOff, type Transaction } from './household';
 
 export type SeriesItem = {
 	id: string;
@@ -305,6 +306,9 @@ export function stopSeries(householdId: string, id: string): boolean {
  * @returns the ids of the expenses it logged, oldest first
  */
 export function materializeDue(householdId: string, today: CalendarDate): string[] {
+	// Nothing is logged on a tab nobody can open (→ SPEC §14).
+	if (isTabOff(householdId, 'expenses')) return [];
+
 	const due = db
 		.select({ id: expenseRecurrences.id })
 		.from(expenseRecurrences)
@@ -345,6 +349,40 @@ export function materializeDue(householdId: string, today: CalendarDate): string
 		void notifyExpense(householdId, { kind: 'repeated', expenseId });
 	}
 	return logged;
+}
+
+/**
+ * Turning Expenses back on (→ `services/tabs.ts`): every running series moves
+ * on to its first date from today, so the months the tab was off are not
+ * logged after the fact. One that falls today still is.
+ */
+export function skipMissedOccurrences(
+	tx: Transaction,
+	householdId: string,
+	today: CalendarDate
+): void {
+	const behind = tx
+		.select()
+		.from(expenseRecurrences)
+		.where(
+			and(
+				eq(expenseRecurrences.householdId, householdId),
+				isNull(expenseRecurrences.stoppedAt),
+				lt(expenseRecurrences.nextDate, today)
+			)
+		)
+		.all();
+
+	for (const series of behind) {
+		let nextDate = series.nextDate;
+		while (nextDate < today) {
+			nextDate = addRepeat(nextDate, series.unit, series.anchorDay, series.interval);
+		}
+		tx.update(expenseRecurrences)
+			.set({ nextDate })
+			.where(eq(expenseRecurrences.id, series.id))
+			.run();
+	}
 }
 
 /**
