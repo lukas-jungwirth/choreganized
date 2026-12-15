@@ -102,8 +102,8 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
   shown **only where the Web Share API exists** (phones) — on desktop it would duplicate Copy
   (→ [DECISIONS.md #29](DECISIONS.md)).
 - Members list: you (Owner badge) + a dashed "Waiting for someone to join…" row.
-- One CTA: **Move in** → Home. (The design's second "I'll invite them later" link went to the same
-  place; the invite screen stays reachable from Settings → Members.)
+- One CTA: **Continue** → installing the app (§1.5a). (The design's second "I'll invite them later"
+  link went to the same place; the invite screen stays reachable from Settings → Members.)
 
 ### 1.5 Join [5e]
 
@@ -118,6 +118,25 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
   server-side too (`household-full`).
 - Invalid/revoked code → inline error, stay on screen.
 - The landing has the same **Privacy · Imprint** pair at the bottom as sign-in (→ §13).
+- **Join household** leads to installing the app (§1.5a).
+
+### 1.5a Install the app (no design frame → [DECISIONS #366](DECISIONS.md))
+
+The last step for whoever creates a household and whoever joins one, outside the "step x of 3"
+count. The app's icon, "Install the app", "Haushaltsheld then gets its own icon and opens full
+screen, like any other app." Below it, what this browser can do:
+
+- **The browser offers its dialog** (Chrome, Edge, Samsung Internet): **Install app** opens it;
+  the person confirms there. Chrome decides when it offers, so the button may replace the steps
+  below while the screen is open. Afterwards: "All set" and **Move in** → Home.
+- **iPhone and iPad**: three steps, Share → Add to Home Screen → Add, and a note that the app asks
+  for one more sign-in and that notifications only work there.
+- **Any other browser, or no offer yet**: open the browser's menu, choose "Install app" or "Add to
+  home screen", and what it means if neither is there.
+
+**Later** goes Home, and Home doesn't show its install card again in the same visit. Under it:
+"You can also do this later in Settings → This device." Inside the installed app the step is
+skipped: both ways in lead Home.
 
 ### 1.6 Rules
 
@@ -1640,7 +1659,8 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
   only, never a checklist → §3.7) · Shop closing days (→ §3.6) — toggles per member, so they follow the person between devices, under a caption
   saying they apply on every device switched on below.
 - **This device**: Enable on this device (subscribes push, shows permission state) · Send test
-  notification. Its own group and heading, because permission is per-browser and the switch is
+  notification · **Install app** (opens the browser's install dialog, or a sheet with the steps of
+  §1.5a where there is none; not shown inside the installed app). Its own group and heading, because permission is per-browser and the switch is
   not a master over the three above (→ DECISIONS #130).
 - **Away mode**: "Going away?" — same control as 5.5.
 - **Household**: name (owner can rename), Members · {n} → members screen, **Features** (→ §14),
@@ -1716,7 +1736,7 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
 - **Empty states**: every list has one (designs: [7d] [7e] [7f]).
 - **PWA**: installable (manifest + icons + service worker), portrait, `theme-color #F5F3EE`;
   push works with the app closed.
-- **Offline the app is read only** (→ [DECISIONS #365](DECISIONS.md)). The phone keeps a copy of
+- **Offline the app is read only** (→ [DECISIONS #367](DECISIONS.md)). The phone keeps a copy of
   Home, every tab, the recipe library, and each list, recipe (with its cook mode) and expense
   that was opened on it. A screen's copy is replaced each time it loads or changes online, and
   the main tabs' are refreshed in the background while the app is in use (at most every 2
@@ -2231,6 +2251,20 @@ For whoever runs the server, never for a household. No design frame (DECISIONS #
   stays your own."), and an unmet card's footer reads "Not met yet · shown in admin mode"
   where "First met" would be. Nothing is recorded: the count, the "New" badges and the
   sightings stay the admin's real ones, and leaving admin mode locks the unmet ones again.
+
+- **Test environment** ([DECISIONS #365](DECISIONS.md)): in admin mode, on the test deploy or a dev
+  server only, Settings has a group of its own above the ways out. On the household's deploy it
+  does not exist, and the actions behind it are a 404.
+  - **Test data** opens a sheet with a row per tab (Lists, Cooking, Tasks, Expenses, switched off
+    or not) and one for **Everything**, each with **Empty** and **Fill** and, for a tab, how much
+    is in it. Fill replaces what is there with the demo data of `npm run db:seed`, and adds the
+    demo housemate to someone living alone. Empty leaves the tab as onboarding does: three empty
+    lists, no recipes, units or planned meals, no tasks, points or history, no expenses, series
+    or guests. Neither asks first. Members, settings, the AI keys and the raccoon album stay.
+  - **Start over** asks, then deletes the household for everyone in it and goes to onboarding. All
+    accounts stay and you stay signed in, in admin mode. This browser's dismissed hints come back.
+    The AI keys move to the next household you create, if that is within 30 days. Only the
+    household the confirm names is deleted: if another device started over since, it is refused.
 
 ## 13. Impressum and Datenschutz (→ [DECISIONS #270](DECISIONS.md))
 

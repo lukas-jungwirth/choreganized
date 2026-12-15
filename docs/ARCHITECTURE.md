@@ -92,6 +92,7 @@ docs/                          # this documentation + plans/
 /onboarding/tabs                [§1.3a] which tabs the household uses; owner only
 /onboarding/join                [5e]  code entry + profile
 /onboarding/invite              [5d]  invite screen after create
+/onboarding/install             [§1.5a] install the app; after create and after join
 (app)/                          layout: session + membership guard, tab bar shell
   home                          [02/8b]
   shopping                      [L1]   lists overview; sheets: add/edit item [3a], New list [L6]
@@ -247,7 +248,7 @@ Service worker: hand-written `src/service-worker.ts` (SvelteKit builds/registers
 `push` → `showNotification`; `notificationclick` → focus existing client & navigate, else
 `openWindow(url)`; precache of build assets + `static/`; navigations go to the network first.
 
-**Offline copies** (→ [#365](DECISIONS.md), SPEC §8). What is kept is the whole HTML document of
+**Offline copies** (→ [#367](DECISIONS.md), SPEC §8). What is kept is the whole HTML document of
 a screen, data and all, so a copy is opened like any page and needs no second way to render.
 
 - `lib/utils/offline.ts` — which screens (an allow-list) and the key each is kept under, shared
@@ -288,8 +289,13 @@ prompt / subscribed).
   metas, and `viewport-fit=cover` — which is what makes the app's `env(safe-area-inset-*)`
   padding resolve at all). `theme-color` is the one dynamic head tag and lives in the root layout
   so cook mode swaps it dark (→ DECISIONS #92).
-- Install nudge: `components/InstallPrompt.svelte` on Home fires on `beforeinstallprompt`
-  (Android / desktop Chrome), suppresses Chrome's infobar, and remembers a dismissal.
+- Installing: Chromium fires `beforeinstallprompt` once per document, on whatever page that is.
+  An inline script in `app.html` catches it before the app's code has loaded, and
+  `$lib/install.svelte.ts` (listening from the root layout) keeps it for the whole visit.
+  `install.way` says what this browser can do (`offer` · `ios` · `menu` · `installed`, the rules in
+  `utils/install.ts`), `install.ask()` opens the dialog. Read by Home's card
+  (`InstallPrompt`, offer only, remembers "Not now"), `/onboarding/install` and Settings → This
+  device; `InstallSteps` is the way by hand (→ DECISIONS #366).
 - Wake lock in cook mode; `navigator.vibrate` on timer completion in-page.
 
 ## Deployment (Coolify)
@@ -307,7 +313,9 @@ prompt / subscribed).
   in `static/icons/test/`, so the two installed apps can't be mixed up on one phone. Anything else,
   unset included, is the household's look. `$lib/server/stage` decides; `hooks.server.ts` fills
   `app.html`'s icon folder and names, the manifest takes the rest, and the service worker doesn't
-  precache the test set (→ [DECISIONS #236](DECISIONS.md)).
+  precache the test set (→ [DECISIONS #236](DECISIONS.md)). It also unlocks the test tools in
+  Settings, which overwrite or delete a household (`requireTestTools`, → SPEC §12,
+  [DECISIONS #365](DECISIONS.md)): **never set it on the household's deploy.**
 - **One Dockerfile, one container** (see `Dockerfile`) — SQLite is embedded, so a separate DB
   image would only add failure modes. Answering the open question in the brief: no separate DB
   container.

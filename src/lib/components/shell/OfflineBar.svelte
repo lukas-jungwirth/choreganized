@@ -1,6 +1,6 @@
 <!--
 	"Offline, as of 14:32": the line on top of every screen while the server can't
-	be reached (→ SPEC §8, DECISIONS #365). What is below it is real but may be
+	be reached (→ SPEC §8, DECISIONS #367). What is below it is real but may be
 	out of date, and this is what says so, so it stays for as long as that is true.
 
 	In the flow rather than floating: it must not cover the list it is about.

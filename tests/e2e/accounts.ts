@@ -12,7 +12,7 @@ import {
 	SEED_CHECKLIST_ITEMS,
 	SEED_CHECKLIST_NAME,
 	SEED_STORE_NAMES
-} from '../../scripts/seed-data';
+} from '../../src/lib/server/demo/data';
 
 /**
  * The database the server under test opens — and the one the setup project
@@ -105,7 +105,7 @@ export const ACCOUNTS: Account[] = [
 
 export const storageStateFor = (key: Account['key']) => `tests/.auth/${key}.json`;
 
-/** What the seed script gives every household (→ scripts/seed-data.ts). */
+/** What the seed script gives every household (→ src/lib/server/demo/data.ts). */
 export const SEED = {
 	householdName: SEED_HOUSEHOLD_NAME,
 	housemate: SEED_HOUSEMATE_NAME,

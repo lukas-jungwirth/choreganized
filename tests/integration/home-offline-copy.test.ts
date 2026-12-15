@@ -1,6 +1,6 @@
 /**
  * Home writes when it loads: the raccoon you meet goes into your album. The
- * copy kept for offline is the same load with nobody looking (→ DECISIONS #365).
+ * copy kept for offline is the same load with nobody looking (→ DECISIONS #367).
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';

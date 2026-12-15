@@ -98,7 +98,7 @@ Agents: when you make a judgment call that isn't in SPEC/ARCHITECTURE, **append 
 28. **One CTA on the invite screen, labelled "Move in"** — [5d] offers "Go to Choreganized" and
     "I'll invite them later", but both navigate to Home, so the second is a decoy; the invite
     screen also stays reachable from Settings → Members, so nothing is lost by skipping it.
-    "Move in" continues the "Set up your home" metaphor. When plan 10 links here from Settings
+    "Move in" continues the "Set up your home" metaphor (since #366 the button of the install step). When plan 10 links here from Settings
     the label should read "Done" — you already live there.
 29. **"Share invite" only renders where Web Share exists.** `navigator.share` opens the OS share
     sheet (WhatsApp, Signal, AirDrop) on phones — genuinely different from copying a link. Most
@@ -282,7 +282,7 @@ Agents: when you make a judgment call that isn't in SPEC/ARCHITECTURE, **append 
     offline" page when that fails. Caching rendered pages would be the other reading, and it
     buys a household staring at yesterday's shopping list believing it — plus one member's data
     sitting on the device after they sign out. There are no offline mutations in v1 (SPEC §8),
-    so there is nothing an offline page could usefully do anyway. _(Pages are kept since #365,
+    so there is nothing an offline page could usefully do anyway. _(Pages are kept since #367,
     which answers both objections. The rest stands.)_
     Two follow-ons: the worker does **not** `skipWaiting()` (an open tab is still lazy-loading
     the previous build's chunks; the new worker takes over when the last tab closes, which is
@@ -5387,12 +5387,54 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      rung in its place the track is dropped, so it can't ring again later.
      - **Not resumed by force.** What paused it is unknown, and restarting a track from a hidden
        page is what Android 17 restricts. Coming back to the app and tapping still starts a new one.
-365. **Offline shows what was there, read only** (Lukas 2026-12-15; replaces #56's "never pages").
+365. **The test environment can fill, empty and restart a household** (2026-12-15; Lukas, who wanted
+     to see every part empty, with data, and from onboarding). SPEC §12 "Test environment".
+     - **Two locks, both on the server:** admin mode, and a server whose data is there to be thrown
+       away (`hasTestTools`: `APP_STAGE=test`, a dev server, or the browser tests). On the
+       household's deploy the group is not drawn and its actions are a 404, for an admin too.
+       `test-tools-guard.test.ts` holds that.
+     - **The demo data moved into the app**, `server/demo/`, one function per tab, because the
+       image ships no `scripts/`. `npm run db:seed` writes the same rows through it; every flag's
+       database was compared before and after the split, row for row.
+     - **Fill replaces, the script adds.** A button should give the same screen every time; the
+       script still never touches what is there (#25).
+     - **Empty means "as onboarding leaves it"**: the three first lists come back, the default
+       split is equal, and guests go with the expenses.
+     - **Start over deletes the household for everyone in it.** Accounts stay, so joining can be
+       tried again as well as creating. The demo housemates' accounts go: nobody can sign in to
+       them. The browser's own memory (`localStorage`) is cleared too, or the install and
+       notification hints dismissed the first time would be missing from the second.
+     - **The AI keys come along** (Lukas): they wait up to 30 days in `verification`, Better Auth's
+       table for things kept per account that expire, and move to the next household the same
+       person creates. A column or table of their own would be a migration on the household's
+       database for something only the test one uses. Only the keys and their models: the AI
+       instructions are the household's, and start over with it.
+     - The raccoon album is left alone by Fill and Empty (it belongs to no tab) and starts over
+       with the membership.
+366. **Installing is asked once at the end of onboarding, and the browser's offer is caught
+     app-wide** (2026-12-15; Lukas, after the card on Home came and went). Chromium fires
+     `beforeinstallprompt` once per page load, and only `InstallPrompt` on Home listened: an offer
+     made on the login page or another tab was lost, and leaving Home forgot it.
+     - **A page can't force an install.** Chromium's dialog needs its offer and a tap; Safari and
+       Firefox have no dialog at all, so they get steps to follow. `navigator.install()` and the
+       `<install>` element were still origin trials when this was built.
+     - **At the end, not the start:** an installed iPhone app keeps its own cookies (→ #178), so
+       installing first would mean onboarding twice, and losing the invite code.
+     - **Outside the "step x of 3"**, since joining has no count and the installed app skips it.
+       The invite's button is "Continue" now; "Move in" (#28) moved to the end of this step.
+     - **"Later" holds for the visit, "Not now" on Home for good**, and Settings → This device has
+       the way back from both. Installing no longer counts as "Not now", so a browser whose app
+       was removed may ask again.
+     - **An iPhone gets no card on Home.** Three steps are too much for one; onboarding and
+       Settings have them.
+     - **"Already installed" can't be told from "can't install"** in a browser tab: both simply
+       make no offer. The note under the menu steps says both.
+367. **Offline shows what was there, read only** (Lukas 2026-12-15; replaces #56's "never pages").
      #56 had two objections to keeping pages: a household believing yesterday's list, and data left
      on the phone after signing out. The bar with the time answers the first, deleting the copies
      on sign-out the second.
      - **No ticking off offline**, on Lukas's word. It was offered as a second step (ticks kept on
-       the phone and sent later) and he chose read only. So the list can be read in the shop and
+       the phone and sent later) and the answer was read only. So the list can be read in the shop and
        ticked once there is signal.
      - **The main tabs and what was opened, not the whole cookbook**: people mostly cook at home
        with Wi-Fi, and it would need a download of its own.

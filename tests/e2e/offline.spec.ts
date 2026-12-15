@@ -1,5 +1,5 @@
 /**
- * No connection (→ SPEC §8, DECISIONS #365): the screens the phone kept a copy
+ * No connection (→ SPEC §8, DECISIONS #367): the screens the phone kept a copy
  * of still open, say how old they are, and refuse every change.
  *
  * `setOffline` cuts the service worker off as well as the page, which is what

@@ -2802,6 +2802,34 @@ export const en = {
 			thanks: 'Thanks! That’s saved, and on its way to Lukas.'
 		},
 
+		/** Test data and starting over, on the test environment only (→ SPEC §12). */
+		testTools: {
+			title: 'Test environment',
+			data: {
+				row: 'Test data',
+				subtitle: 'Fill replaces what’s there with example data. Empty removes it.',
+				everything: 'Everything',
+				fill: 'Fill',
+				empty: 'Empty',
+				fillLabel: (what: string) => `Fill ${what}`,
+				emptyLabel: (what: string) => `Empty ${what}`,
+				filled: (what: string) => `${what}: filled with example data.`,
+				emptied: (what: string) => `${what}: empty now.`,
+				failed: "That didn't work. Try again."
+			},
+			startOver: {
+				row: 'Start over',
+				title: 'Start over?',
+				copy: (household: string) =>
+					`${household} and everything in it will be deleted for everyone who lives there. This can't be undone.`,
+				stays: 'All accounts stay, and you stay signed in.',
+				aiKey: 'Your AI key moves to the next household you create.',
+				stale: 'You’re in a different household by now. Reload the page and try again.',
+				confirm: 'Delete and start over',
+				failed: "That didn't work. Try again."
+			}
+		},
+
 		/** Leave household [6d] — three things to say, one confirm (→ SPEC §7). */
 		leave: {
 			label: 'Leave household',
@@ -2985,8 +3013,7 @@ export const en = {
 				'This household has no active invite code. The owner can make a new one under Settings → Members.',
 			members: 'Members',
 			waiting: 'Waiting for someone to join…',
-			done: 'Done',
-			moveIn: 'Move in'
+			done: 'Done'
 		},
 
 		/** Join a household [5e]. */
@@ -3050,10 +3077,35 @@ export const en = {
 		detail: 'Install Haushaltsheld for one-tap, full-screen access.',
 		add: 'Add',
 		opening: 'Opening…',
-		notNow: 'Not now'
+		notNow: 'Not now',
+
+		/** The button in onboarding and the row in Settings → This device. */
+		row: 'Install app',
+		/** The last onboarding step, and the sheet in Settings. */
+		heading: 'Install the app',
+		sub: 'Haushaltsheld then gets its own icon and opens full screen, like any other app.',
+		later: 'Later',
+		laterNote: 'You can also do this later in Settings → This device.',
+		doneHeading: 'All set',
+		doneSub:
+			'Haushaltsheld will be with your other apps in a moment. Open it from there from now on.',
+		moveIn: 'Move in',
+		/** iPhone and iPad have no dialog. The quoted words are iOS's own. */
+		ios: {
+			share: 'Tap Share. In Safari it may be behind the ••• button.',
+			choose: 'Scroll down and choose “Add to Home Screen”.',
+			confirm: 'Tap “Add”.',
+			note: 'The app will ask you to sign in once more. On iPhone and iPad, notifications only work in the installed app.'
+		},
+		/** Every other browser without an offer; the words differ between them. */
+		menu: {
+			open: 'Open your browser’s menu.',
+			choose: 'Choose “Install app” or “Add to home screen”.',
+			note: 'Nothing like that in the menu? Then the app is already installed, or this browser can’t install it. Haushaltsheld works in the browser too.'
+		}
 	},
 
-	/* ── No connection (→ SPEC §8, DECISIONS #365) ─────────────────────────── */
+	/* ── No connection (→ SPEC §8, DECISIONS #367) ─────────────────────────── */
 	offline: {
 		bar: 'Offline',
 		/** On top of every screen while offline: when what is below it came from the server. */

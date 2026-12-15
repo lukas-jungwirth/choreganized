@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import { SEED } from '../e2e/accounts';
-import { SEED_GUEST_TOKEN } from '../../scripts/seed-data';
+import { SEED_GUEST_TOKEN } from '../../src/lib/server/demo/data';
 
 export type Screen = {
 	name: string;
@@ -408,6 +408,18 @@ export async function newRaccoonCard(page: Page): Promise<void> {
 	await page.waitForURL(/\/onboarding\/tabs$/);
 	await page.goto('/home');
 	await page.getByRole('link', { name: /New raccoon!/ }).waitFor();
+}
+
+/** The last onboarding step (→ SPEC §1.5a), in a household made for it. */
+async function openInstallStep(page: Page): Promise<void> {
+	await freshAccount(page);
+	await page.goto('/onboarding/create');
+	await page.getByLabel('Household name').fill('Testgasse 1');
+	await page.getByLabel('Your display name').fill('Fresh');
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await page.waitForURL(/\/onboarding\/tabs$/);
+	await page.goto('/onboarding/install');
+	await page.getByRole('listitem').first().waitFor();
 }
 
 /** [9b] with an amount and a description typed, as it looks just before Save. */
@@ -1058,6 +1070,29 @@ export const SCREENS: Screen[] = [
 			await page.locator('.code').waitFor();
 		},
 		mask: ['.code', '.link .url'],
+		fullPage: true
+	},
+	// The same step as two phones see it: no offer from the browser (what this
+	// Chromium always says), and an iPhone. It only needs a household to exist.
+	{
+		name: 'onboarding-install',
+		route: '/onboarding/install',
+		path: '',
+		navigate: openInstallStep,
+		fullPage: true
+	},
+	{
+		name: 'onboarding-install-ios',
+		route: '/onboarding/install',
+		path: '',
+		navigate: async (page) => {
+			await page.addInitScript(() =>
+				Object.defineProperty(navigator, 'userAgent', {
+					get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)'
+				})
+			);
+			await openInstallStep(page);
+		},
 		fullPage: true
 	},
 	{

@@ -2233,6 +2233,34 @@ export const de: Messages = {
 			thanks: 'Danke! Gespeichert und auf dem Weg zu Lukas.'
 		},
 
+		testTools: {
+			title: 'Testumgebung',
+			data: {
+				row: 'Testdaten',
+				subtitle: 'Füllen ersetzt, was da ist, durch Beispieldaten. Leeren entfernt es.',
+				everything: 'Alles',
+				fill: 'Füllen',
+				empty: 'Leeren',
+				fillLabel: (what: string) => `${what} füllen`,
+				emptyLabel: (what: string) => `${what} leeren`,
+				filled: (what: string) => `${what}: mit Beispieldaten gefüllt.`,
+				emptied: (what: string) => `${what}: jetzt leer.`,
+				failed: 'Das hat nicht geklappt. Versuch es nochmal.'
+			},
+			startOver: {
+				row: 'Von vorne anfangen',
+				title: 'Von vorne anfangen?',
+				copy: (household: string) =>
+					`${household} wird mit allem, was darin ist, für alle Mitglieder gelöscht. Das lässt sich nicht rückgängig machen.`,
+				stays: 'Alle Konten bleiben, und du bleibst angemeldet.',
+				aiKey: 'Dein KI-Schlüssel kommt in den nächsten Haushalt mit, den du erstellst.',
+				stale:
+					'Du bist inzwischen in einem anderen Haushalt. Lade die Seite neu und versuch es nochmal.',
+				confirm: 'Löschen und neu anfangen',
+				failed: 'Das hat nicht geklappt. Versuch es nochmal.'
+			}
+		},
+
 		leave: {
 			label: 'Haushalt verlassen',
 			blockedTitle: 'Übergib das Haus zuerst',
@@ -2391,8 +2419,7 @@ export const de: Messages = {
 				'Dieser Haushalt hat gerade keinen aktiven Einladungscode. Die Besitzer:in kann unter Einstellungen → Mitglieder einen neuen anlegen.',
 			members: 'Mitglieder',
 			waiting: 'Warten, dass jemand dazukommt…',
-			done: 'Fertig',
-			moveIn: 'Einziehen'
+			done: 'Fertig'
 		},
 
 		join: {
@@ -2445,7 +2472,27 @@ export const de: Messages = {
 		detail: 'Installiere Haushaltsheld für Vollbild mit einem Tipp.',
 		add: 'Hinzufügen',
 		opening: 'Wird geöffnet…',
-		notNow: 'Jetzt nicht'
+		notNow: 'Jetzt nicht',
+
+		row: 'App installieren',
+		heading: 'App installieren',
+		sub: 'Haushaltsheld bekommt dann ein eigenes Symbol und öffnet sich im Vollbild, wie jede andere App.',
+		later: 'Später',
+		laterNote: 'Das geht auch später unter Einstellungen → Dieses Gerät.',
+		doneHeading: 'Alles bereit',
+		doneSub: 'Haushaltsheld ist gleich bei deinen anderen Apps. Öffne es ab jetzt von dort.',
+		moveIn: 'Einziehen',
+		ios: {
+			share: 'Tipp auf „Teilen“. In Safari steckt es manchmal hinter der Taste •••.',
+			choose: 'Scroll nach unten und wähl „Zum Home-Bildschirm“.',
+			confirm: 'Tipp auf „Hinzufügen“.',
+			note: 'In der App meldest du dich noch einmal an. Auf iPhone und iPad gibt es Benachrichtigungen nur in der installierten App.'
+		},
+		menu: {
+			open: 'Öffne das Menü deines Browsers.',
+			choose: 'Wähl „App installieren“ oder „Zum Startbildschirm hinzufügen“.',
+			note: 'Nichts davon im Menü? Dann ist die App schon installiert, oder dieser Browser kann sie nicht installieren. Haushaltsheld funktioniert auch im Browser.'
+		}
 	},
 
 	/* ── Keine Verbindung ──────────────────────────────────────────────────── */

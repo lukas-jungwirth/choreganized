@@ -80,6 +80,6 @@ export const actions: Actions = {
 		}
 
 		event.cookies.delete(INVITE_CODE_COOKIE, { path: '/' });
-		redirect(303, '/home');
+		redirect(303, '/onboarding/install');
 	}
 };

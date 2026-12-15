@@ -25,13 +25,16 @@
 	import FeaturesSheet from '$lib/components/settings/FeaturesSheet.svelte';
 	import FeedbackSheet from '$lib/components/settings/FeedbackSheet.svelte';
 	import HouseholdNameSheet from '$lib/components/settings/HouseholdNameSheet.svelte';
+	import InstallSheet from '$lib/components/settings/InstallSheet.svelte';
 	import LanguageSheet from '$lib/components/settings/LanguageSheet.svelte';
 	import LeaveModal from '$lib/components/settings/LeaveModal.svelte';
 	import ExpenseSettingsSheet from '$lib/components/expenses/ExpenseSettingsSheet.svelte';
 	import ReceiptIcon from '$lib/components/icons/ReceiptIcon.svelte';
 	import PrefRow from '$lib/components/settings/PrefRow.svelte';
 	import ProfileSheet from '$lib/components/settings/ProfileSheet.svelte';
+	import StartOverModal from '$lib/components/settings/StartOverModal.svelte';
 	import TabOrderSheet from '$lib/components/settings/TabOrderSheet.svelte';
+	import TestDataSheet from '$lib/components/settings/TestDataSheet.svelte';
 	import ThemeSheet from '$lib/components/settings/ThemeSheet.svelte';
 	import UnitsSheet from '$lib/components/settings/UnitsSheet.svelte';
 	import SubHeader from '$lib/components/shell/SubHeader.svelte';
@@ -40,15 +43,19 @@
 	import Mascot from '$lib/components/ui/Mascot.svelte';
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
 	import { LOCALE_NAMES, isLocale, messages } from '$lib/i18n';
+	import { install } from '$lib/install.svelte';
 	import { preloadData } from '$lib/preload';
 	import { legalHref } from '$lib/utils/legal';
 	import { TAB_KEYS } from '$lib/utils/tabs';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import FlaskConical from '@lucide/svelte/icons/flask-conical';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+	import HousePlus from '@lucide/svelte/icons/house-plus';
 	import Info from '@lucide/svelte/icons/info';
 	import PawPrint from '@lucide/svelte/icons/paw-print';
 	import Scale from '@lucide/svelte/icons/scale';
 	import Lock from '@lucide/svelte/icons/lock';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Ruler from '@lucide/svelte/icons/ruler';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import MessageSquareText from '@lucide/svelte/icons/message-square-text';
@@ -73,7 +80,11 @@
 	let expenseSettings = $state(false);
 	let editingUnits = $state(false);
 	let sendingFeedback = $state(false);
+	/** Which steps the install sheet shows, fixed at the tap: an offer may arrive meanwhile. */
+	let installSteps = $state<'ios' | 'menu' | null>(null);
 	let leaving = $state(false);
+	let choosingTestData = $state(false);
+	let startingOver = $state(false);
 	let sending = $state(false);
 	let signingOut = $state(false);
 	let signOutFailed = $state(false);
@@ -154,6 +165,12 @@
 	const themeValue = $derived(
 		data.chosenTheme ? m.settings.theme[data.chosenTheme] : m.settings.theme.system
 	);
+
+	/** The browser's own dialog where there is one, else the steps to do it by hand. */
+	function installApp() {
+		if (install.way === 'offer') void install.ask();
+		else if (install.way === 'ios' || install.way === 'menu') installSteps = install.way;
+	}
 
 	/**
 	 * Sign-out is the one action here that isn't a form: Better Auth owns the
@@ -400,6 +417,15 @@
 			{sending ? m.settings.test.sending : m.settings.test.send}
 		</button>
 	</form>
+
+	<!-- The way back after Home's card was waved away, and the only one on an
+		 iPhone (→ DECISIONS #366). Gone inside the installed app. -->
+	{#if install.way && install.way !== 'installed'}
+		<button type="button" class="row action" disabled={install.asking} onclick={installApp}>
+			<HousePlus size={17} strokeWidth={1.9} />
+			{install.asking ? m.install.opening : m.install.row}
+		</button>
+	{/if}
 </RowGroup>
 
 {#if testResult}<p class="result">{testResult}</p>{/if}
@@ -566,6 +592,25 @@
 
 {#if feedbackSent}<p class="result">{m.settings.feedback.thanks}</p>{/if}
 
+<!-- The test environment's own group (→ SPEC §12, DECISIONS #365): in admin mode,
+	 and never on the household's deploy. The server asks both again. -->
+{#if data.testTools}
+	<h2 class="section">{m.settings.testTools.title}</h2>
+
+	<RowGroup>
+		<button type="button" class="row" onclick={() => (choosingTestData = true)}>
+			<span class="tile" aria-hidden="true"><FlaskConical size={18} strokeWidth={1.9} /></span>
+			<span class="label">{m.settings.testTools.data.row}</span>
+			<ChevronRight size={15} strokeWidth={2} class="chevron" />
+		</button>
+		<button type="button" class="row" onclick={() => (startingOver = true)}>
+			<span class="tile" aria-hidden="true"><RotateCcw size={18} strokeWidth={1.9} /></span>
+			<span class="label">{m.settings.testTools.startOver.row}</span>
+			<ChevronRight size={15} strokeWidth={2} class="chevron" />
+		</button>
+	</RowGroup>
+{/if}
+
 <!-- No section label, like [6a]: the two ways out sit on their own. -->
 <div class="exits">
 	<div class="perch">
@@ -664,8 +709,24 @@
 	/>
 {/if}
 
+{#if installSteps}
+	<InstallSheet way={installSteps} onclose={() => (installSteps = null)} />
+{/if}
+
 {#if sendingFeedback}
 	<FeedbackSheet versionLabel={data.appVersion} onclose={() => (sendingFeedback = false)} />
+{/if}
+
+{#if choosingTestData}
+	<TestDataSheet contents={data.tabContents} onclose={() => (choosingTestData = false)} />
+{/if}
+
+{#if startingOver && data.testTools}
+	<StartOverModal
+		household={{ id: data.testTools.householdId, name: data.household.name }}
+		hasAiKey={data.ai.primary !== null}
+		onclose={() => (startingOver = false)}
+	/>
 {/if}
 
 {#if leaving}

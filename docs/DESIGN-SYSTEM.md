@@ -133,7 +133,7 @@ gallery, → [DECISIONS #39](DECISIONS.md)) and add to it when you add a compone
 ("Offline, as of 14:32"), `--sunken-2` on a page and `--cook-surface` in cook mode, in the flow so
 it covers nothing. **`shell/OfflineNotice`** is the undo toast's pill without a button, saying why
 a tap was refused. Offline every button that would change something is faded to 0.45 by one rule in
-`app.css`, the FAB greyed instead because it floats over the list (→ DECISIONS #365, SPEC §8).
+`app.css`, the FAB greyed instead because it floats over the list (→ DECISIONS #367, SPEC §8).
 
 Work after the twelve plans added three more feature components in `components/cooking/`, none of
 them `ui/` primitives, so `/dev/kit` is unchanged. **`TimerDock`** — no props; it reads the

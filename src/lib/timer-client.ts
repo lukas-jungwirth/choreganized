@@ -61,7 +61,7 @@ export async function releaseTimer(id: string): Promise<void> {
 	} catch {
 		// No connection. Stopping a timer has to work anyway, so it is noted here
 		// and told to the server later. Until then the row is still listed, and
-		// `stoppedOffline` is what keeps it from coming back (→ DECISIONS #365).
+		// `stoppedOffline` is what keeps it from coming back (→ DECISIONS #367).
 		writeStopped([...stoppedOffline(), id]);
 	}
 }

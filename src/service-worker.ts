@@ -14,7 +14,7 @@
  * copy of each screen the page asks it to keep (→ `$lib/utils/offline`), as the
  * whole document the server would have sent, so a phone with no connection still
  * opens the shopping list. The network always goes first, a copy says how old
- * it is, and nothing can be changed offline (→ SPEC §8, DECISIONS #365).
+ * it is, and nothing can be changed offline (→ SPEC §8, DECISIONS #367).
  */
 import { base, build, files, version } from '$service-worker';
 import { CHROME, chromeLightDark } from '$lib/theme';
