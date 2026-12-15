@@ -3,6 +3,8 @@ import { catalog } from '$lib/i18n';
 import { isMemberColor } from '$lib/member-colors';
 import { requireUser } from '$lib/server/guards';
 import { createHousehold, HouseholdError } from '$lib/server/services/household';
+import { bringBackAiKeys } from '$lib/server/services/test-tools';
+import { hasTestTools } from '$lib/server/stage';
 import { DISPLAY_NAME_MAX, HOUSEHOLD_NAME_MAX } from '$lib/utils/household';
 import { INVITE_CODE_COOKIE } from '$lib/utils/invite-code';
 import type { Actions, PageServerLoad } from './$types';
@@ -46,7 +48,7 @@ export const actions: Actions = {
 		try {
 			const stores = m.shopping.stores.defaults;
 
-			createHousehold(user.id, {
+			const member = createHousehold(user.id, {
 				householdName,
 				displayName,
 				color,
@@ -55,6 +57,8 @@ export const actions: Actions = {
 				// language the person creating it is reading — theirs to rename [7g].
 				storeNames: [stores.grocery, stores.drugstore, stores.hardware]
 			});
+			// After "Start over" in Settings, the AI keys come along (→ SPEC §12).
+			if (hasTestTools()) bringBackAiKeys(member.householdId, user.id);
 		} catch (error) {
 			// Double submit: the household from the first one already exists.
 			if (error instanceof HouseholdError && error.code === 'already-member') {

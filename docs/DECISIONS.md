@@ -5386,3 +5386,27 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      rung in its place the track is dropped, so it can't ring again later.
      - **Not resumed by force.** What paused it is unknown, and restarting a track from a hidden
        page is what Android 17 restricts. Coming back to the app and tapping still starts a new one.
+365. **The test environment can fill, empty and restart a household** (2026-12-15; Lukas, who wanted
+     to see every part empty, with data, and from onboarding). SPEC §12 "Test environment".
+     - **Two locks, both on the server:** admin mode, and a server whose data is there to be thrown
+       away (`hasTestTools`: `APP_STAGE=test`, a dev server, or the browser tests). On the
+       household's deploy the group is not drawn and its actions are a 404, for an admin too.
+       `test-tools-guard.test.ts` holds that.
+     - **The demo data moved into the app**, `server/demo/`, one function per tab, because the
+       image ships no `scripts/`. `npm run db:seed` writes the same rows through it; every flag's
+       database was compared before and after the split, row for row.
+     - **Fill replaces, the script adds.** A button should give the same screen every time; the
+       script still never touches what is there (#25).
+     - **Empty means "as onboarding leaves it"**: the three first lists come back, the default
+       split is equal, and guests go with the expenses.
+     - **Start over deletes the household for everyone in it.** Accounts stay, so joining can be
+       tried again as well as creating. The demo housemates' accounts go: nobody can sign in to
+       them. The browser's own memory (`localStorage`) is cleared too, or the install and
+       notification hints dismissed the first time would be missing from the second.
+     - **The AI keys come along** (Lukas): they wait up to 30 days in `verification`, Better Auth's
+       table for things kept per account that expire, and move to the next household the same
+       person creates. A column or table of their own would be a migration on the household's
+       database for something only the test one uses. Only the keys and their models: the AI
+       instructions are the household's, and start over with it.
+     - The raccoon album is left alone by Fill and Empty (it belongs to no tab) and starts over
+       with the membership.

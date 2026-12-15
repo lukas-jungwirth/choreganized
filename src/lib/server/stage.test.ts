@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { describe, it } from 'vitest';
-import { BRANDING, manifestIcons, stageFrom, type Stage } from './stage';
+import { BRANDING, manifestIcons, stageFrom, testToolsAllowed, type Stage } from './stage';
 
 describe('stageFrom', () => {
 	it('is test only for "test", in any case or spacing', () => {
@@ -18,6 +18,18 @@ describe('stageFrom', () => {
 		for (const value of [undefined, '', 'live', 'production', 'tst', 'staging']) {
 			assert.equal(stageFrom(value), 'live', String(value));
 		}
+	});
+});
+
+describe('testToolsAllowed', () => {
+	it('is never on the household’s deploy', () => {
+		assert.equal(testToolsAllowed('live', false, false), false);
+	});
+
+	it('is on the test environment, a dev server and the browser tests', () => {
+		assert.equal(testToolsAllowed('test', false, false), true);
+		assert.equal(testToolsAllowed('live', true, false), true);
+		assert.equal(testToolsAllowed('live', false, true), true);
 	});
 });
 
