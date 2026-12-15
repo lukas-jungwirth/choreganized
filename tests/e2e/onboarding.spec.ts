@@ -112,7 +112,10 @@ test('the creator leaves tabs off, and whoever joins gets the same ones unasked'
 	await tab('Lists').check();
 	await page.getByRole('button', { name: 'Continue' }).click();
 	const code = (await page.locator('.code').innerText()).replace(/\W/g, '');
-	await page.getByRole('link', { name: 'Move in' }).click();
+	await page.getByRole('link', { name: 'Continue' }).click();
+	// Both ways in end on the install step, and "Later" is the way Home.
+	await expect(page).toHaveURL(/\/onboarding\/install$/);
+	await page.getByRole('link', { name: 'Later' }).click();
 	await expect(page).toHaveURL(/\/home$/);
 	expect(await bar(page)).toEqual(['/home', '/shopping', '/tasks']);
 
@@ -121,6 +124,8 @@ test('the creator leaves tabs off, and whoever joins gets the same ones unasked'
 	await joiner.getByLabel('Your display name').fill('Elisabeth');
 	await joiner.locator('label', { has: joiner.getByRole('radio', { name: 'Blue' }) }).click();
 	await joiner.getByRole('button', { name: 'Join household' }).click();
+	await expect(joiner).toHaveURL(/\/onboarding\/install$/);
+	await joiner.getByRole('link', { name: 'Later' }).click();
 	await expect(joiner).toHaveURL(/\/home$/);
 	expect(await bar(joiner)).toEqual(['/home', '/shopping', '/tasks']);
 	// The question is the owner's.
