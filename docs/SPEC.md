@@ -154,6 +154,9 @@ pose, first match wins, top to bottom (`lib/utils/raccoon.ts`, by the household'
   glasses, wand, striped scarf), each on 1% of a member's morning, afternoon
   and evening slots, any day of the year. Seeded per member and slot like the draw, so it holds
   still for the slot. It only ever takes the everyday pose's place: everything above still wins.
+  **At most one legendary raccoon a day** ([DECISIONS #359](DECISIONS.md)): once you have met one
+  (a visitor, or the midnight raccoon after 00:00), a second visitor's slot shows the everyday
+  pose. One you weren't there for doesn't count, and a housemate's day is their own.
 - Otherwise an **everyday pose** ([DECISIONS #219](DECISIONS.md), [#220](DECISIONS.md)), from
   the ones in season — winter Dec–Feb, spring Mar–May, summer Jun–Aug, autumn Sep–Nov:
 
