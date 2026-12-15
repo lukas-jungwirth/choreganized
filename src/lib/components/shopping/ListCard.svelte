@@ -27,6 +27,7 @@
 	import { enhance } from '$app/forms';
 	import ListIcon from '$lib/components/shopping/ListIcon.svelte';
 	import ShoppingRow from '$lib/components/shopping/ShoppingRow.svelte';
+	import { connection } from '$lib/connection.svelte';
 	import { messages } from '$lib/i18n';
 	import type { ShoppingGroup, ShoppingListItem } from '$lib/server/services/shopping';
 	import { OTHER_ICON } from '$lib/utils/lists';
@@ -134,6 +135,11 @@
 	}
 
 	function handleFinalize(event: CustomEvent<DndEvent<ShoppingListItem>>) {
+		if (connection.refuses()) {
+			items = group.items;
+			dragging = false;
+			return;
+		}
 		items = event.detail.items;
 		saving = true;
 		dragging = false;

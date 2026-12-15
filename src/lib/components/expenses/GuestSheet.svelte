@@ -245,11 +245,17 @@
 		<h3 class="link-title" id="{guest.id}-link">{m.expenses.guests.page(guest.name)}</h3>
 		<p class="link-about">{m.expenses.guests.link.about}</p>
 		<div class="pair">
-			<Button type="button" disabled={linking} onclick={shareLink}>
+			<Button type="button" data-online-only disabled={linking} onclick={shareLink}>
 				<Share size={18} strokeWidth={2} aria-hidden="true" />
 				{m.expenses.guests.link.share}
 			</Button>
-			<Button type="button" variant="secondary" disabled={linking} onclick={copyLink}>
+			<Button
+				type="button"
+				variant="secondary"
+				data-online-only
+				disabled={linking}
+				onclick={copyLink}
+			>
 				<Copy size={18} strokeWidth={2} aria-hidden="true" />
 				{m.expenses.guests.link.copy}
 			</Button>

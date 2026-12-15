@@ -10,18 +10,53 @@
  * of the app that runs with no page open, which is the whole point — a task
  * reminder or a cook timer has to reach a locked phone (→ design [7h·2]).
  *
- * Deliberately small. There are no offline mutations in v1 (→ SPEC §8), so it
- * precaches the build so the shell loads instantly, and otherwise stays out of
- * the way of the network.
+ * Two kinds of thing are kept. The build, so the shell loads instantly. And a
+ * copy of each screen the page asks it to keep (→ `$lib/utils/offline`), as the
+ * whole document the server would have sent, so a phone with no connection still
+ * opens the shopping list. The network always goes first, a copy says how old
+ * it is, and nothing can be changed offline (→ SPEC §8, DECISIONS #365).
  */
 import { base, build, files, version } from '$service-worker';
 import { CHROME, chromeLightDark } from '$lib/theme';
+import {
+	BUILD_HEADER,
+	COPY_HEADER,
+	copyKey,
+	SAVED_AT_ATTRIBUTE,
+	screenOfData,
+	type CopiesMessage,
+	type KeepMessage
+} from '$lib/utils/offline';
 import { TIMER_STOP_ACTION, type TimerStoppedMessage } from '$lib/utils/timer-parse';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 
-/** New build ⇒ new cache ⇒ the old one is deleted on activate. */
-const CACHE = `haushaltsheld-${version}`;
+/** New build ⇒ new cache. The old one goes once nothing needs it (→ `cleanUp`). */
+const ASSETS = 'haushaltsheld-';
+const CACHE = `${ASSETS}${version}`;
+
+/**
+ * The copies, one cache per build: a copy is a document that loads its own
+ * build's scripts, so it is only good for as long as those are kept too. Named
+ * after the build that *rendered* it, which right after a deploy is newer than
+ * this worker. `$lib/offline-copies` deletes these by the same prefix.
+ */
+const PAGES = `${ASSETS}pages-`;
+
+/** On a stored copy: when it was made. */
+const SAVED_AT = 'x-saved-at';
+
+/** How long a screen with a copy waits for the server before the copy steps in. */
+const PATIENCE_MS = 3000;
+/** The same just after the network failed: the next tap shouldn't wait it out again. */
+const SHORT_PATIENCE_MS = 500;
+const RECENTLY_MS = 20_000;
+let failedAt = 0;
+
+/** A main tab's copy younger than this isn't fetched again in the background. */
+const FRESH_MS = 2 * 60 * 1000;
+/** Copies per build. Past it the one saved longest ago goes. */
+const COPIES_MAX = 80;
 
 /**
  * Hashed build assets + everything in `static/`. Immutable, so cache-first.
@@ -83,15 +118,33 @@ sw.addEventListener('install', (event) => {
 sw.addEventListener('activate', (event) => {
 	event.waitUntil(
 		(async () => {
-			for (const key of await caches.keys()) {
-				if (key !== CACHE) await caches.delete(key);
-			}
+			await cleanUp();
 			// Claim the pages that were open when this worker first installed, so
 			// push works without a reload.
 			await sw.clients.claim();
 		})()
 	);
 });
+
+/**
+ * Delete what older builds left, except a build whose copies haven't been made
+ * again yet: this worker may be starting with no connection, and those copies
+ * are then all there is. `renewOldCopies` empties them once the server answers.
+ */
+async function cleanUp(): Promise<void> {
+	const names = await caches.keys();
+	const needed = new Set([CACHE, PAGES + version]);
+
+	for (const name of names) {
+		if (!name.startsWith(PAGES)) continue;
+		if ((await (await caches.open(name)).keys()).length === 0) continue;
+		needed.add(name);
+		needed.add(ASSETS + name.slice(PAGES.length));
+	}
+	for (const name of names) {
+		if (name.startsWith(ASSETS) && !needed.has(name)) await caches.delete(name);
+	}
+}
 
 /* ── Fetch ────────────────────────────────────────────────────────────────── */
 
@@ -109,16 +162,29 @@ sw.addEventListener('fetch', (event) => {
 		return;
 	}
 
-	// Pages: network-first, and when there is no network, say so plainly. The
-	// alternative — serving the last rendered page from a cache — would leave a
-	// household staring at yesterday's shopping list believing it, and would
-	// keep one member's data on the device after they sign out.
-	if (request.mode === 'navigate') {
-		event.respondWith(networkOrOfflineNotice(request));
+	// Another build's assets: what a copy made just before or after a deploy loads.
+	if (url.pathname.startsWith(`${base}/_app/immutable/`)) {
+		event.respondWith(caches.match(url.pathname).then((cached) => cached ?? fetch(request)));
 		return;
 	}
 
-	// Everything else (data requests, the API) goes to the network untouched.
+	// Pages: network-first. Without it the screen's copy, marked with its age, and
+	// without one of those, plainly that there is nothing to show.
+	if (request.mode === 'navigate') {
+		event.respondWith(page(request, url));
+		return;
+	}
+
+	// A tap inside the app asks for data, not a page. When that fails SvelteKit
+	// loads the page itself, which lands above, so all this does is fail in good
+	// time instead of hanging on a connection that is there in name only.
+	const screen = screenOfData(url);
+	if (screen && copyKey(screen) !== null) {
+		event.respondWith(dataInTime(request, screen));
+		return;
+	}
+
+	// Everything else (the API, uploads) goes to the network untouched.
 });
 
 async function fromCache(pathname: string, request: Request): Promise<Response> {
@@ -135,12 +201,43 @@ async function fromCache(pathname: string, request: Request): Promise<Response> 
 	return fetch(request);
 }
 
-async function networkOrOfflineNotice(request: Request): Promise<Response> {
+/** A server that isn't answering, as the proxy in front of it puts it: mid-deploy, mostly. */
+const UNAVAILABLE = new Set([502, 503, 504]);
+
+async function page(request: Request, url: URL): Promise<Response> {
+	const copy = await findCopy(url);
+
 	try {
-		return await fetch(request);
+		const response = await (copy ? inTime(fetch(request)) : fetch(request));
+		if (!copy || !UNAVAILABLE.has(response.status)) {
+			failedAt = 0;
+			return response;
+		}
 	} catch {
-		return offlineNotice();
+		// Fall through to the copy.
 	}
+	failedAt = Date.now();
+
+	return copy ? withAge(copy) : offlineNotice((await pageCaches()).length > 0);
+}
+
+async function dataInTime(request: Request, screen: URL): Promise<Response> {
+	if (!(await findCopy(screen))) return fetch(request);
+
+	try {
+		return await inTime(fetch(request));
+	} catch {
+		failedAt = Date.now();
+		return Response.error();
+	}
+}
+
+function inTime(answer: Promise<Response>): Promise<Response> {
+	const patience = Date.now() - failedAt < RECENTLY_MS ? SHORT_PATIENCE_MS : PATIENCE_MS;
+	return new Promise((resolve, reject) => {
+		const timer = setTimeout(() => reject(new Error('too slow')), patience);
+		answer.then(resolve, reject).finally(() => clearTimeout(timer));
+	});
 }
 
 /**
@@ -158,7 +255,7 @@ async function networkOrOfflineNotice(request: Request): Promise<Response> {
  * light on a phone set to dark is a far smaller problem than the reverse — a
  * white flash at night — which `color-scheme` prevents either way.
  */
-function offlineNotice(): Response {
+function offlineNotice(copies: boolean): Response {
 	const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -194,6 +291,10 @@ function offlineNotice(): Response {
 		color: ${chromeLightDark('onSage')}; background: ${chromeLightDark('sage')};
 		border: 0; border-radius: 14px; padding: 14px 22px;
 	}
+	a {
+		display: block; margin-top: 8px; padding: 14px 22px;
+		font-weight: 700; color: ${chromeLightDark('sage')}; text-decoration: none;
+	}
 </style>
 </head>
 <body>
@@ -205,8 +306,9 @@ function offlineNotice(): Response {
 			</svg>
 		</div>
 		<h1>You’re offline</h1>
-		<p>Haushaltsheld needs the household server to show your list. It’ll be right here when you’re back.</p>
+		<p>This screen isn’t saved on your phone. It’ll be right here when you’re back.</p>
 		<button onclick="location.reload()">Try again</button>
+		${copies ? `<a href="${base}/home">Go to Home</a>` : ''}
 	</main>
 </body>
 </html>`;
@@ -215,6 +317,173 @@ function offlineNotice(): Response {
 		status: 200,
 		headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }
 	});
+}
+
+/* ── Copies ───────────────────────────────────────────────────────────────── */
+
+async function pageCaches(): Promise<string[]> {
+	return (await caches.keys()).filter((name) => name.startsWith(PAGES));
+}
+
+const savedAt = (copy: Response) => Number(copy.headers.get(SAVED_AT) ?? 0);
+
+/** The newest copy of this screen, from whichever build. */
+async function findCopy(url: URL): Promise<Response | null> {
+	const key = copyKey(url);
+	if (key === null) return null;
+
+	let newest: Response | null = null;
+	for (const name of await pageCaches()) {
+		const copy = await (await caches.open(name)).match(key);
+		if (copy && (!newest || savedAt(copy) > savedAt(newest))) newest = copy;
+	}
+	return newest;
+}
+
+/** The copy as a page, told on `<html>` how old it is (→ `$lib/connection.svelte`). */
+async function withAge(copy: Response): Promise<Response> {
+	const html = (await copy.text()).replace(
+		/<html\b/,
+		`<html ${SAVED_AT_ATTRIBUTE}="${savedAt(copy)}"`
+	);
+	return new Response(html, {
+		headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }
+	});
+}
+
+/** One request at a time, so two screens in quick succession don't fetch the tabs twice. */
+let keeping = Promise.resolve();
+/** Goes up on sign-out: a copy asked for before it must not land after it. */
+let signedOut = 0;
+
+sw.addEventListener('message', (event) => {
+	const message = event.data as CopiesMessage | null;
+
+	if (message?.type === 'forget-copies') {
+		signedOut++;
+		event.waitUntil(forget());
+		return;
+	}
+
+	// The dev server has no build to open a copy with.
+	if (message?.type !== 'keep-copies' || build.length === 0) return;
+	keeping = keeping.then(() => keep(message)).catch(() => {});
+	event.waitUntil(keeping);
+});
+
+async function keep({ now, soon }: KeepMessage): Promise<void> {
+	for (const key of now) if (!(await save(key))) return;
+
+	for (const key of soon) {
+		const copy = await findCopy(new URL(key, sw.location.origin));
+		if (copy && Date.now() - savedAt(copy) < FRESH_MS) continue;
+		if (!(await save(key))) return;
+	}
+
+	await renewOldCopies();
+}
+
+/**
+ * Fetch a screen and keep it. False when there is no point going on: no
+ * connection, or nobody signed in.
+ *
+ * Always the whole document, whatever the page already has: after a tap inside
+ * the app the browser holds only the part that changed.
+ */
+async function save(key: string): Promise<boolean> {
+	const url = new URL(key, sw.location.origin);
+	if (copyKey(url) !== key) return true;
+
+	const session = signedOut;
+	let response: Response;
+	let html: string;
+	try {
+		response = await fetch(url, {
+			headers: { accept: 'text/html', [COPY_HEADER]: '1' },
+			cache: 'no-store'
+		});
+		html = await response.text();
+	} catch {
+		return false;
+	}
+	if (session !== signedOut) return false;
+
+	if (response.redirected) {
+		// To sign-in or onboarding: whoever these copies were for is no longer a
+		// member here. Anywhere else: this screen isn't one any more.
+		if (/^\/(login|onboarding)\b/.test(new URL(response.url).pathname)) {
+			await forget();
+			return false;
+		}
+		await drop(key);
+		return true;
+	}
+	if (response.status === 404) {
+		await drop(key);
+		return true;
+	}
+
+	const from = response.headers.get(BUILD_HEADER);
+	if (!response.ok || !from) return !UNAVAILABLE.has(response.status);
+
+	const cache = await caches.open(PAGES + from);
+	await cache.put(
+		key,
+		new Response(html, {
+			headers: { 'content-type': 'text/html; charset=utf-8', [SAVED_AT]: String(Date.now()) }
+		})
+	);
+	await trim(cache);
+	return true;
+}
+
+/** Gone from the server, so gone from here: a deleted recipe, a deleted list. */
+async function drop(key: string): Promise<void> {
+	for (const name of await pageCaches()) await (await caches.open(name)).delete(key);
+}
+
+async function forget(): Promise<void> {
+	for (const name of await pageCaches()) await caches.delete(name);
+}
+
+async function trim(cache: Cache): Promise<void> {
+	const keys = await cache.keys();
+	if (keys.length <= COPIES_MAX) return;
+
+	const aged = await Promise.all(
+		keys.map(async (key) => {
+			const copy = await cache.match(key);
+			return { key, at: copy ? savedAt(copy) : 0 };
+		})
+	);
+	aged.sort((a, b) => a.at - b.at);
+	for (const { key } of aged.slice(0, keys.length - COPIES_MAX)) await cache.delete(key);
+}
+
+/**
+ * After a deploy: every copy the old build left is fetched again from the new
+ * one, so an update doesn't cost you the recipes you had opened. One at a time,
+ * each crossed off as it is done, so being cut short only means going on later.
+ */
+async function renewOldCopies(): Promise<void> {
+	const current = PAGES + version;
+	let emptied = false;
+
+	for (const name of await pageCaches()) {
+		// Newer than this worker: its own is waiting to take over.
+		if (name === current || Number(name.slice(PAGES.length)) > Number(version)) continue;
+
+		const old = await caches.open(name);
+		for (const request of await old.keys()) {
+			const key = copyKey(new URL(request.url));
+			const done = key === null || (await (await caches.open(current)).match(key));
+			if (!done && !(await save(key))) return;
+			await old.delete(request);
+		}
+		emptied = true;
+	}
+
+	if (emptied) await cleanUp();
 }
 
 /* ── Push ─────────────────────────────────────────────────────────────────── */

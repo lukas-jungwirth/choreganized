@@ -90,6 +90,17 @@ const CLAIM_LEAD_MS = 2000;
  */
 const RELEASE_GRACE_MS = 10_000;
 
+/**
+ * What was running, on the phone itself: offline every screen is a new document
+ * opened from a copy, and the copy's own list is as old as it is (→ `recall`).
+ */
+const REMEMBERED_KEY = 'haushaltsheld.timers';
+
+/** As long as the server keeps listing one that has rung (→ `services/cook-timers`). */
+const RUNG_KEPT_MS = 3 * 60 * 60 * 1000;
+
+type RememberedTimer = Omit<TimerSnapshot, 'remainingMs'> & { endsAt: number };
+
 /** DOM identity for `{#each}`, nothing more — see `CookTimer.key`. */
 let nextKey = 0;
 
@@ -706,7 +717,9 @@ export class CookTimers {
 		// rather than growing a listener per sign-in.
 		document.addEventListener('visibilitychange', () => {
 			if (document.visibilityState === 'visible' && this.any) primeAlarm();
+			if (document.visibilityState === 'hidden') this.#remember();
 		});
+		window.addEventListener('pagehide', () => this.#remember());
 
 		// Any tap can start what a tap has to start: a track, for a timer that came
 		// back with the page (→ `CookTimer.arm`).
@@ -737,6 +750,47 @@ export class CookTimers {
 			if (timer.phase === 'rang') timer.dismiss();
 			else timer.cancel();
 		}
+	}
+
+	/** Written as the page goes, by when each ends, so it is right however long it lies there. */
+	#remember(): void {
+		const running = this.unpaused.flatMap((timer): RememberedTimer[] =>
+			timer.rowId === null
+				? []
+				: [
+						{
+							id: timer.rowId,
+							label: timer.label,
+							recipeId: timer.recipeId,
+							stepIndex: timer.step,
+							totalSeconds: timer.totalSeconds,
+							endsAt: timer.endsAt,
+							rung: timer.phase === 'rang'
+						}
+					]
+		);
+		try {
+			localStorage.setItem(REMEMBERED_KEY, JSON.stringify(running));
+		} catch {
+			// Storage is switched off: offline, a timer then lasts as long as its screen.
+		}
+	}
+
+	/** Pick up what `#remember` wrote: a page opened offline has nobody else to ask. */
+	recall(): void {
+		const now = Date.now();
+		let remembered: RememberedTimer[] = [];
+		try {
+			remembered = JSON.parse(localStorage.getItem(REMEMBERED_KEY) ?? '[]') as RememberedTimer[];
+		} catch {
+			return;
+		}
+		this.sync(
+			remembered
+				.filter((timer) => timer.endsAt > now - RUNG_KEPT_MS)
+				.map(({ endsAt, ...timer }) => ({ ...timer, remainingMs: endsAt - now })),
+			now
+		);
 	}
 
 	/** The ring's timer: this recipe, this step. */
@@ -911,6 +965,11 @@ export class CookTimers {
 		this.#stopped.clear();
 		this.lastError = null;
 		this.#m = null;
+		try {
+			localStorage.removeItem(REMEMBERED_KEY);
+		} catch {
+			// Nothing was kept, then.
+		}
 	}
 
 	#startTicking(): void {

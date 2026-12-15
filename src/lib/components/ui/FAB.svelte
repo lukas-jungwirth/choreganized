@@ -2,6 +2,9 @@
 	The one floating action per screen — "new task" [4a], "new recipe".
 	Pinned above the tab bar and to the shell's right edge, so it stays inside
 	the 480px column on a desktop window instead of drifting to the viewport edge.
+
+	It always starts something new, so offline it stands down before its sheet
+	opens rather than at its Save button (`data-online-only`, → app.css).
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -20,7 +23,9 @@
 {#if href}
 	<a class="fab" {href} aria-label={label}>{@render children()}</a>
 {:else}
-	<button type="button" class="fab" aria-label={label} {onclick}>{@render children()}</button>
+	<button type="button" class="fab" data-online-only aria-label={label} {onclick}
+		>{@render children()}</button
+	>
 {/if}
 
 <style>
@@ -44,6 +49,13 @@
 
 	.fab:active {
 		transform: scale(0.94);
+	}
+
+	/* Greyed rather than faded like the rest (→ app.css): it floats over the list,
+	   which would show through. */
+	:global(html[data-offline]) button.fab {
+		background: var(--sunken-2);
+		color: var(--text-5);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

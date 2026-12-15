@@ -129,6 +129,12 @@ Ingredients tab, which replaced the `IngredientsPeekSheet` [7b], → DECISIONS #
 Extend these rather than forking a variant; look at them side by side at **`/dev/kit`** (dev-only
 gallery, → [DECISIONS #39](DECISIONS.md)) and add to it when you add a component. `BottomSheet` gained `action` (a header control in place of the ×, All activity's "Clear all" [9f]).
 
+**`shell/OfflineBar`** is the one line on top of every screen while there is no connection
+("Offline, as of 14:32"), `--sunken-2` on a page and `--cook-surface` in cook mode, in the flow so
+it covers nothing. **`shell/OfflineNotice`** is the undo toast's pill without a button, saying why
+a tap was refused. Offline every button that would change something is faded to 0.45 by one rule in
+`app.css`, the FAB greyed instead because it floats over the list (→ DECISIONS #365, SPEC §8).
+
 Work after the twelve plans added three more feature components in `components/cooking/`, none of
 them `ui/` primitives, so `/dev/kit` is unchanged. **`TimerDock`** — no props; it reads the
 `cookTimers` singleton and renders one row however many are running, fixed above the tab bar at

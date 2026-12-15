@@ -3053,6 +3053,23 @@ export const en = {
 		notNow: 'Not now'
 	},
 
+	/* ── No connection (→ SPEC §8, DECISIONS #365) ─────────────────────────── */
+	offline: {
+		bar: 'Offline',
+		/** On top of every screen while offline: when what is below it came from the server. */
+		barAsOf: (time: string, date: CalendarDate, today: CalendarDate) => {
+			const days = daysBetween(today, date);
+			if (days === 0) return `Offline, as of ${time}`;
+			if (days === -1) return `Offline, as of yesterday, ${time}`;
+			return `Offline, as of ${formatDayStamp(date, L, needsYear(date, today))}, ${time}`;
+		},
+		/** Why a tap did nothing. */
+		refused: {
+			change: 'Not possible offline',
+			screen: 'Not available offline'
+		}
+	},
+
 	/* ── The shop-closure notice [Home, Shopping] ──────────────────────────── */
 	/*
 	 * "The shops shut on Monday, and Saturday is your last chance" (→ SPEC §3.6).

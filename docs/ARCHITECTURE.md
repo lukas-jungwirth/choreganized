@@ -156,7 +156,8 @@ same form means the same thing wherever it is posted from.
   build's one test door: password sign-in and `/dev/kit`. Never on a deployed instance — the
   smoke test asserts it is off.
 - **Freshness:** actions naturally invalidate; plus a small shared `refetchOnFocus` helper
-  (visibilitychange → `invalidateAll`) in the app layout. That is the whole story for every
+  (visibilitychange → `connection.refresh`, which is `invalidateAll` once the server has
+  answered) in the app layout. That is the whole story for every
   screen but one.
 - **The live channel (SSE)** is the upgrade this always pointed at, and it landed where it said
   it would — in one place (→ [DECISIONS #135](DECISIONS.md)). `lib/server/live.ts` is a hub of
@@ -244,9 +245,24 @@ addresses somebody who isn't making the request, so each device gets its recipie
 
 Service worker: hand-written `src/service-worker.ts` (SvelteKit builds/registers it):
 `push` → `showNotification`; `notificationclick` → focus existing client & navigate, else
-`openWindow(url)`; precache of build assets + `static/` with cache cleanup on activate;
-navigations go to the network with a self-contained offline notice when it fails — pages are
-never cached (→ [#56](DECISIONS.md)).
+`openWindow(url)`; precache of build assets + `static/`; navigations go to the network first.
+
+**Offline copies** (→ [#365](DECISIONS.md), SPEC §8). What is kept is the whole HTML document of
+a screen, data and all, so a copy is opened like any page and needs no second way to render.
+
+- `lib/utils/offline.ts` — which screens (an allow-list) and the key each is kept under, shared
+  by both sides. A new `(app)` screen that is worth reading offline is added there.
+- `lib/offline-copies.ts` — the page asks for copies whenever `page.data` changes.
+- `service-worker.ts` — fetches them with `x-offline-copy`, and keeps one cache per build
+  (`haushaltsheld-pages-<version>`, the build from the `x-app-build` header), because a copy only
+  opens with its own build's scripts. After a deploy the old ones are fetched again one by one
+  before they and their assets go. Serving one, it stamps `data-saved-at` on `<html>`.
+- `lib/connection.svelte.ts` — the `connection` singleton: offline or not (`/api/health` decides,
+  `navigator.onLine` only when it says no), refusing changes in one capture listener, and opening
+  links. A change that isn't a POST form's button calls `connection.refuses()` first or carries
+  `data-online-only`.
+- **A load that writes** must not do so for a copy: check `COPY_HEADER`, as Home does for the
+  raccoon it records.
 
 Browser side: `lib/push-client.ts` (permission → subscribe → POST `/api/push/subscribe`) and
 `components/EnablePush.svelte` (the state machine: unsupported / unconfigured / denied /

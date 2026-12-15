@@ -16,6 +16,7 @@
 -->
 <script lang="ts">
 	import Banner from '$lib/components/ui/Banner.svelte';
+	import { connection } from '$lib/connection.svelte';
 	import { messages } from '$lib/i18n';
 	import type { HolidayNotice } from '$lib/server/services/holidays';
 	import type { CalendarDate } from '$lib/utils/dates';
@@ -71,6 +72,7 @@
 	]);
 
 	function answer(form: HTMLFormElement | null) {
+		if (connection.refuses()) return;
 		answered = notice.closureDate;
 		form?.requestSubmit();
 	}

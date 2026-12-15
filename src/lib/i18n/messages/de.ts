@@ -2448,6 +2448,21 @@ export const de: Messages = {
 		notNow: 'Jetzt nicht'
 	},
 
+	/* ── Keine Verbindung ──────────────────────────────────────────────────── */
+	offline: {
+		bar: 'Offline',
+		barAsOf: (time: string, date: CalendarDate, today: CalendarDate) => {
+			const days = daysBetween(today, date);
+			if (days === 0) return `Offline, Stand ${time}`;
+			if (days === -1) return `Offline, Stand gestern, ${time}`;
+			return `Offline, Stand ${formatDayStamp(date, L, needsYear(date, today))}, ${time}`;
+		},
+		refused: {
+			change: 'Offline nicht möglich',
+			screen: 'Offline nicht verfügbar'
+		}
+	},
+
 	/* ── Geschäfte zu [Home, Einkaufen] ────────────────────────────────────── */
 	holiday: {
 		names: (keys: HolidayKey[]) => list(keys.map((key) => HOLIDAYS[key])),

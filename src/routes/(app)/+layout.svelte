@@ -7,11 +7,16 @@
 	also the one route with no timer dock, because there the ring is right there.
 -->
 <script lang="ts">
+	import { beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import TimerDock from '$lib/components/cooking/TimerDock.svelte';
+	import OfflineBar from '$lib/components/shell/OfflineBar.svelte';
+	import OfflineNotice from '$lib/components/shell/OfflineNotice.svelte';
 	import TabBar from '$lib/components/shell/TabBar.svelte';
+	import { connection } from '$lib/connection.svelte';
 	import { cookTimers } from '$lib/cook-timer.svelte';
 	import { messages } from '$lib/i18n';
+	import { keepCopies } from '$lib/offline-copies';
 	import { refetchOnFocus } from '$lib/refetch';
 	import { untrack } from 'svelte';
 	import type { LayoutProps } from './$types';
@@ -28,15 +33,50 @@
 	// `untrack` is load-bearing: `sync` reads `phase` and `remainingMs`, both of
 	// which the 200ms ticker writes. Tracked, this effect would re-run five times
 	// a second against a stale `data.timers` and drop live timers on the floor.
+	//
+	// A copy's list is as old as the copy: a timer stopped since would come back
+	// and ring. Opened from one, the phone's own note of what was running counts.
 	$effect(() => {
 		const timers = data.timers;
 		const fetchedAt = data.timersFetchedAt;
-		untrack(() => cookTimers.sync(timers, fetchedAt));
+		const { fromCopy } = connection;
+		untrack(() => (fromCopy ? cookTimers.recall() : cookTimers.sync(timers, fetchedAt)));
 	});
 
 	// Freshness without SSE: a housemate's changes are on screen by the time you
 	// look at the phone again (→ docs/ARCHITECTURE.md).
 	$effect(refetchOnFocus);
+
+	$effect(() => connection.start());
+
+	// `app.css` fades what can't be done now by this attribute.
+	$effect(() => {
+		document.documentElement.toggleAttribute('data-offline', connection.offline);
+		return () => document.documentElement.removeAttribute('data-offline');
+	});
+
+	// Whatever has just come from the server is the copy for later: the screen
+	// opened, the same one after a change, everything after a refetch.
+	$effect(() => {
+		page.data;
+		const screen = page.url;
+		if (connection.offline || connection.fromCopy) return;
+		untrack(() => {
+			connection.loaded();
+			keepCopies(screen, data.tabs);
+		});
+	});
+
+	/**
+	 * Offline a link opens a copy, which is a document, or says there is none
+	 * rather than leaving the screen for a dead end. Back and forward have moved
+	 * on already by now; they load the page, and the worker answers the same way.
+	 */
+	beforeNavigate(({ to, type, willUnload, cancel }) => {
+		if (!connection.offline || willUnload || type === 'popstate' || !to) return;
+		cancel();
+		void connection.open(to.url);
+	});
 </script>
 
 {#if cookMode}
@@ -52,11 +92,13 @@
 		class="app-shell"
 		style:--timer-dock-h={cookTimers.any ? 'var(--timer-dock-open-h)' : '0px'}
 	>
+		<OfflineBar timezone={data.household.timezone} />
 		{@render children()}
 	</main>
 	<TimerDock />
 	<TabBar tabs={data.tabs} overdueCount={data.overdue.length} />
 {/if}
+<OfflineNotice />
 
 <style>
 	.app-shell {
