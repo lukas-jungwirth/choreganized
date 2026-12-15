@@ -31,6 +31,12 @@ export type Account = {
 	seed?: string[];
 	/** Tabs its owner turned off (→ SPEC §14), posted by the setup after the seed. */
 	off?: TabKey[];
+	/**
+	 * Its birthday is whatever day the tests run on. Without a chore to remind
+	 * them of, a member's raccoon is drawn by their random id, so no two runs
+	 * would show the same Home; the birthday raccoon comes before any draw.
+	 */
+	birthdayToday?: boolean;
 };
 
 export const ACCOUNTS: Account[] = [
@@ -92,7 +98,8 @@ export const ACCOUNTS: Account[] = [
 		name: 'Lukas Few Tabs',
 		email: 'fewtabs@e2e.test',
 		password: 'e2e-password-fewtabs',
-		off: ['cooking', 'tasks']
+		off: ['cooking', 'tasks'],
+		birthdayToday: true
 	}
 ];
 
