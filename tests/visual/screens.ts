@@ -74,14 +74,20 @@ export const COOK_WORDS = {
 		more: 'Increase cooking for',
 		next: 'Next',
 		step: /^Step \d+ of/,
-		ingredients: /^Ingredients/
+		ingredients: /^Ingredients/,
+		setTimer: 'Set a timer',
+		startTimer: /^Start \d+-minute timer$/,
+		understood: 'Got it'
 	},
 	de: {
 		start: 'Los geht’s',
 		more: 'Für wie viele erhöhen',
 		next: 'Nächster Schritt',
 		step: /^Schritt \d+ von/,
-		ingredients: /^Zutaten/
+		ingredients: /^Zutaten/,
+		setTimer: 'Timer stellen',
+		startTimer: /^\d+-Minuten-Timer starten$/,
+		understood: 'Verstanden'
 	}
 };
 
@@ -144,6 +150,24 @@ export function cookShots(
 				await openRisottoCook(page, 2);
 				await page.getByRole('tab', { name: words.ingredients }).click();
 				await page.getByRole('button', { name: /Get ready|Bereitlegen/ }).waitFor();
+			}
+		},
+		// The warning over a timer just started (→ DECISIONS #360). The server's answer
+		// is made up, so no timer is left running on the next screens; and the network
+		// settles before the tap, because a running timer is what `settle` can't wait out.
+		{
+			name: 'cook-timer-warning',
+			navigate: async (page) => {
+				await ready(page);
+				await settle(page);
+				await page.route('**/api/timers', (route) =>
+					route.fulfill({ json: { id: 'not-a-row', remainingMs: 300_000 } })
+				);
+				await page.getByRole('button', { name: words.setTimer }).click();
+				await page.getByRole('button', { name: words.startTimer }).click();
+				await page.getByRole('button', { name: words.understood }).waitFor();
+				// Past the set-timer sheet's way out and this one's way in.
+				await page.waitForTimeout(400);
 			}
 		}
 	];

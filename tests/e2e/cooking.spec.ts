@@ -3,7 +3,7 @@
  * routes, stepped through the way a phone on the counter does.
  */
 import Database from 'better-sqlite3';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { ACCOUNTS, DATABASE_PATH, SEED, storageStateFor } from './accounts';
 import { finger } from './touch';
 
@@ -720,6 +720,91 @@ test('tapping a finished timer’s bar goes to look at it, and doesn’t stop it
 	await expect(page.getByRole('timer')).toHaveCount(0);
 });
 
+/** The warning over a timer just started (→ DECISIONS #360). */
+test.describe('the timer warning', () => {
+	// No track there (→ `canTrack`), which makes it the shorter list of what rings.
+	test.use({
+		userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1'
+	});
+
+	const warning = (page: Page) => page.getByRole('dialog', { name: 'Your timer is running' });
+	const chip = (page: Page) => page.getByRole('button', { name: 'Start 2:00 timer' });
+
+	async function openStepOne(page: Page) {
+		await page.goto('/cooking/recipes');
+		await page
+			.getByRole('link', { name: new RegExp(SEED.recipes.curry) })
+			.first()
+			.click();
+		await page.getByRole('link', { name: 'Cook', exact: true }).click();
+		await page.getByRole('button', { name: 'Start cooking' }).click();
+	}
+
+	test('opens over every timer until its box is ticked and confirmed', async ({ page }) => {
+		await openStepOne(page);
+		await chip(page).click();
+
+		// Only the open app rings on this phone. The timer is already going.
+		const sections = warning(page).locator('section');
+		await expect(sections.nth(0).getByRole('listitem')).toHaveText(['The app is open']);
+		await expect(sections.nth(1).getByRole('listitem')).toHaveText([
+			'The phone is locked',
+			'You are in another app',
+			'You swiped the app away'
+		]);
+		await expect(sections.nth(1)).toContainText('Notifications are off');
+		await expect.poll(() => runningTimers().length).toBe(1);
+
+		// Ticked, but closed another way: that is not a "never again".
+		await warning(page).getByRole('checkbox', { name: 'Don’t show this again' }).check();
+		await page.keyboard.press('Escape');
+		await expect(warning(page)).toHaveCount(0);
+		await page.getByRole('button', { name: 'Cancel' }).click();
+
+		// The other way to start one, through the set-timer sheet.
+		await page.getByRole('button', { name: 'Set a timer', exact: true }).click();
+		await page.getByRole('button', { name: /^Start \d+-minute timer$/ }).click();
+		const box = warning(page).getByRole('checkbox');
+		await expect(box).not.toBeChecked();
+		await box.check();
+		await warning(page).getByRole('button', { name: 'Got it' }).click();
+		await expect(warning(page)).toHaveCount(0);
+		await page.getByRole('button', { name: 'Cancel' }).click();
+
+		// Remembered on this device, past a reload.
+		await page.reload();
+		await chip(page).click();
+		await expect(page.getByRole('timer')).toBeVisible();
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+	});
+
+	test('gives way when the timer was refused, and when it rings', async ({ page }) => {
+		await openStepOne(page);
+
+		let refuse = () => {};
+		const asked = new Promise<void>((done) => (refuse = done));
+		await page.route('**/api/timers', async (route) => {
+			await asked;
+			await route.fulfill({ status: 409, json: { message: 'No more timers.' } });
+		});
+		await chip(page).click();
+		await expect(warning(page)).toBeVisible();
+		refuse();
+		await expect(warning(page)).toHaveCount(0);
+		await expect(chip(page)).toBeVisible();
+
+		await page.unroute('**/api/timers');
+		await page.route('**/api/timers', (route) =>
+			route.fulfill({ json: { id: 'not-a-row', remainingMs: 1500 } })
+		);
+		await chip(page).click();
+		await expect(warning(page)).toBeVisible();
+		await expect(page.getByRole('timer')).toContainText(/−0:0\d/);
+		await expect(warning(page)).toHaveCount(0);
+		await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	});
+});
+
 test.describe('on an Android phone', () => {
 	test.use({
 		userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/130.0 Mobile Safari/537.36'
@@ -751,6 +836,17 @@ test.describe('on an Android phone', () => {
 		await page.getByRole('link', { name: 'Cook', exact: true }).click();
 		await page.getByRole('button', { name: 'Start cooking' }).click();
 		await page.getByRole('button', { name: 'Start 2:00 timer' }).click();
+
+		// This phone has the track, so a locked screen is on the list that rings (→ #360).
+		const warning = page.getByRole('dialog', { name: 'Your timer is running' });
+		await expect(warning.getByRole('listitem')).toHaveText([
+			'The app is open',
+			'The phone is locked',
+			'You are in another app',
+			'A video is playing, e.g. on YouTube',
+			'You swiped the app away'
+		]);
+		await warning.getByRole('button', { name: 'Got it' }).click();
 
 		// Two minutes of silence, and the minute the alarm rings for. The silence is
 		// measured once the ring has rendered, not at the tap (→ `AlarmTrack`), so a

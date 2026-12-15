@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, vi } from 'vitest';
-import { AlarmTrack, buildTrack, MAX_WAIT_MS, startTrack } from './alarm-track';
+import { AlarmTrack, buildTrack, canTrack, MAX_WAIT_MS, startTrack } from './alarm-track';
 
 vi.mock('./alarm', () => ({
 	renderRing: async () => new Float32Array([0.5, -0.5])
@@ -120,6 +120,14 @@ describe('startTrack', () => {
 		assert.equal(startTrack(Date.now() - 1000), null);
 		assert.equal(startTrack(Date.now() + MAX_WAIT_MS + 60_000), null);
 		assert.ok(startTrack(Date.now() + MAX_WAIT_MS - 60_000));
+	});
+
+	it('says beforehand which timers get one, up to the full two hours', () => {
+		assert.equal(canTrack(MAX_WAIT_MS), true);
+		assert.equal(canTrack(MAX_WAIT_MS + 1), false);
+
+		onPhone('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1');
+		assert.equal(canTrack(60_000), false);
 	});
 
 	it('counts as not playing when there was no tap to start it, so a live page rings instead', async () => {

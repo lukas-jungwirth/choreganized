@@ -5320,7 +5320,27 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        evening it began and the midnight raccoon is met after 00:00.
      - Two in a row on either side of midnight (thief at 20:00, midnight raccoon at 00:30) are
        two days, and stay possible.
-360. **The owner decides which tabs there are, every member their order** (2026-12-15; Lukas). First
+360. **A started timer says when it rings and when it may not** (Lukas 2026-12-15, after one stayed
+     silent during a YouTube video; → SPEC §4.6, `components/cooking/TimerWarningSheet.svelte`,
+     `lib/timer-warning.ts`, sketch `design/sketches/timer-warning.html`).
+     - **No way to the phone's own alarm, checked again.** Chrome opens only activities that declare
+       the `BROWSABLE` category; AOSP's clock doesn't for `SET_TIMER`, and asks for the `SET_ALARM`
+       permission, which Chrome doesn't hold. Notification Triggers was ended, and
+       `navigator.audioSession` is Safari's alone. What would work is a small Android app of our own,
+       or an Apple Shortcut each person builds by hand (untried). Neither is worth it for this.
+     - **Why the video won is not proven.** Chrome asks Android for the sound only once a track can
+       be heard, so the wait holds nothing; refused at the ring, it pauses the track. Android 17
+       also silences background apps more strictly, and a video can push the app out of memory.
+     - **Over the running timer, not before it**: a question first would cost the seconds the timer
+       is for. The title says it runs because the sheet covers the ring.
+     - **One sheet, sorted by phone.** `canTrack`, the test the track itself starts by, decides
+       which group a locked phone is in, so the list follows if iPhones ever get the track. One
+       list for everybody would be wrong for one of them.
+     - **"Swiped away", not "closed"**: leaving the app on Android keeps the track, swiping it away
+       doesn't. Lukas read the first draft's "closed" as the former, rightly. The swipe is how the
+       track works, not something heard on a phone yet.
+     - **Remembered per device**, like the push prompt: what it says depends on the phone.
+361. **The owner decides which tabs there are, every member their order** (2026-12-15; Lukas). First
      proposed as one personal setting (hide and order your own bar). Lukas asked how a tab then
      ever goes for everyone, and it couldn't: each member would have to hide it, and a housemate
      could still put you in an expense on a tab you don't see. So on/off is the household's and the

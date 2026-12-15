@@ -184,6 +184,10 @@
 	--cook-sheet: light-dark(#302c26, #252220);
 	--cook-amber: light-dark(#e0a458, #e8b36a); /* step highlights, timer accents */
 	--cook-sage: light-dark(#5f8d72, #74a585); /* the timer ring's elapsed arc */
+	/* The warning sheet's "normally rings" group (→ DECISIONS #360): the lifted sage
+	   text in both themes, because cook mode is dark in both. */
+	--cook-sage-text: #a9cfb6;
+	--cook-sage-tint: color-mix(in srgb, var(--cook-sage) 14%, transparent);
 	--cook-surface: rgba(255, 255, 255, 0.1); /* chips & buttons on the dark screen */
 	--cook-track: rgba(255, 255, 255, 0.15); /* step segments & ring behind the countdown */
 	--cook-divider: rgba(255, 255, 255, 0.07); /* row hairlines in the ingredients peek */

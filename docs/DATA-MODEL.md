@@ -55,7 +55,7 @@ user ─┬─ session / account / verification        (Better Auth)
 - `aiInstructions` (migration 0015, → plan 22): the household's standing instructions for every
   AI import, ≤ 300 chars, whitespace collapsed and control/bidi characters stripped on write
   (`$lib/ai.ts` `cleanInstructions`); `NULL` = none. Owner-only, like the connections.
-- `tabsOff` (JSON, migration 0034, → SPEC §14, [DECISIONS #360](DECISIONS.md)): the tabs the
+- `tabsOff` (JSON, migration 0034, → SPEC §14, [DECISIONS #361](DECISIONS.md)): the tabs the
   household does without, as what is **off**, default `[]`. Owner-only, never all four
   (`services/tabs.ts` `setTab`). Ask `isTabOff(householdId, tab)`.
 - ~~`recipeWording`~~ (migration 0016, → plan 24) was **dropped by migration 0030** (plan 44,
