@@ -5308,3 +5308,15 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      meal from "Add to plan" (`slotForRecipe`, replacing `nextFreeSlot`), so a salad joins
      dinner rather than landing on a free lunch. The shopping pick stays one per dish; cook mode
      stays one recipe.
+359. **At most one legendary raccoon a day** (2026-12-15; Lukas met two surprise visitors in one
+     day; → SPEC §2, `services/raccoons` `metLegendaryToday`). Each slot rolls on its own (#257),
+     so a day could bring two, and the midnight raccoon one more. Now a surprise visitor stays
+     away once the member has met any ★★★ raccoon that day; the slot shows its everyday pose.
+     - **Met, not drawn**: it reads the album's sightings. Capping the rolls alone would let a
+       visitor nobody saw, or a midnight raccoon on one night in three, use up the day, and cut
+       the visitors' odds by a third. For someone who looks in all three slots they barely move.
+     - **The slot still holds still**: the current slot's own sighting doesn't count, so a
+       reload keeps the visitor. The night before counts as today, because it is dated by the
+       evening it began and the midnight raccoon is met after 00:00.
+     - Two in a row on either side of midnight (thief at 20:00, midnight raccoon at 00:30) are
+       two days, and stay possible.

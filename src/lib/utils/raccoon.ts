@@ -16,7 +16,7 @@
  *    the day, so a chore coming up doesn't scold anyone (→ DECISIONS #255);
  * 6. asleep from 23:00 to 05:00, household time;
  * 7. a surprise visitor, the thief, the unicorn or the wizard, on 1% of a member's slots
- *    each (→ `surpriseVisitor`);
+ *    each (→ `surpriseVisitor`), unless they have met a legendary raccoon today;
  * 8. an everyday pose (→ `everydayRaccoon`): three of the season's poses
  *    drawn for each member each day, one each morning, afternoon and evening.
  *
@@ -44,6 +44,11 @@ type Input = {
 	seed?: string;
 	/** The reader hasn't met a raccoon before this slot (→ `services/raccoons` `isFirstVisit`). */
 	firstVisit?: boolean;
+	/**
+	 * The reader met a legendary raccoon earlier today, so no surprise visitor comes
+	 * as well (→ `services/raccoons` `metLegendaryToday`, DECISIONS #359).
+	 */
+	metLegendary?: boolean;
 };
 
 /** Who greets someone opening Home for the first time. */
@@ -212,7 +217,8 @@ export function homeRaccoon({
 	birthday,
 	nextChoreDue,
 	seed = '',
-	firstVisit = false
+	firstVisit = false,
+	metLegendary = false
 }: Input): MascotName {
 	if (isBirthdayOn(birthday, today)) return 'birthday';
 
@@ -231,13 +237,16 @@ export function homeRaccoon({
 
 	if (hour >= BEDTIME || hour < WAKE_UP) return 'sleeping';
 
-	return surpriseVisitor(today, hour, seed) ?? everydayRaccoon(today, hour, seed);
+	const visitor = metLegendary ? null : surpriseVisitor(today, hour, seed);
+	return visitor ?? everydayRaccoon(today, hour, seed);
 }
 
 /**
  * The surprise visitor who has taken this slot of the member's day, if one has.
  * One roll per slot, each visitor owning its own `SURPRISE_CHANCE` of it, so
- * they never collide and a slot holds still like the draw.
+ * they never collide and a slot holds still like the draw. The rolls don't know
+ * of each other, so a day can have two: `homeRaccoon` lets only the first one
+ * met through (→ DECISIONS #359).
  */
 export function surpriseVisitor(
 	today: CalendarDate,

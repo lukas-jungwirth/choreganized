@@ -32,7 +32,7 @@ import {
 } from '../db/schema';
 import { completionRowColumns, groupCompletions, type FeedEntry } from './history';
 import type { HouseholdMember } from './household';
-import { isFirstVisit, recordSighting } from './raccoons';
+import { isFirstVisit, metLegendaryToday, recordSighting } from './raccoons';
 import { notOnChecklist } from './shopping';
 import {
 	assigneeNotAway,
@@ -175,13 +175,15 @@ function raccoonOnHome(
 	// The first card's: it holds still while you swipe through the rest.
 	nextChoreDue: CalendarDate | null
 ): MascotName {
+	const slot = homeSlot(today, hour);
 	return homeRaccoon({
 		today,
 		hour,
 		birthday: member.birthday,
 		nextChoreDue,
 		seed: member.id,
-		firstVisit: isFirstVisit(householdId, member.id, homeSlot(today, hour))
+		firstVisit: isFirstVisit(householdId, member.id, slot),
+		metLegendary: metLegendaryToday(householdId, member.id, today, slot)
 	});
 }
 

@@ -14,6 +14,7 @@ import { addDays } from '$lib/utils/dates';
 import {
 	everydayRaccoon,
 	MIDNIGHT_RACCOON,
+	SURPRISE_VISITORS,
 	surpriseVisitor,
 	WELCOME_RACCOON
 } from '$lib/utils/raccoon';
@@ -132,6 +133,74 @@ describe('after midnight', () => {
 		assert.ok(first, 'met it within a month of late nights');
 		assert.ok(shown.includes('sleeping'), 'and not every night');
 		assert.deepEqual([...new Set(shown)].sort(), [MIDNIGHT_RACCOON, 'sleeping'].sort());
+	});
+});
+
+describe('one legendary raccoon a day (→ DECISIONS #359)', () => {
+	const HOURS = [8, 14, 20];
+	const isVisitor = (name: string) => (SURPRISE_VISITORS as readonly string[]).includes(name);
+
+	/** A June day (Vienna, UTC+2) on which this member's rolls bring these slots a visitor. */
+	function dayWith(seed: string, fits: (visits: boolean[]) => boolean) {
+		for (let day = 0; day < 200_000; day++) {
+			const today = addDays('2036-06-01', day);
+			if (today.slice(5, 7) !== '06') continue;
+			if (fits(HOURS.map((hour) => surpriseVisitor(today, hour, seed) !== null))) return today;
+		}
+		throw new Error('no such day');
+	}
+
+	/** Opens Home at that household hour and meets whoever is there. */
+	function visitor() {
+		const { householdId, members } = makeHousehold({ housemates: ['Mia'] });
+		const [me, mia] = members;
+		recordSighting(householdId, me.id, 'reading', '2036-05-01', '2036-05-01#0');
+		const visit = (today: string, hour: number) => {
+			at(`${today}T${String(hour - 2).padStart(2, '0')}:00:00Z`);
+			const { raccoon, slot } = getHomeSummary(householdId, {
+				timezone: 'Europe/Vienna',
+				today,
+				members: listMembers(householdId),
+				overdue: [],
+				member: me
+			});
+			recordSighting(householdId, me.id, raccoon, today, slot);
+			return raccoon;
+		};
+		return { householdId, me, mia, visit };
+	}
+
+	it('gives the second surprise visitor’s slot to the everyday raccoon', () => {
+		const { me, visit } = visitor();
+		const today = dayWith(me.id, ([, afternoon, evening]) => afternoon && evening);
+
+		const first = visit(today, 14);
+		assert.ok(isVisitor(first), first);
+		assert.equal(visit(today, 15), first, 'a reload in the same slot keeps it');
+		assert.equal(visit(today, 20), everydayRaccoon(today, 20, me.id));
+	});
+
+	it('still brings the second one to someone who missed the first', () => {
+		const { me, visit } = visitor();
+		const today = dayWith(me.id, ([, afternoon, evening]) => afternoon && evening);
+		assert.equal(visit(today, 20), surpriseVisitor(today, 20, me.id));
+	});
+
+	it('counts the midnight raccoon, met in the first hours of the same day', () => {
+		const { householdId, me, visit } = visitor();
+		const today = dayWith(me.id, ([morning]) => morning);
+		const night = `${addDays(today, -1)}#n`;
+		recordSighting(householdId, me.id, MIDNIGHT_RACCOON, today, night);
+		assert.equal(visit(today, 8), everydayRaccoon(today, 8, me.id));
+	});
+
+	it('starts afresh the next day, and is each member’s own', () => {
+		const { householdId, me, mia, visit } = visitor();
+		const today = dayWith(me.id, ([morning]) => morning);
+		const yesterday = addDays(today, -1);
+		recordSighting(householdId, me.id, 'halloween', yesterday, `${yesterday}#2`);
+		recordSighting(householdId, mia.id, 'thief', today, `${yesterday}#n`);
+		assert.equal(visit(today, 8), surpriseVisitor(today, 8, me.id));
 	});
 });
 
