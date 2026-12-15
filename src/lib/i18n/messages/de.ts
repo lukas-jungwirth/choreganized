@@ -1321,7 +1321,6 @@ export const de: Messages = {
 					swiped: 'Du hast die App weggewischt'
 				},
 				notified: 'Dann kommt nur die Benachrichtigung.',
-				notNotified: 'Benachrichtigungen sind aus, du bekommst dann nichts mit.',
 				tip: 'Wenn es darauf ankommt, stell zusätzlich einen Timer.',
 				never: 'Nicht mehr anzeigen',
 				understood: 'Verstanden'

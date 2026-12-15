@@ -42,8 +42,8 @@
 
 	let open = $state(true);
 	let never = $state(false);
-	/** Assumed on until the browser answers, so the line doesn't cry wolf first. */
-	let notified = $state(true);
+	/** Whether this device gets the notification. Where it doesn't, the sheet promises none. */
+	let notified = $state(false);
 
 	const cases = $derived(timerCases(hasTrack));
 
@@ -94,9 +94,7 @@
 			<BellOff size={17} strokeWidth={2.2} aria-hidden="true" />{m.cooking.cook.warning.silent}
 		</h3>
 		{@render lines(cases.silent)}
-		<p class="then">
-			{notified ? m.cooking.cook.warning.notified : m.cooking.cook.warning.notNotified}
-		</p>
+		{#if notified}<p class="then">{m.cooking.cook.warning.notified}</p>{/if}
 	</section>
 
 	<p class="tip">{m.cooking.cook.warning.tip}</p>

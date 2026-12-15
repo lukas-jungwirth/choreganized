@@ -1097,7 +1097,7 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   app open, the phone locked, or another app in front; **May stay silent** is a video playing or
   the app swiped away. Without a track (an iPhone, a computer, a timer over 2 hours) only the open
   app rings, and locked and another app move down. Under the second group it says that only the
-  notification comes then, or, where this device gets none, that nothing does. **Don't show this
+  notification comes then, on a device that gets them; elsewhere it says nothing. **Don't show this
   again** is kept on the device and only by the **Got it** button; closing the sheet any other way
   brings it back with the next timer. "+1:00" and Resume are not a start. The sheet goes away by
   itself when the server refuses the timer or the timer rings.
