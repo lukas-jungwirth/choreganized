@@ -1746,10 +1746,9 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
     screen catches up.
   - **Nothing can be changed.** Every button that would is faded; a tap on one, or a form sent
     by the keyboard, says "Not possible offline". That includes ticking off a list.
-  - A link to a screen with no copy (Settings, the editors, a search or a
-    filter, a recipe never opened) stays where
-    you are and says "Not available offline". Reached any other way it is the "You're offline"
-    page, with a way to Home.
+  - A link to a screen with no copy (Settings, the editors, a search or a filter, a recipe never
+    opened) stays where you are and says "Not available offline". Reached any other way it is the
+    "You're offline" page, with a way to Home.
   - Coming back to the app with no signal leaves the open screen alone.
   - A cook timer already running goes on and rings in the open app. It can be stopped, which the
     server hears of later; starting, pausing and "+1:00" wait for a connection.
