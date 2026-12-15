@@ -140,13 +140,17 @@ function supported(): boolean {
 	);
 }
 
+/** Whether a timer this long gets a track here. The warning sheet says what follows from it. */
+export function canTrack(waitMs: number): boolean {
+	return waitMs > 0 && waitMs <= MAX_WAIT_MS && supported();
+}
+
 /**
  * Start a track ringing at `endsAt`, if this phone and this length allow one.
  * Call it from a tap: `play()` refuses otherwise, and the track then quietly stops.
  */
 export function startTrack(endsAt: number): AlarmTrack | null {
-	const waitMs = endsAt - Date.now();
-	if (waitMs <= 0 || waitMs > MAX_WAIT_MS || !supported()) return null;
+	if (!canTrack(endsAt - Date.now())) return null;
 
 	try {
 		return new AlarmTrack(ringBytes(), endsAt);

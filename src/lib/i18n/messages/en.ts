@@ -1693,6 +1693,28 @@ export const en = {
 			minutes: 'Minutes',
 			startMinutes: (minutes: number) => `Start ${minutes}-minute timer`,
 
+			/** The sheet over a timer just started (→ DECISIONS #360). */
+			warning: {
+				title: 'Your timer is running',
+				subtitle: 'Best keep the app open. That is when it rings most reliably.',
+				rings: 'Normally rings',
+				silent: 'May stay silent',
+				/** Named after `TimerCase` in `lib/timer-warning.ts`. */
+				cases: {
+					open: 'The app is open',
+					locked: 'The phone is locked',
+					otherApp: 'You are in another app',
+					video: 'A video is playing, e.g. on YouTube',
+					swiped: 'You swiped the app away'
+				},
+				/** Under "May stay silent": what still arrives. */
+				notified: 'Then you only get the notification.',
+				notNotified: 'Notifications are off, so you won’t hear about it at all.',
+				tip: 'If it really matters, set a second timer.',
+				never: 'Don’t show this again',
+				understood: 'Got it'
+			},
+
 			/** The running ring [7h] and the chip it shrinks to. */
 			timerLabel: (label: string, state: string) => `${label}: ${state}`,
 			/** A rung timer read aloud: how long ago it reached zero. */

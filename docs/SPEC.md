@@ -1086,6 +1086,17 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   that came back with a reload until the next tap in the app. iPhones and computers keep the live
   alarm and the notification: it has only been tried on Android.
 
+- **Starting a timer says where it can be trusted** (→ [DECISIONS #360](DECISIONS.md)). A sheet
+  opens over the timer, which is already counting: "Your timer is running", keep the app open,
+  then two groups with an icon and a line each. With the Android track, **Normally rings** is the
+  app open, the phone locked, or another app in front; **May stay silent** is a video playing or
+  the app swiped away. Without a track (an iPhone, a computer, a timer over 2 hours) only the open
+  app rings, and locked and another app move down. Under the second group it says that only the
+  notification comes then, or, where this device gets none, that nothing does. **Don't show this
+  again** is kept on the device and only by the **Got it** button; closing the sheet any other way
+  brings it back with the next timer. "+1:00" and Resume are not a start. The sheet goes away by
+  itself when the server refuses the timer or the timer rings.
+
 ### 4.7 Recipe import from a link (→ plans 12, 44, 45: opens on the review, the [3c] editor one tap away)
 
 - **Entry points**: the **"Add a recipe" chooser** (§4.3) routes here with a focused `mode` —
