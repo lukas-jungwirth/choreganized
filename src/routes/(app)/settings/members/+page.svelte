@@ -110,7 +110,7 @@
 {#if error}<p class="error">{error}</p>{/if}
 
 <!-- The invite screen is [5d], reached from onboarding and from here; `from`
-	 tells it to close with "Done" rather than "Move in" (→ DECISIONS #28). -->
+	 tells it to close with "Done" rather than go on to the install step (→ DECISIONS #28). -->
 <Button href="/onboarding/invite?from=members">
 	<Plus size={18} strokeWidth={2.2} />{m.settings.roster.invite}
 </Button>

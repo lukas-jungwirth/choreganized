@@ -2391,8 +2391,7 @@ export const de: Messages = {
 				'Dieser Haushalt hat gerade keinen aktiven Einladungscode. Die Besitzer:in kann unter Einstellungen → Mitglieder einen neuen anlegen.',
 			members: 'Mitglieder',
 			waiting: 'Warten, dass jemand dazukommt…',
-			done: 'Fertig',
-			moveIn: 'Einziehen'
+			done: 'Fertig'
 		},
 
 		join: {
@@ -2445,7 +2444,27 @@ export const de: Messages = {
 		detail: 'Installiere Haushaltsheld für Vollbild mit einem Tipp.',
 		add: 'Hinzufügen',
 		opening: 'Wird geöffnet…',
-		notNow: 'Jetzt nicht'
+		notNow: 'Jetzt nicht',
+
+		row: 'App installieren',
+		heading: 'App installieren',
+		sub: 'Haushaltsheld bekommt dann ein eigenes Symbol und öffnet sich im Vollbild, wie jede andere App.',
+		later: 'Später',
+		laterNote: 'Das geht auch später unter Einstellungen → Dieses Gerät.',
+		doneHeading: 'Alles bereit',
+		doneSub: 'Haushaltsheld ist gleich bei deinen anderen Apps. Öffne es ab jetzt von dort.',
+		moveIn: 'Einziehen',
+		ios: {
+			share: 'Tipp auf „Teilen“. In Safari steckt es manchmal hinter der Taste •••.',
+			choose: 'Scroll nach unten und wähl „Zum Home-Bildschirm“.',
+			confirm: 'Tipp auf „Hinzufügen“.',
+			note: 'In der App meldest du dich noch einmal an. Auf iPhone und iPad gibt es Benachrichtigungen nur in der installierten App.'
+		},
+		menu: {
+			open: 'Öffne das Menü deines Browsers.',
+			choose: 'Wähl „App installieren“ oder „Zum Startbildschirm hinzufügen“.',
+			note: 'Nichts davon im Menü? Dann ist die App schon installiert, oder dieser Browser kann sie nicht installieren. Haushaltsheld funktioniert auch im Browser.'
+		}
 	},
 
 	/* ── Geschäfte zu [Home, Einkaufen] ────────────────────────────────────── */

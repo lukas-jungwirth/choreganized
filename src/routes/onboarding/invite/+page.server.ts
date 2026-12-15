@@ -10,7 +10,7 @@ import type { PageServerLoad } from './$types';
  * Step 3 of creating a household — so like the tabs before it, this one
  * *requires* a membership. Settings → Members links here too [6b], and says
  * so with `?from=members`: same screen, but you already live here, so it closes
- * with "Done" back to the members list rather than "Move in" (→ DECISIONS #28).
+ * with "Done" back to the members list rather than going on to the install step (→ DECISIONS #28, #365).
  */
 export const load: PageServerLoad = (event) => {
 	const { householdId, member } = requireMember(event);

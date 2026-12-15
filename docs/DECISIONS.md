@@ -98,7 +98,7 @@ Agents: when you make a judgment call that isn't in SPEC/ARCHITECTURE, **append 
 28. **One CTA on the invite screen, labelled "Move in"** — [5d] offers "Go to Choreganized" and
     "I'll invite them later", but both navigate to Home, so the second is a decoy; the invite
     screen also stays reachable from Settings → Members, so nothing is lost by skipping it.
-    "Move in" continues the "Set up your home" metaphor. When plan 10 links here from Settings
+    "Move in" continues the "Set up your home" metaphor (since #365 the button of the install step). When plan 10 links here from Settings
     the label should read "Done" — you already live there.
 29. **"Share invite" only renders where Web Share exists.** `navigator.share` opens the OS share
     sheet (WhatsApp, Signal, AirDrop) on phones — genuinely different from copying a link. Most
@@ -5386,3 +5386,21 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      rung in its place the track is dropped, so it can't ring again later.
      - **Not resumed by force.** What paused it is unknown, and restarting a track from a hidden
        page is what Android 17 restricts. Coming back to the app and tapping still starts a new one.
+365. **Installing is asked once at the end of onboarding, and the browser's offer is caught
+     app-wide** (2026-12-15; Lukas, after the card on Home came and went). Chromium fires
+     `beforeinstallprompt` once per page load, and only `InstallPrompt` on Home listened: an offer
+     made on the login page or another tab was lost, and leaving Home forgot it.
+     - **A page can't force an install.** Chromium's dialog needs its offer and a tap; Safari and
+       Firefox have no dialog at all, so they get steps to follow. `navigator.install()` and the
+       `<install>` element were still origin trials when this was built.
+     - **At the end, not the start:** an installed iPhone app keeps its own cookies (→ #178), so
+       installing first would mean onboarding twice, and losing the invite code.
+     - **Outside the "step x of 3"**, since joining has no count and the installed app skips it.
+       The invite's button is "Continue" now; "Move in" (#28) moved to the end of this step.
+     - **"Later" holds for the visit, "Not now" on Home for good**, and Settings → This device has
+       the way back from both. Installing no longer counts as "Not now", so a browser whose app
+       was removed may ask again.
+     - **An iPhone gets no card on Home.** Three steps are too much for one; onboarding and
+       Settings have them.
+     - **"Already installed" can't be told from "can't install"** in a browser tab: both simply
+       make no offer. The note under the menu steps says both.
