@@ -56,19 +56,24 @@ export async function requestTimer(input: StartTimerRequest): Promise<TimerSnaps
  * two by creating a fresh timer straight afterwards (→ DECISIONS #15).
  */
 export async function releaseTimer(id: string): Promise<void> {
+	// Noted first and crossed off once the server has heard. Stopping a timer has
+	// to work with no connection too, also when the app is closed right after: the
+	// row is still listed then, and `stoppedOffline` is what keeps it from coming
+	// back until `releaseStopped` gets through (→ DECISIONS #367).
+	writeStopped([...new Set([...stoppedOffline(), id])]);
 	try {
-		await fetch(`${ENDPOINT}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+		const response = await fetch(`${ENDPOINT}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+		// Mid-deploy it is the proxy that answers, and nobody has stopped anything.
+		if (response.status >= 500) return;
+		writeStopped(stoppedOffline().filter((stopped) => stopped !== id));
 	} catch {
-		// No connection. Stopping a timer has to work anyway, so it is noted here
-		// and told to the server later. Until then the row is still listed, and
-		// `stoppedOffline` is what keeps it from coming back (→ DECISIONS #367).
-		writeStopped([...stoppedOffline(), id]);
+		// Still noted.
 	}
 }
 
 const STOPPED_KEY = 'haushaltsheld.timers-stopped';
 
-/** Rows stopped while there was no connection, which the server doesn't know yet. */
+/** Rows stopped here that the server doesn't know of yet. */
 export function stoppedOffline(): string[] {
 	try {
 		const ids: unknown = JSON.parse(localStorage.getItem(STOPPED_KEY) ?? '[]');
@@ -87,12 +92,9 @@ function writeStopped(ids: string[]): void {
 	}
 }
 
-/** Back online: tell the server now. One that fails notes itself again. */
+/** Tell the server now. Each stays noted until it has heard. */
 export async function releaseStopped(): Promise<void> {
-	const ids = stoppedOffline();
-	if (ids.length === 0) return;
-	writeStopped([]);
-	await Promise.all(ids.map(releaseTimer));
+	await Promise.all(stoppedOffline().map(releaseTimer));
 }
 
 /** Signed out: they were somebody's timers. */

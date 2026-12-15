@@ -5450,7 +5450,12 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - **Timers are noted on the phone** (`localStorage`, by when each ends). Offline every change
        of screen is a new document, and the list in a copy could bring back a stopped timer.
        Stopping one offline is noted too (`timer-client`) and sent on later. Before, the DELETE
-       was simply lost, and the stopped timer came back with the next load.
+       was simply lost, and the stopped timer came back with the next load. It is noted before
+       the server is asked, so closing the app right after loses nothing, and sent on the next time
+       the app opens with a connection. Paused timers are noted as well: they exist on no server.
+     - **Old copies are renewed only by the worker of the build the server runs.** Two deploys in a
+       row otherwise had the worker in between fetch them all again on every screen, and file them
+       where it didn't look.
      - **Copies survive a deploy**: they are fetched again from the new build before the old goes.
        A copy whose build's scripts aren't on the phone yet is never opened: it would be a page
        without a script or a style.

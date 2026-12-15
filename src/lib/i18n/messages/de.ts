@@ -46,7 +46,7 @@ import type { ImportSource } from '$lib/utils/recipes';
 import { formatQuantity, type UnitLabels } from '$lib/utils/shopping';
 import type { RecurUnit, TaskSchedule } from '$lib/utils/tasks';
 import type { DaySlot, Weekday } from '$lib/assets/mascot/everyday';
-import type { Messages, RichText, SentencePart } from './en';
+import type { Messages, offlinePage as offlinePageEn, RichText, SentencePart } from './en';
 
 const L = 'de';
 
@@ -3130,4 +3130,12 @@ export const de: Messages = {
 		pauseUntil: (date: string) => `Aufgaben pausieren bis ${date}`,
 		updateUntil: (date: string) => `Pause ändern auf ${date}`
 	}
+};
+
+/** Die eigene Seite des Service Workers (→ `en.ts`). */
+export const offlinePage: typeof offlinePageEn = {
+	title: 'Du bist offline',
+	copy: 'Diese Seite ist nicht auf deinem Handy gespeichert. Sobald du wieder online bist, ist sie da.',
+	retry: 'Nochmal versuchen',
+	home: 'Zur Startseite'
 };

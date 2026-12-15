@@ -1742,16 +1742,19 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
   the main tabs' are refreshed in the background while the app is in use (at most every 2
   minutes). Without a connection, or when the server takes longer than 3 seconds, the copy opens.
   - A bar on top says how old it is: "Offline, as of 14:32", "… as of yesterday, 14:32". It goes
-    by itself once the server answers (asked every 10 s while the app is on screen), and the
+    by itself once the server answers (asked again after 1.5 s, then every 10 s while the app is on
+    screen, and at once when a change is refused), and the
     screen catches up.
   - **Nothing can be changed.** Every button that would is faded; a tap on one, or a form sent
     by the keyboard, says "Not possible offline". That includes ticking off a list.
   - A link to a screen with no copy (Settings, the editors, a search or a filter, a recipe never
     opened) stays where you are and says "Not available offline". Reached any other way it is the
-    "You're offline" page, with a way to Home.
+    "You're offline" page, in the phone's language, with a way to Home.
+  - Changing the language or the appearance fetches every copy again: both are part of it.
   - Coming back to the app with no signal leaves the open screen alone.
   - A cook timer already running goes on and rings in the open app. It can be stopped, which the
-    server hears of later; starting, pausing and "+1:00" wait for a connection.
+    server hears of later; starting, pausing and "+1:00" wait for a connection. A
+    paused one stays paused from screen to screen.
   - Signing out, or a session that has ended, deletes every copy on that device.
 
 ---

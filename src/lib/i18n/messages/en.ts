@@ -3823,3 +3823,15 @@ export const en = {
 };
 
 export type Messages = typeof en;
+
+/**
+ * The service worker's own page, for a screen with no copy (→ SPEC §8). Beside
+ * the catalog rather than in it: the worker takes these words alone, and the
+ * rest stays out of its file.
+ */
+export const offlinePage = {
+	title: 'You’re offline',
+	copy: 'This screen isn’t saved on your phone. It’ll be right here when you’re back.',
+	retry: 'Try again',
+	home: 'Go to Home'
+};

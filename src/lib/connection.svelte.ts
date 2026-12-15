@@ -22,6 +22,8 @@ import { untrack } from 'svelte';
 
 /** How often to ask again while offline and looked at. */
 const RETRY_MS = 10_000;
+/** And the first time: a phone just unlocked may only need a moment to get a signal. */
+const AGAIN_MS = 1500;
 /** How long the server gets to answer before it counts as gone. */
 const ANSWER_MS = 4000;
 /** The same for a tap that is waiting on it. */
@@ -63,12 +65,12 @@ class Connection {
 
 	#noticeTimer: ReturnType<typeof setTimeout> | undefined;
 	#checking: Promise<boolean> | null = null;
-	/** A navigation is under way to a server that has just answered. */
-	#reached = false;
+	/** How many loads are under way from a server that has just answered. */
+	#reached = 0;
 
 	/** Whether a link has to go through `open` now. */
 	get holdsLinks(): boolean {
-		return this.offline && !this.#reached;
+		return this.offline && this.#reached === 0;
 	}
 
 	/** Fresh data has just landed on the screen. */
@@ -88,13 +90,32 @@ class Connection {
 
 	async #refresh(): Promise<boolean> {
 		if (!(await serverAnswers(ANSWER_MS))) {
+			if (!this.offline) setTimeout(() => this.#retry(), AGAIN_MS);
 			this.offline = true;
 			return false;
 		}
-		await releaseStopped();
-		await invalidateAll();
-		this.#back();
+		await this.#catchUp(invalidateAll);
 		return true;
+	}
+
+	/**
+	 * The server is there: load from it, and only then take the bar down. Links
+	 * aren't held meanwhile, and that includes the load's own: a session that has
+	 * ended answers with the way to the sign-in page.
+	 */
+	async #catchUp(load: () => Promise<void>): Promise<void> {
+		this.#reached += 1;
+		try {
+			await releaseStopped();
+			await load();
+			this.#back();
+		} finally {
+			this.#reached -= 1;
+		}
+	}
+
+	#retry(): void {
+		if (this.offline && document.visibilityState === 'visible') void this.refresh();
 	}
 
 	#back(): void {
@@ -108,16 +129,7 @@ class Connection {
 	/** A tap on a link while offline: its copy, or a word about why not. */
 	async open(url: URL): Promise<void> {
 		if (navigator.onLine && (await serverAnswers(TAP_ANSWER_MS))) {
-			this.#reached = true;
-			try {
-				await releaseStopped();
-				// The bar goes after the new data is in, not before.
-				await goto(url, { invalidateAll: true });
-				this.#back();
-			} finally {
-				this.#reached = false;
-			}
-			return;
+			return this.#catchUp(() => goto(url, { invalidateAll: true }));
 		}
 		// A document load, because a copy is a document. The worker serves it.
 		if (await hasCopy(url)) location.href = url.href;
@@ -130,12 +142,16 @@ class Connection {
 	 * up by itself. Hand it to an `$effect` with the address being opened.
 	 */
 	impatient(url: URL): () => void {
+		let arrived = false;
 		const timer = setTimeout(async () => {
-			if (this.#reached || !(await hasCopy(url))) return;
+			if (!(await hasCopy(url))) return;
 			await tellServerIsSlow();
-			location.href = url.href;
+			if (!arrived) location.href = url.href;
 		}, PATIENCE_MS);
-		return () => clearTimeout(timer);
+		return () => {
+			arrived = true;
+			clearTimeout(timer);
+		};
 	}
 
 	/**
@@ -145,6 +161,8 @@ class Connection {
 	refuses(): boolean {
 		if (!this.offline) return false;
 		this.#say('change');
+		// Somebody wants to do something: find out now whether they can.
+		if (navigator.onLine) void this.refresh();
 		return true;
 	}
 
@@ -173,12 +191,13 @@ class Connection {
 		} else {
 			this.loaded();
 			this.offline = !navigator.onLine;
+			// Opened again with a connection: timers stopped without one are still
+			// running on the server, and would ring.
+			if (!this.offline) void releaseStopped();
 		}
 
 		const lost = () => (this.offline = true);
-		const retry = () => {
-			if (this.offline && document.visibilityState === 'visible') void this.refresh();
-		};
+		const retry = () => this.#retry();
 		window.addEventListener('offline', lost);
 		window.addEventListener('online', retry);
 		const timer = setInterval(retry, RETRY_MS);

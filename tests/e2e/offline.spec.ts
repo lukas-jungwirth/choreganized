@@ -144,10 +144,19 @@ test('an opened recipe opens offline with its cook mode; a screen without a copy
 	await page.getByRole('link', { name: 'Close cook mode' }).click();
 	await expect(page.getByRole('heading', { name: SEED.recipes.curry, level: 1 })).toBeVisible();
 
+	// A copy from a build this phone hasn't got the scripts of is no copy.
 	await page.goto('/cooking/recipes');
 	const other = page.locator('a[href^="/cooking/recipes/"]:not([href$="/new"])', {
 		hasNotText: SEED.recipes.curry
 	});
+	await page.evaluate(
+		async (path) =>
+			(await caches.open('haushaltsheld-pages-9999999999999')).put(
+				path,
+				new Response('<p>later</p>')
+			),
+		(await other.first().getAttribute('href'))!
+	);
 	await other.first().click();
 	await expect(page.getByText('Not available offline')).toBeVisible();
 	await expect(page).toHaveURL(/\/cooking\/recipes$/);
@@ -217,6 +226,126 @@ test('a timer running when the connection goes survives a change of screen', asy
 	await expect.poll(() => runningTimers().length).toBe(0);
 	await page.reload();
 	await expect(dock).toHaveCount(0);
+});
+
+test('a timer stopped offline is stopped for good once the app is opened with a connection', async ({
+	page,
+	context
+}) => {
+	const recipe = await openCurry(page);
+	await page.goto(`${recipe}/cook?step=1`);
+	const started = page.waitForResponse((response) => response.url().endsWith('/api/timers'));
+	await page.getByRole('button', { name: 'Start 2:00 timer' }).click();
+	await started;
+	await page.keyboard.press('Escape');
+	await context.setOffline(true);
+	await expect(bar(page)).toBeVisible();
+	await page.getByRole('button', { name: 'Cancel' }).click();
+
+	// Closed there and opened again at home: never offline on this page.
+	await page.close();
+	expect(runningTimers()).toHaveLength(1);
+	await reconnect(context);
+	const later = await context.newPage();
+	await later.goto('/tasks');
+	await expect.poll(() => runningTimers().length).toBe(0);
+	await later.close();
+});
+
+test('a paused timer is still there after a change of screen offline', async ({
+	page,
+	context
+}) => {
+	const recipe = await openCurry(page);
+	await kept(page, `${recipe}/cook`, '/home');
+	await page.goto(`${recipe}/cook?step=1`);
+	const started = page.waitForResponse((response) => response.url().endsWith('/api/timers'));
+	await page.getByRole('button', { name: 'Start 2:00 timer' }).click();
+	await started;
+	await page.keyboard.press('Escape');
+	await page.getByRole('button', { name: 'Pause' }).click();
+	await expect.poll(() => runningTimers().length).toBe(0);
+
+	await context.setOffline(true);
+	await page.goto('/home');
+	await expect(bar(page)).toBeVisible();
+	await page.goto(`${recipe}/cook?step=1`);
+	await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+	await expect(page.getByRole('timer')).toContainText(/2:00|1:5\d/);
+});
+
+test('one failed check is put right in a moment, not at the next round', async ({
+	page,
+	context
+}) => {
+	await page.goto('/tasks');
+	let failures = 0;
+	await context.route('**/api/health', (route) =>
+		failures++ === 0 ? route.abort() : route.fallback()
+	);
+	await page.waitForTimeout(1100);
+	await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+	await expect(bar(page)).toBeVisible();
+	await expect(bar(page)).toBeHidden({ timeout: 5000 });
+	await context.unrouteAll();
+});
+
+test('a session that ended meanwhile leads to the sign-in page, however slow the line', async ({
+	browser
+}) => {
+	const context = await browser.newContext({ storageState: storageStateFor('owner') });
+	const page = await context.newPage();
+	await page.goto('/tasks');
+	await kept(page, '/tasks');
+	await context.setOffline(true);
+	await expect(bar(page)).toBeVisible();
+
+	await context.clearCookies();
+	// Slower than a tap on a link waits for, faster than the check gives up.
+	await context.route('**/api/health', async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 1500));
+		await route.fallback();
+	});
+	await context.setOffline(false);
+	await expect(page).toHaveURL(/\/login$/, { timeout: 15_000 });
+	await context.unrouteAll({ behavior: 'ignoreErrors' });
+	await context.close();
+});
+
+test('changing the appearance changes the copies too', async ({ browser }) => {
+	const context = await browser.newContext({ storageState: storageStateFor('owner') });
+	const page = await context.newPage();
+	const recipe = await openCurry(page);
+	await kept(page, recipe);
+	await page.goto('/settings');
+	await page.getByRole('button', { name: /^Appearance/ }).click();
+	await page.getByRole('button', { name: /^Dark/ }).click();
+	await expect
+		.poll(
+			() =>
+				page.evaluate(
+					async (path) => (await (await caches.match(path))!.text()).includes('data-theme="dark"'),
+					recipe
+				),
+			{ timeout: 20_000 }
+		)
+		.toBe(true);
+	await context.close();
+});
+
+test('the page for a screen without a copy speaks the phone’s language', async ({ browser }) => {
+	const context = await browser.newContext({
+		storageState: storageStateFor('owner'),
+		locale: 'de-AT'
+	});
+	const page = await context.newPage();
+	await page.goto('/tasks');
+	await kept(page, '/tasks');
+	await context.setOffline(true);
+	await page.goto('/settings');
+	await expect(page.getByRole('heading', { name: 'Du bist offline' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Zur Startseite' })).toBeVisible();
+	await context.close();
 });
 
 test('a switch that saves by itself goes back when it is refused', async ({ page, context }) => {

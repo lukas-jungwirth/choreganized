@@ -104,7 +104,16 @@ const RUNG_KEPT_MS = 3 * 60 * 60 * 1000;
 /** A timer that ended longer ago than this while no page was open doesn't ring when one is. */
 const RECALL_RING_MS = 30_000;
 
-type RememberedTimer = Omit<TimerSnapshot, 'remainingMs'> & { endsAt: number };
+/** A row's timer, or one without: paused, or resumed as the connection went. */
+type AdoptedTimer = Omit<TimerSnapshot, 'id'> & { id: string | null };
+
+type RememberedTimer = Omit<AdoptedTimer, 'remainingMs'> & {
+	endsAt: number;
+	/** What was left on one that is paused; null while it counts. */
+	heldMs: number | null;
+	/** When this was written: a pause from yesterday isn't one any more. */
+	at: number;
+};
 
 /** DOM identity for `{#each}`, nothing more — see `CookTimer.key`. */
 let nextKey = 0;
@@ -488,10 +497,13 @@ export class CookTimer {
 
 	/* ── Machinery ──────────────────────────────────────────────────────────── */
 
-	/** Adopt a row the server told us about — a cold start, or another phone. */
-	adopt(timer: TimerSnapshot): void {
+	/**
+	 * Adopt a row the server told us about — a cold start, or another phone — or
+	 * one this phone remembers, which nobody has confirmed (→ `CookTimers.recall`).
+	 */
+	adopt(timer: AdoptedTimer, confirmedAt = Date.now()): void {
 		this.#id = timer.id;
-		this.#confirmedAt = Date.now();
+		this.#confirmedAt = confirmedAt;
 		this.label = timer.label;
 		this.totalSeconds = timer.totalSeconds;
 		this.step = timer.stepIndex;
@@ -508,6 +520,21 @@ export class CookTimer {
 		}
 
 		this.#begin(timer.remainingMs);
+	}
+
+	/** Take over one that was paused on the page before this one. */
+	adoptHeld(timer: AdoptedTimer, heldMs: number): void {
+		this.label = timer.label;
+		this.totalSeconds = timer.totalSeconds;
+		this.step = timer.stepIndex;
+		this.recipeId = timer.recipeId;
+		this.#heldMs = heldMs;
+		this.phase = 'paused';
+	}
+
+	/** What was left when it was paused, or null while it isn't. */
+	get heldMs(): number | null {
+		return this.phase === 'paused' ? this.#heldMs : null;
 	}
 
 	/** One sample of the clock, driven by the collection's single interval. */
@@ -659,6 +686,8 @@ export class CookTimers {
 	 * it for a new timer would bring a stopped timer back to the screen.
 	 */
 	#stopped = new Map<string, number>();
+	/** Once per page: later the note is older than what is on screen. */
+	#recalled = false;
 
 	/** A start that never became a timer — cook mode's chip row shows it. */
 	lastError = $state<string | null>(null);
@@ -757,51 +786,74 @@ export class CookTimers {
 		}
 	}
 
-	/** Written as the page goes, by when each ends, so it is right however long it lies there. */
+	/**
+	 * Written as the page goes, by when each ends, so it is right however long it
+	 * lies there. The paused ones too, and one without a row: the server knows
+	 * neither, so nothing else could bring them to the next page.
+	 */
 	#remember(): void {
-		const running = this.unpaused.flatMap((timer): RememberedTimer[] =>
-			timer.rowId === null
-				? []
-				: [
-						{
-							id: timer.rowId,
-							label: timer.label,
-							recipeId: timer.recipeId,
-							stepIndex: timer.step,
-							totalSeconds: timer.totalSeconds,
-							endsAt: timer.endsAt,
-							rung: timer.phase === 'rang'
-						}
-					]
-		);
+		const at = Date.now();
+		const kept = this.all
+			// A first start still on its way may become a row, which the server lists.
+			.filter((timer) => !(timer.pending && timer.rowId === null))
+			.map((timer): RememberedTimer => ({
+				id: timer.rowId,
+				label: timer.label,
+				recipeId: timer.recipeId,
+				stepIndex: timer.step,
+				totalSeconds: timer.totalSeconds,
+				endsAt: timer.endsAt,
+				heldMs: timer.heldMs,
+				rung: timer.phase === 'rang',
+				at
+			}));
 		try {
-			localStorage.setItem(REMEMBERED_KEY, JSON.stringify(running));
+			localStorage.setItem(REMEMBERED_KEY, JSON.stringify(kept));
 		} catch {
 			// Storage is switched off: offline, a timer then lasts as long as its screen.
 		}
 	}
 
-	/** Pick up what `#remember` wrote: a page opened offline has nobody else to ask. */
+	/**
+	 * Pick up what `#remember` wrote: a page opened from a copy has nobody else to
+	 * ask. None of it counts as confirmed, so the server's next list has the last
+	 * word on a timer stopped from another phone.
+	 *
+	 * Inside `untrack`, like `sync`.
+	 */
 	recall(): void {
-		const now = Date.now();
-		let remembered: RememberedTimer[] = [];
+		if (!browser || !this.#m || this.#recalled) return;
+		this.#recalled = true;
+
+		let remembered: RememberedTimer[];
 		try {
 			remembered = JSON.parse(localStorage.getItem(REMEMBERED_KEY) ?? '[]') as RememberedTimer[];
 		} catch {
 			return;
 		}
-		this.sync(
-			remembered
-				.filter((timer) => timer.endsAt > now - RUNG_KEPT_MS)
-				.map(({ endsAt, ...timer }) => ({
-					...timer,
-					remainingMs: endsAt - now,
-					// Over for a while: whoever was to hear of it has, by a notification
-					// this page knows nothing of. It shows, and stays quiet.
-					rung: timer.rung || endsAt < now - RECALL_RING_MS
-				})),
-			now
-		);
+
+		const now = Date.now();
+		const stopped = stoppedOffline();
+		for (const { endsAt, heldMs, at, ...rest } of remembered) {
+			if ((heldMs === null ? endsAt : at) < now - RUNG_KEPT_MS) continue;
+			if (rest.id !== null && stopped.includes(rest.id)) continue;
+
+			const timer = this.#make();
+			if (heldMs === null) {
+				// Over for a while: whoever was to hear of it has, by a notification
+				// this page knows nothing of. It shows, and stays quiet.
+				const rung = rest.rung || endsAt < now - RECALL_RING_MS;
+				timer.adopt({ ...rest, rung, remainingMs: endsAt - now }, 0);
+			} else {
+				timer.adoptHeld({ ...rest, remainingMs: heldMs }, heldMs);
+			}
+			this.#timers = [...this.#timers, timer];
+		}
+
+		if (this.#timers.length > 0) {
+			this.#startTicking();
+			this.#describePlayer();
+		}
 	}
 
 	/** The ring's timer: this recipe, this step. */

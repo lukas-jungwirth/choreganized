@@ -17,11 +17,17 @@
  * it is, and nothing can be changed offline (→ SPEC §8, DECISIONS #367).
  */
 import { base, build, files, version } from '$service-worker';
+import { DEFAULT_LOCALE, HTML_LANG, negotiateLocale } from '$lib/i18n/locale';
+import { offlinePage as de } from '$lib/i18n/messages/de';
+import { offlinePage as en } from '$lib/i18n/messages/en';
 import { CHROME, chromeLightDark } from '$lib/theme';
 import {
+	ASSETS,
 	BUILD_HEADER,
 	COPY_HEADER,
 	copyKey,
+	openableCopies,
+	PAGES,
 	SAVED_AT_ATTRIBUTE,
 	type CopiesMessage,
 	type KeepMessage
@@ -31,16 +37,7 @@ import { TIMER_STOP_ACTION, type TimerStoppedMessage } from '$lib/utils/timer-pa
 const sw = self as unknown as ServiceWorkerGlobalScope;
 
 /** New build ⇒ new cache. The old one goes once nothing needs it (→ `cleanUp`). */
-const ASSETS = 'haushaltsheld-';
 const CACHE = `${ASSETS}${version}`;
-
-/**
- * The copies, one cache per build: a copy is a document that loads its own
- * build's scripts, so it is only good for as long as those are kept too. Named
- * after the build that *rendered* it, which right after a deploy is newer than
- * this worker. `$lib/offline-copies` deletes these by the same prefix.
- */
-const PAGES = `${ASSETS}pages-`;
 
 /** On a stored copy: when it was made. */
 const SAVED_AT = 'x-saved-at';
@@ -131,6 +128,7 @@ sw.addEventListener('activate', (event) => {
  * Delete what older builds left, except a build whose copies haven't been made
  * again yet: this worker may be starting with no connection, and those copies
  * are then all there is. `renewOldCopies` empties them once the server answers.
+ * Nor anything newer: that is the next worker's, waiting for its turn.
  */
 async function cleanUp(): Promise<void> {
 	const names = await caches.keys();
@@ -143,7 +141,9 @@ async function cleanUp(): Promise<void> {
 		needed.add(ASSETS + name.slice(PAGES.length));
 	}
 	for (const name of names) {
-		if (name.startsWith(ASSETS) && !needed.has(name)) await caches.delete(name);
+		if (!name.startsWith(ASSETS) || needed.has(name)) continue;
+		if (Number(name.slice(ASSETS.length)) > Number(version)) continue;
+		await caches.delete(name);
 	}
 }
 
@@ -236,11 +236,14 @@ function inTime(answer: Promise<Response>): Promise<Response> {
  * the choice lives in an httpOnly cookie a worker can't read (→ `$lib/theme`),
  * and an offline notice is the wrong place to start exposing it. Being briefly
  * light on a phone set to dark is a far smaller problem than the reverse — a
- * white flash at night — which `color-scheme` prevents either way.
+ * white flash at night — which `color-scheme` prevents either way. Its language
+ * is the device's for the same reason.
  */
 function offlineNotice(copies: boolean): Response {
+	const locale = negotiateLocale(sw.navigator.languages.join(',')) ?? DEFAULT_LOCALE;
+	const m = { en, de }[locale];
 	const html = `<!doctype html>
-<html lang="en">
+<html lang="${HTML_LANG[locale]}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -288,10 +291,10 @@ function offlineNotice(copies: boolean): Response {
 				<path d="M12 33 L27 19 L42 33 V46 a3 3 0 0 1 -3 3 H15 a3 3 0 0 1 -3 -3 Z"/>
 			</svg>
 		</div>
-		<h1>You’re offline</h1>
-		<p>This screen isn’t saved on your phone. It’ll be right here when you’re back.</p>
-		<button onclick="location.reload()">Try again</button>
-		${copies ? `<a href="${base}/home">Go to Home</a>` : ''}
+		<h1>${m.title}</h1>
+		<p>${m.copy}</p>
+		<button onclick="location.reload()">${m.retry}</button>
+		${copies ? `<a href="${base}/home">${m.home}</a>` : ''}
 	</main>
 </body>
 </html>`;
@@ -310,31 +313,13 @@ async function pageCaches(): Promise<string[]> {
 
 const savedAt = (copy: Response) => Number(copy.headers.get(SAVED_AT) ?? 0);
 
-/**
- * Whether a build's scripts are on this phone. Right after a deploy copies come
- * from the new build while its worker is still being fetched: opened then, one
- * would be a page without a script or a style.
- */
-async function canOpen(pages: string): Promise<boolean> {
-	const assets = ASSETS + pages.slice(PAGES.length);
-	if (assets === CACHE) return true;
-	if (!(await caches.has(assets))) return false;
-	// Filled in one go, so anything in it means everything is.
-	return (await (await caches.open(assets)).keys()).length > 0;
-}
-
 /** The newest copy of this screen that can be opened, from whichever build. */
 async function findCopy(url: URL): Promise<Response | null> {
 	const key = copyKey(url);
 	if (key === null) return null;
 
-	let newest: Response | null = null;
-	for (const name of await pageCaches()) {
-		const copy = await (await caches.open(name)).match(key);
-		if (!copy || (newest && savedAt(copy) <= savedAt(newest))) continue;
-		if (await canOpen(name)) newest = copy;
-	}
-	return newest;
+	const copies = await openableCopies(key);
+	return copies.sort((a, b) => savedAt(b) - savedAt(a))[0] ?? null;
 }
 
 /** The copy as a page, told on `<html>` how old it is (→ `$lib/connection.svelte`). */
@@ -352,6 +337,8 @@ async function withAge(copy: Response): Promise<Response> {
 let keeping = Promise.resolve();
 /** Goes up on sign-out: a copy asked for before it must not land after it. */
 let signedOut = 0;
+/** The build the server last answered with: after a deploy, not this worker's. */
+let serverBuild: string | null = null;
 
 sw.addEventListener('message', (event) => {
 	const message = event.data as CopiesMessage | null;
@@ -368,8 +355,10 @@ sw.addEventListener('message', (event) => {
 	}
 
 	// The dev server has no build to open a copy with.
-	if (message?.type !== 'keep-copies' || build.length === 0) return;
-	keeping = keeping.then(() => keep(message)).catch(() => {});
+	if (!message || build.length === 0) return;
+	keeping = keeping
+		.then(() => (message.type === 'renew-copies' ? renewAll() : keep(message)))
+		.catch(() => {});
 	event.waitUntil(keeping);
 });
 
@@ -435,7 +424,8 @@ async function save(key: string): Promise<boolean> {
 
 	// A newer build is up. The browser looks for its worker on a page load, which
 	// an app left open for days may not make.
-	if (from !== version) void sw.registration.update().catch(() => {});
+	if (from !== version && from !== serverBuild) void sw.registration.update().catch(() => {});
+	serverBuild = from;
 
 	const cache = await caches.open(PAGES + from);
 	await cache.put(
@@ -475,8 +465,12 @@ async function trim(cache: Cache): Promise<void> {
  * After a deploy: every copy the old build left is fetched again from the new
  * one, so an update doesn't cost you the recipes you had opened. One at a time,
  * each crossed off as it is done, so being cut short only means going on later.
+ *
+ * Only while the server runs this worker's build. Once there is a newer one,
+ * what it sends is kept under its own name, and its own worker does this.
  */
 async function renewOldCopies(): Promise<void> {
+	if (serverBuild !== version) return;
 	const current = PAGES + version;
 	let emptied = false;
 
@@ -489,7 +483,7 @@ async function renewOldCopies(): Promise<void> {
 		for (const request of await old.keys()) {
 			const key = copyKey(new URL(request.url));
 			if (key !== null && !(await saved.match(key))) {
-				if (!(await save(key))) return;
+				if (!(await save(key)) || serverBuild !== version) return;
 				// Still here and not there: the server failed at it. Keep the old one.
 				if ((await old.match(request)) && !(await saved.match(key))) continue;
 			}
@@ -499,6 +493,18 @@ async function renewOldCopies(): Promise<void> {
 	}
 
 	if (emptied) await cleanUp();
+}
+
+/** Every copy again, for what isn't the screen's own news: its language, its colours. */
+async function renewAll(): Promise<void> {
+	const kept = new Set<string>();
+	for (const name of await pageCaches()) {
+		for (const request of await (await caches.open(name)).keys()) {
+			const key = copyKey(new URL(request.url));
+			if (key !== null) kept.add(key);
+		}
+	}
+	for (const key of kept) if (!(await save(key))) return;
 }
 
 /* ── Push ─────────────────────────────────────────────────────────────────── */

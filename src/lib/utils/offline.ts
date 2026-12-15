@@ -17,6 +17,16 @@ export const BUILD_HEADER = 'x-app-build';
 /** On `<html>` of a served copy: when it was made, in epoch ms. */
 export const SAVED_AT_ATTRIBUTE = 'data-saved-at';
 
+/** The build's files, one cache per build (→ `service-worker.ts`). */
+export const ASSETS = 'haushaltsheld-';
+
+/**
+ * The copies, one cache per build as well: a copy is a document that loads its
+ * own build's scripts. Named after the build that *rendered* it, which right
+ * after a deploy is newer than the worker.
+ */
+export const PAGES = `${ASSETS}pages-`;
+
 /** The page asks for copies of these addresses. */
 export type KeepMessage = {
 	type: 'keep-copies';
@@ -32,7 +42,10 @@ export type ForgetMessage = { type: 'forget-copies' };
 /** A tap got no answer in time: don't wait as long for the page that follows. */
 export type SlowMessage = { type: 'server-slow' };
 
-export type CopiesMessage = KeepMessage | ForgetMessage | SlowMessage;
+/** The language or the theme has changed: a copy has the old one baked in. */
+export type RenewMessage = { type: 'renew-copies' };
+
+export type CopiesMessage = KeepMessage | ForgetMessage | SlowMessage | RenewMessage;
 
 const ID = '[^/]+';
 
@@ -89,4 +102,25 @@ export function copiesFor(url: URL): string[] {
 
 	const recipe = key.match(/^(\/cooking\/recipes\/[^/?]+)(\/cook)?$/)?.[1];
 	return recipe ? [recipe, `${recipe}/cook`] : [key];
+}
+
+/**
+ * Every copy of a screen that can be opened, from whichever build. One whose
+ * build's files aren't on this phone can't: right after a deploy copies come
+ * from the new build while its worker is still being fetched, and opened then
+ * one would be a page without a script or a style.
+ */
+export async function openableCopies(key: string): Promise<Response[]> {
+	const copies: Response[] = [];
+	for (const name of await caches.keys()) {
+		if (!name.startsWith(PAGES)) continue;
+		const copy = await (await caches.open(name)).match(key);
+		if (!copy) continue;
+
+		const assets = ASSETS + name.slice(PAGES.length);
+		if (!(await caches.has(assets))) continue;
+		// Filled in one go, so anything in it means everything is.
+		if ((await (await caches.open(assets)).keys()).length > 0) copies.push(copy);
+	}
+	return copies;
 }

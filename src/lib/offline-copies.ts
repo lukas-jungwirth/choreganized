@@ -6,14 +6,11 @@
  * a screen opened, an item added, a refetch on coming back to the app. The
  * worker does the fetching, so none of it holds up the page.
  */
-import { copiesFor, copyKey, type CopiesMessage } from './utils/offline';
+import { copiesFor, copyKey, openableCopies, PAGES, type CopiesMessage } from './utils/offline';
 import type { TabKey } from './utils/tabs';
 
 /** Ten ticks in a row are one copy, not ten. */
 const SETTLE_MS = 1000;
-
-/** Every cache with copies in it starts like this (→ `service-worker.ts` `PAGES`). */
-const PAGES = 'haushaltsheld-pages-';
 
 const waiting = new Set<string>();
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -57,10 +54,15 @@ export async function hasCopy(url: URL): Promise<boolean> {
 	if (key === null) return false;
 
 	try {
-		return (await caches.match(key)) !== undefined;
+		return (await openableCopies(key)).length > 0;
 	} catch {
 		return false;
 	}
+}
+
+/** The language or the theme has changed, and every copy has the old one baked in. */
+export function renewCopies(): Promise<void> {
+	return tell({ type: 'renew-copies' });
 }
 
 export function tellServerIsSlow(): Promise<void> {
