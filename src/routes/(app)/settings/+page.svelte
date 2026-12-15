@@ -24,6 +24,7 @@
 	import FeaturesSheet from '$lib/components/settings/FeaturesSheet.svelte';
 	import FeedbackSheet from '$lib/components/settings/FeedbackSheet.svelte';
 	import HouseholdNameSheet from '$lib/components/settings/HouseholdNameSheet.svelte';
+	import InstallSheet from '$lib/components/settings/InstallSheet.svelte';
 	import LanguageSheet from '$lib/components/settings/LanguageSheet.svelte';
 	import LeaveModal from '$lib/components/settings/LeaveModal.svelte';
 	import ExpenseSettingsSheet from '$lib/components/expenses/ExpenseSettingsSheet.svelte';
@@ -41,12 +42,14 @@
 	import Mascot from '$lib/components/ui/Mascot.svelte';
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
 	import { LOCALE_NAMES, isLocale, messages } from '$lib/i18n';
+	import { install } from '$lib/install.svelte';
 	import { preloadData } from '$lib/preload';
 	import { legalHref } from '$lib/utils/legal';
 	import { TAB_KEYS } from '$lib/utils/tabs';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import FlaskConical from '@lucide/svelte/icons/flask-conical';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+	import HousePlus from '@lucide/svelte/icons/house-plus';
 	import Info from '@lucide/svelte/icons/info';
 	import PawPrint from '@lucide/svelte/icons/paw-print';
 	import Scale from '@lucide/svelte/icons/scale';
@@ -76,6 +79,8 @@
 	let expenseSettings = $state(false);
 	let editingUnits = $state(false);
 	let sendingFeedback = $state(false);
+	/** Which steps the install sheet shows, fixed at the tap: an offer may arrive meanwhile. */
+	let installSteps = $state<'ios' | 'menu' | null>(null);
 	let leaving = $state(false);
 	let choosingTestData = $state(false);
 	let startingOver = $state(false);
@@ -159,6 +164,12 @@
 	const themeValue = $derived(
 		data.chosenTheme ? m.settings.theme[data.chosenTheme] : m.settings.theme.system
 	);
+
+	/** The browser's own dialog where there is one, else the steps to do it by hand. */
+	function installApp() {
+		if (install.way === 'offer') void install.ask();
+		else if (install.way === 'ios' || install.way === 'menu') installSteps = install.way;
+	}
 
 	/**
 	 * Sign-out is the one action here that isn't a form: Better Auth owns the
@@ -408,6 +419,15 @@
 			{sending ? m.settings.test.sending : m.settings.test.send}
 		</button>
 	</form>
+
+	<!-- The way back after Home's card was waved away, and the only one on an
+		 iPhone (→ DECISIONS #366). Gone inside the installed app. -->
+	{#if install.way && install.way !== 'installed'}
+		<button type="button" class="row action" disabled={install.asking} onclick={installApp}>
+			<HousePlus size={17} strokeWidth={1.9} />
+			{install.asking ? m.install.opening : m.install.row}
+		</button>
+	{/if}
 </RowGroup>
 
 {#if testResult}<p class="result">{testResult}</p>{/if}
@@ -689,6 +709,10 @@
 		splitDefault={data.expenses.splitDefault}
 		onclose={() => (expenseSettings = false)}
 	/>
+{/if}
+
+{#if installSteps}
+	<InstallSheet way={installSteps} onclose={() => (installSteps = null)} />
 {/if}
 
 {#if sendingFeedback}

@@ -102,8 +102,8 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
   shown **only where the Web Share API exists** (phones) — on desktop it would duplicate Copy
   (→ [DECISIONS.md #29](DECISIONS.md)).
 - Members list: you (Owner badge) + a dashed "Waiting for someone to join…" row.
-- One CTA: **Move in** → Home. (The design's second "I'll invite them later" link went to the same
-  place; the invite screen stays reachable from Settings → Members.)
+- One CTA: **Continue** → installing the app (§1.5a). (The design's second "I'll invite them later"
+  link went to the same place; the invite screen stays reachable from Settings → Members.)
 
 ### 1.5 Join [5e]
 
@@ -118,6 +118,25 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
   server-side too (`household-full`).
 - Invalid/revoked code → inline error, stay on screen.
 - The landing has the same **Privacy · Imprint** pair at the bottom as sign-in (→ §13).
+- **Join household** leads to installing the app (§1.5a).
+
+### 1.5a Install the app (no design frame → [DECISIONS #366](DECISIONS.md))
+
+The last step for whoever creates a household and whoever joins one, outside the "step x of 3"
+count. The app's icon, "Install the app", "Haushaltsheld then gets its own icon and opens full
+screen, like any other app." Below it, what this browser can do:
+
+- **The browser offers its dialog** (Chrome, Edge, Samsung Internet): **Install app** opens it;
+  the person confirms there. Chrome decides when it offers, so the button may replace the steps
+  below while the screen is open. Afterwards: "All set" and **Move in** → Home.
+- **iPhone and iPad**: three steps, Share → Add to Home Screen → Add, and a note that the app asks
+  for one more sign-in and that notifications only work there.
+- **Any other browser, or no offer yet**: open the browser's menu, choose "Install app" or "Add to
+  home screen", and what it means if neither is there.
+
+**Later** goes Home, and Home doesn't show its install card again in the same visit. Under it:
+"You can also do this later in Settings → This device." Inside the installed app the step is
+skipped: both ways in lead Home.
 
 ### 1.6 Rules
 
@@ -1644,7 +1663,8 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
   only, never a checklist → §3.7) · Shop closing days (→ §3.6) · Expenses (→ §11.11) · Birthdays (→ §15) — toggles per member, so they follow the person between devices, under a caption
   saying they apply on every device switched on below.
 - **This device**: Enable on this device (subscribes push, shows permission state) · Send test
-  notification. Its own group and heading, because permission is per-browser and the switch is
+  notification · **Install app** (opens the browser's install dialog, or a sheet with the steps of
+  §1.5a where there is none; not shown inside the installed app). Its own group and heading, because permission is per-browser and the switch is
   not a master over the three above (→ DECISIONS #130).
 - **Away mode**: "Going away?" — same control as 5.5.
 - **Household**: name (owner can rename), Members · {n} → members screen, **Features** (→ §14),
@@ -2289,7 +2309,7 @@ app opens on it and Settings hangs off it.
 - With two or three tabs the bar spaces them evenly instead of pushing them to the edges.
 - Creating a household asks the same question, with everything on to begin with (→ §1.3a).
 
-## 15. Birthdays (→ [DECISIONS #366](DECISIONS.md))
+## 15. Birthdays (→ [DECISIONS #367](DECISIONS.md))
 
 Whoever put a birthday in their profile (§6) has it announced to the rest of the household. Drawn
 in `design/sketches/birthday-reminders.html`.

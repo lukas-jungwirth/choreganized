@@ -92,6 +92,7 @@ docs/                          # this documentation + plans/
 /onboarding/tabs                [§1.3a] which tabs the household uses; owner only
 /onboarding/join                [5e]  code entry + profile
 /onboarding/invite              [5d]  invite screen after create
+/onboarding/install             [§1.5a] install the app; after create and after join
 (app)/                          layout: session + membership guard, tab bar shell
   home                          [02/8b]
   shopping                      [L1]   lists overview; sheets: add/edit item [3a], New list [L6]
@@ -273,8 +274,13 @@ prompt / subscribed).
   metas, and `viewport-fit=cover` — which is what makes the app's `env(safe-area-inset-*)`
   padding resolve at all). `theme-color` is the one dynamic head tag and lives in the root layout
   so cook mode swaps it dark (→ DECISIONS #92).
-- Install nudge: `components/InstallPrompt.svelte` on Home fires on `beforeinstallprompt`
-  (Android / desktop Chrome), suppresses Chrome's infobar, and remembers a dismissal.
+- Installing: Chromium fires `beforeinstallprompt` once per document, on whatever page that is.
+  An inline script in `app.html` catches it before the app's code has loaded, and
+  `$lib/install.svelte.ts` (listening from the root layout) keeps it for the whole visit.
+  `install.way` says what this browser can do (`offer` · `ios` · `menu` · `installed`, the rules in
+  `utils/install.ts`), `install.ask()` opens the dialog. Read by Home's card
+  (`InstallPrompt`, offer only, remembers "Not now"), `/onboarding/install` and Settings → This
+  device; `InstallSteps` is the way by hand (→ DECISIONS #366).
 - Wake lock in cook mode; `navigator.vibrate` on timer completion in-page.
 
 ## Deployment (Coolify)

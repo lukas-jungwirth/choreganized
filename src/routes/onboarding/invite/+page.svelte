@@ -128,7 +128,7 @@
 		{#if data.fromMembers}
 			<Button href="/settings/members">{m.onboarding.invite.done}</Button>
 		{:else}
-			<Button href="/home">{m.onboarding.invite.moveIn}</Button>
+			<Button href="/onboarding/install">{m.onboarding.start.continue}</Button>
 		{/if}
 	</div>
 </Screen>
