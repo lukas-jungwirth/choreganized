@@ -16,6 +16,7 @@
 	import { env } from '$env/dynamic/public';
 	import Banner from '$lib/components/ui/Banner.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
+	import { connection } from '$lib/connection.svelte';
 	import { messages } from '$lib/i18n';
 	import { disablePush, enablePush, readPushState, type PushState } from '$lib/push-client';
 	import Bell from '@lucide/svelte/icons/bell';
@@ -66,6 +67,10 @@
 
 	async function apply(next: boolean) {
 		if (busy) return;
+		if (connection.refuses()) {
+			checked = pushState === 'subscribed';
+			return;
+		}
 		busy = true;
 		error = null;
 

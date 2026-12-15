@@ -16,6 +16,7 @@
 	import CenterModal from '$lib/components/ui/CenterModal.svelte';
 	import { messages } from '$lib/i18n';
 	import type { TabKey } from '$lib/utils/tabs';
+	import { connection } from '$lib/connection.svelte';
 	import { tick, untrack } from 'svelte';
 
 	type Props = {
@@ -64,8 +65,14 @@
 		on = server;
 	});
 
-	function change(tab: TabKey, next: boolean) {
+	async function change(tab: TabKey, next: boolean) {
 		error = undefined;
+		// After `tick`: the switch has to have moved before it can be moved back.
+		await tick();
+		if (connection.refuses()) {
+			on = onNow();
+			return;
+		}
 		if (!next && contents[tab] > 0) asking = tab;
 		else void save(tab, next);
 	}

@@ -8,7 +8,7 @@
 -->
 <script lang="ts">
 	import { beforeNavigate } from '$app/navigation';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import TimerDock from '$lib/components/cooking/TimerDock.svelte';
 	import OfflineBar from '$lib/components/shell/OfflineBar.svelte';
 	import OfflineNotice from '$lib/components/shell/OfflineNotice.svelte';
@@ -35,12 +35,16 @@
 	// a second against a stale `data.timers` and drop live timers on the floor.
 	//
 	// A copy's list is as old as the copy: a timer stopped since would come back
-	// and ring. Opened from one, the phone's own note of what was running counts.
+	// and ring. Until newer data is in, the phone's own note of what was running
+	// counts. Told by the data itself, not by whether we are back online.
+	const copiedAt = untrack(() => (connection.fromCopy ? data.timersFetchedAt : null));
+
 	$effect(() => {
 		const timers = data.timers;
 		const fetchedAt = data.timersFetchedAt;
-		const { fromCopy } = connection;
-		untrack(() => (fromCopy ? cookTimers.recall() : cookTimers.sync(timers, fetchedAt)));
+		untrack(() =>
+			fetchedAt === copiedAt ? cookTimers.recall() : cookTimers.sync(timers, fetchedAt)
+		);
 	});
 
 	// Freshness without SSE: a housemate's changes are on screen by the time you
@@ -73,9 +77,15 @@
 	 * on already by now; they load the page, and the worker answers the same way.
 	 */
 	beforeNavigate(({ to, type, willUnload, cancel }) => {
-		if (!connection.offline || willUnload || type === 'popstate' || !to) return;
+		if (!connection.holdsLinks || willUnload || type === 'popstate' || !to) return;
 		cancel();
 		void connection.open(to.url);
+	});
+
+	$effect(() => {
+		// Back and forward have their address already; anything else that isn't a
+		// tap to another screen (a filter, a search) has no copy.
+		if (navigating.to) return connection.impatient(navigating.to.url);
 	});
 </script>
 

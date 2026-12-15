@@ -23,7 +23,6 @@ import {
 	COPY_HEADER,
 	copyKey,
 	SAVED_AT_ATTRIBUTE,
-	screenOfData,
 	type CopiesMessage,
 	type KeepMessage
 } from '$lib/utils/offline';
@@ -53,6 +52,8 @@ const SHORT_PATIENCE_MS = 500;
 const RECENTLY_MS = 20_000;
 let failedAt = 0;
 
+/** How long the server gets to send a screen for its copy: nobody is waiting for it. */
+const SAVE_MS = 15_000;
 /** A main tab's copy younger than this isn't fetched again in the background. */
 const FRESH_MS = 2 * 60 * 1000;
 /** Copies per build. Past it the one saved longest ago goes. */
@@ -175,16 +176,9 @@ sw.addEventListener('fetch', (event) => {
 		return;
 	}
 
-	// A tap inside the app asks for data, not a page. When that fails SvelteKit
-	// loads the page itself, which lands above, so all this does is fail in good
-	// time instead of hanging on a connection that is there in name only.
-	const screen = screenOfData(url);
-	if (screen && copyKey(screen) !== null) {
-		event.respondWith(dataInTime(request, screen));
-		return;
-	}
-
-	// Everything else (the API, uploads) goes to the network untouched.
+	// Everything else (data for a tap inside the app, the API, uploads) goes to the
+	// network untouched. A tap that gets no answer ends up above: SvelteKit loads
+	// the page itself, or `connection` does when it takes too long.
 });
 
 async function fromCache(pathname: string, request: Request): Promise<Response> {
@@ -219,17 +213,6 @@ async function page(request: Request, url: URL): Promise<Response> {
 	failedAt = Date.now();
 
 	return copy ? withAge(copy) : offlineNotice((await pageCaches()).length > 0);
-}
-
-async function dataInTime(request: Request, screen: URL): Promise<Response> {
-	if (!(await findCopy(screen))) return fetch(request);
-
-	try {
-		return await inTime(fetch(request));
-	} catch {
-		failedAt = Date.now();
-		return Response.error();
-	}
 }
 
 function inTime(answer: Promise<Response>): Promise<Response> {
@@ -327,7 +310,20 @@ async function pageCaches(): Promise<string[]> {
 
 const savedAt = (copy: Response) => Number(copy.headers.get(SAVED_AT) ?? 0);
 
-/** The newest copy of this screen, from whichever build. */
+/**
+ * Whether a build's scripts are on this phone. Right after a deploy copies come
+ * from the new build while its worker is still being fetched: opened then, one
+ * would be a page without a script or a style.
+ */
+async function canOpen(pages: string): Promise<boolean> {
+	const assets = ASSETS + pages.slice(PAGES.length);
+	if (assets === CACHE) return true;
+	if (!(await caches.has(assets))) return false;
+	// Filled in one go, so anything in it means everything is.
+	return (await (await caches.open(assets)).keys()).length > 0;
+}
+
+/** The newest copy of this screen that can be opened, from whichever build. */
 async function findCopy(url: URL): Promise<Response | null> {
 	const key = copyKey(url);
 	if (key === null) return null;
@@ -335,7 +331,8 @@ async function findCopy(url: URL): Promise<Response | null> {
 	let newest: Response | null = null;
 	for (const name of await pageCaches()) {
 		const copy = await (await caches.open(name)).match(key);
-		if (copy && (!newest || savedAt(copy) > savedAt(newest))) newest = copy;
+		if (!copy || (newest && savedAt(copy) <= savedAt(newest))) continue;
+		if (await canOpen(name)) newest = copy;
 	}
 	return newest;
 }
@@ -358,6 +355,11 @@ let signedOut = 0;
 
 sw.addEventListener('message', (event) => {
 	const message = event.data as CopiesMessage | null;
+
+	if (message?.type === 'server-slow') {
+		failedAt = Date.now();
+		return;
+	}
 
 	if (message?.type === 'forget-copies') {
 		signedOut++;
@@ -400,7 +402,9 @@ async function save(key: string): Promise<boolean> {
 	try {
 		response = await fetch(url, {
 			headers: { accept: 'text/html', [COPY_HEADER]: '1' },
-			cache: 'no-store'
+			cache: 'no-store',
+			// One that is never answered would hold up every copy after it.
+			signal: AbortSignal.timeout(SAVE_MS)
 		});
 		html = await response.text();
 	} catch {
@@ -418,13 +422,20 @@ async function save(key: string): Promise<boolean> {
 		await drop(key);
 		return true;
 	}
+
+	// Without the header it wasn't the app that answered, but the proxy in front of
+	// it: a 404 then is a server being swapped, not a recipe that is gone.
+	const from = response.headers.get(BUILD_HEADER);
+	if (!from) return false;
 	if (response.status === 404) {
 		await drop(key);
 		return true;
 	}
+	if (!response.ok) return true;
 
-	const from = response.headers.get(BUILD_HEADER);
-	if (!response.ok || !from) return !UNAVAILABLE.has(response.status);
+	// A newer build is up. The browser looks for its worker on a page load, which
+	// an app left open for days may not make.
+	if (from !== version) void sw.registration.update().catch(() => {});
 
 	const cache = await caches.open(PAGES + from);
 	await cache.put(
@@ -474,13 +485,17 @@ async function renewOldCopies(): Promise<void> {
 		if (name === current || Number(name.slice(PAGES.length)) > Number(version)) continue;
 
 		const old = await caches.open(name);
+		const saved = await caches.open(current);
 		for (const request of await old.keys()) {
 			const key = copyKey(new URL(request.url));
-			const done = key === null || (await (await caches.open(current)).match(key));
-			if (!done && !(await save(key))) return;
+			if (key !== null && !(await saved.match(key))) {
+				if (!(await save(key))) return;
+				// Still here and not there: the server failed at it. Keep the old one.
+				if ((await old.match(request)) && !(await saved.match(key))) continue;
+			}
 			await old.delete(request);
 		}
-		emptied = true;
+		if ((await old.keys()).length === 0) emptied = true;
 	}
 
 	if (emptied) await cleanUp();

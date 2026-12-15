@@ -63,6 +63,10 @@ export async function hasCopy(url: URL): Promise<boolean> {
 	}
 }
 
+export function tellServerIsSlow(): Promise<void> {
+	return tell({ type: 'server-slow' });
+}
+
 async function tell(message: CopiesMessage): Promise<void> {
 	// Not `.ready`, which never resolves where no worker is registered.
 	const registration = await navigator.serviceWorker?.getRegistration();

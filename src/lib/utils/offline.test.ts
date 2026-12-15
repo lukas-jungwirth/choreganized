@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { copiesFor, copyKey, screenOfData } from './offline';
+import { copiesFor, copyKey } from './offline';
 
 const at = (path: string) => new URL(path, 'https://home.test');
 
@@ -48,7 +48,11 @@ describe('copyKey', () => {
 			'/cooking/recipes/abc/cook'
 		);
 		assert.equal(copyKey(at('/cooking?week=next')), '/cooking?week=next');
-		assert.equal(copyKey(at('/cooking/recipes?b=2&a=1')), '/cooking/recipes?a=1&b=2');
+	});
+
+	it('keeps no search and no filter', () => {
+		assert.equal(copyKey(at('/cooking/recipes?q=soup')), null);
+		assert.equal(copyKey(at('/expenses/history?time=thisMonth')), null);
 	});
 });
 
@@ -62,16 +66,5 @@ describe('copiesFor', () => {
 	it('saves any other screen by itself, and an online-only one not at all', () => {
 		assert.deepEqual(copiesFor(at('/cooking/recipes')), ['/cooking/recipes']);
 		assert.deepEqual(copiesFor(at('/settings')), []);
-	});
-});
-
-describe('screenOfData', () => {
-	it('reads the screen out of a data request, its own parameters kept', () => {
-		const screen = screenOfData(at('/cooking/__data.json?week=next&x-sveltekit-invalidated=001'));
-		assert.equal(screen?.href, 'https://home.test/cooking?week=next');
-	});
-
-	it('leaves every other request alone', () => {
-		assert.equal(screenOfData(at('/cooking')), null);
 	});
 });

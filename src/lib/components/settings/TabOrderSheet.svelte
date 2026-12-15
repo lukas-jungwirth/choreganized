@@ -13,6 +13,7 @@
 	import HomeIcon from '$lib/components/icons/HomeIcon.svelte';
 	import { TAB_ICONS } from '$lib/components/shell/tab-icons';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
+	import { connection } from '$lib/connection.svelte';
 	import { messages } from '$lib/i18n';
 	import type { TabKey } from '$lib/utils/tabs';
 	import GripVertical from '@lucide/svelte/icons/grip-vertical';
@@ -61,6 +62,11 @@
 		// Dropped where it was picked up: nothing to save.
 		if (rows.every((row, at) => row.id === tabs[at])) {
 			moving = false;
+			return;
+		}
+		if (connection.refuses()) {
+			moving = false;
+			rows = rowsOf(tabs);
 			return;
 		}
 		moving = true;

@@ -295,10 +295,12 @@
 	// a machine (→ DECISIONS #103). Same untracking rule as the app layout:
 	// `sync` reads exactly what the ticker writes. And the same rule about a copy,
 	// whose timers are the layout's to recall.
+	const copiedAt = untrack(() => (connection.fromCopy ? data.timersFetchedAt : null));
+
 	$effect(() => {
 		const timers = data.timers;
 		const fetchedAt = data.timersFetchedAt;
-		if (connection.fromCopy) return;
+		if (fetchedAt === copiedAt) return;
 		untrack(() => cookTimers.sync(timers, fetchedAt));
 	});
 

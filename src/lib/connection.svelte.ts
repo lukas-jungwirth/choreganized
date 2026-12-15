@@ -15,8 +15,10 @@
  */
 import { goto, invalidateAll } from '$app/navigation';
 import { browser } from '$app/environment';
-import { hasCopy } from './offline-copies';
+import { hasCopy, tellServerIsSlow } from './offline-copies';
+import { releaseStopped } from './timer-client';
 import { SAVED_AT_ATTRIBUTE } from './utils/offline';
+import { untrack } from 'svelte';
 
 /** How often to ask again while offline and looked at. */
 const RETRY_MS = 10_000;
@@ -24,6 +26,8 @@ const RETRY_MS = 10_000;
 const ANSWER_MS = 4000;
 /** The same for a tap that is waiting on it. */
 const TAP_ANSWER_MS = 800;
+/** How long a tap waits before the copy steps in, as a page load does (→ `service-worker.ts`). */
+const PATIENCE_MS = 3000;
 const NOTICE_MS = 3000;
 
 /** What was refused: a change, or a screen there is no copy of. */
@@ -59,6 +63,13 @@ class Connection {
 
 	#noticeTimer: ReturnType<typeof setTimeout> | undefined;
 	#checking: Promise<boolean> | null = null;
+	/** A navigation is under way to a server that has just answered. */
+	#reached = false;
+
+	/** Whether a link has to go through `open` now. */
+	get holdsLinks(): boolean {
+		return this.offline && !this.#reached;
+	}
 
 	/** Fresh data has just landed on the screen. */
 	loaded(): void {
@@ -80,6 +91,7 @@ class Connection {
 			this.offline = true;
 			return false;
 		}
+		await releaseStopped();
 		await invalidateAll();
 		this.#back();
 		return true;
@@ -96,13 +108,34 @@ class Connection {
 	/** A tap on a link while offline: its copy, or a word about why not. */
 	async open(url: URL): Promise<void> {
 		if (navigator.onLine && (await serverAnswers(TAP_ANSWER_MS))) {
-			this.#back();
-			await goto(url, { invalidateAll: true });
+			this.#reached = true;
+			try {
+				await releaseStopped();
+				// The bar goes after the new data is in, not before.
+				await goto(url, { invalidateAll: true });
+				this.#back();
+			} finally {
+				this.#reached = false;
+			}
 			return;
 		}
 		// A document load, because a copy is a document. The worker serves it.
 		if (await hasCopy(url)) location.href = url.href;
 		else this.#say('screen');
+	}
+
+	/**
+	 * A tap inside the app that the server is taking its time over: its copy, if
+	 * there is one, instead of a screen that doesn't react. The copy then catches
+	 * up by itself. Hand it to an `$effect` with the address being opened.
+	 */
+	impatient(url: URL): () => void {
+		const timer = setTimeout(async () => {
+			if (this.#reached || !(await hasCopy(url))) return;
+			await tellServerIsSlow();
+			location.href = url.href;
+		}, PATIENCE_MS);
+		return () => clearTimeout(timer);
 	}
 
 	/**
@@ -121,8 +154,16 @@ class Connection {
 		this.#noticeTimer = setTimeout(() => (this.notice = null), NOTICE_MS);
 	}
 
-	/** Watch the connection while the app is on screen. Hand it to an `$effect`. */
+	/**
+	 * Watch the connection while the app is on screen. Hand it to an `$effect`;
+	 * untracked, because it reads what it writes: tracked, finding the server gone
+	 * would start the watch again, which would take the browser's word for it.
+	 */
 	start(): () => void {
+		return untrack(() => this.#watch());
+	}
+
+	#watch(): () => void {
 		const savedAt = copyMadeAt();
 		if (savedAt !== null) {
 			this.asOf = savedAt;

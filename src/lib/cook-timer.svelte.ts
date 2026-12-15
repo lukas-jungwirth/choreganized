@@ -46,8 +46,10 @@ import { TIMERS_MAX, timerHref, type TimerStoppedMessage } from './utils/timer-p
 import {
 	claimTimerAlert,
 	closeTimerNotification,
+	forgetStopped,
 	releaseTimer,
 	requestTimer,
+	stoppedOffline,
 	TimerRequestError,
 	type TimerSnapshot
 } from './timer-client';
@@ -98,6 +100,9 @@ const REMEMBERED_KEY = 'haushaltsheld.timers';
 
 /** As long as the server keeps listing one that has rung (→ `services/cook-timers`). */
 const RUNG_KEPT_MS = 3 * 60 * 60 * 1000;
+
+/** A timer that ended longer ago than this while no page was open doesn't ring when one is. */
+const RECALL_RING_MS = 30_000;
 
 type RememberedTimer = Omit<TimerSnapshot, 'remainingMs'> & { endsAt: number };
 
@@ -788,7 +793,13 @@ export class CookTimers {
 		this.sync(
 			remembered
 				.filter((timer) => timer.endsAt > now - RUNG_KEPT_MS)
-				.map(({ endsAt, ...timer }) => ({ ...timer, remainingMs: endsAt - now })),
+				.map(({ endsAt, ...timer }) => ({
+					...timer,
+					remainingMs: endsAt - now,
+					// Over for a while: whoever was to hear of it has, by a notification
+					// this page knows nothing of. It shows, and stays quiet.
+					rung: timer.rung || endsAt < now - RECALL_RING_MS
+				})),
 			now
 		);
 	}
@@ -850,12 +861,15 @@ export class CookTimers {
 
 		const now = Date.now();
 		const listed = new Set(snapshots.map((snapshot) => snapshot.id));
+		const stopped = stoppedOffline();
 
 		for (const snapshot of snapshots) {
 			if (this.#timers.some((timer) => timer.rowId === snapshot.id)) continue;
 			// A row this tab has just stopped or paused: its DELETE is still in
 			// flight, so a payload built before it landed still lists the row.
 			if (this.#stoppedRecently(snapshot.id, now)) continue;
+			// Stopped with no connection: the server hasn't heard yet.
+			if (stopped.includes(snapshot.id)) continue;
 
 			const timer = this.#make();
 			timer.adopt(snapshot);
@@ -970,6 +984,7 @@ export class CookTimers {
 		} catch {
 			// Nothing was kept, then.
 		}
+		forgetStopped();
 	}
 
 	#startTicking(): void {

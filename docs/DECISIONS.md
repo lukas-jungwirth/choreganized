@@ -5407,5 +5407,13 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        recipe on screen with "You're offline". Now `/api/health` is asked first.
      - **Timers are noted on the phone** (`localStorage`, by when each ends). Offline every change
        of screen is a new document, and the list in a copy could bring back a stopped timer.
+       Stopping one offline is noted too (`timer-client`) and sent on later. Before, the DELETE
+       was simply lost, and the stopped timer came back with the next load.
      - **Copies survive a deploy**: they are fetched again from the new build before the old goes.
+       A copy whose build's scripts aren't on the phone yet is never opened: it would be a page
+       without a script or a style.
+     - **No deadline on data requests.** The first version failed one after 3 seconds in the
+       service worker. On a slow line that looped (the copy's own catching-up was cut off, which
+       loaded the page again), or ended on SvelteKit's error page. Now the page itself opens the
+       copy after 3 seconds, and the catching-up takes as long as it takes.
      - Recipe photos are not copied: `/api/uploads` is already cached by the browser for a year.

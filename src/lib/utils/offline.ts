@@ -29,7 +29,10 @@ export type KeepMessage = {
 /** Signed out: every copy goes. */
 export type ForgetMessage = { type: 'forget-copies' };
 
-export type CopiesMessage = KeepMessage | ForgetMessage;
+/** A tap got no answer in time: don't wait as long for the page that follows. */
+export type SlowMessage = { type: 'server-slow' };
+
+export type CopiesMessage = KeepMessage | ForgetMessage | SlowMessage;
 
 const ID = '[^/]+';
 
@@ -52,11 +55,16 @@ const KEPT = [
 
 /**
  * Parameters the screen reads for itself, so one copy answers for all of them:
- * cook mode's step, the servings, an undo bar that is over by then. Any other
- * (a week, a filter, a search) changes what the server sends and is a copy of
- * its own.
+ * cook mode's step, the servings, an undo bar that is over by then.
  */
 const SAME_SCREEN = ['step', 'serves', 'deleted', 'raccoon'];
+
+/**
+ * Those that make it another screen, with a copy of its own: the week. Anything
+ * else is a search or a filter, and keeps none: every letter typed would be one
+ * more, pushing out the recipes somebody opened.
+ */
+const OWN_COPY = ['week'];
 
 /** The name a screen's copy is kept under, or null for a screen that keeps none. */
 export function copyKey(url: URL): string | null {
@@ -65,7 +73,8 @@ export function copyKey(url: URL): string | null {
 
 	const params = new URLSearchParams(url.searchParams);
 	for (const name of SAME_SCREEN) params.delete(name);
-	params.sort();
+	if ([...params.keys()].some((name) => !OWN_COPY.includes(name))) return null;
+
 	const search = params.toString();
 	return search ? `${path}?${search}` : path;
 }
@@ -80,17 +89,4 @@ export function copiesFor(url: URL): string[] {
 
 	const recipe = key.match(/^(\/cooking\/recipes\/[^/?]+)(\/cook)?$/)?.[1];
 	return recipe ? [recipe, `${recipe}/cook`] : [key];
-}
-
-/** A request SvelteKit makes for a screen's data, back to the screen's own address. */
-export function screenOfData(url: URL): URL | null {
-	const suffix = '/__data.json';
-	if (!url.pathname.endsWith(suffix)) return null;
-
-	const screen = new URL(url);
-	screen.pathname = url.pathname.slice(0, -suffix.length) || '/';
-	for (const name of [...screen.searchParams.keys()]) {
-		if (name.startsWith('x-sveltekit-')) screen.searchParams.delete(name);
-	}
-	return screen;
 }

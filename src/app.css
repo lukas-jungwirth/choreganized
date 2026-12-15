@@ -475,7 +475,7 @@ textarea {
 html[data-offline]
 	:is(
 		form[method='post' i] button:is([type='submit'], :not([type])),
-		button[data-online-only]:not(.fab)
+		[data-online-only]:not(.fab)
 	) {
 	opacity: 0.45;
 }

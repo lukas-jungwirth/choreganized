@@ -36,23 +36,26 @@ async function openCurry(page: Page): Promise<string> {
 	return new URL(page.url()).pathname;
 }
 
-async function stoppedTimers(page: Page) {
+/** The timers still running for the e2e account, straight from the database. */
+function runningTimers(): { id: string }[] {
 	const db = new Database(DATABASE_PATH, { readonly: true });
-	const rows = db
-		.prepare(
-			`select cook_timers.id from cook_timers join user on user.id = cook_timers.user_id
-			 where user.email = ? and cook_timers.canceled_at is null`
-		)
-		.all(ACCOUNTS[0].email) as { id: string }[];
-	db.close();
-	for (const { id } of rows) await page.request.delete(`/api/timers/${id}`);
+	try {
+		return db
+			.prepare(
+				`select cook_timers.id from cook_timers join user on user.id = cook_timers.user_id
+				 where user.email = ? and cook_timers.canceled_at is null`
+			)
+			.all(ACCOUNTS[0].email) as { id: string }[];
+	} finally {
+		db.close();
+	}
 }
 
 const reconnect = (context: BrowserContext) => context.setOffline(false);
 
 test.afterEach(async ({ page, context }) => {
 	await reconnect(context);
-	await stoppedTimers(page);
+	for (const { id } of runningTimers()) await page.request.delete(`/api/timers/${id}`);
 });
 
 test('every tab opens offline, says how old it is, and catches up by itself', async ({
@@ -156,15 +159,22 @@ test('an opened recipe opens offline with its cook mode; a screen without a copy
 	await expect(bar(page)).toBeVisible();
 });
 
-test('coming back to the app with no signal leaves the open recipe on screen', async ({ page }) => {
+test('coming back to the app with no signal leaves the open recipe on screen', async ({
+	page,
+	context
+}) => {
+	// A phone on a Wi-Fi with no internet behind it: the browser says it is online.
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, 'onLine', { get: () => true });
+		window.addEventListener('offline', (event) => event.stopImmediatePropagation(), true);
+	});
 	await openCurry(page);
 	await page.getByRole('link', { name: 'Cook', exact: true }).click();
 	await page.getByRole('button', { name: 'Start cooking' }).click();
 	await page.evaluate(() => Object.assign(window, { sameDocument: true }));
 
-	// A phone on a Wi-Fi with no internet behind it: `navigator.onLine` says yes.
-	await page.route('**/api/health', (route) => route.abort());
-	await page.route('**/__data.json*', (route) => route.abort());
+	await context.setOffline(true);
+	// Past the second in which a refetch would only repeat the one just done.
 	await page.waitForTimeout(1100);
 	await page.evaluate(() => window.dispatchEvent(new Event('focus')));
 
@@ -180,9 +190,9 @@ test('a timer running when the connection goes survives a change of screen', asy
 	const recipe = await openCurry(page);
 	await kept(page, recipe, `${recipe}/cook`, '/home');
 	await page.getByRole('link', { name: 'Cook', exact: true }).click();
-	await page.getByRole('button', { name: 'Set a timer' }).click();
+	await page.getByRole('button', { name: 'Start cooking' }).click();
 	const started = page.waitForResponse((response) => response.url().endsWith('/api/timers'));
-	await page.getByRole('button', { name: /^Start \d+-minute timer$/ }).click();
+	await page.getByRole('button', { name: 'Start 2:00 timer' }).click();
 	await started;
 	await page.keyboard.press('Escape');
 
@@ -190,7 +200,35 @@ test('a timer running when the connection goes survives a change of screen', asy
 	await expect(bar(page)).toBeVisible();
 	await page.goto('/home');
 	await expect(bar(page)).toBeVisible();
-	await expect(page.getByRole('link', { name: /Timer.*Back/i })).toBeVisible();
+	const dock = page.getByRole('link', { name: /back to cooking$/ });
+	await expect(dock).toBeVisible();
+
+	// Stopping one works without the server, which hears of it later; until then
+	// neither a change of screen nor being back online brings it back.
+	await dock.click();
+	await page.getByRole('button', { name: 'Pause' }).click();
+	await expect(page.getByText('Not possible offline')).toBeVisible();
+	await page.getByRole('button', { name: 'Cancel' }).click();
+	await page.goto('/home');
+	await expect(bar(page)).toBeVisible();
+	await expect(dock).toHaveCount(0);
+	await reconnect(context);
+	await expect(bar(page)).toBeHidden({ timeout: 15_000 });
+	await expect.poll(() => runningTimers().length).toBe(0);
+	await page.reload();
+	await expect(dock).toHaveCount(0);
+});
+
+test('a switch that saves by itself goes back when it is refused', async ({ page, context }) => {
+	await page.goto('/settings');
+	const toggle = page.getByRole('checkbox', { name: 'Task reminders' }).first();
+	const was = await toggle.isChecked();
+	await context.setOffline(true);
+	await expect(bar(page)).toBeVisible();
+
+	await toggle.press('Space');
+	await expect(page.getByText('Not possible offline')).toBeVisible();
+	await expect(toggle).toBeChecked({ checked: was });
 });
 
 test('the copies are made without meeting a raccoon, and signing out deletes them', async ({
