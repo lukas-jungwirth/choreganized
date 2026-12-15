@@ -5,17 +5,17 @@
 	that nothing is deleted. An empty tab goes without a question, and turning
 	one on never asks.
 
-	Home isn't listed: it can't go. The last tab that is on can't either.
+	The rows, and why the last tab can't go: → `TabSwitches`.
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { TAB_ICONS } from '$lib/components/shell/tab-icons';
+	import TabSwitches from '$lib/components/shell/TabSwitches.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import CenterModal from '$lib/components/ui/CenterModal.svelte';
-	import Toggle from '$lib/components/ui/Toggle.svelte';
 	import { messages } from '$lib/i18n';
-	import { TAB_KEYS, type TabKey } from '$lib/utils/tabs';
+	import type { TabKey } from '$lib/utils/tabs';
 	import { tick, untrack } from 'svelte';
 
 	type Props = {
@@ -64,8 +64,6 @@
 		on = server;
 	});
 
-	const lastOn = $derived(TAB_KEYS.filter((tab) => on[tab]).length === 1);
-
 	function change(tab: TabKey, next: boolean) {
 		error = undefined;
 		if (!next && contents[tab] > 0) asking = tab;
@@ -93,24 +91,7 @@
 </script>
 
 <BottomSheet bind:open eyebrow={m.settings.household} title={t.title} subtitle={t.subtitle}>
-	<ul class="list">
-		{#each TAB_KEYS as tab (tab)}
-			{@const Icon = TAB_ICONS[tab]}
-			<li>
-				<span class="tile" aria-hidden="true"><Icon size={20} strokeWidth={1.8} /></span>
-				<span class="copy">
-					<span class="label">{m.nav[tab]}</span>
-					<span class="detail">{t.details[tab]}</span>
-				</span>
-				<Toggle
-					label={m.nav[tab]}
-					bind:checked={on[tab]}
-					disabled={saving || (lastOn && on[tab])}
-					onchange={(next) => change(tab, next)}
-				/>
-			</li>
-		{/each}
-	</ul>
+	<TabSwitches bind:on disabled={saving} onchange={change} />
 	<p class="note">{t.note}</p>
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
 
@@ -163,53 +144,6 @@
 </BottomSheet>
 
 <style>
-	.list {
-		margin: 0;
-		padding: 0;
-		overflow: hidden;
-		border-radius: var(--r-block);
-		background: var(--field);
-		list-style: none;
-	}
-
-	li {
-		display: flex;
-		align-items: center;
-		gap: 13px;
-		min-height: 60px;
-		padding: 11px 16px;
-		border-top: 1px solid var(--divider-sheet);
-	}
-
-	li:first-child {
-		border-top: 0;
-	}
-
-	.tile {
-		display: flex;
-		flex: none;
-		color: var(--sage);
-	}
-
-	.copy {
-		flex: 1;
-		min-width: 0;
-	}
-
-	.label {
-		display: block;
-		font-size: var(--fs-17);
-		font-weight: 500;
-	}
-
-	.detail {
-		display: block;
-		margin-top: 2px;
-		font-size: var(--fs-14);
-		line-height: 1.4;
-		color: var(--text-4);
-	}
-
 	.note,
 	.error {
 		margin: 12px 4px 0;

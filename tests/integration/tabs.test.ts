@@ -9,6 +9,7 @@
 import assert from 'node:assert/strict';
 import { eq } from 'drizzle-orm';
 import { describe, it } from 'vitest';
+import { MEMBER_COLORS } from '$lib/member-colors';
 import { requireMember, requireTab } from '$lib/server/guards';
 import { materializeDue } from '$lib/server/services/expense-recurrences';
 import { createExpense, listLedger, listPeople } from '$lib/server/services/expenses';
@@ -17,13 +18,14 @@ import {
 	getHousehold,
 	HouseholdError,
 	isTabOff,
+	joinHousehold,
 	listMembers,
 	transferOwnership
 } from '$lib/server/services/household';
 import { sendTaskReminders } from '$lib/server/services/reminders';
-import { setTab, setTabOrder, tabContents } from '$lib/server/services/tabs';
+import { setTab, setTabOrder, setTabs, tabContents } from '$lib/server/services/tabs';
 import { visibleTabs } from '$lib/utils/tabs';
-import { db, makeHousehold, memberRow, tables } from '../helpers/db';
+import { db, insertUser, makeHousehold, memberRow, tables } from '../helpers/db';
 
 const refuses = (code: string) => (error: unknown) =>
 	error instanceof HouseholdError && error.code === code;
@@ -87,6 +89,34 @@ describe('turning a tab off and on', () => {
 		assert.throws(() => setTab(theirs.householdId, ours.owner.id, 'tasks', false));
 		setTab(ours.householdId, ours.owner.id, 'tasks', false);
 		assert.equal(isTabOff(theirs.householdId, 'tasks'), false);
+	});
+});
+
+describe('choosing the tabs while creating the household', () => {
+	it('stores what was left off, and whoever joins gets the same tabs', () => {
+		const { householdId, owner } = makeHousehold();
+		setTabs(householdId, owner.id, ['shopping', 'tasks']);
+		assert.deepEqual(getHousehold(householdId)!.tabsOff, ['cooking', 'expenses']);
+
+		const joined = joinHousehold(insertUser('Elisabeth'), getHousehold(householdId)!.inviteCode!, {
+			displayName: 'Elisabeth',
+			color: MEMBER_COLORS[1].value
+		});
+		assert.deepEqual(barOf(householdId, joined.id), ['shopping', 'tasks']);
+	});
+
+	it('can be answered again, all on included', () => {
+		const { householdId, owner } = makeHousehold();
+		setTabs(householdId, owner.id, ['tasks']);
+		setTabs(householdId, owner.id, ['shopping', 'cooking', 'tasks', 'expenses']);
+		assert.deepEqual(getHousehold(householdId)!.tabsOff, []);
+	});
+
+	it('keeps one on, and is the owner’s', () => {
+		const { householdId, owner, members } = makeHousehold({ housemates: ['Elisabeth'] });
+		assert.throws(() => setTabs(householdId, owner.id, []), refuses('last-tab'));
+		assert.throws(() => setTabs(householdId, members[1].id, ['tasks']), refuses('not-owner'));
+		assert.deepEqual(getHousehold(householdId)!.tabsOff, []);
 	});
 });
 

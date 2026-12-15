@@ -5356,4 +5356,16 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - The album still counts the two reminder raccoons, which a household without Tasks can't
        meet; not worth an album size per household.
      - "Features" / "Bereiche", not "Tabs": it turns off more than a tab. The onboarding step for
-       it comes later, at Lukas's request.
+       it comes later, at Lukas's request (→ #362).
+362. **Creating a household asks which tabs it needs** (2026-12-15; Lukas, on a picture of it). The
+     step sits between "Set up your home" and the invite, so there are three now, and has no frame
+     in the design.
+     - **After the household is made, not before:** the answer needs somewhere to be stored, and
+       whoever closes the app halfway simply has everything on.
+     - **No "Skip":** Continue with nothing touched does the same thing (cf. #28, one way out).
+     - **No "Home is always there" line here**, on Lukas's word. Settings → Features keeps it.
+     - `setTabs` stores the whole choice in one go and shares its rules with `setTab`; the rows are
+       one component, `shell/TabSwitches`.
+     - The invite step and the invite landing no longer name the shopping list, tasks and meal
+       plan: the household may not have them. The landing also stopped saying "with Google", since
+       an email code works too (#178).

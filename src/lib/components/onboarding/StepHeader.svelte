@@ -1,13 +1,13 @@
-<!-- "‹ · STEP 1 OF 2" header from [5c]/[5d]. Both halves are optional: once the
-	 household exists there's nowhere sensible to go back to, and the invite
-	 screen reached from Settings [6b] is not a step of anything (→ #28). -->
+<!-- "‹ · STEP 1 OF 3" header from [5c]/[5d]. Both halves are optional: once the
+	 household exists there's no going back to its form, and the invite screen
+	 reached from Settings [6b] is not a step of anything (→ #28). -->
 <script lang="ts">
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import { messages } from '$lib/i18n';
 
 	type Props = { step?: number; total?: number; back?: string; backLabel?: string };
 
-	let { step, total = 2, back, backLabel }: Props = $props();
+	let { step, total = 3, back, backLabel }: Props = $props();
 
 	const m = messages();
 </script>

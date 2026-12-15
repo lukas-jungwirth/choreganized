@@ -3,8 +3,8 @@ import type { LayoutServerLoad } from './$types';
 
 /**
  * Onboarding is for signed-in users. Whether a *member* may be here differs per
- * step — the chooser/create/join bounce members to `/home`, while `invite` is
- * the screen you land on right after creating a household — so that check lives
+ * step — the chooser/create/join bounce members to `/home`, while `tabs` and
+ * `invite` come right after creating a household — so that check lives
  * in each page's load.
  */
 export const load: LayoutServerLoad = (event) => {

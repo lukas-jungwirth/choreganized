@@ -102,7 +102,7 @@ test.describe('someone not on the list', () => {
 		await page.getByLabel('Household name').fill('Nicht-Admin-Gasse');
 		await page.getByLabel('Your display name').fill('Plain');
 		await page.getByRole('button', { name: 'Continue' }).click();
-		await expect(page).toHaveURL(/\/onboarding\/invite$/);
+		await expect(page).toHaveURL(/\/onboarding\/tabs$/);
 
 		await page.goto('/settings');
 		await tapVersion(page, 7);

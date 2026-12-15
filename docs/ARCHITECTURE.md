@@ -89,6 +89,7 @@ docs/                          # this documentation + plans/
 /g/[token]                      [G6]  public, read-only page of one guest from their link; no session looked up, noindex/no-referrer/no-store; 404 [G8] [§11.15]
 /onboarding                     [5b]  create-or-join chooser        (authed, no household)
 /onboarding/create              [5c]  household + profile
+/onboarding/tabs                [§1.3a] which tabs the household uses; owner only
 /onboarding/join                [5e]  code entry + profile
 /onboarding/invite              [5d]  invite screen after create
 (app)/                          layout: session + membership guard, tab bar shell

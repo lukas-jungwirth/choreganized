@@ -20,7 +20,7 @@ async function freshHousehold(page: Page, name: string) {
 	await page.getByLabel('Household name').fill(name);
 	await page.getByLabel('Your display name').fill('Fresh');
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/onboarding\/invite$/);
+	await expect(page).toHaveURL(/\/onboarding\/tabs$/);
 }
 
 function moveHousehold(name: string, timezone: string) {
