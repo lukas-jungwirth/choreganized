@@ -58,13 +58,13 @@ export const actions: Actions = {
 		} catch (error) {
 			// Double submit: the household from the first one already exists.
 			if (error instanceof HouseholdError && error.code === 'already-member') {
-				redirect(303, '/onboarding/invite');
+				redirect(303, '/onboarding/tabs');
 			}
 			throw error;
 		}
 
 		// They started from an invite link but made their own home instead.
 		event.cookies.delete(INVITE_CODE_COOKIE, { path: '/' });
-		redirect(303, '/onboarding/invite');
+		redirect(303, '/onboarding/tabs');
 	}
 };

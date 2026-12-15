@@ -2930,7 +2930,7 @@ export const en = {
 	},
 
 	onboarding: {
-		/** "‹ · STEP 1 OF 2" [5c] [5d]. */
+		/** "‹ · STEP 1 OF 3" [5c] [5d]. */
 		step: (step: number, total: number) => `Step ${step} of ${total}`,
 		backToStart: 'Back to the start',
 
@@ -2960,14 +2960,21 @@ export const en = {
 			displayName: 'Your display name'
 		},
 
+		/** Which tabs the household uses; the rows are `settings.features`. */
+		tabs: {
+			title: 'What do you need?',
+			sub: 'Turn off what your household won’t use. You can change this later in Settings → Features.'
+		},
+
 		/** Invite your housemates [5d]. */
 		invite: {
 			title: 'Invite your housemates',
 			/** Two lines in the design; the break is between these. */
 			titleLead: 'Invite your',
 			titleRest: 'housemates',
-			sub: 'They’ll share the shopping list, tasks and meal plan with you.',
+			sub: 'You’ll share everything you add here.',
 			backToMembers: 'Back to members',
+			backToTabs: 'Back to choosing features',
 			code: 'Invite code',
 			copy: 'Copy',
 			copied: 'Copied',
@@ -3000,7 +3007,7 @@ export const en = {
 		landing: {
 			invited: 'You’re invited',
 			notFound: 'Invite not found',
-			copy: 'You’ll share the shopping list, meal plan and tasks with them. Sign in with Google to join.',
+			copy: 'You’ll share everything in this household. Sign in to join.',
 			gone: 'This invite link isn’t valid any more. The code may have been replaced or revoked. Ask your housemate for a fresh one.',
 			accept: 'Accept invitation',
 			goToSignIn: 'Go to sign in',

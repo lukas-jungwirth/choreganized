@@ -405,7 +405,7 @@ export async function newRaccoonCard(page: Page): Promise<void> {
 	await page.getByLabel('Household name').fill('Waschbärweg 1');
 	await page.getByLabel('Your display name').fill('Fresh');
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await page.waitForURL(/\/onboarding\/invite$/);
+	await page.waitForURL(/\/onboarding\/tabs$/);
 	await page.goto('/home');
 	await page.getByRole('link', { name: /New raccoon!/ }).waitFor();
 }
@@ -1026,6 +1026,23 @@ export const SCREENS: Screen[] = [
 		fullPage: true
 	},
 	{
+		name: 'onboarding-tabs',
+		route: '/onboarding/tabs',
+		path: '',
+		navigate: async (page) => {
+			await freshAccount(page);
+			await page.goto('/onboarding/create');
+			await page.getByLabel('Household name').fill('Testgasse 1');
+			await page.getByLabel('Your display name').fill('Fresh');
+			await page.getByRole('button', { name: 'Continue' }).click();
+			await page.waitForURL(/\/onboarding\/tabs$/);
+			await page.getByRole('heading', { name: 'What do you need?' }).waitFor();
+			// One off, so the picture shows both states.
+			await page.getByRole('checkbox', { name: 'Expenses' }).uncheck();
+		},
+		fullPage: true
+	},
+	{
 		name: 'onboarding-invite',
 		route: '/onboarding/invite',
 		path: '',
@@ -1034,6 +1051,8 @@ export const SCREENS: Screen[] = [
 			await page.goto('/onboarding/create');
 			await page.getByLabel('Household name').fill('Testgasse 1');
 			await page.getByLabel('Your display name').fill('Fresh');
+			await page.getByRole('button', { name: 'Continue' }).click();
+			await page.waitForURL(/\/onboarding\/tabs$/);
 			await page.getByRole('button', { name: 'Continue' }).click();
 			await page.waitForURL(/\/onboarding\/invite$/);
 			await page.locator('.code').waitFor();

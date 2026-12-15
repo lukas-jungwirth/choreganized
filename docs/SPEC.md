@@ -70,7 +70,7 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
   lands here is signed in with another account (usually another email) — the way back is
   signing out, not joining (→ [DECISIONS #185](DECISIONS.md)).
 
-### 1.3 Create → set up your home [5c] (step 1 of 2)
+### 1.3 Create → set up your home [5c] (step 1 of 3)
 
 - Fields: **Household name** (e.g. "Sonnengasse 12", up to 60 characters), **Your display
   name** (prefilled from Google given name, up to 20 characters, the same limit as the profile
@@ -82,8 +82,20 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
   (`Intl.DateTimeFormat().resolvedOptions().timeZone`), seeds default stores
   (Grocery, Drugstore, Hardware store) and generates an invite code.
 
-### 1.4 Create → invite housemates [5d] (step 2 of 2)
+### 1.3a Create → what do you need? (step 2 of 3; no design frame → [DECISIONS #362](DECISIONS.md))
 
+- "Turn off what your household won't use. You can change this later in Settings → Features." Four
+  switches, Lists · Cooking · Tasks · Expenses, with the names and lines of Settings → Features
+  (→ §14). All are on to begin with; the last one that is on can't be turned off.
+- **Continue** saves the choice and goes on to the invite. It is also the way to skip: nothing
+  touched means everything on, and so does closing the app here, because the household exists
+  already. No back arrow, for the same reason.
+- Only the creator is asked. Whoever joins gets the household's tabs, and a member who isn't the
+  owner lands on Home if they open the page.
+
+### 1.4 Create → invite housemates [5d] (step 3 of 3)
+
+- The back arrow returns to the tabs, with the choice as it was left.
 - Big sage card with the **invite code** displayed as `7K4-P2X` (stored without the dash), always
   on one line: its size follows the card's width so even `WWW-WWW` fits (DECISIONS #246).
 - Invite **link** `{ORIGIN}/j/{code}` with Copy; **Share invite** opens the OS share sheet and is
@@ -96,7 +108,7 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
 ### 1.5 Join [5e]
 
 - Via link `/j/{code}`: public landing shows inviter avatar + "**Lukas** invited you to
-  **Sonnengasse 12**", then Google sign-in, then join.
+  **Sonnengasse 12**", then sign-in, then join.
 - Via code: 6-box code input (letters/digits, dash ignored, case-insensitive).
 - After joining, the joiner sets **display name + colour** (same fields as 1.3, minus household
   name; a colour another member already wears keeps its colour, carries their initial like their
@@ -2256,4 +2268,4 @@ app opens on it and Settings hangs off it.
   next date and the ones missed are not made up; tasks that slipped show as overdue, without a
   push for each of them.
 - With two or three tabs the bar spaces them evenly instead of pushing them to the edges.
-- Creating a household will ask the same question later; today it starts with everything on.
+- Creating a household asks the same question, with everything on to begin with (→ §1.3a).

@@ -2370,12 +2370,18 @@ export const de: Messages = {
 			displayName: 'Dein Anzeigename'
 		},
 
+		tabs: {
+			title: 'Was braucht ihr?',
+			sub: 'Schalt aus, was euer Haushalt nicht nutzt. Ändern kannst du das später unter Einstellungen → Bereiche.'
+		},
+
 		invite: {
 			title: 'Lade deine Mitbewohner:innen ein',
 			titleLead: 'Lade deine',
 			titleRest: 'Mitbewohner:innen ein',
-			sub: 'Ihr teilt dann Einkaufsliste, Aufgaben und Essensplan.',
+			sub: 'Ihr teilt dann alles, was ihr hier eintragt.',
 			backToMembers: 'Zurück zu den Mitgliedern',
+			backToTabs: 'Zurück zur Auswahl der Bereiche',
 			code: 'Einladungscode',
 			copy: 'Kopieren',
 			copied: 'Kopiert',
@@ -2404,7 +2410,7 @@ export const de: Messages = {
 		landing: {
 			invited: 'Du bist eingeladen',
 			notFound: 'Einladung nicht gefunden',
-			copy: 'Ihr teilt dann Einkaufsliste, Essensplan und Aufgaben. Melde dich mit Google an, um beizutreten.',
+			copy: 'Ihr teilt dann alles in diesem Haushalt. Melde dich an, um beizutreten.',
 			gone: 'Dieser Einladungslink gilt nicht mehr. Der Code wurde vielleicht ersetzt oder zurückgezogen. Frag nach einem neuen.',
 			accept: 'Einladung annehmen',
 			goToSignIn: 'Zur Anmeldung',
