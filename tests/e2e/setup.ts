@@ -9,7 +9,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { expect, request, test as setup, type APIRequestContext } from '@playwright/test';
-import { SEED_TIMEZONE } from '../../scripts/seed-data';
+import { SEED_TIMEZONE } from '../../src/lib/server/demo/data';
 import { MEMBER_COLORS } from '../../src/lib/member-colors';
 import { todayIn } from '../../src/lib/utils/dates';
 import { closureAhead } from '../../src/lib/utils/holidays';

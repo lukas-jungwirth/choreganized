@@ -9,6 +9,7 @@ import { catalog } from '$lib/i18n';
 import { adminMode } from './admin';
 import type { Member } from './db/schema';
 import { isTabOff } from './services/household';
+import { hasTestTools } from './stage';
 import { tabOfRoute, type TabKey } from '$lib/utils/tabs';
 
 export type SessionUser = NonNullable<App.Locals['user']>;
@@ -78,5 +79,16 @@ export function requireMemberApi(event: RequestEvent): MemberContext {
 export function requireAdmin(event: RequestEvent): MemberContext {
 	const context = requireMember(event);
 	if (!adminMode(event)) error(404, catalog(event.locals.locale).errors.notFound);
+	return context;
+}
+
+/**
+ * The test tools (→ `services/test-tools.ts`): an admin in admin mode, on a
+ * server whose data is there to be thrown away. On the household's deploy this
+ * is a 404 for everyone, admins included.
+ */
+export function requireTestTools(event: RequestEvent): MemberContext {
+	const context = requireAdmin(event);
+	if (!hasTestTools()) error(404, catalog(event.locals.locale).errors.notFound);
 	return context;
 }

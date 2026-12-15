@@ -412,6 +412,9 @@ export function readFolded(value: string | undefined | null): string[] {
 	return [...new Set(decoded.split('.').filter((key) => FOLD_KEY.test(key)))].slice(-50);
 }
 
+/** …and the one that forgets them all (→ Settings → Start over). */
+export const UNFOLD_ALL_COOKIE = `${FOLDED_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+
 /** The `document.cookie` assignment that stores these folded keys. */
 export function foldedCookie(keys: Iterable<string>): string {
 	const value = [...keys].filter((key) => FOLD_KEY.test(key)).join('.');

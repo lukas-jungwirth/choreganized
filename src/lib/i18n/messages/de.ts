@@ -2238,6 +2238,34 @@ export const de: Messages = {
 			thanks: 'Danke! Gespeichert und auf dem Weg zu Lukas.'
 		},
 
+		testTools: {
+			title: 'Testumgebung',
+			data: {
+				row: 'Testdaten',
+				subtitle: 'Füllen ersetzt, was da ist, durch Beispieldaten. Leeren entfernt es.',
+				everything: 'Alles',
+				fill: 'Füllen',
+				empty: 'Leeren',
+				fillLabel: (what: string) => `${what} füllen`,
+				emptyLabel: (what: string) => `${what} leeren`,
+				filled: (what: string) => `${what}: mit Beispieldaten gefüllt.`,
+				emptied: (what: string) => `${what}: jetzt leer.`,
+				failed: 'Das hat nicht geklappt. Versuch es nochmal.'
+			},
+			startOver: {
+				row: 'Von vorne anfangen',
+				title: 'Von vorne anfangen?',
+				copy: (household: string) =>
+					`${household} wird mit allem, was darin ist, für alle Mitglieder gelöscht. Das lässt sich nicht rückgängig machen.`,
+				stays: 'Alle Konten bleiben, und du bleibst angemeldet.',
+				aiKey: 'Dein KI-Schlüssel kommt in den nächsten Haushalt mit, den du erstellst.',
+				stale:
+					'Du bist inzwischen in einem anderen Haushalt. Lade die Seite neu und versuch es nochmal.',
+				confirm: 'Löschen und neu anfangen',
+				failed: 'Das hat nicht geklappt. Versuch es nochmal.'
+			}
+		},
+
 		leave: {
 			label: 'Haushalt verlassen',
 			blockedTitle: 'Übergib das Haus zuerst',

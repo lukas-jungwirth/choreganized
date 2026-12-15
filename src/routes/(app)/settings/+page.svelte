@@ -30,7 +30,9 @@
 	import ReceiptIcon from '$lib/components/icons/ReceiptIcon.svelte';
 	import PrefRow from '$lib/components/settings/PrefRow.svelte';
 	import ProfileSheet from '$lib/components/settings/ProfileSheet.svelte';
+	import StartOverModal from '$lib/components/settings/StartOverModal.svelte';
 	import TabOrderSheet from '$lib/components/settings/TabOrderSheet.svelte';
+	import TestDataSheet from '$lib/components/settings/TestDataSheet.svelte';
 	import ThemeSheet from '$lib/components/settings/ThemeSheet.svelte';
 	import UnitsSheet from '$lib/components/settings/UnitsSheet.svelte';
 	import SubHeader from '$lib/components/shell/SubHeader.svelte';
@@ -43,11 +45,13 @@
 	import { legalHref } from '$lib/utils/legal';
 	import { TAB_KEYS } from '$lib/utils/tabs';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import FlaskConical from '@lucide/svelte/icons/flask-conical';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
 	import Info from '@lucide/svelte/icons/info';
 	import PawPrint from '@lucide/svelte/icons/paw-print';
 	import Scale from '@lucide/svelte/icons/scale';
 	import Lock from '@lucide/svelte/icons/lock';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Ruler from '@lucide/svelte/icons/ruler';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import MessageSquareText from '@lucide/svelte/icons/message-square-text';
@@ -73,6 +77,8 @@
 	let editingUnits = $state(false);
 	let sendingFeedback = $state(false);
 	let leaving = $state(false);
+	let choosingTestData = $state(false);
+	let startingOver = $state(false);
 	let sending = $state(false);
 	let signingOut = $state(false);
 	let signOutFailed = $state(false);
@@ -568,6 +574,25 @@
 
 {#if feedbackSent}<p class="result">{m.settings.feedback.thanks}</p>{/if}
 
+<!-- The test environment's own group (→ SPEC §12, DECISIONS #365): in admin mode,
+	 and never on the household's deploy. The server asks both again. -->
+{#if data.testTools}
+	<h2 class="section">{m.settings.testTools.title}</h2>
+
+	<RowGroup>
+		<button type="button" class="row" onclick={() => (choosingTestData = true)}>
+			<span class="tile" aria-hidden="true"><FlaskConical size={18} strokeWidth={1.9} /></span>
+			<span class="label">{m.settings.testTools.data.row}</span>
+			<ChevronRight size={15} strokeWidth={2} class="chevron" />
+		</button>
+		<button type="button" class="row" onclick={() => (startingOver = true)}>
+			<span class="tile" aria-hidden="true"><RotateCcw size={18} strokeWidth={1.9} /></span>
+			<span class="label">{m.settings.testTools.startOver.row}</span>
+			<ChevronRight size={15} strokeWidth={2} class="chevron" />
+		</button>
+	</RowGroup>
+{/if}
+
 <!-- No section label, like [6a]: the two ways out sit on their own. -->
 <div class="exits">
 	<div class="perch">
@@ -668,6 +693,18 @@
 
 {#if sendingFeedback}
 	<FeedbackSheet versionLabel={data.appVersion} onclose={() => (sendingFeedback = false)} />
+{/if}
+
+{#if choosingTestData}
+	<TestDataSheet contents={data.tabContents} onclose={() => (choosingTestData = false)} />
+{/if}
+
+{#if startingOver && data.testTools}
+	<StartOverModal
+		household={{ id: data.testTools.householdId, name: data.household.name }}
+		hasAiKey={data.ai.primary !== null}
+		onclose={() => (startingOver = false)}
+	/>
 {/if}
 
 {#if leaving}

@@ -72,7 +72,9 @@ const child = spawn(process.execPath, [...preload, 'build/index.js'], {
 		BODY_SIZE_LIMIT: '20M',
 		// Both seeded accounts may enter admin mode (→ plan 34); a fresh sign-up
 		// is the non-admin. Nothing changes until the seven taps set the cookie.
-		ADMIN_EMAILS: 'owner@e2e.test,visual@e2e.test',
+		// The `tools` ones are test-tools.spec.ts's, one per try: it deletes its
+		// household, which no shared account could lend it.
+		ADMIN_EMAILS: 'owner@e2e.test,visual@e2e.test,tools-0@e2e.test,tools-1@e2e.test',
 		// Push and the GitHub mirror stay off: no keys, no token.
 		GITHUB_FEEDBACK_TOKEN: '',
 		// A constant label, on purpose: the Settings screenshot shows it, and a
