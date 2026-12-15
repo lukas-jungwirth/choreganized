@@ -85,38 +85,16 @@ function walk(screens: Screen[]) {
 			await atTwiceTheTextSize(page, context, screen);
 		});
 	}
-	test.describe('as the guests household', () => {
-		test.use({ storageState: storageStateFor('guests') });
-		for (const screen of screens.filter((screen) => screen.account === 'guests')) {
-			test(`${screen.name} at 200% text`, async ({ page, context }) => {
-				await atTwiceTheTextSize(page, context, screen);
-			});
-		}
-	});
-	test.describe('as the full house', () => {
-		test.use({ storageState: storageStateFor('fullhouse') });
-		for (const screen of screens.filter((screen) => screen.account === 'fullhouse')) {
-			test(`${screen.name} at 200% text`, async ({ page, context }) => {
-				await atTwiceTheTextSize(page, context, screen);
-			});
-		}
-	});
-	test.describe('as the cookbook household', () => {
-		test.use({ storageState: storageStateFor('cookbook') });
-		for (const screen of screens.filter((screen) => screen.account === 'cookbook')) {
-			test(`${screen.name} at 200% text`, async ({ page, context }) => {
-				await atTwiceTheTextSize(page, context, screen);
-			});
-		}
-	});
-	test.describe('as the cook household', () => {
-		test.use({ storageState: storageStateFor('cook') });
-		for (const screen of screens.filter((screen) => screen.account === 'cook')) {
-			test(`${screen.name} at 200% text`, async ({ page, context }) => {
-				await atTwiceTheTextSize(page, context, screen);
-			});
-		}
-	});
+	for (const account of new Set(screens.flatMap((screen) => screen.account ?? []))) {
+		test.describe(`as the ${account} household`, () => {
+			test.use({ storageState: storageStateFor(account) });
+			for (const screen of screens.filter((screen) => screen.account === account)) {
+				test(`${screen.name} at 200% text`, async ({ page, context }) => {
+					await atTwiceTheTextSize(page, context, screen);
+				});
+			}
+		});
+	}
 }
 
 /** Cook mode's Get ready and steps (→ plan 47), reached by their German names. */

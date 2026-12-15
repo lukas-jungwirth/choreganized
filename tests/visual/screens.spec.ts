@@ -55,27 +55,13 @@ function screenshot(screen: Screen) {
 
 for (const screen of SCREENS.filter((screen) => !screen.account)) screenshot(screen);
 
-// The households other than `visual`, each signed in as its own account.
-test.describe('as the guests household', () => {
-	test.use({ storageState: storageStateFor('guests') });
-	for (const screen of SCREENS.filter((screen) => screen.account === 'guests')) screenshot(screen);
-});
-
-test.describe('as the full house', () => {
-	test.use({ storageState: storageStateFor('fullhouse') });
-	for (const screen of SCREENS.filter((screen) => screen.account === 'fullhouse')) {
-		screenshot(screen);
-	}
-});
-
-test.describe('as the cookbook household', () => {
-	test.use({ storageState: storageStateFor('cookbook') });
-	for (const screen of SCREENS.filter((screen) => screen.account === 'cookbook')) {
-		screenshot(screen);
-	}
-});
-
-test.describe('as the cook household', () => {
-	test.use({ storageState: storageStateFor('cook') });
-	for (const screen of SCREENS.filter((screen) => screen.account === 'cook')) screenshot(screen);
-});
+// The households other than `visual`, each signed in as its own account. Read off
+// the table, so a screen of an account nobody listed here can't be skipped.
+for (const account of new Set(SCREENS.flatMap((screen) => screen.account ?? []))) {
+	test.describe(`as the ${account} household`, () => {
+		test.use({ storageState: storageStateFor(account) });
+		for (const screen of SCREENS.filter((screen) => screen.account === account)) {
+			screenshot(screen);
+		}
+	});
+}
