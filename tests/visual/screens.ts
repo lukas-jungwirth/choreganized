@@ -857,21 +857,19 @@ export const SCREENS: Screen[] = [
 		}
 	},
 	{ name: 'home-few-tabs', route: '/(app)/home', path: '/home', account: 'fewtabs' },
-	// Both birthday cards (→ SPEC §15); the date on them is the run's own.
+	// Both birthday cards (→ SPEC §15).
 	{
 		name: 'home-birthdays',
 		route: '/(app)/home',
 		path: '/home',
-		account: 'birthdays',
-		mask: ['.birthday .detail']
+		account: 'birthdays'
 	},
 	{
 		name: 'home-birthdays-dark',
 		route: '/(app)/home',
 		path: '/home',
 		account: 'birthdays',
-		theme: 'dark',
-		mask: ['.birthday .detail']
+		theme: 'dark'
 	},
 	// A member per colour (`--full-house`): every place that lists the whole
 	// household, at its widest — the standings strip's "+4", the leaderboard,

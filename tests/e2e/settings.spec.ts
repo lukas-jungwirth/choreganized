@@ -139,13 +139,18 @@ test('the birthday switch is on, and stays where it is put', async ({ page }) =>
 	const birthdays = page.getByRole('checkbox', { name: 'Birthdays' });
 	await expect(birthdays).toBeChecked();
 
-	await birthdays.click();
-	await expect(birthdays).toBeEnabled();
+	// Reloading before the answer would cancel the save.
+	const flip = async () => {
+		const saved = page.waitForResponse((response) => response.url().includes('?/notify'));
+		await birthdays.click();
+		await saved;
+	};
+
+	await flip();
 	await page.reload();
 	await expect(birthdays).not.toBeChecked();
 
-	await birthdays.click();
-	await expect(birthdays).toBeEnabled();
+	await flip();
 	await page.reload();
 	await expect(birthdays).toBeChecked();
 });

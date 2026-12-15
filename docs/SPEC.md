@@ -2288,7 +2288,8 @@ in `design/sketches/birthday-reminders.html`.
   chores, not news.
 - **The push**: one, from 08:00 household-local on that day: "🎂 Tomorrow is Anna's birthday", with
   the date under it. Sent early, it names the weekday and says why: "The shops are closed until
-  then, so get what you need today." None on the birthday itself. Tap → Home. Switch: Settings →
+  then, so get what you need today." None on the birthday itself, and a phone that was
+  off until midnight gets none. Tap → Home. Switch: Settings →
   Notifications → Birthdays, on by default; the card doesn't depend on it.
 - **The card** opens Home, above the chores, from that day until the birthday is over. Faces,
   "Tomorrow" ("In 2 days" when early), "Anna's birthday", the date. On the day it dresses up:
@@ -2297,6 +2298,6 @@ in `design/sketches/birthday-reminders.html`.
 - **A shared birthday** is one push and one card, naming everyone ("Anna and Ben's birthday"; from
   four people on, the faces end in "+N"). If it is the reader's own day too, they are told about
   the others only: "Ben's birthday too", "You share the day". Somebody who adds their birthday
-  after the push went out is still announced, in a push naming everybody that replaces the first.
+  after the push went out is still announced, in a push naming everybody that replaces the first and buzzes again.
 - **Two days running** are two cards, the nearer first, and a push each.
 - **29 February** is kept on the 28th in other years, and shares that day with anyone born on it.

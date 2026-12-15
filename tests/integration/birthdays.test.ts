@@ -9,17 +9,19 @@ import assert from 'node:assert/strict';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, it, vi } from 'vitest';
 import { catalog } from '$lib/i18n';
-import type { PayloadFor } from '$lib/server/push';
+import type { PayloadFor, SendOptions } from '$lib/server/push';
 import { birthdaysFor, sendBirthdayReminders } from '$lib/server/services/birthdays';
 import { setAway } from '$lib/server/services/tasks';
 import { db, makeHousehold, tables } from '../helpers/db';
 
-const { sent } = vi.hoisted(() => ({ sent: [] as { userId: string; payload: PayloadFor }[] }));
+const { sent } = vi.hoisted(() => ({
+	sent: [] as { userId: string; payload: PayloadFor; options?: SendOptions }[]
+}));
 
 vi.mock('$lib/server/push', async (original) => ({
 	...(await original<typeof import('$lib/server/push')>()),
-	sendToUser: async (userId: string, payload: PayloadFor) => {
-		sent.push({ userId, payload });
+	sendToUser: async (userId: string, payload: PayloadFor, options?: SendOptions) => {
+		sent.push({ userId, payload, options });
 		return 1;
 	}
 }));
@@ -55,9 +57,9 @@ function household(birthdays: Record<string, string>, timezone?: string) {
 				shared: card.shared
 			})),
 		/** One sweep: reader → what their phone shows, in English. */
-		sweep: async (today: string) => {
+		sweep: async (today: string, now?: Date) => {
 			sent.length = 0;
-			await sendBirthdayReminders(householdId, home.timezone, today);
+			await sendBirthdayReminders(householdId, home.timezone, today, now);
 			return Object.fromEntries(
 				sent.map(({ userId, payload }) => [
 					members.find((member) => member.userId === userId)!.displayName,
@@ -164,9 +166,21 @@ describe('the birthday push', () => {
 		setBirthday('Ben', '12-19');
 		const told = await sweep(FRIDAY);
 		assert.deepEqual(Object.keys(told).sort(), ['Anna', 'Clara', 'Owner']);
-		// It replaces the earlier one (same tag), so it names both.
+		// It replaces the earlier one (same tag), so it names both and buzzes again.
+		assert.equal(told.Owner.renotify, true);
 		assert.equal(told.Owner.title, '🎂 Tomorrow is Anna and Ben’s birthday');
 		assert.deepEqual(await sweep(FRIDAY), {});
+	});
+
+	it('is gone by midnight, when "tomorrow" stops being true', async () => {
+		const ttlAt = async (utc: string) => {
+			const { sweep } = household({ Anna: '12-19' });
+			await sweep(FRIDAY, new Date(utc));
+			return sent[0].options?.ttlSeconds;
+		};
+		// Vienna is an hour ahead: 08:00, then 22:30.
+		assert.equal(await ttlAt('2026-12-18T07:00:00Z'), 12 * 60 * 60);
+		assert.equal(await ttlAt('2026-12-18T21:30:00Z'), 90 * 60);
 	});
 
 	it('goes out on Saturday for a Monday, saying why', async () => {

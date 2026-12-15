@@ -9,11 +9,11 @@
  */
 import { and, asc, eq, lt } from 'drizzle-orm';
 import { BIRTHDAY_LOOKAHEAD_DAYS, birthdayReminderDay, isBirthdayOn } from '$lib/utils/birthday';
-import { addDays, type CalendarDate } from '$lib/utils/dates';
+import { addDays, clockIn, type CalendarDate } from '$lib/utils/dates';
 import { observesAustrianHolidays } from '$lib/utils/holidays';
 import { db } from '../db';
 import { birthdayNotices, members } from '../db/schema';
-import { sendToUser, type PayloadFor } from '../push';
+import { DEFAULT_TTL_SECONDS, sendToUser, type PayloadFor } from '../push';
 
 type Roster = ReturnType<typeof rosterOf>;
 
@@ -55,11 +55,13 @@ export function birthdaysFor(
  * and a birthday is worth knowing about from anywhere.
  *
  * @param today the household-local calendar date
+ * @param now the instant `today` was read at, for how long the push may wait
  */
 export async function sendBirthdayReminders(
 	householdId: string,
 	timezone: string,
-	today: CalendarDate
+	today: CalendarDate,
+	now: Date = new Date()
 ): Promise<BirthdaySweep> {
 	const roster = rosterOf(householdId);
 	const ahead = upcomingDays(roster, timezone, today).filter(({ date }) => date > today);
@@ -86,15 +88,23 @@ export async function sendBirthdayReminders(
 		}
 	}
 
-	// `sendToUser` never throws (→ push.ts).
+	// "Tomorrow" is wrong after midnight, so a phone that is off until then gets
+	// the card only. `sendToUser` never throws (→ push.ts).
+	const ttlSeconds = Math.min(DEFAULT_TTL_SECONDS, secondsLeftToday(timezone, now));
 	const delivered = await Promise.all(
-		outbox.map(({ userId, payload }) => sendToUser(userId, payload))
+		outbox.map(({ userId, payload }) => sendToUser(userId, payload, { ttlSeconds }))
 	);
 
 	return {
 		notices: outbox.length,
 		devices: delivered.reduce((total, count) => total + count, 0)
 	};
+}
+
+/** Until household midnight; at least the minute the sweep is in. */
+function secondsLeftToday(timezone: string, now: Date): number {
+	const { hour, minute } = clockIn(timezone, now);
+	return (24 * 60 - (hour * 60 + minute)) * 60;
 }
 
 function rosterOf(householdId: string) {
@@ -176,7 +186,7 @@ function purgePastNotices(householdId: string, today: CalendarDate): void {
 
 /**
  * The push names everyone whose day it is, not only whoever is news: it replaces
- * an earlier one for the same day (same `tag`).
+ * an earlier one for the same day (same `tag`), and buzzes again when it does.
  */
 function payloadFor(card: BirthdayCard, timezone: string, today: CalendarDate): PayloadFor {
 	const { date, people, shared } = card;
@@ -191,6 +201,7 @@ function payloadFor(card: BirthdayCard, timezone: string, today: CalendarDate): 
 		title: m.push.birthday(names, shared, date, today),
 		body: m.push.birthdayBody(date, lastCall),
 		tag: `birthday-${date}`,
-		url: '/home'
+		url: '/home',
+		renotify: true
 	});
 }

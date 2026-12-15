@@ -101,7 +101,7 @@ export type MemberSendOptions = SendOptions & {
 	pref?: NotificationPref;
 };
 
-const DEFAULT_TTL_SECONDS = 12 * 60 * 60;
+export const DEFAULT_TTL_SECONDS = 12 * 60 * 60;
 
 /** A hung socket in a cron sweep is worse than a dropped notification. */
 const REQUEST_TIMEOUT_MS = 10_000;

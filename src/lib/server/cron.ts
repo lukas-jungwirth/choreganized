@@ -289,7 +289,8 @@ async function sweepBirthdays(now: Date = new Date()): Promise<void> {
 			const sent = await sendBirthdayReminders(
 				household.id,
 				household.timezone,
-				todayIn(household.timezone, now)
+				todayIn(household.timezone, now),
+				now
 			);
 			if (sent.notices > 0) {
 				console.log(

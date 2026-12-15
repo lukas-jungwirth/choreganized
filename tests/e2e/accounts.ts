@@ -103,7 +103,7 @@ export const ACCOUNTS: Account[] = [
 	},
 	/**
 	 * Two housemates' birthday today and a third's tomorrow (`--birthdays`, →
-	 * SPEC §15), whatever day the tests run on. Read by its journey, never changed.
+	 * SPEC §15). Read by its journey, never changed.
 	 */
 	{
 		key: 'birthdays',
