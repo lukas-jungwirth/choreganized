@@ -155,6 +155,9 @@ pose, first match wins, top to bottom (`lib/utils/raccoon.ts`, by the household'
   glasses, wand, striped scarf), each on 1% of a member's morning, afternoon
   and evening slots, any day of the year. Seeded per member and slot like the draw, so it holds
   still for the slot. It only ever takes the everyday pose's place: everything above still wins.
+  **At most one legendary raccoon a day** ([DECISIONS #359](DECISIONS.md)): once you have met one
+  (a visitor, or the midnight raccoon after 00:00), a second visitor's slot shows the everyday
+  pose. One you weren't there for doesn't count, and a housemate's day is their own.
 - Otherwise an **everyday pose** ([DECISIONS #219](DECISIONS.md), [#220](DECISIONS.md)), from
   the ones in season — winter Dec–Feb, spring Mar–May, summer Jun–Aug, autumn Sep–Nov:
 
@@ -2215,7 +2218,7 @@ Two public pages, `/legal/imprint` ("Imprint" / "Impressum") and `/legal/privacy
   then goes to Settings for a member and to sign-in for anyone else. The cross-link keeps the
   `from`.
 
-## 14. Which tabs, in which order (→ [DECISIONS #359](DECISIONS.md))
+## 14. Which tabs, in which order (→ [DECISIONS #360](DECISIONS.md))
 
 Two settings with two owners. **Which** tabs there are is the household's, set by its owner; the
 **order** is each member's own. Home is neither: it is always there and always first, because the

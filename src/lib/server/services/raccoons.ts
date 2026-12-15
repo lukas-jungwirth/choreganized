@@ -6,9 +6,9 @@
  * reads them back. Everything is per member and filtered by household too, like
  * every table (→ ARCHITECTURE "Household scoping").
  */
-import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, like, ne, or, sql } from 'drizzle-orm';
 import type { AlbumName } from '$lib/assets/mascot/album';
-import type { CalendarDate } from '$lib/utils/dates';
+import { addDays, type CalendarDate } from '$lib/utils/dates';
 import { WELCOME_RACCOON } from '$lib/utils/raccoon';
 import {
 	ALBUM_ENTRIES,
@@ -27,6 +27,12 @@ import { raccoonSightings, type RaccoonSighting } from '../db/schema';
 const inAlbum = inArray(
 	raccoonSightings.raccoon,
 	ALBUM_ENTRIES.map((entry) => entry.name)
+);
+
+/** The ★★★ ones: at most one of them a day (→ `metLegendaryToday`). */
+const isLegendary = inArray(
+	raccoonSightings.raccoon,
+	ALBUM_ENTRIES.filter((entry) => entry.tier === 3).map((entry) => entry.name)
 );
 
 /** One member's rows, within their household like every query here. */
@@ -93,6 +99,39 @@ export function isFirstVisit(householdId: string, memberId: string, slot: string
 		.all();
 	if (met.length === 0) return true;
 	return met.length === 1 && met[0].raccoon === WELCOME_RACCOON && met[0].lastSlot === slot;
+}
+
+/**
+ * Has this member met a legendary raccoon today, before this slot (→ DECISIONS
+ * #359)? Then no surprise visitor comes as well. It asks what they met, not what
+ * was drawn, so a visitor they weren't there for doesn't use up the day. This
+ * slot's own sighting doesn't count, or a reload would chase the visitor away.
+ *
+ * The night before counts as today: it is dated by the evening it began, and
+ * the midnight raccoon is met after 00:00.
+ */
+export function metLegendaryToday(
+	householdId: string,
+	memberId: string,
+	today: CalendarDate,
+	slot: string
+): boolean {
+	return !!db
+		.select({ id: raccoonSightings.id })
+		.from(raccoonSightings)
+		.where(
+			and(
+				mine(householdId, memberId),
+				isLegendary,
+				ne(raccoonSightings.lastSlot, slot),
+				or(
+					like(raccoonSightings.lastSlot, `${today}#%`),
+					eq(raccoonSightings.lastSlot, `${addDays(today, -1)}#n`)
+				)
+			)
+		)
+		.limit(1)
+		.get();
 }
 
 export type AlbumSummary = {
