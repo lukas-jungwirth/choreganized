@@ -6,6 +6,12 @@
  *   npm run db:seed -- you@example.com --history
  *   npm run db:seed -- you@example.com --guests
  *   npm run db:seed -- you@example.com --long-step
+ *   npm run db:seed -- you@example.com --full-house --birthdays
+ *
+ * `--birthdays` gives the housemates birthdays around the day it runs: the first
+ * two today, the third tomorrow, so Home shows both of its cards (→ SPEC §15).
+ * With the one ordinary housemate that is one card; add `--full-house` for both.
+ * The one flag that overwrites: it replaces the housemates' birthdays.
  *
  * `--long-step` adds a risotto whose second step is a 400-character paragraph,
  * the longest step cook mode is built to fit on one screen (→ plan 47).
@@ -63,11 +69,12 @@ const history = args.includes('--history');
 const guests = args.includes('--guests');
 const cookbook = args.includes('--cookbook');
 const longStep = args.includes('--long-step');
+const birthdays = args.includes('--birthdays');
 const email = args.find((arg) => !arg.startsWith('--'));
 
 if (!email) {
 	console.error(
-		'Usage: npm run db:seed -- you@example.com [--full-house] [--history] [--guests] [--cookbook] [--long-step]'
+		'Usage: npm run db:seed -- you@example.com [--full-house] [--history] [--guests] [--cookbook] [--long-step] [--birthdays]'
 	);
 	process.exit(1);
 }
@@ -148,7 +155,8 @@ const seeded = db.transaction((tx) => {
 		history,
 		guests,
 		cookbook,
-		longStep
+		longStep,
+		birthdays
 	});
 	const household = tx.select().from(households).where(eq(households.id, householdId)).get();
 

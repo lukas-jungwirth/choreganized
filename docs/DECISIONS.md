@@ -282,7 +282,7 @@ Agents: when you make a judgment call that isn't in SPEC/ARCHITECTURE, **append 
     offline" page when that fails. Caching rendered pages would be the other reading, and it
     buys a household staring at yesterday's shopping list believing it — plus one member's data
     sitting on the device after they sign out. There are no offline mutations in v1 (SPEC §8),
-    so there is nothing an offline page could usefully do anyway. _(Pages are kept since #367,
+    so there is nothing an offline page could usefully do anyway. _(Pages are kept since #368,
     which answers both objections. The rest stands.)_
     Two follow-ons: the worker does **not** `skipWaiting()` (an open tab is still lazy-loading
     the previous build's chunks; the new worker takes over when the last tab closes, which is
@@ -5429,7 +5429,22 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        Settings have them.
      - **"Already installed" can't be told from "can't install"** in a browser tab: both simply
        make no offer. The note under the menu steps says both.
-367. **Offline shows what was there, read only** (Lukas 2026-12-15; replaces #56's "never pages").
+367. **Housemates are reminded of a birthday the day before, or on the last shopping day**
+     (2026-12-15; Lukas, on `design/sketches/birthday-reminders.html`; SPEC §15). One push and a
+     card that stays until the birthday is over, to everyone but the birthday person.
+     - **The last shopping day** because the day before a Monday is a Sunday, when a present or a
+       cake can no longer be bought. `utils/holidays.ts` already knew which days those are.
+     - **Amends #216**, which never sent a birthday to housemates. They still never get the column,
+       only the name and the day once the reminder is due. Birthdays entered before this count too.
+     - **No note under the birthday fields** (Lukas): the old one about the raccoon is gone, and
+       none says that the others are told.
+     - **The push is claimed per birthday person, not per day**, so members can share a day and one
+       who adds theirs at noon is still announced.
+     - **Away members are told**: the pause is about chores (#60), and you can congratulate from
+       anywhere. No push on the day itself, and no way to dismiss the card: it is up for two or
+       three days a year per housemate.
+     - **The shopping list gets no "add a cake" shortcut**: the birthday person reads that list.
+368. **Offline shows what was there, read only** (Lukas 2026-12-15; replaces #56's "never pages").
      #56 had two objections to keeping pages: a household believing yesterday's list, and data left
      on the phone after signing out. The bar with the time answers the first, deleting the copies
      on sign-out the second.

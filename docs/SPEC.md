@@ -285,6 +285,9 @@ pose, first match wins, top to bottom (`lib/utils/raccoon.ts`, by the household'
   (→ item 5). Home counts a sighting once per slot (morning, afternoon, evening, or the night,
   dated by its evening). A pose from admin mode's picker is never a sighting (→ §12).
 
+**A housemate's birthday** (→ §15) comes before all the cards below, from the day before until it
+is over: one card per day, with the raccoon on the first.
+
 1. **Next chore card** — the chores on the current user: every task assigned to them or to
    Anyone (never a housemate's) that is already overdue or due within the next 3 days, soonest
    first, so the oldest overdue one leads. Eyebrow "Your next chore", the task name large, "Due today · weekly ·
@@ -1653,10 +1656,11 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
     `stats` in `mascots.json`), drafts for Lukas to review.
 - **Account**: Display name, Your colour (palette picker; taken colours disabled), **Birthday**
   (optional; day and month, no year — two selects in the profile sheet, "–" in both clears it,
-  one without the other is refused; its only use is Home's birthday raccoon), **Language**
+  one without the other is refused, with no note under it; for Home's birthday raccoon and the
+  housemates' reminder, → §15), **Language**
   (→ §9), **Appearance** (→ §10), **Tab order** (→ §14). (No password row in v1 — Google only.)
 - **Notifications**: Task reminders · Overdue nudges · Shopping list updates (shopping lists
-  only, never a checklist → §3.7) · Shop closing days (→ §3.6) — toggles per member, so they follow the person between devices, under a caption
+  only, never a checklist → §3.7) · Shop closing days (→ §3.6) · Expenses (→ §11.11) · Birthdays (→ §15) — toggles per member, so they follow the person between devices, under a caption
   saying they apply on every device switched on below.
 - **This device**: Enable on this device (subscribes push, shows permission state) · Send test
   notification · **Install app** (opens the browser's install dialog, or a sheet with the steps of
@@ -1736,7 +1740,7 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
 - **Empty states**: every list has one (designs: [7d] [7e] [7f]).
 - **PWA**: installable (manifest + icons + service worker), portrait, `theme-color #F5F3EE`;
   push works with the app closed.
-- **Offline the app is read only** (→ [DECISIONS #367](DECISIONS.md)). The phone keeps a copy of
+- **Offline the app is read only** (→ [DECISIONS #368](DECISIONS.md)). The phone keeps a copy of
   Home, every tab, the recipe library, and each list, recipe (with its cook mode) and expense
   that was opened on it. A screen's copy is replaced each time it loads or changes online, and
   the main tabs' are refreshed in the background while the app is in use (at most every 2
@@ -2323,3 +2327,30 @@ app opens on it and Settings hangs off it.
   push for each of them.
 - With two or three tabs the bar spaces them evenly instead of pushing them to the edges.
 - Creating a household asks the same question, with everything on to begin with (→ §1.3a).
+
+## 15. Birthdays (→ [DECISIONS #367](DECISIONS.md))
+
+Whoever put a birthday in their profile (§6) has it announced to the rest of the household. Drawn
+in `design/sketches/birthday-reminders.html`.
+
+- **When**: the day before. If the shops are shut that day (a Sunday or one of §3.6's holidays, for
+  a household in Austria), the last day they are open instead: a Monday birthday is announced on
+  Saturday.
+- **Who**: everyone **except the birthday person**, so a surprise stays one. They get their birthday
+  raccoon on the day (§2) and nothing before it. Being away (§5.5) doesn't stop it: that pauses
+  chores, not news.
+- **The push**: one, from 08:00 household-local on that day: "🎂 Tomorrow is Anna's birthday", with
+  the date under it. Sent early, it names the weekday and says why: "The shops are closed until
+  then, so get what you need today." None on the birthday itself, and a phone that was
+  off until midnight gets none. Tap → Home. Switch: Settings →
+  Notifications → Birthdays, on by default; the card doesn't depend on it.
+- **The card** opens Home, above the chores, from that day until the birthday is over. Faces,
+  "Tomorrow" ("In 2 days" when early), "Anna's birthday", the date. On the day it dresses up:
+  "Today", a terracotta tint, a party hat on every face, confetti along the top. Nothing to tap or
+  dismiss.
+- **A shared birthday** is one push and one card, naming everyone ("Anna and Ben's birthday"; from
+  four people on, the faces end in "+N"). If it is the reader's own day too, they are told about
+  the others only: "Ben's birthday too", "You share the day". Somebody who adds their birthday
+  after the push went out is still announced, in a push naming everybody that replaces the first and buzzes again.
+- **Two days running** are two cards, the nearer first, and a push each.
+- **29 February** is kept on the 28th in other years, and shares that day with anyone born on it.

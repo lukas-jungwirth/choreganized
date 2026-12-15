@@ -63,7 +63,7 @@ test('fill and empty a tab, then start over and keep the AI key', async ({
 	await expect(row('Tasks')).toContainText('Tasks 0');
 	await context.unroute(/\/settings\?/, lost);
 
-	// Offline nothing is sent at all (→ DECISIONS #367).
+	// Offline nothing is sent at all (→ DECISIONS #368).
 	await context.setOffline(true);
 	await sheet.getByRole('button', { name: 'Fill Tasks' }).click();
 	await expect(page.getByText('Not possible offline')).toBeVisible();

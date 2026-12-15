@@ -1,6 +1,6 @@
 /**
  * Whether the app can reach the household's server, and how old what is on
- * screen is when it can't (→ SPEC §8, DECISIONS #367).
+ * screen is when it can't (→ SPEC §8, DECISIONS #368).
  *
  * Offline the app is read only. Screens open from the copies the service worker
  * keeps (→ `service-worker.ts`), everything that would change something is

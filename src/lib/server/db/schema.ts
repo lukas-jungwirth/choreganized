@@ -240,8 +240,9 @@ export const members = sqliteTable(
 		awaySince: text('away_since'),
 		/**
 		 * Optional birthday, `MM-DD` — day and month, never a year, so no age is
-		 * kept. Its only reader is Home's raccoon, which brings a cake that day
-		 * (→ `$lib/utils/raccoon`). `02-29` is shown on 28 February otherwise.
+		 * kept. Home's raccoon brings you a cake that day (→ `$lib/utils/raccoon`),
+		 * and the housemates are reminded before it (→ `birthdayNotices`, SPEC
+		 * §15). `02-29` is kept on 28 February in other years.
 		 */
 		birthday: text('birthday'),
 		/**
@@ -283,6 +284,12 @@ export const members = sqliteTable(
 		 * that is yours, never for the household's in general.
 		 */
 		notifyExpenses: integer('notify_expenses', { mode: 'boolean' }).notNull().default(true),
+		/**
+		 * The heads-up before a housemate's birthday (→ `birthdayNotices`, SPEC
+		 * §15). On by default: it fires a handful of times a year, and a birthday
+		 * missed can't be made up for.
+		 */
+		notifyBirthdays: integer('notify_birthdays', { mode: 'boolean' }).notNull().default(true),
 		joinedAt: integer('joined_at', { mode: 'timestamp_ms' })
 			.notNull()
 			.$defaultFn(() => new Date())
@@ -795,6 +802,39 @@ export const holidayNotices = sqliteTable(
 		// One row per member per closure — the upsert's conflict target, and the
 		// index the banner's read uses.
 		uniqueIndex('holiday_notices_member_closure_unique').on(t.memberId, t.closureDate)
+	]
+);
+
+/**
+ * Who has been told about whose birthday (→ SPEC §15, `services/birthdays.ts`).
+ *
+ * Only the push needs a row; the card on Home is worked out from the calendar.
+ * One per reader **and** birthday person, not per reader and day: two members
+ * can share a birthday, and one who adds theirs after the morning's push went
+ * out still has to be announced.
+ */
+export const birthdayNotices = sqliteTable(
+	'birthday_notices',
+	{
+		id: id(),
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		/** Who was told. */
+		memberId: text('member_id')
+			.notNull()
+			.references(() => members.id, { onDelete: 'cascade' }),
+		/** Whose birthday it is. */
+		celebrantId: text('celebrant_id')
+			.notNull()
+			.references(() => members.id, { onDelete: 'cascade' }),
+		/** The day it is kept on this year, 'YYYY-MM-DD'. */
+		birthdayDate: text('birthday_date').notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [
+		// The claim's conflict target: a pair is told once per birthday.
+		uniqueIndex('birthday_notices_once_unique').on(t.memberId, t.celebrantId, t.birthdayDate)
 	]
 );
 

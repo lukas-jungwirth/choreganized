@@ -59,7 +59,7 @@ export async function releaseTimer(id: string): Promise<void> {
 	// Noted first and crossed off once the server has heard. Stopping a timer has
 	// to work with no connection too, also when the app is closed right after: the
 	// row is still listed then, and `stoppedOffline` is what keeps it from coming
-	// back until `releaseStopped` gets through (→ DECISIONS #367).
+	// back until `releaseStopped` gets through (→ DECISIONS #368).
 	writeStopped([...new Set([...stoppedOffline(), id])]);
 	try {
 		const response = await fetch(`${ENDPOINT}/${encodeURIComponent(id)}`, { method: 'DELETE' });

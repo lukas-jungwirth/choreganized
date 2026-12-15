@@ -351,50 +351,54 @@
 	 push can reach *this* browser is a separate, per-device fact the browser
 	 owns. Stacked in one `RowGroup` the first row read as a master switch over
 	 the other three, which it never was. Content first, delivery second. -->
-{#if has.tasks || has.shopping || has.expenses}
-	<h2 class="section">{m.settings.notifications}</h2>
+<h2 class="section">{m.settings.notifications}</h2>
 
-	<RowGroup>
-		{#if has.tasks}
-			<PrefRow
-				pref="notifyTaskReminders"
-				label={m.settings.prefs.taskReminders}
-				detail={m.settings.prefs.taskRemindersDetail}
-				checked={data.prefs.notifyTaskReminders}
-			/>
-			<PrefRow
-				pref="notifyOverdueNudges"
-				label={m.settings.prefs.overdueNudges}
-				detail={m.settings.prefs.overdueNudgesDetail}
-				checked={data.prefs.notifyOverdueNudges}
-			/>
-		{/if}
-		{#if has.shopping}
-			<PrefRow
-				pref="notifyShoppingUpdates"
-				label={m.settings.prefs.shoppingUpdates}
-				detail={m.settings.prefs.shoppingUpdatesDetail}
-				checked={data.prefs.notifyShoppingUpdates}
-			/>
-			<PrefRow
-				pref="notifyShopClosures"
-				label={m.settings.prefs.shopClosures}
-				detail={m.settings.prefs.shopClosuresDetail}
-				checked={data.prefs.notifyShopClosures}
-			/>
-		{/if}
-		{#if has.expenses}
-			<PrefRow
-				pref="notifyExpenses"
-				label={m.settings.prefs.expenses}
-				detail={m.settings.prefs.expensesDetail}
-				checked={data.prefs.notifyExpenses}
-			/>
-		{/if}
-	</RowGroup>
+<RowGroup>
+	{#if has.tasks}
+		<PrefRow
+			pref="notifyTaskReminders"
+			label={m.settings.prefs.taskReminders}
+			detail={m.settings.prefs.taskRemindersDetail}
+			checked={data.prefs.notifyTaskReminders}
+		/>
+		<PrefRow
+			pref="notifyOverdueNudges"
+			label={m.settings.prefs.overdueNudges}
+			detail={m.settings.prefs.overdueNudgesDetail}
+			checked={data.prefs.notifyOverdueNudges}
+		/>
+	{/if}
+	{#if has.shopping}
+		<PrefRow
+			pref="notifyShoppingUpdates"
+			label={m.settings.prefs.shoppingUpdates}
+			detail={m.settings.prefs.shoppingUpdatesDetail}
+			checked={data.prefs.notifyShoppingUpdates}
+		/>
+		<PrefRow
+			pref="notifyShopClosures"
+			label={m.settings.prefs.shopClosures}
+			detail={m.settings.prefs.shopClosuresDetail}
+			checked={data.prefs.notifyShopClosures}
+		/>
+	{/if}
+	{#if has.expenses}
+		<PrefRow
+			pref="notifyExpenses"
+			label={m.settings.prefs.expenses}
+			detail={m.settings.prefs.expensesDetail}
+			checked={data.prefs.notifyExpenses}
+		/>
+	{/if}
+	<PrefRow
+		pref="notifyBirthdays"
+		label={m.settings.prefs.birthdays}
+		detail={m.settings.prefs.birthdaysDetail}
+		checked={data.prefs.notifyBirthdays}
+	/>
+</RowGroup>
 
-	<p class="note">{m.settings.prefs.note}</p>
-{/if}
+<p class="note">{m.settings.prefs.note}</p>
 
 <h2 class="section">{m.settings.thisDevice}</h2>
 

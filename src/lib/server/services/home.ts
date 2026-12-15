@@ -30,6 +30,7 @@ import {
 	tasks,
 	type Member
 } from '../db/schema';
+import { birthdaysFor, type BirthdayCard } from './birthdays';
 import { completionRowColumns, groupCompletions, type FeedEntry } from './history';
 import { isTabOff, type HouseholdMember } from './household';
 import { isFirstVisit, metLegendaryToday, recordSighting } from './raccoons';
@@ -101,6 +102,11 @@ export type HomeSummary = {
 	greeting: TimeOfDay;
 	/** The raccoon on the first card — the day, the chore, the hour (→ `utils/raccoon`). */
 	raccoon: MascotName;
+	/**
+	 * The housemates' birthdays to show, nearest first; a day several share is
+	 * one entry (→ SPEC §15). Empty on most days of the year: no card.
+	 */
+	birthdays: BirthdayCard[];
 	/** The stretch of the day it holds still for — what the raccoon album counts by (→ plan 35). */
 	slot: string;
 	/**
@@ -155,6 +161,7 @@ export function getHomeSummary(householdId: string, context: HomeContext): HomeS
 		greeting: greetingFor(hour),
 		raccoon: raccoonOnHome(householdId, member, today, hour, nextChores[0]?.dueDate ?? null),
 		slot,
+		birthdays: birthdaysFor(householdId, member.id, timezone, today),
 		nextChores,
 		moreChores: inWindow.length - nextChores.length,
 		dinner: tonightsDinner(householdId, today),

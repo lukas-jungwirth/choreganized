@@ -188,6 +188,11 @@ function shoppingDay(lastOpenDay: CalendarDate, today: CalendarDate): string {
 	return formatWeekdayLong(lastOpenDay, L);
 }
 
+/** "Saturday, December 19": a birthday by its weekday and day. */
+function birthdayDate(date: CalendarDate): string {
+	return `${formatWeekdayLong(date, L)}, ${formatBirthday(date.slice(5), L)}`;
+}
+
 export const en = {
 	/* ── The document itself ───────────────────────────────────────────────── */
 	meta: {
@@ -2547,7 +2552,7 @@ export const en = {
 
 		displayName: 'Display name',
 		members: 'Members',
-		/** Optional, day and month (→ `members.birthday`); Home's raccoon is its reader. */
+		/** Optional, day and month (→ `members.birthday`, SPEC §15). */
 		birthday: 'Birthday',
 		birthdayNotSet: 'Not set',
 
@@ -2595,6 +2600,8 @@ export const en = {
 			shopClosuresDetail: 'A few days before a holiday shuts the shops',
 			expenses: 'Expenses',
 			expensesDetail: 'When an expense involves you',
+			birthdays: 'Birthdays',
+			birthdaysDetail: 'Just before a housemate’s birthday',
 			/** Says the half the switches can't: these are the account, not the phone. */
 			note: 'This applies on every device you switch on below.'
 		},
@@ -2620,9 +2627,7 @@ export const en = {
 			birthdayDay: 'Day',
 			birthdayMonth: 'Month',
 			/** The empty choice in both selects: no birthday. */
-			birthdayNone: '–',
-			birthdayNote:
-				'Optional. Day and month only, no year. On the day, a raccoon with a cake waits on Home.'
+			birthdayNone: '–'
 		},
 
 		/** Rename the household [6a] — owner only (→ DECISIONS #10). */
@@ -3105,7 +3110,7 @@ export const en = {
 		}
 	},
 
-	/* ── No connection (→ SPEC §8, DECISIONS #367) ─────────────────────────── */
+	/* ── No connection (→ SPEC §8, DECISIONS #368) ─────────────────────────── */
 	offline: {
 		bar: 'Offline',
 		/** On top of every screen while offline: when what is below it came from the server. */
@@ -3120,6 +3125,20 @@ export const en = {
 			change: 'Not possible offline',
 			screen: 'Not available offline'
 		}
+	},
+
+	/* ── Birthdays (→ SPEC §15) ────────────────────────────────────────────── */
+	birthday: {
+		/** The card's eyebrow: "Today", "Tomorrow", or "In 2 days" over a Sunday. */
+		when: (date: CalendarDate, today: CalendarDate): string => {
+			const days = daysBetween(today, date);
+			return days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+		},
+		/** "Anna and Ben’s birthday"; "Ben’s birthday too" when it is the reader's as well. */
+		title: (names: string[], shared: boolean) => `${list(names)}’s birthday${shared ? ' too' : ''}`,
+		/** "Saturday, December 19". */
+		date: (date: CalendarDate) => birthdayDate(date),
+		shared: 'You share the day'
 	},
 
 	/* ── The shop-closure notice [Home, Shopping] ──────────────────────────── */
@@ -3195,7 +3214,7 @@ export const en = {
 
 		/**
 		 * The holiday heads-up (→ SPEC §3.6), sent once on the first morning of the
-		 * notice. The one push in the app with a body: what is shut and when to
+		 * notice. One of the few pushes with a body: what is shut and when to
 		 * shop are two facts, and the second is the one worth acting on.
 		 */
 		shopsClosed: (holidays: string, closedDays: number) =>
@@ -3204,6 +3223,18 @@ export const en = {
 				: `🛍️ ${holidays}: the shops are closed for ${closedDays} days`,
 		shopsClosedBody: (lastOpenDay: CalendarDate, today: CalendarDate) =>
 			`Last shopping day is ${shoppingDay(lastOpenDay, today)}.`,
+
+		/**
+		 * Before a housemate's birthday (→ SPEC §15). `names` never holds the
+		 * reader's own; `shared` is when it is their birthday too.
+		 */
+		birthday: (names: string[], shared: boolean, date: CalendarDate, today: CalendarDate) =>
+			`🎂 ${daysBetween(today, date) === 1 ? 'Tomorrow' : formatWeekdayLong(date, L)} is ${list(names)}’s birthday${shared ? ' too' : ''}`,
+		/** `lastCall`: sent early, because the shops are shut until then. */
+		birthdayBody: (date: CalendarDate, lastCall: boolean) =>
+			lastCall
+				? 'The shops are closed until then, so get what you need today.'
+				: birthdayDate(date),
 
 		/** "Does this actually work?", answered on the device that asks (→ SPEC §6). */
 		testTitle: '🔔 Notifications are on',

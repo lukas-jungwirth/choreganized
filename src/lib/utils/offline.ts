@@ -1,6 +1,6 @@
 /**
  * Which screens keep a copy on the phone for when there is no connection, and
- * under which name (→ SPEC §8, DECISIONS #367). Shared by the page, which asks
+ * under which name (→ SPEC §8, DECISIONS #368). Shared by the page, which asks
  * for copies, and the service worker, which makes and serves them.
  *
  * An allow-list on purpose. Settings, admin and everything that only exists to

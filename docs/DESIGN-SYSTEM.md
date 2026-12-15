@@ -133,7 +133,7 @@ gallery, → [DECISIONS #39](DECISIONS.md)) and add to it when you add a compone
 ("Offline, as of 14:32"), `--sunken-2` on a page and `--cook-surface` in cook mode, in the flow so
 it covers nothing. **`shell/OfflineNotice`** is the undo toast's pill without a button, saying why
 a tap was refused. Offline every button that would change something is faded to 0.45 by one rule in
-`app.css`, the FAB greyed instead because it floats over the list (→ DECISIONS #367, SPEC §8).
+`app.css`, the FAB greyed instead because it floats over the list (→ DECISIONS #368, SPEC §8).
 
 Work after the twelve plans added three more feature components in `components/cooking/`, none of
 them `ui/` primitives, so `/dev/kit` is unchanged. **`TimerDock`** — no props; it reads the
@@ -263,6 +263,7 @@ amount in `--gold-deep` (new, light and dark), its switch a `--gold-tint` pill (
   dashed `--border-dashed`, optionally wrapping an icon (the + on "waiting to join" [5d]);
   `guest` variant for a guest in Expenses: a disc tinted with their colour over `--card`, the
   letter and a 1.5px ring in it [G1] (→ SPEC §11.15). `AvatarStack` passes `guest` through.
+  `hat` puts a `PartyHat` on it, for a birthday (→ SPEC §15); `AvatarStack` has `hats` for everyone.
 - **AvatarStack** — overlapping avatars; overlap and ring width derive from `size`
   (36 → −12px/2.5px, 26 → −9px/2px), so pass the size and nothing else. `max` caps the discs
   drawn, the last one becoming a sunken "+N" (the standings strip passes 5). Decorative by default;

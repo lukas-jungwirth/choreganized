@@ -215,13 +215,14 @@ Two delivery paths, one send module (`lib/server/push.ts`):
 1. **Event-driven** (someone did something): called fire-and-forget from the action/service —
    `void sendToMembers(...)` — never awaited in the request path, errors logged, 404/410 prunes
    the subscription row.
-2. **Time-driven** (reminders, shop closures, recurring expenses, timers, cleanup): `node-cron`
+2. **Time-driven** (reminders, shop closures, birthdays, recurring expenses, timers, cleanup): `node-cron`
    minute tick scanning
    the DB with idempotency flags and an effective lookback (see DATA-MODEL.md → "Reminder
    time-sweep"). Cook timers additionally get a precise in-process `setTimeout` at creation; the
-   cron sweep is the restart-safe fallback. The shop-closure notice (→ SPEC §3.6) is the one
-   time-driven send whose _occurrence_ has no row at all — it is computed from the calendar, and
-   only the flag lives in `holiday_notices`.
+   cron sweep is the restart-safe fallback. The shop-closure notice (→ SPEC §3.6) and the
+   birthday reminder (→ SPEC §15) are the time-driven sends whose _occurrence_ has no row at all:
+   it is computed from the calendar, and only the flag lives in `holiday_notices` and
+   `birthday_notices`.
 
 Payload contract (`PushPayload` in `push.ts` ⟷ the SW `push` handler):
 `{ title, body?, tag, url, renotify?, vibrate? }`. **`title` carries the message** — the
@@ -248,7 +249,7 @@ Service worker: hand-written `src/service-worker.ts` (SvelteKit builds/registers
 `push` → `showNotification`; `notificationclick` → focus existing client & navigate, else
 `openWindow(url)`; precache of build assets + `static/`; navigations go to the network first.
 
-**Offline copies** (→ [#367](DECISIONS.md), SPEC §8). What is kept is the whole HTML document of
+**Offline copies** (→ [#368](DECISIONS.md), SPEC §8). What is kept is the whole HTML document of
 a screen, data and all, so a copy is opened like any page and needs no second way to render.
 
 - `lib/utils/offline.ts` — which screens (an allow-list) and the key each is kept under, shared

@@ -468,7 +468,7 @@ textarea {
 
 /*
 	Offline nothing can be changed, so everything that would change something is
-	faded, wherever it is (→ SPEC §8, DECISIONS #367). Faded and not `disabled`:
+	faded, wherever it is (→ SPEC §8, DECISIONS #368). Faded and not `disabled`:
 	a tap on it still says why (→ `refuseChanges` in lib/connection.svelte.ts,
 	which goes by the same two rules).
 */

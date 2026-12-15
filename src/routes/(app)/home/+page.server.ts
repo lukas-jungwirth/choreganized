@@ -58,7 +58,7 @@ export const load: PageServerLoad = async (event) => {
 	// recorded: Home still renders.
 	//
 	// Nor does the copy of Home kept for offline: nobody is looking at that one
-	// (→ DECISIONS #367).
+	// (→ DECISIONS #368).
 	const met = summary.raccoon;
 	const copying = event.request.headers.has(COPY_HEADER);
 	if (!picked && !copying && isAlbumName(met)) {
