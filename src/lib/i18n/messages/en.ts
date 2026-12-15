@@ -1707,9 +1707,8 @@ export const en = {
 					video: 'A video is playing, e.g. on YouTube',
 					swiped: 'You swiped the app away'
 				},
-				/** Under "May stay silent": what still arrives. */
+				/** Under "May stay silent", on a device that gets notifications. */
 				notified: 'Then you only get the notification.',
-				notNotified: 'Notifications are off, so you won’t hear about it at all.',
 				tip: 'If it really matters, set a second timer.',
 				never: 'Don’t show this again',
 				understood: 'Got it'

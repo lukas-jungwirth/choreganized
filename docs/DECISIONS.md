@@ -5340,6 +5340,8 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        doesn't. Lukas read the first draft's "closed" as the former, rightly. The swipe is how the
        track works, not something heard on a phone yet.
      - **Remembered per device**, like the push prompt: what it says depends on the phone.
+     - **Nothing about notifications being off** (Lukas, the same day, on seeing it): the line
+       "you won't hear about it at all" is gone, and so is the promise of one on such a device.
 361. **The owner decides which tabs there are, every member their order** (2026-12-15; Lukas). First
      proposed as one personal setting (hide and order your own bar). Lukas asked how a tab then
      ever goes for everyone, and it couldn't: each member would have to hide it, and a housemate

@@ -752,7 +752,8 @@ test.describe('the timer warning', () => {
 			'You are in another app',
 			'You swiped the app away'
 		]);
-		await expect(sections.nth(1)).toContainText('Notifications are off');
+		// No notifications on this browser, so the sheet doesn't promise one.
+		await expect(sections.nth(1)).not.toContainText(/notification/i);
 		await expect.poll(() => runningTimers().length).toBe(1);
 
 		// Ticked, but closed another way: that is not a "never again".
