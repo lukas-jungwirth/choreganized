@@ -1308,6 +1308,25 @@ export const de: Messages = {
 			minutes: 'Minuten',
 			startMinutes: (minutes: number) => `${minutes}-Minuten-Timer starten`,
 
+			warning: {
+				title: 'Dein Timer läuft',
+				subtitle: 'Lass die App am besten offen, dann klingelt er am zuverlässigsten.',
+				rings: 'Klingelt normalerweise',
+				silent: 'Kann stumm bleiben',
+				cases: {
+					open: 'Die App ist offen',
+					locked: 'Das Handy ist gesperrt',
+					otherApp: 'Du bist in einer anderen App',
+					video: 'Ein Video läuft, z.\u00a0B. auf YouTube',
+					swiped: 'Du hast die App weggewischt'
+				},
+				notified: 'Dann kommt nur die Benachrichtigung.',
+				notNotified: 'Benachrichtigungen sind aus, du bekommst dann nichts mit.',
+				tip: 'Wenn es darauf ankommt, stell zusätzlich einen Timer.',
+				never: 'Nicht mehr anzeigen',
+				understood: 'Verstanden'
+			},
+
 			timerLabel: (label: string, state: string) => `${label}: ${state}`,
 			timerOver: (over: string) => `seit ${over} fertig`,
 			timerLeft: (remaining: string, total: string) => `${remaining} von ${total} übrig`,

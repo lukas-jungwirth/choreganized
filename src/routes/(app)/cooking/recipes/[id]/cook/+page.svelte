@@ -27,8 +27,11 @@
 	import CookTimerBar from '$lib/components/cooking/CookTimerBar.svelte';
 	import CookTimerRing from '$lib/components/cooking/CookTimerRing.svelte';
 	import SetTimerSheet from '$lib/components/cooking/SetTimerSheet.svelte';
+	import TimerWarningSheet from '$lib/components/cooking/TimerWarningSheet.svelte';
 	import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
-	import { cookTimers } from '$lib/cook-timer.svelte';
+	import { canTrack } from '$lib/alarm-track';
+	import { cookTimers, type CookTimer } from '$lib/cook-timer.svelte';
+	import { timerWarningDismissed } from '$lib/timer-warning';
 	import { keepScreenAwake } from '$lib/wake-lock';
 	import { readTicks, showsParts, stepTextSize, ticksKey } from '$lib/utils/cook';
 	import { scaleIngredients, servingsFactor } from '$lib/utils/ingredients';
@@ -239,6 +242,13 @@
 	let setting = $state(false);
 
 	/**
+	 * The timer the warning is about (→ DECISIONS #360). It shows only while that
+	 * one is running: a start the server refused has nothing to warn about, and a
+	 * timer that rings under the sheet needs its Stop button more than advice.
+	 */
+	let warned = $state<CookTimer | null>(null);
+
+	/**
 	 * Get ready's ticks, kept on this device for this cook (→ plan 47): Prev,
 	 * Next and a reload keep them; Finish and the next day clear them
 	 * (→ `readTicks`). Read after mount, because the server has no device.
@@ -379,12 +389,13 @@
 
 	/** `name` is what the sheet's field held; the chip path never passes one. */
 	function startTimer(seconds: number, name = '') {
-		cookTimers.start({
+		const timer = cookTimers.start({
 			seconds,
 			label: name || label,
 			recipeId: recipe.id,
 			stepIndex: step ? index : null
 		});
+		warned = timerWarningDismissed() ? null : timer;
 	}
 
 	function startParsed() {
@@ -557,6 +568,13 @@
 		names={suggestions}
 		onstart={startTimer}
 		onclose={() => (setting = false)}
+	/>
+{/if}
+
+{#if warned?.phase === 'running'}
+	<TimerWarningSheet
+		hasTrack={canTrack(warned.totalSeconds * 1000)}
+		onclose={() => (warned = null)}
 	/>
 {/if}
 

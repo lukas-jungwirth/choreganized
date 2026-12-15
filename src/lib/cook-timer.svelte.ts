@@ -741,23 +741,25 @@ export class CookTimers {
 		return this.all.find((timer) => timer.isOn(recipeId, stepIndex)) ?? null;
 	}
 
+	/** The timer it started, or null at the cap. A refusal from the server comes later. */
 	start(input: {
 		seconds: number;
 		label: string;
 		recipeId: string | null;
 		stepIndex: number | null;
-	}): void {
-		if (!browser || !this.#m) return;
+	}): CookTimer | null {
+		if (!browser || !this.#m) return null;
 
 		if (this.atCap) {
 			this.lastError = this.#m.cooking.cook.timerCapped(TIMERS_MAX);
-			return;
+			return null;
 		}
 
 		this.lastError = null;
 		const timer = this.#make();
 		this.#timers = [...this.#timers, timer];
 		timer.begin(input);
+		return timer;
 	}
 
 	/**
