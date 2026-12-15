@@ -58,13 +58,14 @@ export type PushPayload = {
 	timerId?: string;
 };
 
-/** The `members` columns that gate a category of notification (→ SPEC §3.5, §3.6, §5.6, §11.11). */
+/** The `members` columns that gate a category of notification (→ SPEC §3.5, §3.6, §5.6, §11.11, §15). */
 export type NotificationPref =
 	| 'notifyTaskReminders'
 	| 'notifyOverdueNudges'
 	| 'notifyShoppingUpdates'
 	| 'notifyShopClosures'
-	| 'notifyExpenses';
+	| 'notifyExpenses'
+	| 'notifyBirthdays';
 
 /**
  * A notification, written in the recipient's language.
@@ -100,7 +101,7 @@ export type MemberSendOptions = SendOptions & {
 	pref?: NotificationPref;
 };
 
-const DEFAULT_TTL_SECONDS = 12 * 60 * 60;
+export const DEFAULT_TTL_SECONDS = 12 * 60 * 60;
 
 /** A hung socket in a cron sweep is worse than a dropped notification. */
 const REQUEST_TIMEOUT_MS = 10_000;

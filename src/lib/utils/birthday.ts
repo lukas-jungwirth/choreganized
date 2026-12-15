@@ -1,9 +1,11 @@
 /**
  * A member's birthday: `MM-DD`, day and month only — no year, so no age is
  * kept (→ DATA-MODEL `members.birthday`). The profile sheet asks for it as two
- * selects, and Home's raccoon is its one reader (→ `utils/raccoon.ts`).
+ * selects; Home's raccoon (→ `utils/raccoon.ts`) and the reminders the housemates
+ * get (→ `services/birthdays.ts`) read it.
  */
-import type { CalendarDate } from './dates.ts';
+import { addDays, type CalendarDate } from './dates.ts';
+import { isShopClosed } from './holidays.ts';
 
 export type Birthday = `${string}-${string}`;
 
@@ -47,4 +49,24 @@ export function isBirthdayOn(birthday: string | null | undefined, today: Calenda
 	const monthDay = today.slice(5);
 	if (monthDay === birthday) return true;
 	return birthday === '02-29' && monthDay === '02-28' && !isLeapYear(Number(today.slice(0, 4)));
+}
+
+/**
+ * How far ahead of its birthday a reminder can fall. Austria's longest run of
+ * shut days is three (Christmas and a Sunday), so four; a week leaves room.
+ */
+export const BIRTHDAY_LOOKAHEAD_DAYS = 7;
+
+/**
+ * The day the housemates are reminded of a birthday on `date` (→ SPEC §15): the
+ * day before, or, if the shops are shut then, the last day they are open. A
+ * reminder on Sunday for a Monday comes too late for a present.
+ *
+ * @param austrianShops whether the household lives by Austria's shop hours
+ *   (→ `observesAustrianHolidays`); elsewhere it is always the day before.
+ */
+export function birthdayReminderDay(date: CalendarDate, austrianShops: boolean): CalendarDate {
+	let day = addDays(date, -1);
+	while (austrianShops && isShopClosed(day)) day = addDays(day, -1);
+	return day;
 }

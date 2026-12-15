@@ -21,6 +21,8 @@
 		 * names are already on screen as text.
 		 */
 		label?: string;
+		/** A party hat on everybody: it's their birthday today (→ SPEC §15). */
+		hats?: boolean;
 		/**
 		 * The most discs drawn, counting a "+N" disc for the rest. Unset draws
 		 * everybody; the standings strip sets it, because its text shares the
@@ -29,7 +31,7 @@
 		max?: number;
 	};
 
-	let { members, size = 36, ringColor = 'var(--bg)', label, max }: Props = $props();
+	let { members, size = 36, ringColor = 'var(--bg)', label, hats = false, max }: Props = $props();
 
 	const overlap = $derived(Math.round(size / 3));
 	const overflowing = $derived(max !== undefined && members.length > max);
@@ -50,6 +52,7 @@
 			name={member.displayName}
 			color={member.color}
 			guest={member.guest}
+			hat={hats}
 			{size}
 			{ringColor}
 			ring
@@ -69,6 +72,8 @@
 	/* The rest, counted: a disc the size of the others, on the sunken fill
 	   rather than a member's colour, so it is never read as one more person. */
 	.more {
+		/* Level with a hatted avatar, which is positioned and would cover the "+". */
+		position: relative;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;

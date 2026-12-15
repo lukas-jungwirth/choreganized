@@ -76,6 +76,7 @@ export type DemoOptions = {
 	guests?: boolean;
 	cookbook?: boolean;
 	longStep?: boolean;
+	birthdays?: boolean;
 };
 
 type DemoMember = { id: string; userId: string; displayName: string; color: string };
@@ -113,12 +114,29 @@ export function seedDemo(
 	if (options.tabs.includes('cooking')) seedCooking(ctx);
 	if (options.tabs.includes('tasks')) seedTasks(ctx);
 	if (options.album) seedAlbum(ctx);
+	if (options.birthdays) seedBirthdays(ctx);
 	if (options.tabs.includes('expenses')) seedExpenses(ctx);
 
 	return ctx.householdMembers;
 }
 
 type DemoContext = ReturnType<typeof demoContext>;
+
+/**
+ * Two housemates' birthday today, a third's tomorrow, nobody else's (→ SPEC §15).
+ * It overwrites, because it is about today and last week's run was about last week.
+ */
+function seedBirthdays({ tx, householdMembers, ownerMemberId, today }: DemoContext): void {
+	householdMembers
+		.filter((member) => member.id !== ownerMemberId)
+		.forEach((member, index) => {
+			const day = index < 2 ? today : index === 2 ? addDays(today, 1) : null;
+			tx.update(members)
+				.set({ birthday: day?.slice(5) ?? null })
+				.where(eq(members.id, member.id))
+				.run();
+		});
+}
 
 function demoContext(
 	tx: DemoTransaction,

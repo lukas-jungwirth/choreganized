@@ -133,3 +133,24 @@ test('a birthday is day and month, shown on its row, and cleared again', async (
 	await expect(sheet).toBeHidden();
 	await expect(row).toContainText('Not set');
 });
+
+test('the birthday switch is on, and stays where it is put', async ({ page }) => {
+	await page.goto('/settings');
+	const birthdays = page.getByRole('checkbox', { name: 'Birthdays' });
+	await expect(birthdays).toBeChecked();
+
+	// Reloading before the answer would cancel the save.
+	const flip = async () => {
+		const saved = page.waitForResponse((response) => response.url().includes('?/notify'));
+		await birthdays.click();
+		await saved;
+	};
+
+	await flip();
+	await page.reload();
+	await expect(birthdays).not.toBeChecked();
+
+	await flip();
+	await page.reload();
+	await expect(birthdays).toBeChecked();
+});
