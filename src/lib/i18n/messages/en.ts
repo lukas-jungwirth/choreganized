@@ -2802,6 +2802,33 @@ export const en = {
 			thanks: 'Thanks! That’s saved, and on its way to Lukas.'
 		},
 
+		/** Test data and starting over, on the test environment only (→ SPEC §12). */
+		testTools: {
+			title: 'Test environment',
+			data: {
+				row: 'Test data',
+				subtitle: 'Fill replaces what’s there with example data. Empty removes it.',
+				everything: 'Everything',
+				fill: 'Fill',
+				empty: 'Empty',
+				fillLabel: (what: string) => `Fill ${what}`,
+				emptyLabel: (what: string) => `Empty ${what}`,
+				filled: (what: string) => `${what}: filled with example data.`,
+				emptied: (what: string) => `${what}: empty now.`,
+				failed: "That didn't work. Try again."
+			},
+			startOver: {
+				row: 'Start over',
+				title: 'Start over?',
+				copy: (household: string) =>
+					`${household} and everything in it will be deleted for everyone who lives there. This can't be undone.`,
+				stays:
+					'All accounts stay, and you stay signed in. Your AI key moves to the next household you create.',
+				confirm: 'Delete and start over',
+				failed: "That didn't work. Try again."
+			}
+		},
+
 		/** Leave household [6d] — three things to say, one confirm (→ SPEC §7). */
 		leave: {
 			label: 'Leave household',

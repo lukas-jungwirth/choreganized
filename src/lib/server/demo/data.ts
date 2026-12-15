@@ -1,5 +1,5 @@
 /**
- * The names the demo seed writes (→ scripts/seed.ts) — and the names the
+ * The names the demo data uses (→ demo/seed.ts) — and the names the
  * browser tests look for (→ tests/e2e/accounts.ts, tests/visual). One module,
  * so renaming a seeded recipe cannot silently strand a test on the old name.
  * Content only: quantities, dates and steps stay in seed.ts beside the rows.

@@ -20,8 +20,8 @@ import {
 	type Messages
 } from '$lib/i18n';
 import { isMemberColor } from '$lib/member-colors';
-import { enterAdminMode, isAdmin, leaveAdminMode } from '$lib/server/admin';
-import { requireMember } from '$lib/server/guards';
+import { adminMode, enterAdminMode, isAdmin, leaveAdminMode } from '$lib/server/admin';
+import { requireMember, requireTestTools } from '$lib/server/guards';
 import { legalLinks } from '$lib/server/legal';
 import { pushConfigured, sendTestNotification, type NotificationPref } from '$lib/server/push';
 import {
@@ -73,6 +73,8 @@ import { UNIT_WORD_MAX } from '$lib/utils/amounts';
 import { setAway } from '$lib/server/services/tasks';
 import { appVersion } from '$lib/server/version';
 import { setTab, setTabOrder, tabContents } from '$lib/server/services/tabs';
+import { emptyTabs, fillTabs, startOver } from '$lib/server/services/test-tools';
+import { hasTestTools } from '$lib/server/stage';
 import { isTheme, THEME_COOKIE, THEME_COOKIE_MAX_AGE } from '$lib/theme';
 import { birthdayFrom } from '$lib/utils/birthday';
 import { isCalendarDate, todayIn } from '$lib/utils/dates';
@@ -80,7 +82,7 @@ import { ALBUM_SIZE } from '$lib/utils/raccoon-album';
 import { FEEDBACK_BODY_MAX, isFeedbackKind } from '$lib/utils/feedback';
 import { isAiProvider, isAiSlot, looksLikeApiKey, looksLikeModelId } from '$lib/ai';
 import { DISPLAY_NAME_MAX, HOUSEHOLD_NAME_MAX } from '$lib/utils/household';
-import { isTabKey } from '$lib/utils/tabs';
+import { isTabKey, TAB_KEYS, type TabKey } from '$lib/utils/tabs';
 import type { Actions, PageServerLoad } from './$types';
 
 /** The switches [6a] draws, and the columns `push.ts` filters sends on. */
@@ -94,6 +96,12 @@ const PREFS: NotificationPref[] = [
 
 function isPref(value: unknown): value is NotificationPref {
 	return typeof value === 'string' && PREFS.includes(value as NotificationPref);
+}
+
+/** The tabs a test-data button is about: one by name, or `all` of them. */
+function testDataTabs(value: unknown): readonly TabKey[] | null {
+	if (value === 'all') return TAB_KEYS;
+	return isTabKey(value) ? [value] : null;
 }
 
 /**
@@ -192,7 +200,9 @@ export const load: PageServerLoad = (event) => {
 		 * (→ `server/version.ts`). The sheet names it *before* sending, because
 		 * saying what travels with a report is the honest way to collect it.
 		 */
-		appVersion: appVersion().label
+		appVersion: appVersion().label,
+		/** The Test environment group (→ SPEC §12): admin mode, and never on the household's deploy. */
+		testTools: adminMode(event) && hasTestTools()
 	};
 };
 
@@ -659,5 +669,33 @@ export const actions: Actions = {
 		requireMember(event);
 		leaveAdminMode(event);
 		return { adminLeft: true };
+	},
+
+	/** Test data [→ SPEC §12]: one tab, or all four, replaced with the demo data. */
+	fillTestData: async (event) => {
+		const { householdId, member } = requireTestTools(event);
+		const tabs = testDataTabs((await event.request.formData()).get('tab'));
+		if (!tabs) return fail(400, {});
+
+		fillTabs(householdId, member.id, tabs);
+		return { testData: 'filled' as const };
+	},
+
+	/** …or emptied, down to the three lists onboarding makes. */
+	emptyTestData: async (event) => {
+		const { householdId } = requireTestTools(event);
+		const tabs = testDataTabs((await event.request.formData()).get('tab'));
+		if (!tabs) return fail(400, {});
+
+		const lists = catalog(event.locals.locale).shopping.stores.defaults;
+		emptyTabs(householdId, tabs, [lists.grocery, lists.drugstore, lists.hardware]);
+		return { testData: 'emptied' as const };
+	},
+
+	/** The household goes, for everyone in it; the accounts stay (→ SPEC §12). */
+	startOver: async (event) => {
+		const { householdId, user } = requireTestTools(event);
+		startOver(householdId, user.id);
+		redirect(303, '/onboarding');
 	}
 };

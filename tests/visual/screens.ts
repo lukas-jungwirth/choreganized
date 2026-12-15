@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import { SEED } from '../e2e/accounts';
-import { SEED_GUEST_TOKEN } from '../../scripts/seed-data';
+import { SEED_GUEST_TOKEN } from '../../src/lib/server/demo/data';
 
 export type Screen = {
 	name: string;
