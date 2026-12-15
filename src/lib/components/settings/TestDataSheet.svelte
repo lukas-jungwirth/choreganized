@@ -71,7 +71,9 @@
 			note = '';
 			failed = false;
 			return async ({ result, update }) => {
-				await update({ reset: false });
+				// Offline, or a server error: `update` would swap the whole page for the
+				// error screen, and this sheet can say it itself.
+				if (result.type !== 'error') await update({ reset: false });
 				busy = false;
 				if (result.type === 'success') {
 					note = result.data?.testData === 'filled' ? t.filled(name) : t.emptied(name);

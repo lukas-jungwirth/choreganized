@@ -695,8 +695,12 @@
 	<TestDataSheet contents={data.tabContents} onclose={() => (choosingTestData = false)} />
 {/if}
 
-{#if startingOver}
-	<StartOverModal householdName={data.household.name} onclose={() => (startingOver = false)} />
+{#if startingOver && data.testTools}
+	<StartOverModal
+		household={{ id: data.testTools.householdId, name: data.household.name }}
+		hasAiKey={data.ai.primary !== null}
+		onclose={() => (startingOver = false)}
+	/>
 {/if}
 
 {#if leaving}

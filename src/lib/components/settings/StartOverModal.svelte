@@ -5,7 +5,7 @@
 	gone for good.
 
 	What this browser remembers goes too (the dismissed "install the app" and
-	"turn on notifications" hints, cook mode's ticks), or the second first visit
+	"turn on notifications" hints, cook mode's ticks, folded lists), or the second first visit
 	would be missing what the first one showed. Then a whole page load rather than
 	a client navigation: timers and the rest of the app's memory start over with it.
 -->
@@ -14,18 +14,25 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import CenterModal from '$lib/components/ui/CenterModal.svelte';
 	import { messages } from '$lib/i18n';
+	import { UNFOLD_ALL_COOKIE } from '$lib/utils/lists';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 
-	type Props = { householdName: string; onclose: () => void };
+	type Props = {
+		/** The household this confirm is about; the server deletes no other. */
+		household: { id: string; name: string };
+		/** Whether there is an AI key to take along. */
+		hasAiKey: boolean;
+		onclose: () => void;
+	};
 
-	let { householdName, onclose }: Props = $props();
+	let { household, hasAiKey, onclose }: Props = $props();
 
 	const m = messages();
 	const t = m.settings.testTools.startOver;
 
 	let open = $state(true);
 	let submitting = $state(false);
-	let failed = $state(false);
+	let error = $state<string | undefined>();
 
 	$effect(() => {
 		if (!open) onclose();
@@ -38,34 +45,42 @@
 		} catch {
 			// Storage blocked: then there was nothing remembered either.
 		}
+		document.cookie = UNFOLD_ALL_COOKIE;
 	}
 </script>
 
 <CenterModal bind:open label={t.row} dismissible={false}>
 	<div class="well" aria-hidden="true"><RotateCcw size={28} strokeWidth={1.9} /></div>
 	<h2>{t.title}</h2>
-	<p class="copy">{t.copy(householdName)}</p>
-	<p class="copy">{t.stays}</p>
+	<p class="copy">{t.copy(household.name)}</p>
+	<p class="copy">
+		{t.stays}{#if hasAiKey}{' '}{t.aiKey}{/if}
+	</p>
 
-	{#if failed}<p class="error" role="alert">{t.failed}</p>{/if}
+	{#if error}<p class="error" role="alert">{error}</p>{/if}
 
 	<form
 		method="POST"
 		action="?/startOver"
 		use:enhance={() => {
 			submitting = true;
-			failed = false;
+			error = undefined;
 			return async ({ result }) => {
 				if (result.type === 'redirect') {
-					forgetThisBrowser();
+					// Anywhere else is the sign-in page, with the household still there.
+					if (result.location === '/onboarding') forgetThisBrowser();
 					location.assign(result.location);
 					return;
 				}
 				submitting = false;
-				failed = true;
+				error =
+					result.type === 'failure' && typeof result.data?.error === 'string'
+						? result.data.error
+						: t.failed;
 			};
 		}}
 	>
+		<input type="hidden" name="household" value={household.id} />
 		<Button type="submit" variant="danger" disabled={submitting}>{t.confirm}</Button>
 	</form>
 

@@ -202,7 +202,7 @@ export const load: PageServerLoad = (event) => {
 		 */
 		appVersion: appVersion().label,
 		/** The Test environment group (→ SPEC §12): admin mode, and never on the household's deploy. */
-		testTools: adminMode(event) && hasTestTools()
+		testTools: adminMode(event) && hasTestTools() ? { householdId } : null
 	};
 };
 
@@ -695,6 +695,14 @@ export const actions: Actions = {
 	/** The household goes, for everyone in it; the accounts stay (→ SPEC §12). */
 	startOver: async (event) => {
 		const { householdId, user } = requireTestTools(event);
+
+		// The confirm named one household. Another phone may have started over since,
+		// and then this page would delete the new one unseen (cf. `expectDelete`).
+		if ((await event.request.formData()).get('household') !== householdId) {
+			const { startOver: t } = catalog(event.locals.locale).settings.testTools;
+			return fail(409, { error: t.stale });
+		}
+
 		startOver(householdId, user.id);
 		redirect(303, '/onboarding');
 	}

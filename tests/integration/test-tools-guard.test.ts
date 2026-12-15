@@ -5,7 +5,7 @@
  * them, so that half lives here, with the environment as production sets it.
  */
 import assert from 'node:assert/strict';
-import { isHttpError } from '@sveltejs/kit';
+import { isActionFailure, isHttpError } from '@sveltejs/kit';
 import { afterEach, describe, it, vi } from 'vitest';
 import { db, makeHousehold, memberRow, tables } from '../helpers/db';
 
@@ -31,16 +31,17 @@ const { actions } = await import('../../src/routes/(app)/settings/+page.server')
 
 const TOOLS = ['fillTestData', 'emptyTestData', 'startOver'] as const;
 
-type Visit = { email?: string; adminCookie?: boolean };
+type Visit = { email?: string; adminCookie?: boolean; confirmed?: string };
 
 /** Press one of the three buttons; the status it was refused with, or null when it worked. */
 async function press(
 	tool: (typeof TOOLS)[number],
 	house: ReturnType<typeof makeHousehold>,
-	{ email = 'admin@example.test', adminCookie = true }: Visit = {}
+	{ email = 'admin@example.test', adminCookie = true, confirmed = house.householdId }: Visit = {}
 ): Promise<number | null> {
 	const body = new FormData();
 	body.set('tab', 'tasks');
+	body.set('household', confirmed);
 	const event = {
 		request: new Request('http://localhost/settings', { method: 'POST', body }),
 		cookies: { get: () => (adminCookie ? '1' : undefined) },
@@ -52,8 +53,8 @@ async function press(
 		}
 	} as unknown as Parameters<(typeof actions)[typeof tool]>[0];
 	try {
-		await actions[tool](event);
-		return null;
+		const result = await actions[tool](event);
+		return isActionFailure(result) ? result.status : null;
 	} catch (cause) {
 		if (isHttpError(cause)) return cause.status;
 		// `startOver` ends in a redirect, which is how it says it worked.
@@ -85,6 +86,14 @@ describe('the test tools', () => {
 			assert.equal(await press(tool, house, { adminCookie: false }), 404, tool);
 			assert.equal(await press(tool, house, { email: 'someone@example.test' }), 404, tool);
 		}
+		assert.ok(memberRow(house.owner.id));
+	});
+
+	it('start over only the household the confirm named', async () => {
+		overrides.APP_STAGE = 'test';
+		const house = makeHousehold();
+		// This page was opened before another phone started over.
+		assert.equal(await press('startOver', house, { confirmed: 'the-one-before' }), 409);
 		assert.ok(memberRow(house.owner.id));
 	});
 

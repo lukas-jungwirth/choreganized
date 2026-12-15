@@ -2226,7 +2226,8 @@ For whoever runs the server, never for a household. No design frame (DECISIONS #
     or guests. Neither asks first. Members, settings, the AI keys and the raccoon album stay.
   - **Start over** asks, then deletes the household for everyone in it and goes to onboarding. All
     accounts stay and you stay signed in, in admin mode. This browser's dismissed hints come back.
-    The AI keys move to the next household you create, if that is within 30 days.
+    The AI keys move to the next household you create, if that is within 30 days. Only the
+    household the confirm names is deleted: if another device started over since, it is refused.
 
 ## 13. Impressum and Datenschutz (→ [DECISIONS #270](DECISIONS.md))
 

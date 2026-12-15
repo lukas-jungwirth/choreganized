@@ -2822,8 +2822,9 @@ export const en = {
 				title: 'Start over?',
 				copy: (household: string) =>
 					`${household} and everything in it will be deleted for everyone who lives there. This can't be undone.`,
-				stays:
-					'All accounts stay, and you stay signed in. Your AI key moves to the next household you create.',
+				stays: 'All accounts stay, and you stay signed in.',
+				aiKey: 'Your AI key moves to the next household you create.',
+				stale: 'You’re in a different household by now. Reload the page and try again.',
 				confirm: 'Delete and start over',
 				failed: "That didn't work. Try again."
 			}

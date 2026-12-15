@@ -606,7 +606,7 @@ function seedCooking(ctx: DemoContext): void {
 		.onConflictDoNothing()
 		.run();
 
-	// --cookbook: the recipe-filters sketch's library (→ plan 40, seed-data.ts).
+	// --cookbook: the recipe-filters sketch's library (→ plan 40, data.ts).
 	if (options.cookbook) {
 		for (const entry of SEED_COOKBOOK) {
 			const recipeId = sid('recipe', `cookbook-${entry.key}`);
@@ -798,7 +798,7 @@ function seedCooking(ctx: DemoContext): void {
 		.where(inArray(recipeSteps.id, [sid('step', 'pasta-2'), sid('step', 'pasta-3')]))
 		.run();
 
-	// The two-part recipe (→ plan 43, seed-data.ts): parts, notes and links
+	// The two-part recipe (→ plan 43, data.ts): parts, notes and links
 	// stored with the words that name them. Older than the other two, so "Recently
 	// added" [04] still shows those.
 	const lasagneId = sid('recipe', 'lasagne');
@@ -868,7 +868,7 @@ function seedCooking(ctx: DemoContext): void {
 	);
 	tx.insert(recipeStepIngredients).values(lasagneLinks).onConflictDoNothing().run();
 
-	// --long-step: a risotto with one long imported step (→ plan 47, seed-data.ts).
+	// --long-step: a risotto with one long imported step (→ plan 47, data.ts).
 	if (options.longStep) {
 		const risottoId = sid('recipe', 'risotto');
 

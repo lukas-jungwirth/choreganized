@@ -2252,8 +2252,10 @@ export const de: Messages = {
 				title: 'Von vorne anfangen?',
 				copy: (household: string) =>
 					`${household} wird mit allem, was darin ist, für alle Mitglieder gelöscht. Das lässt sich nicht rückgängig machen.`,
-				stays:
-					'Alle Konten bleiben, und du bleibst angemeldet. Dein KI-Schlüssel kommt in den nächsten Haushalt mit, den du erstellst.',
+				stays: 'Alle Konten bleiben, und du bleibst angemeldet.',
+				aiKey: 'Dein KI-Schlüssel kommt in den nächsten Haushalt mit, den du erstellst.',
+				stale:
+					'Du bist inzwischen in einem anderen Haushalt. Lade die Seite neu und versuch es nochmal.',
 				confirm: 'Löschen und neu anfangen',
 				failed: 'Das hat nicht geklappt. Versuch es nochmal.'
 			}
