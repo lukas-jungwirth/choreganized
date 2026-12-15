@@ -4,9 +4,11 @@
 	`guest` is someone outside the household in Expenses (→ SPEC §11.15) [G1]:
 	a disc tinted with their colour, the letter and a ring in it, so a guest is
 	never mistaken for a housemate.
+	`hat` puts a party hat on it, for the day it is their birthday (→ SPEC §15).
 	Sizes are the design's: 20 · 26 · 32 · 36 · 44 · 52.
 -->
 <script lang="ts">
+	import PartyHat from './PartyHat.svelte';
 	import type { Snippet } from 'svelte';
 
 	type Props = {
@@ -16,6 +18,8 @@
 		empty?: boolean;
 		/** A guest in Expenses: outlined rather than filled [G1]. */
 		guest?: boolean;
+		/** A party hat: it's their birthday today. */
+		hat?: boolean;
 		/** Adds the paper ring used when avatars overlap or sit on cards. */
 		ring?: boolean;
 		/** What the ring cuts out of: the screen by default, `--card` on a card. */
@@ -30,6 +34,7 @@
 		size = 36,
 		empty = false,
 		guest = false,
+		hat = false,
 		ring = false,
 		ringColor = 'var(--bg)',
 		children
@@ -44,6 +49,7 @@
 	class="avatar"
 	class:empty
 	class:guest
+	class:hatted={hat}
 	class:ring
 	style:--avatar-size="{size}px"
 	style:--avatar-color={color}
@@ -52,6 +58,7 @@
 	aria-hidden="true"
 >
 	{#if empty}{@render children?.()}{:else}{initial}{/if}
+	{#if hat}<PartyHat class="hat" />{/if}
 </span>
 
 <style>
@@ -75,6 +82,22 @@
 
 	.ring {
 		box-shadow: 0 0 0 var(--avatar-ring-width) var(--avatar-ring);
+	}
+
+	.hatted {
+		position: relative;
+	}
+
+	/* Off to one side and tilted, over the top of the disc: centred and upright
+	   it reads as a traffic cone. */
+	.avatar :global(.hat) {
+		position: absolute;
+		bottom: 82%;
+		left: 39%;
+		width: 54%;
+		height: auto;
+		transform: rotate(14deg);
+		transform-origin: bottom center;
 	}
 
 	/* The guest's own colour carries the letter and the ring, on a tint of it

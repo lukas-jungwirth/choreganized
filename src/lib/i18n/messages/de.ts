@@ -150,6 +150,11 @@ function shoppingDay(lastOpenDay: CalendarDate, today: CalendarDate): string {
 	return formatWeekdayLong(lastOpenDay, L);
 }
 
+/** "Samstag, 19. Dezember". */
+function birthdayDate(date: CalendarDate): string {
+	return `${formatWeekdayLong(date, L)}, ${formatBirthday(date.slice(5), L)}`;
+}
+
 export const de: Messages = {
 	/* ── The document itself ───────────────────────────────────────────────── */
 	meta: {
@@ -2059,6 +2064,8 @@ export const de: Messages = {
 			shopClosuresDetail: 'Ein paar Tage bevor ein Feiertag die Geschäfte zusperrt',
 			expenses: 'Ausgaben',
 			expensesDetail: 'Wenn eine Ausgabe dich betrifft',
+			birthdays: 'Geburtstage',
+			birthdaysDetail: 'Kurz bevor jemand im Haushalt Geburtstag hat',
 			note: 'Das gilt auf jedem Gerät, das du unten einschaltest.'
 		},
 
@@ -2080,9 +2087,7 @@ export const de: Messages = {
 			eyebrow: 'Konto',
 			birthdayDay: 'Tag',
 			birthdayMonth: 'Monat',
-			birthdayNone: '–',
-			birthdayNote:
-				'Freiwillig. Nur Tag und Monat, kein Jahr. An dem Tag wartet auf der Startseite ein Waschbär mit Torte.'
+			birthdayNone: '–'
 		},
 
 		householdName: {
@@ -2448,6 +2453,20 @@ export const de: Messages = {
 		notNow: 'Jetzt nicht'
 	},
 
+	/* ── Geburtstage (→ SPEC §15) ──────────────────────────────────────────── */
+	birthday: {
+		when: (date: CalendarDate, today: CalendarDate): string => {
+			const days = daysBetween(today, date);
+			return days <= 0 ? 'Heute' : days === 1 ? 'Morgen' : `In ${days} Tagen`;
+		},
+		/** Als Satz statt mit Genitiv: "Lukas’ Geburtstag" bliebe dem Code überlassen. */
+		title: (names: string[], shared: boolean) =>
+			`${list(names)} ${names.length === 1 ? 'hat' : 'haben'} ${shared ? 'auch ' : ''}Geburtstag`,
+		/** "Samstag, 19. Dezember". */
+		date: (date: CalendarDate) => birthdayDate(date),
+		shared: 'Am selben Tag wie du'
+	},
+
 	/* ── Geschäfte zu [Home, Einkaufen] ────────────────────────────────────── */
 	holiday: {
 		names: (keys: HolidayKey[]) => list(keys.map((key) => HOLIDAYS[key])),
@@ -2493,6 +2512,15 @@ export const de: Messages = {
 				: `🛍️ ${holidays}: die Geschäfte haben ${closedDays} Tage zu`,
 		shopsClosedBody: (lastOpenDay: CalendarDate, today: CalendarDate) =>
 			`Letzter Einkaufstag ist ${shoppingDay(lastOpenDay, today)}.`,
+
+		birthday: (names: string[], shared: boolean, date: CalendarDate, today: CalendarDate) =>
+			`🎂 ${list(names)} ${names.length === 1 ? 'hat' : 'haben'} ${
+				daysBetween(today, date) === 1 ? 'morgen' : `am ${formatWeekdayLong(date, L)}`
+			} ${shared ? 'auch ' : ''}Geburtstag`,
+		birthdayBody: (date: CalendarDate, lastCall: boolean) =>
+			lastCall
+				? 'Bis dahin haben die Geschäfte zu. Besorg heute, was du brauchst.'
+				: birthdayDate(date),
 
 		testTitle: '🔔 Benachrichtigungen sind an',
 		testBody: 'So sieht ein Hinweis von Haushaltsheld aus.',

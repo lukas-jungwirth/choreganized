@@ -133,3 +133,19 @@ test('a birthday is day and month, shown on its row, and cleared again', async (
 	await expect(sheet).toBeHidden();
 	await expect(row).toContainText('Not set');
 });
+
+test('the birthday switch is on, and stays where it is put', async ({ page }) => {
+	await page.goto('/settings');
+	const birthdays = page.getByRole('checkbox', { name: 'Birthdays' });
+	await expect(birthdays).toBeChecked();
+
+	await birthdays.click();
+	await expect(birthdays).toBeEnabled();
+	await page.reload();
+	await expect(birthdays).not.toBeChecked();
+
+	await birthdays.click();
+	await expect(birthdays).toBeEnabled();
+	await page.reload();
+	await expect(birthdays).toBeChecked();
+});

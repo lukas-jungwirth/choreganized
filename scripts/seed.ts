@@ -6,6 +6,11 @@
  *   npm run db:seed -- you@example.com --history
  *   npm run db:seed -- you@example.com --guests
  *   npm run db:seed -- you@example.com --long-step
+ *   npm run db:seed -- you@example.com --full-house --birthdays
+ *
+ * `--birthdays` gives the housemates birthdays around the day it runs: the first
+ * two today, the third tomorrow, so Home shows both of its cards (→ SPEC §15).
+ * With the one ordinary housemate that is one card; add `--full-house` for both.
  *
  * `--long-step` adds a risotto whose second step is a 400-character paragraph,
  * the longest step cook mode is built to fit on one screen (→ plan 47).
@@ -134,11 +139,12 @@ const history = args.includes('--history');
 const guests = args.includes('--guests');
 const cookbook = args.includes('--cookbook');
 const longStep = args.includes('--long-step');
+const birthdays = args.includes('--birthdays');
 const email = args.find((arg) => !arg.startsWith('--'));
 
 if (!email) {
 	console.error(
-		'Usage: npm run db:seed -- you@example.com [--full-house] [--history] [--guests] [--cookbook] [--long-step]'
+		'Usage: npm run db:seed -- you@example.com [--full-house] [--history] [--guests] [--cookbook] [--long-step] [--birthdays]'
 	);
 	process.exit(1);
 }
@@ -354,6 +360,20 @@ const seeded = db.transaction((tx) => {
 		.get();
 
 	const today = todayIn(household?.timezone ?? 'Europe/Vienna');
+
+	// --birthdays: the one flag that overwrites, because its whole point is being
+	// about today and a run last week left it about last week.
+	if (birthdays) {
+		householdMembers
+			.filter((member) => member.id !== ownerMember.id)
+			.forEach((member, index) => {
+				const day = index < 2 ? today : index === 2 ? addDays(today, 1) : null;
+				tx.update(members)
+					.set({ birthday: day?.slice(5) ?? null })
+					.where(eq(members.id, member.id))
+					.run();
+			});
+	}
 
 	/* ── Shopping ────────────────────────────────────────────────────────── */
 

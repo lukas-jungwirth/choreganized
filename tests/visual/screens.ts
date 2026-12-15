@@ -29,9 +29,10 @@ export type Screen = {
 	 * Another seeded household than `visual` (→ tests/e2e/accounts.ts): `guests`
 	 * spent the sketch's weekend with Jonas (→ plan 38); `fullhouse` has a member
 	 * per colour, eight; `cookbook` has the recipe-filters sketch's tagged
-	 * library (→ plan 40); `fewtabs` has only Lists and Expenses on. All unmutated, like `visual`.
+	 * library (→ plan 40); `fewtabs` has only Lists and Expenses on;
+	 * `birthdays` has two today and one tomorrow. All unmutated, like `visual`.
 	 */
-	account?: 'guests' | 'fullhouse' | 'cookbook' | 'cook' | 'fewtabs';
+	account?: 'guests' | 'fullhouse' | 'cookbook' | 'cook' | 'fewtabs' | 'birthdays';
 };
 
 export async function openRecipe(page: Page): Promise<void> {
@@ -856,6 +857,22 @@ export const SCREENS: Screen[] = [
 		}
 	},
 	{ name: 'home-few-tabs', route: '/(app)/home', path: '/home', account: 'fewtabs' },
+	// Both birthday cards (→ SPEC §15); the date on them is the run's own.
+	{
+		name: 'home-birthdays',
+		route: '/(app)/home',
+		path: '/home',
+		account: 'birthdays',
+		mask: ['.birthday .detail']
+	},
+	{
+		name: 'home-birthdays-dark',
+		route: '/(app)/home',
+		path: '/home',
+		account: 'birthdays',
+		theme: 'dark',
+		mask: ['.birthday .detail']
+	},
 	// A member per colour (`--full-house`): every place that lists the whole
 	// household, at its widest — the standings strip's "+4", the leaderboard,
 	// the roster, and the colour picker with seven of eight taken.

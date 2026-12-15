@@ -21,6 +21,7 @@ user ─┬─ session / account / verification        (Better Auth)
                   │           │   outlives it)                └─ expense_recurrence_shares
                   │           └─ (payer and people of a series)
                   ├─ holiday_notices             (per member × shop closure)
+                  ├─ birthday_notices            (per member × housemate's birthday)
                   └─ raccoon_sightings           (per member × Home raccoon, the album)
 ```
 
@@ -97,15 +98,16 @@ user ─┬─ session / account / verification        (Better Auth)
   and of the `(app)` layout load (pages reach it through `parent()`); it is idempotent (the clear wins once). A
   pause from before the column (`awaySince` NULL) moves nothing and is only cleared.
 - `birthday`: optional `MM-DD` — day and month, never a year, so no age is kept. Set in the
-  profile sheet; its only reader is Home's raccoon (`lib/utils/raccoon.ts`). Your own only:
-  `listMembers` doesn't select it, so housemates never receive it.
+  profile sheet; read by Home's raccoon (`lib/utils/raccoon.ts`) and by the housemates' reminder
+  (`services/birthdays.ts`, → SPEC §15). `listMembers` doesn't select it: housemates receive a
+  name and a day once the reminder is due, never the column.
 - `tabOrder` (JSON, migration 0034, → SPEC §14): the member's own order of all four tabs,
   switched-off ones included; `NULL` = never arranged. Read it through `lib/utils/tabs.ts`, which
   fills in a tab the list doesn't know.
 - Notification prefs live here (not on `user`) because they're household-app concerns.
   `notifyShopClosures` (→ `holiday_notices`, SPEC §3.6) defaults **on**, unlike
   `notifyShoppingUpdates` beside it: it fires around a dozen times a year rather than a dozen
-  times a week.
+  times a week. `notifyBirthdays` (→ `birthday_notices`, SPEC §15) defaults on for the same reason.
 - `locale`: `'en' | 'de' | NULL`. **NULL is a setting, not an absence** — it is Settings'
   "System" option, meaning "follow whatever device I'm on", which is what lets
   `hooks.server.ts` fall through to the `locale` cookie and then `Accept-Language`. On the
@@ -385,6 +387,15 @@ Per member, not per household: one person tapping dismiss must not silence the h
 actually doing the shopping. Rows for closures already under way are unreadable by definition
 and are deleted by the morning sweep, so the table stays at a couple of dozen rows a year.
 
+### `birthday_notices` (→ [SPEC §15](SPEC.md))
+
+Who has been told about whose birthday: one row per **reader × birthday person × day**
+(`memberId`, `celebrantId`, `birthdayDate`, unique together), inserted before the push goes out, so
+the row is the idempotency flag. Keyed by the person and not only by the day, because members can
+share a birthday and one of them may add theirs after the morning's push. The card on Home has no
+row: it is worked out from `members.birthday` and the calendar. Rows for days that have passed are
+deleted by the next sweep that has something to announce.
+
 ### `raccoon_sightings` (→ plan 35, SPEC §6)
 
 The raccoon album: one row per **member × raccoon** they have met on Home (unique on
@@ -554,6 +565,9 @@ if localNow >= today 08:00:
   shop closure: a run of shut days starting within 3 days (→ utils/holidays.ts) → one push per
                 member, claimed in holiday_notices (skip away members, unclaimed; skip anyone
                 who has hidden it, and anyone with notifyShopClosures off — claimed)
+  birthdays:   each coming birthday whose reminder day (→ utils/birthday.ts) has been reached →
+                one push per reader and day, claimed per person in birthday_notices (never the
+                birthday person; away members too; notifyBirthdays off — claimed, not sent)
 timers: cook_timers where endsAt <= now and notifiedAt/canceledAt IS NULL → push, set notifiedAt
 feedback: rows with issue_number IS NULL and next_attempt_at <= now → create the issue, store
           the number (household-blind: "GitHub was down" is not a time of day)

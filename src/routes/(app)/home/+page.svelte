@@ -25,6 +25,7 @@
 	import InstallPrompt from '$lib/components/InstallPrompt.svelte';
 	import ActivityCard from '$lib/components/home/ActivityCard.svelte';
 	import AlbumCard from '$lib/components/home/AlbumCard.svelte';
+	import BirthdayCard from '$lib/components/home/BirthdayCard.svelte';
 	import DinnerCard from '$lib/components/home/DinnerCard.svelte';
 	import NextChoreStack from '$lib/components/home/NextChoreStack.svelte';
 	import RaccoonPoke from '$lib/components/home/RaccoonPoke.svelte';
@@ -166,6 +167,13 @@
 {/if}
 
 <div class="stack">
+	<!-- A housemate's birthday, from the day before until it is over (→ SPEC §15).
+		 Above the chores: it is a handful of days a year, and the one thing here
+		 that can't be done tomorrow. -->
+	{#each data.birthdays as birthday (birthday.date)}
+		<BirthdayCard {birthday} today={data.today} />
+	{/each}
+
 	<!-- The one thing on this screen you can finish from this screen: one card,
 		 or a stack to swipe when more than one chore is on you. -->
 	<NextChoreStack

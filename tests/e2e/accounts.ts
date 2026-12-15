@@ -23,7 +23,7 @@ import {
 export const DATABASE_PATH = process.env.E2E_DATABASE_PATH ?? 'data/e2e/choreganized.db';
 
 export type Account = {
-	key: 'owner' | 'visual' | 'guests' | 'fullhouse' | 'cookbook' | 'cook' | 'fewtabs';
+	key: 'owner' | 'visual' | 'guests' | 'fullhouse' | 'cookbook' | 'cook' | 'fewtabs' | 'birthdays';
 	name: string;
 	email: string;
 	password: string;
@@ -100,6 +100,17 @@ export const ACCOUNTS: Account[] = [
 		password: 'e2e-password-fewtabs',
 		off: ['cooking', 'tasks'],
 		birthdayToday: true
+	},
+	/**
+	 * Two housemates' birthday today and a third's tomorrow (`--birthdays`, →
+	 * SPEC §15), whatever day the tests run on. Read by its journey, never changed.
+	 */
+	{
+		key: 'birthdays',
+		name: 'Lukas Birthdays',
+		email: 'birthdays@e2e.test',
+		password: 'e2e-password-birthdays',
+		seed: ['--full-house', '--birthdays']
 	}
 ];
 

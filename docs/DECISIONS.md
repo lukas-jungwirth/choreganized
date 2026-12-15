@@ -5386,3 +5386,18 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      rung in its place the track is dropped, so it can't ring again later.
      - **Not resumed by force.** What paused it is unknown, and restarting a track from a hidden
        page is what Android 17 restricts. Coming back to the app and tapping still starts a new one.
+365. **Housemates are reminded of a birthday the day before, or on the last shopping day**
+     (2026-12-15; Lukas, on `design/sketches/birthday-reminders.html`; SPEC §15). One push and a
+     card that stays until the birthday is over, to everyone but the birthday person.
+     - **The last shopping day** because the day before a Monday is a Sunday, when a present or a
+       cake can no longer be bought. `utils/holidays.ts` already knew which days those are.
+     - **Amends #216**, which never sent a birthday to housemates. They still never get the column,
+       only the name and the day once the reminder is due. Birthdays entered before this count too.
+     - **No note under the birthday fields** (Lukas): the old one about the raccoon is gone, and
+       none says that the others are told.
+     - **The push is claimed per birthday person, not per day**, so members can share a day and one
+       who adds theirs at noon is still announced.
+     - **Away members are told**: the pause is about chores (#60), and you can congratulate from
+       anywhere. No push on the day itself, and no way to dismiss the card: it is up for two or
+       three days a year per housemate.
+     - **The shopping list gets no "add a cake" shortcut**: the birthday person reads that list.

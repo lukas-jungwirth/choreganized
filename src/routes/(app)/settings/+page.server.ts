@@ -89,7 +89,8 @@ const PREFS: NotificationPref[] = [
 	'notifyOverdueNudges',
 	'notifyShoppingUpdates',
 	'notifyShopClosures',
-	'notifyExpenses'
+	'notifyExpenses',
+	'notifyBirthdays'
 ];
 
 function isPref(value: unknown): value is NotificationPref {
@@ -170,7 +171,8 @@ export const load: PageServerLoad = (event) => {
 			notifyOverdueNudges: member.notifyOverdueNudges,
 			notifyShoppingUpdates: member.notifyShoppingUpdates,
 			notifyShopClosures: member.notifyShopClosures,
-			notifyExpenses: member.notifyExpenses
+			notifyExpenses: member.notifyExpenses,
+			notifyBirthdays: member.notifyBirthdays
 		},
 		/** The stored choice, not the resolved language: null is "System" [6a]. */
 		chosenLocale: member.locale,
