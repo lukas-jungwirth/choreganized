@@ -16,7 +16,7 @@
 
 		<!-- Chrome offers the install dialog once per page load, and may do it before
 			 the app's own code has arrived. Kept here until `$lib/install.svelte.ts`
-			 picks it up (→ DECISIONS #365). -->
+			 picks it up (→ DECISIONS #366). -->
 		<script>
 			addEventListener('beforeinstallprompt', function (event) {
 				event.preventDefault();

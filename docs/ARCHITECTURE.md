@@ -279,7 +279,7 @@ prompt / subscribed).
   `install.way` says what this browser can do (`offer` · `ios` · `menu` · `installed`, the rules in
   `utils/install.ts`), `install.ask()` opens the dialog. Read by Home's card
   (`InstallPrompt`, offer only, remembers "Not now"), `/onboarding/install` and Settings → This
-  device; `InstallSteps` is the way by hand (→ DECISIONS #365).
+  device; `InstallSteps` is the way by hand (→ DECISIONS #366).
 - Wake lock in cook mode; `navigator.vibrate` on timer completion in-page.
 
 ## Deployment (Coolify)
@@ -297,7 +297,9 @@ prompt / subscribed).
   in `static/icons/test/`, so the two installed apps can't be mixed up on one phone. Anything else,
   unset included, is the household's look. `$lib/server/stage` decides; `hooks.server.ts` fills
   `app.html`'s icon folder and names, the manifest takes the rest, and the service worker doesn't
-  precache the test set (→ [DECISIONS #236](DECISIONS.md)).
+  precache the test set (→ [DECISIONS #236](DECISIONS.md)). It also unlocks the test tools in
+  Settings, which overwrite or delete a household (`requireTestTools`, → SPEC §12,
+  [DECISIONS #365](DECISIONS.md)): **never set it on the household's deploy.**
 - **One Dockerfile, one container** (see `Dockerfile`) — SQLite is embedded, so a separate DB
   image would only add failure modes. Answering the open question in the brief: no separate DB
   container.

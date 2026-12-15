@@ -120,7 +120,7 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
 - The landing has the same **Privacy · Imprint** pair at the bottom as sign-in (→ §13).
 - **Join household** leads to installing the app (§1.5a).
 
-### 1.5a Install the app (no design frame → [DECISIONS #365](DECISIONS.md))
+### 1.5a Install the app (no design frame → [DECISIONS #366](DECISIONS.md))
 
 The last step for whoever creates a household and whoever joins one, outside the "step x of 3"
 count. The app's icon, "Install the app", "Haushaltsheld then gets its own icon and opens full
@@ -2234,6 +2234,20 @@ For whoever runs the server, never for a household. No design frame (DECISIONS #
   stays your own."), and an unmet card's footer reads "Not met yet · shown in admin mode"
   where "First met" would be. Nothing is recorded: the count, the "New" badges and the
   sightings stay the admin's real ones, and leaving admin mode locks the unmet ones again.
+
+- **Test environment** ([DECISIONS #365](DECISIONS.md)): in admin mode, on the test deploy or a dev
+  server only, Settings has a group of its own above the ways out. On the household's deploy it
+  does not exist, and the actions behind it are a 404.
+  - **Test data** opens a sheet with a row per tab (Lists, Cooking, Tasks, Expenses, switched off
+    or not) and one for **Everything**, each with **Empty** and **Fill** and, for a tab, how much
+    is in it. Fill replaces what is there with the demo data of `npm run db:seed`, and adds the
+    demo housemate to someone living alone. Empty leaves the tab as onboarding does: three empty
+    lists, no recipes, units or planned meals, no tasks, points or history, no expenses, series
+    or guests. Neither asks first. Members, settings, the AI keys and the raccoon album stay.
+  - **Start over** asks, then deletes the household for everyone in it and goes to onboarding. All
+    accounts stay and you stay signed in, in admin mode. This browser's dismissed hints come back.
+    The AI keys move to the next household you create, if that is within 30 days. Only the
+    household the confirm names is deleted: if another device started over since, it is refused.
 
 ## 13. Impressum and Datenschutz (→ [DECISIONS #270](DECISIONS.md))
 

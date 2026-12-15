@@ -1,6 +1,6 @@
 /**
  * The browser's offer to install the app, caught once for the whole visit
- * (→ DECISIONS #365). Home's card, the last onboarding step and Settings all
+ * (→ DECISIONS #366). Home's card, the last onboarding step and Settings all
  * read this one object.
  *
  * Chromium fires `beforeinstallprompt` once per *document*, whenever it has

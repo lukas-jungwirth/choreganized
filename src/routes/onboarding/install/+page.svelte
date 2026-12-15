@@ -1,4 +1,4 @@
-<!-- Install the app (→ SPEC §1.5a, DECISIONS #365). No frame in the design. -->
+<!-- Install the app (→ SPEC §1.5a, DECISIONS #366). No frame in the design. -->
 <script lang="ts">
 	import { page } from '$app/state';
 	import InstallSteps from '$lib/components/InstallSteps.svelte';

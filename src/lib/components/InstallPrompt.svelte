@@ -2,7 +2,7 @@
 	"Add Haushaltsheld to your home screen" — the install nudge on Home
 	(→ plan 11). Modelled on EnablePush's prompt: it renders *nothing* until the
 	browser says the app is actually installable, and it can be waved away for
-	good. Settings → This device keeps the way back (→ DECISIONS #365).
+	good. Settings → This device keeps the way back (→ DECISIONS #366).
 
 	Only where the browser hands over its dialog (Chromium). An iPhone has no
 	such offer, and steps to follow are too much for a card: those are in

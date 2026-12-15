@@ -1,5 +1,5 @@
 /**
- * How this browser can install the app (→ SPEC §1.5a, DECISIONS #365). Pure, so
+ * How this browser can install the app (→ SPEC §1.5a, DECISIONS #366). Pure, so
  * the rules can be tested; the browser's side is `$lib/install.svelte.ts`.
  */
 

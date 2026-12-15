@@ -1,5 +1,5 @@
 /**
- * Installing the app (→ SPEC §1.5a, DECISIONS #365). Playwright's browser never
+ * Installing the app (→ SPEC §1.5a, DECISIONS #366). Playwright's browser never
  * makes a real offer (its contexts are private ones), so each test hands the
  * page a stand-in for Chromium's `beforeinstallprompt`.
  */
