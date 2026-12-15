@@ -1,19 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it, vi } from 'vitest';
-import { dismissTimerWarning, timerCases, timerWarningDismissed } from './timer-warning';
-
-describe('timerCases', () => {
-	it('counts a locked phone and another app as ringing only where a track plays', () => {
-		assert.deepEqual(timerCases(true), {
-			rings: ['open', 'locked', 'otherApp'],
-			silent: ['video', 'swiped']
-		});
-		assert.deepEqual(timerCases(false), {
-			rings: ['open'],
-			silent: ['locked', 'otherApp', 'swiped']
-		});
-	});
-});
+import { dismissTimerWarning, timerWarningDismissed } from './timer-warning';
 
 describe('the "don’t show again" memory', () => {
 	afterEach(() => vi.unstubAllGlobals());

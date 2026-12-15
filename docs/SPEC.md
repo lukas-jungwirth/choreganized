@@ -1098,18 +1098,19 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   It needs the app still running in the background, so swiping the app away leaves only the
   notification. Music or a podcast keeps playing until the ring begins, then pauses. It shows as a
   media player, "{label} · rings at 18:42", whose pause button means Stop once it's ringing and
-  does nothing before, so nobody silences a timer by accident. Each running timer has its own
+  does nothing before, so nobody silences a timer by accident. A track
+  the phone paused (a call, another app) resumes where the clock is, so the ring isn't late by the
+  pause (→ #364); one that stays paused leaves the ring to the open app. Each running timer has its own
   track. A timer of more than 2 hours has none, because the file would be too big. Nor does a timer
   that came back with a reload until the next tap in the app. iPhones and computers keep the live
   alarm and the notification: it has only been tried on Android.
 
 - **Starting a timer says where it can be trusted** (→ [DECISIONS #360](DECISIONS.md)). A sheet
   opens over the timer, which is already counting: "Your timer is running", keep the app open,
-  then two groups with an icon and a line each. With the Android track, **Normally rings** is the
-  app open, the phone locked, or another app in front; **May stay silent** is a video playing or
-  the app swiped away. Without a track (an iPhone, a computer, a timer over 2 hours) only the open
-  app rings, and locked and another app move down. Under the second group it says that only the
-  notification comes then, on a device that gets them; elsewhere it says nothing. **Don't show this
+  then two groups with an icon and a line each, the same on every phone (→ #363). **Normally
+  rings** is the open app and nothing else; **May stay silent** is the phone locked, another app
+  in front, music or a video playing, and the app closed. Under the second group it says that
+  perhaps only the notification comes then, on a device that gets them; elsewhere it says nothing. **Don't show this
   again** is kept on the device and only by the **Got it** button; closing the sheet any other way
   brings it back with the next timer. "+1:00" and Resume are not a start. The sheet goes away by
   itself when the server refuses the timer or the timer rings.

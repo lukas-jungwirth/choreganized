@@ -1699,16 +1699,16 @@ export const en = {
 				subtitle: 'Best keep the app open. That is when it rings most reliably.',
 				rings: 'Normally rings',
 				silent: 'May stay silent',
-				/** Named after `TimerCase` in `lib/timer-warning.ts`. */
+				/** One line each: `open` under the first heading, the rest under the second. */
 				cases: {
 					open: 'The app is open',
 					locked: 'The phone is locked',
 					otherApp: 'You are in another app',
-					video: 'A video is playing, e.g. on YouTube',
-					swiped: 'You swiped the app away'
+					media: 'Music or a video is playing',
+					closed: 'The app is closed'
 				},
 				/** Under "May stay silent", on a device that gets notifications. */
-				notified: 'Then you only get the notification.',
+				notified: 'Then you may only get the notification.',
 				tip: 'If it really matters, set a second timer.',
 				never: 'Don’t show this again',
 				understood: 'Got it'
