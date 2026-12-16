@@ -185,6 +185,9 @@ test('what is entered under Always at home starts unticked, and ticks again once
 	await expect(list.getByText('Red lentils')).toBeVisible();
 	await expect(field).toHaveValue('');
 	// Several at once, split at the comma.
+	await field.fill('Pepper, coco');
+	await sheet.getByRole('option', { name: 'Coconut milk' }).click();
+	await expect(field).toHaveValue('Pepper, Coconut milk');
 	await field.fill('Pepper, Vinegar');
 	await field.press('Enter');
 	await expect(list.getByText('Vinegar')).toBeVisible();

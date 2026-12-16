@@ -91,6 +91,8 @@
 	let dragging = $state(false);
 	/** An order we've dropped and posted, until the server has it. */
 	let saving = $state(false);
+	/** Moved again meanwhile: that order goes once this one has answered. */
+	let again = false;
 	let formEl: HTMLFormElement | undefined = $state();
 	let idsInput: HTMLInputElement | undefined = $state();
 
@@ -133,17 +135,26 @@
 		// Putting a row down from the keyboard says so here, and never finalizes.
 		dragging = event.detail.info.trigger !== TRIGGERS.DRAG_STOPPED;
 		items = event.detail.items;
+		if (!dragging && again) save();
 	}
 
 	function handleFinalize(event: CustomEvent<DndEvent<ShoppingListItem>>) {
-		if (connection.refuses()) {
-			items = group.items;
-			dragging = false;
+		items = event.detail.items;
+		dragging = false;
+		save();
+	}
+
+	function save() {
+		if (saving) {
+			again = true;
 			return;
 		}
-		items = event.detail.items;
+		again = false;
+		if (connection.refuses()) {
+			items = group.items;
+			return;
+		}
 		saving = true;
-		dragging = false;
 		// Svelte writes the hidden field on the next tick; `requestSubmit` reads it
 		// now, so set the value straight on the node.
 		if (idsInput) idsInput.value = items.map((item) => item.id).join(',');
@@ -175,6 +186,8 @@
 		async ({ update }) => {
 			await update({ reset: false });
 			saving = false;
+			// A row in hand saves them both when it is put down.
+			if (again && !dragging) save();
 		};
 </script>
 

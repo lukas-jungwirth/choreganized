@@ -1407,8 +1407,8 @@ actually need is the chore this replaces (→ [DECISIONS #123](DECISIONS.md)).
 - **Add {n} to the list** writes them, and the result banner reports what happened: what's new,
   what was topped up, what was already there. They land on the first **shopping** list, and only
   shopping rows are matched: a checklist's "Sunscreen" is never topped up (§3.7).
-- **The cupboard is learned, never declared.** Leave an ingredient off twice and from then on it
-  opens unticked; tick it once and that is forgotten, because a household putting olive oil on
+- **The cupboard is learned, or entered in Settings** (below). Leave an ingredient off twice and from then on it
+  opens unticked; tick it once and what was learned is forgotten, because a household putting olive oil on
   the list has run out of olive oil. Only rows the sheet offered _ticked_ count as "left off" —
   a row skipped because it was already on the list says nothing about the cupboard. Two rather
   than one because the first skip is as likely to be "we bought that this morning", and

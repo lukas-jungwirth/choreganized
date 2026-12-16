@@ -176,3 +176,38 @@ test('a tab is moved from the keyboard, by its grip and by its arrows', async ({
 		.poll(() => hrefs(page))
 		.toEqual(['/home', '/shopping', '/cooking', '/tasks', '/expenses']);
 });
+
+test('closing the sheet while a move is on its way loses none of them', async ({ page }) => {
+	const sheet = await openTabOrder(page);
+	let release = () => {};
+	const held = new Promise<void>((resolve) => (release = resolve));
+	await page.route('**/settings?/tabOrder', async (route) => {
+		await held;
+		await route.continue();
+	});
+
+	const up = sheet.getByRole('button', { name: 'Move Tasks up' });
+	await up.click();
+	await up.click();
+	await expect(sheet.locator('li').first()).toContainText('Tasks');
+	await page.keyboard.press('Escape');
+	await expect(sheet).toBeHidden();
+	release();
+	await expect.poll(() => hrefs(page)).toEqual(MOVED);
+});
+
+test('Escape puts down a tab held by the keyboard, and the next one closes the sheet', async ({
+	page
+}) => {
+	const sheet = await openTabOrder(page);
+	await sheet.getByRole('button', { name: 'Move Tasks', exact: true }).focus();
+	await page.keyboard.press('Enter');
+	await page.keyboard.press('ArrowUp');
+	await page.keyboard.press('Escape');
+	await expect(sheet).toBeVisible();
+	await expect
+		.poll(() => hrefs(page))
+		.toEqual(['/home', '/shopping', '/tasks', '/cooking', '/expenses']);
+	await page.keyboard.press('Escape');
+	await expect(sheet).toBeHidden();
+});

@@ -808,7 +808,14 @@ test('a row moved from the keyboard stays, and the list goes on following the pa
 		expect(names).toHaveText(new RegExp(`${a}[\\s\\S]*${b}`));
 	await before(above, below);
 	await page.getByRole('button', { name: `Drag to reorder ${below}` }).focus();
-	for (const key of ['Enter', 'ArrowUp', 'Enter']) await page.keyboard.press(key);
+	// Up, down, up, faster than the first answer: the last one counts.
+	await page.route(posts('reorder'), async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		await route.continue();
+	});
+	for (const key of ['Enter', 'ArrowUp', 'ArrowDown', 'ArrowUp', 'Enter']) {
+		await page.keyboard.press(key);
+	}
 	await before(below, above);
 
 	// Put down, the card takes the page's list again: what is added now shows up.

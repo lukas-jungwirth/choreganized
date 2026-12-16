@@ -107,7 +107,7 @@
 		>
 			{#each part.rows as row (row.id)}
 				{@const amount = m.units.amount(row.quantity, row.unit)}
-				<li class="row">
+				<li class="row" aria-label={row.name}>
 					<DragGrip label={t.reorder(row.name || t.ingredientSheet.eyebrow)} />
 					<button
 						type="button"

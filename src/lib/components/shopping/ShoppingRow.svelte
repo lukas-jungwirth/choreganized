@@ -79,6 +79,7 @@
 	class:reorderable
 	class:settling={settling !== undefined}
 	style:--tick-color={settling}
+	aria-label={item.name}
 >
 	<form method="POST" action="?/toggle" use:enhance={toggle}>
 		<input type="hidden" name="id" value={item.id} />

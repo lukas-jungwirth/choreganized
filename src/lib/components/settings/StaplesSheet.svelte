@@ -47,14 +47,17 @@
 		const pinned = new Set(staples.filter((s) => s.pinned).map((s) => suggestionKey(s.name)));
 		return names.filter((other) => !pinned.has(suggestionKey(other)));
 	});
+	/** Only the name being typed: in "Salt, Oli" that is "Oli". */
+	const typing = $derived(name.slice(name.lastIndexOf(',') + 1).trim());
 	const suggest = itemSuggest(
-		() => name,
+		() => typing,
 		() => offered
 	);
 	const anyLearned = $derived(staples.some((staple) => !staple.pinned));
 
 	function take(picked: string) {
-		name = suggest.pick(picked);
+		const before = name.slice(0, name.lastIndexOf(',') + 1);
+		name = (before ? `${before} ` : '') + suggest.pick(picked);
 	}
 </script>
 
@@ -67,10 +70,12 @@
 			use:enhance={() => {
 				submitting = true;
 				error = undefined;
+				const sent = name;
 				return async ({ result, update }) => {
 					await update({ reset: false });
 					submitting = false;
-					if (result.type === 'success') name = '';
+					// What was typed while it was on its way stays.
+					if (result.type === 'success' && name === sent) name = '';
 					if (result.type === 'failure') {
 						error =
 							typeof result.data?.stapleError === 'string' ? result.data.stapleError : undefined;

@@ -19,7 +19,7 @@
 	import { messages } from '$lib/i18n';
 	import type { TabKey } from '$lib/utils/tabs';
 	import { tick, untrack } from 'svelte';
-	import { dragHandleZone, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
+	import { dragHandleZone, SOURCES, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
 
 	type Props = {
 		/** The tabs on this member's bar after Home, in their order. */
@@ -38,6 +38,8 @@
 	let open = $state(true);
 	let rows = $state.raw<Row[]>(untrack(() => rowsOf(tabs)));
 	let dragging = $state(false);
+	/** A row picked up with the keyboard, until it is put down. */
+	let held = false;
 	/** An order is on its way; a move made meanwhile goes once it has answered. */
 	let saving = $state(false);
 	let again = false;
@@ -45,7 +47,8 @@
 	let form: HTMLFormElement | undefined = $state();
 
 	$effect(() => {
-		if (!open) onclose();
+		// Closed with moves still on their way: gone from the screen, not yet done.
+		if (!open && !saving) onclose();
 	});
 
 	$effect(() => {
@@ -59,6 +62,7 @@
 		rows = event.detail.items;
 		// Putting a row down from the keyboard says so here, and never finalizes.
 		dragging = event.detail.info.trigger !== TRIGGERS.DRAG_STOPPED;
+		held = dragging && event.detail.info.source === SOURCES.KEYBOARD;
 		if (!dragging) void save();
 	}
 
@@ -66,6 +70,11 @@
 		rows = event.detail.items;
 		dragging = false;
 		void save();
+	}
+
+	/** Escape puts a held row down; only the next one closes the sheet. */
+	function keydown(event: KeyboardEvent) {
+		if (held && event.key === 'Escape') event.preventDefault();
 	}
 
 	/** One place up or down. The focus stays on the arrow, so it can be tapped again. */
@@ -108,7 +117,9 @@
 			<span class="label">{m.nav.home}</span>
 			<span class="hint">{t.alwaysFirst}</span>
 		</div>
+		<!-- svelte-ignore a11y_no_noninteractive_element_interactions (Escape, for the grips inside) -->
 		<ul
+			onkeydown={keydown}
 			aria-label={t.title}
 			use:dragHandleZone={{
 				items: rows,
@@ -122,7 +133,7 @@
 		>
 			{#each rows as row, at (row.id)}
 				{@const Icon = TAB_ICONS[row.id]}
-				<li class="row">
+				<li class="row" aria-label={m.nav[row.id]}>
 					<DragGrip label={t.move(m.nav[row.id])}>
 						<span class="tile" aria-hidden="true"><Icon size={20} strokeWidth={1.8} /></span>
 						<span class="label">{m.nav[row.id]}</span>
@@ -139,32 +150,33 @@
 		</ul>
 	</div>
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
-
-	<form
-		method="POST"
-		action="?/tabOrder"
-		bind:this={form}
-		hidden
-		use:enhance={() => {
-			return async ({ result, update }) => {
-				await update({ reset: false });
-				saving = false;
-				const more = again;
-				again = false;
-				// A drag in hand saves itself when it is dropped.
-				if (dragging) return;
-				if (more) return void save();
-				if (result.type === 'success') return;
-				if (result.type === 'failure') {
-					error = typeof result.data?.error === 'string' ? result.data.error : undefined;
-				}
-				rows = rowsOf(tabs);
-			};
-		}}
-	>
-		{#each rows as row (row.id)}<input type="hidden" name="tab" value={row.id} />{/each}
-	</form>
 </BottomSheet>
+
+<!-- Outside the sheet, whose content goes the moment it closes. -->
+<form
+	method="POST"
+	action="?/tabOrder"
+	bind:this={form}
+	hidden
+	use:enhance={() => {
+		return async ({ result, update }) => {
+			await update({ reset: false });
+			saving = false;
+			const more = again;
+			again = false;
+			// A drag in hand saves itself when it is dropped.
+			if (dragging) return;
+			if (more) return void save();
+			if (result.type === 'success') return;
+			if (result.type === 'failure') {
+				error = typeof result.data?.error === 'string' ? result.data.error : undefined;
+			}
+			rows = rowsOf(tabs);
+		};
+	}}
+>
+	{#each rows as row (row.id)}<input type="hidden" name="tab" value={row.id} />{/each}
+</form>
 
 <style>
 	.list {
