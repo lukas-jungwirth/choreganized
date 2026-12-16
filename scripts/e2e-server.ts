@@ -17,6 +17,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fakeAiEnv, startFakeAi } from './fake-ai.ts';
+import webpush from 'web-push';
 import { E2E_IMPRINT, E2E_PRIVACY } from './e2e-legal.ts';
 
 const port = process.env.PORT ?? '4173';
@@ -75,7 +76,10 @@ const child = spawn(process.execPath, [...preload, 'build/index.js'], {
 		// The `tools` ones are test-tools.spec.ts's, one per try: it deletes its
 		// household, which no shared account could lend it.
 		ADMIN_EMAILS: 'owner@e2e.test,visual@e2e.test,tools-0@e2e.test,tools-1@e2e.test',
-		// Push and the GitHub mirror stay off: no keys, no token.
+		// Push is half on: the browser can subscribe (→ tests/e2e/push-device.ts),
+		// but without the private key the server never sends anything anywhere.
+		PUBLIC_VAPID_PUBLIC_KEY: webpush.generateVAPIDKeys().publicKey,
+		// The GitHub mirror stays off: no token.
 		GITHUB_FEEDBACK_TOKEN: '',
 		// A constant label, on purpose: the Settings screenshot shows it, and a
 		// build id that read the commit would differ between CI and a laptop.

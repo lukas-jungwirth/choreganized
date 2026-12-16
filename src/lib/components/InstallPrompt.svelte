@@ -1,6 +1,6 @@
 <!--
 	"Add Haushaltsheld to your home screen" — the install nudge on Home
-	(→ plan 11). Modelled on EnablePush's prompt: it renders *nothing* until the
+	(→ plan 11). Like `PushPrompt` beside it, it renders *nothing* until the
 	browser says the app is actually installable, and it can be waved away for
 	good. Settings → This device keeps the way back (→ DECISIONS #366).
 

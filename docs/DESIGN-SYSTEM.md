@@ -111,8 +111,9 @@ SegmentedControl · Toggle · ProgressBar · Banner · EmptyState · FAB · Bott
 CenterModal**, plus `shell/TabBar` · `shell/PageHeader` and the bespoke icons in
 `components/icons/`. Plan 03: **Select · Stepper** + `shell/SubHeader`. Plan 04: **DateField**. Plan 31: **CodeInput**. The recipe fixes of 2026-12-08: **ActionBar**.
 Plan 05: **RowGroup**, `Banner` gained an acting/dismissable form, plus the feature component
-**`components/EnablePush`** (the push permission state machine, in a Settings row or as Home's
-one-time prompt card). Plan 07: **SearchField**, and `RowGroup` gained the `surface="sunken"`
+**`components/EnablePush`** (the push permission state machine, in a Settings row; Home's card is
+**`PushPrompt`**, and **`settings/SwitchRow`** is the label, line and switch that `PrefRow` and the
+onboarding step share, → SPEC §1.5b). Plan 07: **SearchField**, and `RowGroup` gained the `surface="sunken"`
 variant the in-sheet menus [7c] are built from. Plan 09 added no primitives of its own — the
 podium and the completed feed are the feature components **`components/tasks/Podium`** and
 **`components/tasks/HistoryRow`**, composed from Card · Avatar · CrownIcon and RowGroup ·

@@ -102,7 +102,7 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
   shown **only where the Web Share API exists** (phones) — on desktop it would duplicate Copy
   (→ [DECISIONS.md #29](DECISIONS.md)).
 - Members list: you (Owner badge) + a dashed "Waiting for someone to join…" row.
-- One CTA: **Continue** → installing the app (§1.5a). (The design's second "I'll invite them later"
+- One CTA: **Continue** → notifications (§1.5b), then installing the app (§1.5a). (The design's second "I'll invite them later"
   link went to the same place; the invite screen stays reachable from Settings → Members.)
 
 ### 1.5 Join [5e]
@@ -118,7 +118,7 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
   server-side too (`household-full`).
 - Invalid/revoked code → inline error, stay on screen.
 - The landing has the same **Privacy · Imprint** pair at the bottom as sign-in (→ §13).
-- **Join household** leads to installing the app (§1.5a).
+- **Join household** leads to notifications (§1.5b), then installing the app (§1.5a).
 
 ### 1.5a Install the app (no design frame → [DECISIONS #366](DECISIONS.md))
 
@@ -137,6 +137,27 @@ screen, like any other app." Below it, what this browser can do:
 **Later** goes Home, and Home doesn't show its install card again in the same visit. Under it:
 "You can also do this later in Settings → This device." Inside the installed app the step is
 skipped: both ways in lead Home.
+
+### 1.5b Notifications (no design frame → [DECISIONS #369](DECISIONS.md), `design/sketches/onboarding-notifications.html`)
+
+Comes **before** §1.5a, for whoever creates a household and whoever joins one, and like it outside
+the "step x of 3" count. "Want a heads-up?" (de "Bescheid bekommen?") beside the raccoon with the
+bell, "Choose what reaches you. You can change it later in Settings.", and the switches of Settings
+→ Notifications with their lines, set to the member's answers: for a new member everything but
+Shopping list updates is on (→ §6). A switch of a tab that is off isn't shown and keeps its answer.
+
+- **Turn on notifications** saves the switches and opens the browser's permission dialog. Any answer
+  leads on. If this device can't be registered the screen stays and says so; the switches are saved.
+- **Later** saves nothing and leads on.
+- **With every switch off** there is nothing to allow: one button, **Continue**, saves that and
+  Home doesn't offer notifications on this device again.
+- **Skipped** where there is nothing to ask: notifications are already on or blocked here, or the
+  browser can't show them. That includes an **iPhone** until the app is on its home screen.
+
+**The card on Home** is the way in for everyone the step couldn't ask: in the installed app on an
+iPhone, on a second device, or on a later visit after **Later** or a dialog closed without an answer.
+"Want a heads-up? · Turn on notifications." with **Choose**, which opens this screen (it then leads
+back Home), and a × that is for good on this device.
 
 ### 1.6 Rules
 

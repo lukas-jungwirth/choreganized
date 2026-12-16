@@ -1,31 +1,18 @@
 <!--
-	"Enable notifications on this device" — the one control that turns web push
-	on, in the two places it's offered (→ plan 05):
-
-	- `settings` (default): the only row in Settings' "This device" group [6a].
-		The real home. The per-category switches sit in their own group above it,
-		because they answer a different question — what you want to hear about,
-		once for the account, rather than where it lands (→ DECISIONS #130).
-	- `prompt`: the gentle one-time card on Home, which shows itself only when
-		there is actually something to ask for and can be waved away for good.
-
-	Both drive the same state machine, because there is only one answer per
-	device and both surfaces must agree about it.
+	"Enable notifications on this device": the first row of Settings' "This
+	device" group [6a], and the real home of the question. The switch per kind of
+	notification sits in the group above it, because that one is about what you
+	want to hear, once for the account, rather than where it lands
+	(→ DECISIONS #130). Who hasn't answered yet is asked in onboarding and by
+	Home's card (→ `PushPrompt`, SPEC §1.5b).
 -->
 <script lang="ts">
 	import { env } from '$env/dynamic/public';
-	import Banner from '$lib/components/ui/Banner.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
 	import { connection } from '$lib/connection.svelte';
 	import { messages } from '$lib/i18n';
 	import { disablePush, enablePush, readPushState, type PushState } from '$lib/push-client';
-	import Bell from '@lucide/svelte/icons/bell';
-
-	type Props = {
-		variant?: 'settings' | 'prompt';
-	};
-
-	let { variant = 'settings' }: Props = $props();
+	import { pushPrompt } from '$lib/push-prompt.svelte';
 
 	const m = messages();
 
@@ -37,22 +24,16 @@
 	 */
 	const vapidKey = env.PUBLIC_VAPID_PUBLIC_KEY ?? '';
 
-	/** Asked once per device and remembered, so Home stops offering it. */
-	const DISMISSED_KEY = 'choreganized.push-prompt-dismissed';
-
 	let pushState = $state<PushState>('loading');
 	let busy = $state(false);
 	let error = $state<string | null>(null);
 	/** The switch's own position: optimistic while in flight, corrected after. */
 	let checked = $state(false);
-	let dismissed = $state(true);
 
-	// Everything below needs a browser: permission, an existing subscription,
-	// localStorage. None of it can be answered while rendering on the server —
-	// hence `dismissed` starting true, so the prompt can't flash before we know.
+	// Needs a browser: permission and an existing subscription can't be read while
+	// rendering on the server.
 	$effect(() => {
 		void refresh();
-		dismissed = remembered();
 	});
 
 	async function refresh() {
@@ -80,7 +61,7 @@
 			// asks on — so record it as an answer. Being told "no" in Settings and
 			// then asking again on Home is exactly the nagging this is meant to
 			// avoid.
-			if (!next) remember();
+			if (!next) pushPrompt.dismiss();
 		} catch (failure) {
 			error = failure instanceof Error ? failure.message : m.enablePush.failed;
 		} finally {
@@ -88,31 +69,6 @@
 			// Whatever the browser and the server actually agreed on wins over the
 			// position the thumb left the switch in.
 			checked = pushState === 'subscribed';
-		}
-	}
-
-	function dismiss() {
-		dismissed = true;
-		remember();
-	}
-
-	/**
-	 * Storage can be switched off entirely (Safari private browsing, a locked
-	 * down profile). Losing the memory only means asking again next visit.
-	 */
-	function remember() {
-		try {
-			localStorage.setItem(DISMISSED_KEY, '1');
-		} catch {
-			/* empty */
-		}
-	}
-
-	function remembered(): boolean {
-		try {
-			return localStorage.getItem(DISMISSED_KEY) === '1';
-		} catch {
-			return false;
 		}
 	}
 
@@ -142,35 +98,17 @@
 	const actionable = $derived(pushState === 'prompt' || pushState === 'subscribed');
 </script>
 
-{#if variant === 'prompt'}
-	<!-- Nothing to ask when it's already on, blocked, or impossible here. -->
-	{#if pushState === 'prompt' && !dismissed}
-		<Banner
-			variant="info"
-			title={m.enablePush.promptTitle}
-			detail={error ?? m.enablePush.promptDetail}
-			action={busy ? m.enablePush.enabling : m.enablePush.enable}
-			disabled={busy}
-			onclick={() => apply(true)}
-			ondismiss={dismiss}
-			dismissLabel={m.enablePush.notNow}
-		>
-			{#snippet icon()}<Bell size={18} strokeWidth={1.9} />{/snippet}
-		</Banner>
-	{/if}
-{:else}
-	<div class="device">
-		<div class="row">
-			<span class="label">{m.enablePush.row}</span>
-			{#if actionable}
-				<Toggle bind:checked disabled={busy} label={m.enablePush.toggle} onchange={apply} />
-			{:else}
-				<span class="status">{pushState === 'loading' ? '…' : m.enablePush.unavailable}</span>
-			{/if}
-		</div>
-		{#if note}<p class="note" class:error>{note}</p>{/if}
+<div class="device">
+	<div class="row">
+		<span class="label">{m.enablePush.row}</span>
+		{#if actionable}
+			<Toggle bind:checked disabled={busy} label={m.enablePush.toggle} onchange={apply} />
+		{:else}
+			<span class="status">{pushState === 'loading' ? '…' : m.enablePush.unavailable}</span>
+		{/if}
 	</div>
-{/if}
+	{#if note}<p class="note" class:error>{note}</p>{/if}
+</div>
 
 <style>
 	/* Padding matches the grouped rows in [6a]; the caller supplies the white

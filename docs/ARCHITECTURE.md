@@ -39,7 +39,8 @@ src/
     i18n/                      # locale.ts (negotiation), context.ts (per-request catalog),
                                # messages/en.ts (the schema) + messages/de.ts       [i18n]
     components/
-      EnablePush.svelte        # "notifications on this device" (Settings + Home) [plan 05]
+      EnablePush.svelte        # "notifications on this device" (Settings) [plan 05]
+      PushPrompt.svelte        # Home's card that leads to /onboarding/notifications [§1.5b]
       AwayControl.svelte       # the holiday pause (snooze sheet + Settings)      [plan 10]
       HolidayNotice.svelte     # "the shops are shut on Monday" (Home + Shopping)  [SPEC §3.6]
       ui/                      # dumb primitives: Button, Card, BottomSheet, Chip,
@@ -92,7 +93,8 @@ docs/                          # this documentation + plans/
 /onboarding/tabs                [§1.3a] which tabs the household uses; owner only
 /onboarding/join                [5e]  code entry + profile
 /onboarding/invite              [5d]  invite screen after create
-/onboarding/install             [§1.5a] install the app; after create and after join
+/onboarding/notifications       [§1.5b] which notifications, and the permission; after create and after join, or from Home's card (?from=home)
+/onboarding/install             [§1.5a] install the app; after that
 (app)/                          layout: session + membership guard, tab bar shell
   home                          [02/8b]
   shopping                      [L1]   lists overview; sheets: add/edit item [3a], New list [L6]
@@ -268,7 +270,10 @@ a screen, data and all, so a copy is opened like any page and needs no second wa
 
 Browser side: `lib/push-client.ts` (permission → subscribe → POST `/api/push/subscribe`) and
 `components/EnablePush.svelte` (the state machine: unsupported / unconfigured / denied /
-prompt / subscribed).
+prompt / subscribed). `/onboarding/notifications` asks for both at once, which notifications and the
+permission, and `components/PushPrompt.svelte` on Home leads there; `lib/push-prompt.svelte.ts`
+remembers a "no" on this device. **The notifications there are** stand in one list,
+`lib/utils/notifications.ts` (column, catalog key, tab): Settings and the step both draw it.
 
 ## PWA
 

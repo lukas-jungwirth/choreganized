@@ -460,9 +460,8 @@
 	<section>
 		<h2>EnablePush · PrefRow</h2>
 		<p class="note">
-			Live: it really subscribes this browser. `settings` is the row Settings [6a] groups with the
-			preference toggles; `prompt` is the Home card, which renders nothing unless push is available
-			and unanswered here. `PrefRow` saves on change — here into this page's no-op action.
+			Live: it really subscribes this browser. The row of Settings [6a], here with two preference
+			toggles. `PrefRow` saves on change — here into this page's no-op action.
 		</p>
 		<div class="col">
 			<RowGroup>
@@ -475,7 +474,6 @@
 				/>
 				<PrefRow pref="notifyShoppingUpdates" label="Shopping list updates" checked={false} />
 			</RowGroup>
-			<EnablePush variant="prompt" />
 		</div>
 	</section>
 

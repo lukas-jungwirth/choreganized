@@ -15,9 +15,10 @@
  */
 import { and, asc, eq, isNull, lt, or, sql } from 'drizzle-orm';
 import type { CalendarDate } from '$lib/utils/dates';
+import type { NotificationPref } from '$lib/utils/notifications';
 import { db } from '../db';
 import { members, tasks } from '../db/schema';
-import { sendToUser, type NotificationPref, type PayloadFor } from '../push';
+import { sendToUser, type PayloadFor } from '../push';
 import { isTabOff, type Transaction } from './household';
 import { isAway, settleReturns } from './tasks';
 

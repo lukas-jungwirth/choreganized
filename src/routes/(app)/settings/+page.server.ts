@@ -23,7 +23,7 @@ import { isMemberColor } from '$lib/member-colors';
 import { adminMode, enterAdminMode, isAdmin, leaveAdminMode } from '$lib/server/admin';
 import { requireMember, requireTestTools } from '$lib/server/guards';
 import { legalLinks } from '$lib/server/legal';
-import { pushConfigured, sendTestNotification, type NotificationPref } from '$lib/server/push';
+import { pushConfigured, sendTestNotification } from '$lib/server/push';
 import {
 	aiErrorMessage,
 	AiSettingsError,
@@ -58,7 +58,7 @@ import {
 	leaveHousehold,
 	renameHousehold,
 	setLocale,
-	setNotificationPref,
+	setNotificationPrefs,
 	updateProfile
 } from '$lib/server/services/household';
 import { countSightings } from '$lib/server/services/raccoons';
@@ -82,22 +82,9 @@ import { ALBUM_SIZE } from '$lib/utils/raccoon-album';
 import { FEEDBACK_BODY_MAX, isFeedbackKind } from '$lib/utils/feedback';
 import { isAiProvider, isAiSlot, looksLikeApiKey, looksLikeModelId } from '$lib/ai';
 import { DISPLAY_NAME_MAX, HOUSEHOLD_NAME_MAX } from '$lib/utils/household';
+import { isNotificationPref, notificationPrefs } from '$lib/utils/notifications';
 import { isTabKey, TAB_KEYS, type TabKey } from '$lib/utils/tabs';
 import type { Actions, PageServerLoad } from './$types';
-
-/** The switches [6a] draws, and the columns `push.ts` filters sends on. */
-const PREFS: NotificationPref[] = [
-	'notifyTaskReminders',
-	'notifyOverdueNudges',
-	'notifyShoppingUpdates',
-	'notifyShopClosures',
-	'notifyExpenses',
-	'notifyBirthdays'
-];
-
-function isPref(value: unknown): value is NotificationPref {
-	return typeof value === 'string' && PREFS.includes(value as NotificationPref);
-}
 
 /** The tabs a test-data button is about: one by name, or `all` of them. */
 function testDataTabs(value: unknown): readonly TabKey[] | null {
@@ -174,14 +161,7 @@ export const load: PageServerLoad = (event) => {
 		})(),
 		/** How much sits behind each tab, for the confirm that turns one off (→ SPEC §14). */
 		tabContents: tabContents(householdId),
-		prefs: {
-			notifyTaskReminders: member.notifyTaskReminders,
-			notifyOverdueNudges: member.notifyOverdueNudges,
-			notifyShoppingUpdates: member.notifyShoppingUpdates,
-			notifyShopClosures: member.notifyShopClosures,
-			notifyExpenses: member.notifyExpenses,
-			notifyBirthdays: member.notifyBirthdays
-		},
+		prefs: notificationPrefs(member),
 		/** The stored choice, not the resolved language: null is "System" [6a]. */
 		chosenLocale: member.locale,
 		/**
@@ -259,11 +239,11 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 
 		const pref = form.get('pref');
-		if (!isPref(pref)) {
+		if (!isNotificationPref(pref)) {
 			return fail(400, { error: catalog(event.locals.locale).errors.tasks.notANotification });
 		}
 
-		setNotificationPref(householdId, member.id, pref, form.get('enabled') !== null);
+		setNotificationPrefs(householdId, member.id, { [pref]: form.has('enabled') });
 
 		return { prefSaved: true };
 	},

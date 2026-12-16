@@ -20,9 +20,9 @@
 	you go and look (→ `AlbumCard`, DECISIONS #244).
 -->
 <script lang="ts">
-	import EnablePush from '$lib/components/EnablePush.svelte';
 	import HolidayNotice from '$lib/components/HolidayNotice.svelte';
 	import InstallPrompt from '$lib/components/InstallPrompt.svelte';
+	import PushPrompt from '$lib/components/PushPrompt.svelte';
 	import ActivityCard from '$lib/components/home/ActivityCard.svelte';
 	import AlbumCard from '$lib/components/home/AlbumCard.svelte';
 	import BirthdayCard from '$lib/components/home/BirthdayCard.svelte';
@@ -206,8 +206,8 @@
 	{/if}
 
 	<!-- Renders nothing unless push is genuinely available and unanswered on this
-		 device; asks once, then never again. -->
-	<EnablePush variant="prompt" />
+		 device; its × is for good (→ SPEC §1.5b). -->
+	<PushPrompt />
 
 	<!-- Same shape: shows only when the browser reports the app is installable and
 		 not already installed, and can be dismissed for good. -->
