@@ -31,6 +31,7 @@ import {
 	ledgerPeople,
 	meals,
 	members,
+	pantryStaples,
 	raccoonSightings,
 	recipeIngredients,
 	recipeStepIngredients,
@@ -583,6 +584,24 @@ function seedCooking(ctx: DemoContext): void {
 
 	const pastaId = sid('recipe', 'mushroom-pasta');
 	const curryId = sid('recipe', 'lentil-curry');
+
+	// Settings → Always at home: one entered by hand, one learned. Neither is in a
+	// demo recipe, so no ingredient picker opens differently for them.
+	tx.insert(pantryStaples)
+		.values(
+			[
+				{ name: 'Salt', pinned: true, skipCount: 0 },
+				{ name: 'Sunflower oil', pinned: false, skipCount: 2 }
+			].map((staple) => ({
+				...staple,
+				id: sid('staple', suggestionKey(staple.name)),
+				householdId,
+				nameKey: suggestionKey(staple.name),
+				lastSkippedAt: daysAgo(3, 18)
+			}))
+		)
+		.onConflictDoNothing()
+		.run();
 
 	tx.insert(recipes)
 		.values([

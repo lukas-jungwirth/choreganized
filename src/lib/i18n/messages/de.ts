@@ -2106,6 +2106,21 @@ export const de: Messages = {
 			remove: (word: string) => `${word} entfernen`
 		},
 
+		staples: {
+			row: 'Haben wir immer da',
+			title: 'Haben wir immer da',
+			subtitle: 'Das ist schon abgewählt, wenn ihr ein Rezept auf die Einkaufsliste setzt.',
+			field: 'Zutat',
+			placeholder: 'z. B. Salz, Olivenöl',
+			hint: 'Nehmt den Namen aus euren Rezepten.',
+			add: 'Hinzufügen',
+			learned: 'Gemerkt',
+			learnedNote:
+				'„Gemerkt“ heißt, ihr habt es zweimal weggelassen. Es verschwindet, sobald ihr es bei einem Rezept wieder anhakt. Was ihr hier eintragt, bleibt.',
+			empty: 'Noch nichts. Tragt etwas ein oder lasst eine Zutat zweimal weg.',
+			remove: (name: string) => `${name} entfernen`
+		},
+
 		features: {
 			row: 'Bereiche',
 			all: 'Alle an',
@@ -2149,7 +2164,8 @@ export const de: Messages = {
 		tabOrder: {
 			row: 'Reihenfolge der Tabs',
 			title: 'Reihenfolge der Tabs',
-			subtitle: 'Zieh die Tabs in deine Reihenfolge oder tipp auf die Pfeile. Das ändert nur deine eigene App.',
+			subtitle:
+				'Zieh die Tabs in deine Reihenfolge oder tipp auf die Pfeile. Das ändert nur deine eigene App.',
 			alwaysFirst: 'Immer zuerst',
 			move: (tab: string) => `${tab} verschieben`,
 			moveUp: (tab: string) => `${tab} nach oben`,

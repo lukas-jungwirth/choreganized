@@ -5479,3 +5479,28 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        loaded the page again), or ended on SvelteKit's error page. Now the page itself opens the
        copy after 3 seconds, and the catching-up takes as long as it takes.
      - Recipe photos are not copied: `/api/uploads` is already cached by the browser for a year.
+369. **The whole grip drags, and the tab order has arrows** (Lukas 2026-12-16: "schwer zu erreichen
+     weils zu klein ist"). The grip was 44px wide and looked fine in the code, but
+     `svelte-dnd-action` refuses a press on a form control (anything with a `value`), and every
+     grip was a `<button>`: only the 18px icon inside it answered. A list's items and a recipe's
+     ingredients had it too, and from the keyboard none of the three worked at all.
+     - **One `ui/DragGrip`**, a `<span role="button">`, instead of three copies.
+       `tests/conventions/drag-grip.test.ts` keeps `use:dragHandle` in it. The tests that existed
+       pressed the exact middle, which was the one spot that worked.
+     - **In the tab order the whole row is the grip**, since there is nothing on it to tap, and
+       arrows do the same without dragging. They are Manage lists' arrows (#44), now shared as
+       `ui/MoveArrows` and 44px wide there too, up from 36.
+     - **No arrows on a list's items or a recipe's ingredients**: those rows are full and long, and
+       their trouble was the grip.
+     - Putting a row down from the keyboard sends `consider` and never `finalize`, so whatever
+       notes a drag in hand has to read the trigger.
+370. **"Always at home" can be seen and entered** (Lukas 2026-12-16; adds to #123, which only
+     learned). He asked how the app knows and whether he could set it. Nothing showed what had
+     been learned, so a wrong guess could only be undone by meeting it in a recipe.
+     - **Entered names stay when they are bought** (`pinned`); learned ones go, as before. Somebody
+       who writes "olive oil" has made a statement, and one empty bottle doesn't take it back.
+     - **The sheet marks what was learned**, because the two behave differently.
+     - **The field offers the recipes' own names.** The match is the exact name, so "Öl" does
+       nothing for a recipe that says "Olivenöl". No looser match: "Öl" would then also leave off
+       the sesame oil nobody has.
+     - **Every member, not only the owner**: anyone could teach it before by unticking.

@@ -487,3 +487,17 @@ html[data-offline]
 .no-scrollbar {
 	scrollbar-width: none;
 }
+
+/*
+ * The row in hand while it is dragged (→ `ui/DragGrip`): lifted off the list it
+ * came from. `svelte-dnd-action` copies the row and writes the original's
+ * background and border onto the copy, hence the `!important`s; it also focuses
+ * it, which drew a square focus ring around a row nobody reached by keyboard.
+ */
+#dnd-action-dragged-el {
+	outline: none;
+	border-color: transparent !important;
+	border-radius: var(--r-block) !important;
+	background: var(--card) !important;
+	box-shadow: var(--shadow-modal);
+}

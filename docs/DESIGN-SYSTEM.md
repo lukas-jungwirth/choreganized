@@ -197,8 +197,8 @@ a closure rather than a class because everything in it derives from the caller's
 
 The recipe editor was rebuilt by plan 46 to `design/sketches/recipe-rebuild.html` (E1–E3b),
 again without a `ui/` primitive: its parts are feature components in `components/cooking/`
-(→ DECISIONS #327). Ingredient rows sit in a `--card` block at `--r-card` with a 40px grip
-(`svelte-dnd-action`'s `dragHandle`, as on a list) and a foot add field with a 24px
+(→ DECISIONS #327). Ingredient rows sit in a `--card` block at `--r-card` with a `DragGrip`
+(as on a list) and a foot add field with a 24px
 `--sage-tint` plus; part headings are Fraunces `--fs-20` with a 44px ✎. A step is a card whose
 two **action rows** (label left, value right, chevron, ≥ 48px, `--divider` between) say what they
 hold; its ⋯ opens a `--shadow-modal` menu of 48px rows. **`UnitPanel`** is a grid of 46px
@@ -301,6 +301,13 @@ amount in `--gold-deep` (new, light and dark), its switch a `--gold-tint` pill (
   checkbox, so it keyboards and submits inside a form action. The track is `pointer-events:
 none` — the knob's `transform` otherwise paints it over the input and swallows the tap
   (→ [DECISIONS #51](DECISIONS.md)).
+- **DragGrip** — what a row in a `dragHandleZone` is dragged by: six dots in `--text-5`, 44px wide
+  and as tall as the row, all of it live. A list's items, a recipe's ingredients, the tab order.
+  Children become part of the grip, for a row with nothing on it to tap. The row in hand lies on `--card` at `--r-block` with
+  `--shadow-modal` (`app.css`). The only place
+  `use:dragHandle` may stand, and never a `<button>` (→ [DECISIONS #369](DECISIONS.md)).
+- **MoveArrows** — up and down, 44px each, off at the ends: sorting without dragging, in Manage
+  lists and the tab order. `onmove` for plain buttons, else they submit the form around them.
 - **EmptyState** — 88px icon well (`--sunken`, r26), Fraunces 21px title, `--text-4` copy,
   free-form `action` snippet ([7f] pairs starters with a button).
 - **ActionBar** — a screen's primary action at the bottom of the column (DECISIONS #351):

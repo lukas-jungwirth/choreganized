@@ -33,8 +33,10 @@
 	import CheckCircle from '$lib/components/ui/CheckCircle.svelte';
 	import Chip from '$lib/components/ui/Chip.svelte';
 	import DateField from '$lib/components/ui/DateField.svelte';
+	import DragGrip from '$lib/components/ui/DragGrip.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import FAB from '$lib/components/ui/FAB.svelte';
+	import MoveArrows from '$lib/components/ui/MoveArrows.svelte';
 	import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
 	import SearchField from '$lib/components/ui/SearchField.svelte';
@@ -507,6 +509,20 @@
 	</section>
 
 	<section>
+		<h2>DragGrip · MoveArrows</h2>
+		<p class="note">
+			The two ways to sort a row: the grip of a list's items and a recipe's ingredients, and the
+			arrows of Manage lists [7g]. The tab order has both, its grip holding the whole row.
+		</p>
+		<RowGroup>
+			<div class="sortable">
+				<DragGrip label="Move Lists">Lists</DragGrip>
+				<MoveArrows first last={false} upLabel="Move Lists up" downLabel="Move Lists down" />
+			</div>
+		</RowGroup>
+	</section>
+
+	<section>
 		<h2>RowGroup</h2>
 		<p class="note">
 			`card` is the settings block [6a] [6b]; `sunken` is the same block inside a white sheet — the
@@ -854,5 +870,9 @@
 		margin: 0 0 20px;
 		font-size: var(--fs-16);
 		color: var(--text-4);
+	}
+
+	.sortable {
+		display: flex;
 	}
 </style>

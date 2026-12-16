@@ -868,6 +868,17 @@ export const SCREENS: Screen[] = [
 			await page.getByRole('dialog', { name: 'Tab order' }).waitFor();
 		}
 	},
+	// Always at home (→ SPEC §4.8): one name entered, one learned.
+	{
+		name: 'settings-staples',
+		route: '/(app)/settings',
+		path: '',
+		navigate: async (page) => {
+			await page.goto('/settings');
+			await page.getByRole('button', { name: 'Always at home' }).click();
+			await page.getByRole('dialog', { name: 'Always at home' }).waitFor();
+		}
+	},
 	{ name: 'home-few-tabs', route: '/(app)/home', path: '/home', account: 'fewtabs' },
 	// Both birthday cards (→ SPEC §15).
 	{

@@ -215,6 +215,7 @@
 
 	.hint {
 		flex: none;
+		margin-left: 13px;
 		font-size: var(--fs-15);
 	}
 

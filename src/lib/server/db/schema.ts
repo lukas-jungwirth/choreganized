@@ -404,14 +404,16 @@ export const shoppingSuggestions = sqliteTable(
 );
 
 /**
- * The things this household keeps in the cupboard — learned, never declared.
+ * The things this household keeps in the cupboard — learned, or put there by
+ * hand in Settings → Always at home (`pinned`, → DECISIONS #370).
  *
  * Every recipe brings salt, oil and pepper with it, and nobody wants to untick
  * them on the way to the shopping list a hundred times (→ SPEC §4.8). So the
  * ingredient picker [3e] remembers what was left off: `skipCount` goes up each
  * time a name is offered and declined, and from the second time on that name
  * opens unticked. Ticking it again deletes the row — the cupboard is empty
- * again, and the household says so by buying the thing.
+ * again, and the household says so by buying the thing. A `pinned` row is
+ * unticked from the start and outlives being bought: only Settings removes it.
  *
  * Keyed like `shopping_suggestions` (`nameKey` = trimmed + lowercased), which is
  * what makes "Olive oil" in one recipe and "olive oil" in the next one word.
@@ -427,6 +429,8 @@ export const pantryStaples = sqliteTable(
 		nameKey: text('name_key').notNull(),
 		/** How many times it has been offered and left off. */
 		skipCount: integer('skip_count').notNull().default(1),
+		/** Entered by hand: stays until somebody takes it off again. */
+		pinned: integer('pinned', { mode: 'boolean' }).notNull().default(false),
 		lastSkippedAt: integer('last_skipped_at', { mode: 'timestamp_ms' })
 			.notNull()
 			.$defaultFn(() => new Date())

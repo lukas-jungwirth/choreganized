@@ -253,6 +253,13 @@
       "when": 1797338095247,
       "tag": "0035_smiling_genesis",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1797430684060,
+      "tag": "0036_dear_forge",
+      "breakpoints": true
     }
   ]
 }

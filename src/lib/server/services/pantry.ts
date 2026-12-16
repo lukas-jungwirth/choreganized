@@ -1,7 +1,7 @@
 /**
  * What the household keeps in the cupboard (→ SPEC §4.8).
  *
- * Nobody fills in a pantry inventory, so this one isn't declared — it's learned
+ * Nobody fills in a pantry inventory, so it's learned
  * from the one moment somebody is already thinking about it: the ingredient
  * picker [3e], where a recipe's salt, oil and pepper get left off the shopping
  * list because there's plenty at home. Leave a name off twice and the picker
@@ -11,11 +11,16 @@
  * Two rather than one: the first skip is as likely to be "we bought that this
  * morning" as it is to be a cupboard staple, and pre-unticking something you do
  * need to buy is the one mistake this feature must not make often.
+ *
+ * Settings → Always at home shows what was learned and takes names by hand
+ * (→ DECISIONS #370). Those are `pinned`: somebody said so, so buying olive oil
+ * once doesn't forget it. Only taking it off the list there does.
  */
-import { and, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, or, sql } from 'drizzle-orm';
+import { INGREDIENT_NAME_MAX } from '$lib/utils/recipes';
 import { suggestionKey } from '$lib/utils/shopping';
 import { db } from '../db';
-import { pantryStaples } from '../db/schema';
+import { pantryStaples, recipeIngredients, recipes } from '../db/schema';
 
 /**
  * better-sqlite3 gives Drizzle a single connection, so a plain `db` read inside
@@ -26,6 +31,89 @@ type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 /** How many times something has to be left off before the picker assumes it. */
 export const STAPLE_AFTER = 2;
 
+export type Staple = {
+	id: string;
+	name: string;
+	/** Entered by hand, so it stays; false was learned, and goes once it is bought. */
+	pinned: boolean;
+};
+
+/** A household's rows that count: pinned, or left off often enough. */
+const atHome = (householdId: string) =>
+	and(
+		eq(pantryStaples.householdId, householdId),
+		or(eq(pantryStaples.pinned, true), gte(pantryStaples.skipCount, STAPLE_AFTER))
+	);
+
+/** What Settings → Always at home lists: everything the picker opens unticked, A to Z. */
+export function listStaples(householdId: string): Staple[] {
+	return db
+		.select({ id: pantryStaples.id, name: pantryStaples.name, pinned: pantryStaples.pinned })
+		.from(pantryStaples)
+		.where(atHome(householdId))
+		.all()
+		.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * The ingredient names in this household's recipes, most used first: what the
+ * add field offers. A staple only works under the name the recipes use, so
+ * "Öl" for a recipe that says "Olivenöl" would sit there doing nothing.
+ */
+export function recipeNames(householdId: string): string[] {
+	const rows = db
+		.select({ name: recipeIngredients.name })
+		.from(recipeIngredients)
+		.innerJoin(recipes, eq(recipes.id, recipeIngredients.recipeId))
+		.where(eq(recipes.householdId, householdId))
+		.all();
+
+	const names = new Map<string, { name: string; uses: number }>();
+	for (const row of rows) {
+		const key = suggestionKey(row.name);
+		// A comma separates two names in the field, so one with a comma can't be picked.
+		if (!key || key.includes(',')) continue;
+		const known = names.get(key);
+		if (known) known.uses += 1;
+		else names.set(key, { name: row.name.trim(), uses: 1 });
+	}
+
+	return [...names.values()].sort((a, b) => b.uses - a.uses).map((entry) => entry.name);
+}
+
+/**
+ * Put names in the cupboard by hand, several at once: "Salz, Öl, Pfeffer". One
+ * that was learned already is kept for good. Returns how many names there were.
+ */
+export function pinStaples(householdId: string, typed: string): number {
+	const names = new Map<string, string>();
+	for (const part of typed.split(/[,\n]/)) {
+		const name = part.replace(/\s+/g, ' ').trim().slice(0, INGREDIENT_NAME_MAX).trim();
+		if (name) names.set(suggestionKey(name), name);
+	}
+	if (!names.size) return 0;
+
+	db.transaction((tx) => {
+		for (const [nameKey, name] of names) {
+			tx.insert(pantryStaples)
+				.values({ householdId, name, nameKey, skipCount: 0, pinned: true })
+				.onConflictDoUpdate({
+					target: [pantryStaples.householdId, pantryStaples.nameKey],
+					set: { name, pinned: true }
+				})
+				.run();
+		}
+	});
+	return names.size;
+}
+
+/** Take one off; the picker ticks it again. Another household's id does nothing. */
+export function removeStaple(householdId: string, id: string): void {
+	db.delete(pantryStaples)
+		.where(and(eq(pantryStaples.householdId, householdId), eq(pantryStaples.id, id)))
+		.run();
+}
+
 /**
  * The names this household is taken to have at home already, as `suggestionKey`
  * keys — what the picker opens unticked.
@@ -34,9 +122,7 @@ export function listStapleKeys(householdId: string): Set<string> {
 	const rows = db
 		.select({ nameKey: pantryStaples.nameKey })
 		.from(pantryStaples)
-		.where(
-			and(eq(pantryStaples.householdId, householdId), gte(pantryStaples.skipCount, STAPLE_AFTER))
-		)
+		.where(atHome(householdId))
 		.all();
 
 	return new Set(rows.map((row) => row.nameKey));
@@ -63,13 +149,22 @@ export function rememberStaples(
 	});
 }
 
-/** Bought ⇒ not in the cupboard. The row goes rather than counting down. */
+/**
+ * Bought ⇒ not in the cupboard. The row goes rather than counting down, unless
+ * somebody entered it by hand: they have run out today, not for good.
+ */
 function forget(tx: Transaction, householdId: string, names: string[]): void {
 	const keys = [...new Set(names.map(suggestionKey).filter(Boolean))];
 	if (!keys.length) return;
 
 	tx.delete(pantryStaples)
-		.where(and(eq(pantryStaples.householdId, householdId), inArray(pantryStaples.nameKey, keys)))
+		.where(
+			and(
+				eq(pantryStaples.householdId, householdId),
+				inArray(pantryStaples.nameKey, keys),
+				eq(pantryStaples.pinned, false)
+			)
+		)
 		.run();
 }
 
