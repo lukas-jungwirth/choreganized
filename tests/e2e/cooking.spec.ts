@@ -5,6 +5,7 @@
 import Database from 'better-sqlite3';
 import { expect, test, type Page } from '@playwright/test';
 import { ACCOUNTS, DATABASE_PATH, SEED, storageStateFor } from './accounts';
+import { at, carry } from './drag';
 import { finger } from './touch';
 
 /** The same address at step `n` (cook mode opens on Get ready, → plan 47). */
@@ -571,16 +572,11 @@ test('an ingredient dragged by its grip lands in another part, and is saved ther
 	// Both lists clear of the tab bar, so the row is dropped on the list and not behind the bar.
 	await part.evaluate((list) => list.scrollIntoView({ block: 'center' }));
 
-	// The grip, held and carried onto the Butter row: slowly, as a finger would,
-	// because the drag library looks where the row is every few frames.
-	const from = (await page.getByRole('button', { name: 'Move Muskat' }).boundingBox())!;
-	const to = (await part.getByRole('button', { name: '30 g Butter, edit' }).boundingBox())!;
-	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-	await page.mouse.down();
-	await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+	// Held by the corner of the grip, not its icon, and carried onto the Butter row.
+	const from = await at(page.getByRole('button', { name: 'Move Muskat' }), 0.1, 0.1);
+	const to = await at(part.getByRole('button', { name: 'Move Butter' }), 0.1, 0.3);
 	// The list has made room (the gap is a hidden row, so it is counted in the DOM, not by role).
-	await expect(part.locator('li')).toHaveCount(2);
-	await page.mouse.up();
+	await carry(page, from, to, () => expect(part.locator('li')).toHaveCount(2));
 
 	await expect(part.getByRole('button', { name: '1 Prise Muskat, edit' })).toBeVisible();
 	await expect(page.getByRole('list', { name: 'Ingredients' }).getByRole('listitem')).toHaveCount(

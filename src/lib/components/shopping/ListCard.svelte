@@ -37,7 +37,7 @@
 	import OpenPill from '$lib/components/shopping/OpenPill.svelte';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import { tick, untrack } from 'svelte';
-	import { dragHandleZone, type DndEvent } from 'svelte-dnd-action';
+	import { dragHandleZone, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
 
 	type Props = {
 		group: ShoppingGroup;
@@ -130,7 +130,8 @@
 	});
 
 	function handleConsider(event: CustomEvent<DndEvent<ShoppingListItem>>) {
-		dragging = true;
+		// Putting a row down from the keyboard says so here, and never finalizes.
+		dragging = event.detail.info.trigger !== TRIGGERS.DRAG_STOPPED;
 		items = event.detail.items;
 	}
 

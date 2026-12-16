@@ -4,6 +4,7 @@
  * drags their own bar into shape in Settings → Tab order.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { at, carry } from './drag';
 
 const bar = (page: Page) => page.getByRole('navigation', { name: 'Sections' }).getByRole('link');
 const hrefs = (page: Page) =>
@@ -100,22 +101,78 @@ test('without Lists, a recipe offers no way to a list; the last tab can’t go',
 	await expect(page.locator('a[href="/shopping"], a[href="/tasks"]')).toHaveCount(0);
 });
 
-test('dragging a tab up reorders your own bar, and it stays', async ({ page }) => {
+const openTabOrder = async (page: Page) => {
 	await page.goto('/settings');
 	await page.getByRole('button', { name: 'Tab order' }).click();
-	const sheet = page.getByRole('dialog', { name: 'Tab order' });
+	return page.getByRole('dialog', { name: 'Tab order' });
+};
 
-	const from = (await sheet.getByRole('button', { name: 'Move Tasks' }).boundingBox())!;
-	const to = (await sheet.getByRole('button', { name: 'Move Lists' }).boundingBox())!;
-	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-	await page.mouse.down();
-	await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2 - 8, { steps: 15 });
-	// The gap it would drop into is a hidden row: in the DOM, not among the roles.
+const MOVED = ['/home', '/tasks', '/shopping', '/cooking', '/expenses'];
+
+// Anywhere on the grip and anywhere on the row: the grip used to answer only on
+// the 18px of its icon (→ `ui/DragGrip`, DECISIONS #369).
+for (const [where, across, down] of [
+	['the corner of its grip', 0.02, 0.1],
+	['its name', 0.4, 0.5]
+] as const) {
+	test(`a finger on ${where} drags a tab up, and it stays`, async ({ page }) => {
+		const sheet = await openTabOrder(page);
+		const from = await at(
+			sheet.getByRole('button', { name: 'Move Tasks', exact: true }),
+			across,
+			down
+		);
+		const to = await at(
+			sheet.getByRole('button', { name: 'Move Lists', exact: true }),
+			across,
+			0.3
+		);
+		// The gap it would drop into is a hidden row: in the DOM, not among the roles.
+		await carry(page, from, { x: from.x, y: to.y }, () =>
+			expect(sheet.locator('li').first()).toContainText('Tasks')
+		);
+
+		await expect.poll(() => hrefs(page)).toEqual(MOVED);
+		await page.reload();
+		expect(await hrefs(page)).toEqual(MOVED);
+	});
+}
+
+test('the arrows move a tab without dragging, however quickly they are tapped', async ({
+	page
+}) => {
+	const sheet = await openTabOrder(page);
+	await expect(sheet.getByRole('button', { name: 'Move Lists up' })).toBeDisabled();
+	await expect(sheet.getByRole('button', { name: 'Move Expenses down' })).toBeDisabled();
+
+	// Two taps in one frame: the second must not wait for, or lose to, the first's answer.
+	const up = sheet.getByRole('button', { name: 'Move Tasks up' });
+	await up.evaluate((button: HTMLButtonElement) => button.click());
+	await up.evaluate((button: HTMLButtonElement) => button.click());
+
 	await expect(sheet.locator('li').first()).toContainText('Tasks');
-	await page.mouse.up();
-
-	const moved = ['/home', '/tasks', '/shopping', '/cooking', '/expenses'];
-	await expect.poll(() => hrefs(page)).toEqual(moved);
+	await expect(up).toBeDisabled();
+	await expect.poll(() => hrefs(page)).toEqual(MOVED);
 	await page.reload();
-	expect(await hrefs(page)).toEqual(moved);
+	expect(await hrefs(page)).toEqual(MOVED);
+});
+
+test('a tab is moved from the keyboard, by its grip and by its arrows', async ({ page }) => {
+	const sheet = await openTabOrder(page);
+	const grip = sheet.getByRole('button', { name: 'Move Tasks', exact: true });
+	await grip.focus();
+	await page.keyboard.press('Enter');
+	await page.keyboard.press('ArrowUp');
+	await page.keyboard.press('ArrowUp');
+	await page.keyboard.press('Enter');
+	await expect.poll(() => hrefs(page)).toEqual(MOVED);
+
+	// The focus stays with the row that moved, so Enter again moves it on.
+	await sheet.getByRole('button', { name: 'Move Tasks down' }).focus();
+	await page.keyboard.press('Enter');
+	await expect(sheet.locator('li').nth(1)).toContainText('Tasks');
+	await page.keyboard.press('Enter');
+	await expect
+		.poll(() => hrefs(page))
+		.toEqual(['/home', '/shopping', '/cooking', '/tasks', '/expenses']);
 });

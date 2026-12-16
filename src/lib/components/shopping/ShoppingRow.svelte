@@ -19,11 +19,10 @@
 	import { enhance } from '$app/forms';
 	import Avatar from '$lib/components/ui/Avatar.svelte';
 	import CheckCircle from '$lib/components/ui/CheckCircle.svelte';
+	import DragGrip from '$lib/components/ui/DragGrip.svelte';
 	import { messages } from '$lib/i18n';
 	import type { ShoppingListItem } from '$lib/server/services/shopping';
 	import type { SubmitFunction } from '@sveltejs/kit';
-	import GripVertical from '@lucide/svelte/icons/grip-vertical';
-	import { dragHandle } from 'svelte-dnd-action';
 
 	type Props = {
 		item: ShoppingListItem;
@@ -124,14 +123,7 @@
 	</button>
 
 	{#if reorderable}
-		<button
-			type="button"
-			class="grip"
-			use:dragHandle
-			aria-label={m.shopping.row.reorder(item.name)}
-		>
-			<GripVertical size={18} strokeWidth={2} aria-hidden="true" />
-		</button>
+		<DragGrip label={m.shopping.row.reorder(item.name)} />
 	{/if}
 </li>
 
@@ -257,23 +249,6 @@
 		flex: none;
 		font-size: var(--fs-15);
 		color: var(--text-4);
-	}
-
-	/* The one drag target on the row: the check circle and the body still tap
-	   through. `touch-action: none` hands the gesture to the drag rather than the
-	   scroll it would otherwise start under a finger. */
-	.grip {
-		display: flex;
-		align-items: center;
-		flex: none;
-		padding: 13px 14px 13px 8px;
-		color: var(--text-5);
-		cursor: grab;
-		touch-action: none;
-	}
-
-	.grip:active {
-		cursor: grabbing;
 	}
 
 	/* The tint and the strike are the signal, so both stay — they just stop

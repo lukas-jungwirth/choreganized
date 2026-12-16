@@ -2149,9 +2149,11 @@ export const de: Messages = {
 		tabOrder: {
 			row: 'Reihenfolge der Tabs',
 			title: 'Reihenfolge der Tabs',
-			subtitle: 'Zieh die Tabs in deine Reihenfolge. Das ändert nur deine eigene App.',
+			subtitle: 'Zieh die Tabs in deine Reihenfolge oder tipp auf die Pfeile. Das ändert nur deine eigene App.',
 			alwaysFirst: 'Immer zuerst',
-			move: (tab: string) => `${tab} verschieben`
+			move: (tab: string) => `${tab} verschieben`,
+			moveUp: (tab: string) => `${tab} nach oben`,
+			moveDown: (tab: string) => `${tab} nach unten`
 		},
 
 		ai: {

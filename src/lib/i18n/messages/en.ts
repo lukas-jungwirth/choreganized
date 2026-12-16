@@ -2700,9 +2700,11 @@ export const en = {
 		tabOrder: {
 			row: 'Tab order',
 			title: 'Tab order',
-			subtitle: 'Drag the tabs into your order. This changes only your own app.',
+			subtitle: 'Drag the tabs into your order, or tap the arrows. This changes only your own app.',
 			alwaysFirst: 'Always first',
-			move: (tab: string) => `Move ${tab}`
+			move: (tab: string) => `Move ${tab}`,
+			moveUp: (tab: string) => `Move ${tab} up`,
+			moveDown: (tab: string) => `Move ${tab} down`
 		},
 
 		/** AI features [6a] — the household's own provider keys (→ plan 20, SPEC §6).
