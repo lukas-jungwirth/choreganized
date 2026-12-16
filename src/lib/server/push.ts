@@ -21,6 +21,7 @@ import { building } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import { env as publicEnv } from '$env/dynamic/public';
 import { catalog, DEFAULT_LOCALE, isLocale, type Locale } from '$lib/i18n';
+import type { NotificationPref } from '$lib/utils/notifications';
 import { db } from './db';
 import { members, pushSubscriptions, type PushSubscription } from './db/schema';
 
@@ -57,15 +58,6 @@ export type PushPayload = {
 	/** The cook timer this is about, for the Stop button (→ DECISIONS #252). */
 	timerId?: string;
 };
-
-/** The `members` columns that gate a category of notification (→ SPEC §3.5, §3.6, §5.6, §11.11, §15). */
-export type NotificationPref =
-	| 'notifyTaskReminders'
-	| 'notifyOverdueNudges'
-	| 'notifyShoppingUpdates'
-	| 'notifyShopClosures'
-	| 'notifyExpenses'
-	| 'notifyBirthdays';
 
 /**
  * A notification, written in the recipient's language.

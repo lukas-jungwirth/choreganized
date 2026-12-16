@@ -5479,3 +5479,20 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        loaded the page again), or ended on SvelteKit's error page. Now the page itself opens the
        copy after 3 seconds, and the catching-up takes as long as it takes.
      - Recipe photos are not copied: `/api/uploads` is already cached by the browser for a year.
+369. **Onboarding asks which notifications you want, then for the permission** (2026-12-16; Lukas, on
+     `design/sketches/onboarding-notifications.html`; SPEC §1.5b). Until then only a card on Home
+     asked, and it promised "A nudge the morning a task is due. Nothing else.", which had stopped
+     being true with expenses, birthdays and shop closing days.
+     - **The switches come with the question** rather than staying in Settings: they say what you
+       would be agreeing to. That matters because "Block" can't be asked again, only undone in the
+       browser's settings.
+     - **Before installing, not after.** The install step ends in another window or, on an iPhone, in
+       another app; what comes after it would not be seen.
+     - **An iPhone is asked in the installed app**, by Home's card: Safari has no push before that.
+       The card opens the same screen instead of the bare dialog, so there is one place that asks.
+     - **The dialog is opened while the form is on its way**, not after it: a browser only opens it
+       straight from a tap.
+     - **All switches off counts as "no"** on this device, so Home's card doesn't ask again.
+     - **"Later" is for the visit**, like the install step's (#366).
+     - **The e2e server got a public VAPID key** without its private half: the browser side can be
+       tested, and nothing can be sent.

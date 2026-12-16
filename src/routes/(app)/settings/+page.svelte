@@ -46,6 +46,7 @@
 	import { install } from '$lib/install.svelte';
 	import { preloadData } from '$lib/preload';
 	import { legalHref } from '$lib/utils/legal';
+	import { notificationsFor } from '$lib/utils/notifications';
 	import { TAB_KEYS } from '$lib/utils/tabs';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import FlaskConical from '@lucide/svelte/icons/flask-conical';
@@ -354,48 +355,14 @@
 <h2 class="section">{m.settings.notifications}</h2>
 
 <RowGroup>
-	{#if has.tasks}
+	{#each notificationsFor(data.tabs) as { pref, copy } (pref)}
 		<PrefRow
-			pref="notifyTaskReminders"
-			label={m.settings.prefs.taskReminders}
-			detail={m.settings.prefs.taskRemindersDetail}
-			checked={data.prefs.notifyTaskReminders}
+			{pref}
+			label={m.settings.prefs[copy]}
+			detail={m.settings.prefs[`${copy}Detail`]}
+			checked={data.prefs[pref]}
 		/>
-		<PrefRow
-			pref="notifyOverdueNudges"
-			label={m.settings.prefs.overdueNudges}
-			detail={m.settings.prefs.overdueNudgesDetail}
-			checked={data.prefs.notifyOverdueNudges}
-		/>
-	{/if}
-	{#if has.shopping}
-		<PrefRow
-			pref="notifyShoppingUpdates"
-			label={m.settings.prefs.shoppingUpdates}
-			detail={m.settings.prefs.shoppingUpdatesDetail}
-			checked={data.prefs.notifyShoppingUpdates}
-		/>
-		<PrefRow
-			pref="notifyShopClosures"
-			label={m.settings.prefs.shopClosures}
-			detail={m.settings.prefs.shopClosuresDetail}
-			checked={data.prefs.notifyShopClosures}
-		/>
-	{/if}
-	{#if has.expenses}
-		<PrefRow
-			pref="notifyExpenses"
-			label={m.settings.prefs.expenses}
-			detail={m.settings.prefs.expensesDetail}
-			checked={data.prefs.notifyExpenses}
-		/>
-	{/if}
-	<PrefRow
-		pref="notifyBirthdays"
-		label={m.settings.prefs.birthdays}
-		detail={m.settings.prefs.birthdaysDetail}
-		checked={data.prefs.notifyBirthdays}
-	/>
+	{/each}
 </RowGroup>
 
 <p class="note">{m.settings.prefs.note}</p>

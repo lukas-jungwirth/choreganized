@@ -19,6 +19,7 @@ import type { Locale } from '$lib/i18n';
 import { isMemberColor, MAX_MEMBERS } from '$lib/member-colors';
 import { isBirthday } from '$lib/utils/birthday';
 import { toCalendarDate, type CalendarDate } from '$lib/utils/dates';
+import type { NotificationPrefs } from '$lib/utils/notifications';
 import type { TabKey } from '$lib/utils/tabs';
 import {
 	generateInviteCode,
@@ -37,7 +38,6 @@ import {
 	type Household,
 	type Member
 } from '../db/schema';
-import type { NotificationPref } from '../push';
 
 export type HouseholdErrorCode =
 	/** No household has this code (never existed, or it was revoked). */
@@ -454,19 +454,21 @@ export function updateProfile(householdId: string, memberId: string, input: Prof
 }
 
 /**
- * One notification preference [6a]. The column names are `push.ts`'s own
- * `NotificationPref`, so a toggle here and the `pref` a send filters on can
- * never drift apart (→ ARCHITECTURE.md "Notifications").
+ * Notification preferences [6a]: one from a switch in Settings, all that were
+ * shown from the onboarding step (→ SPEC §1.5b). The column names are the ones a
+ * send filters on, so the two can never drift apart (→ ARCHITECTURE.md
+ * "Notifications").
  */
-export function setNotificationPref(
+export function setNotificationPrefs(
 	householdId: string,
 	memberId: string,
-	pref: NotificationPref,
-	enabled: boolean
+	answers: Partial<NotificationPrefs>
 ): boolean {
+	if (Object.keys(answers).length === 0) return false;
+
 	const result = db
 		.update(members)
-		.set({ [pref]: enabled })
+		.set(answers)
 		.where(and(eq(members.id, memberId), eq(members.householdId, householdId)))
 		.run();
 
