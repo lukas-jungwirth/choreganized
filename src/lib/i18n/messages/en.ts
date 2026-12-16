@@ -2651,6 +2651,23 @@ export const en = {
 			remove: (word: string) => `Remove ${word}`
 		},
 
+		/** What the ingredient picker opens unticked, learned or entered (→ SPEC §4.8). */
+		staples: {
+			row: 'Always at home',
+			title: 'Always at home',
+			subtitle: 'These start unticked when you put a recipe on the shopping list.',
+			field: 'Ingredient',
+			placeholder: 'e.g. Salt, Olive oil',
+			hint: 'Use the name from your recipes.',
+			add: 'Add',
+			/** Beside a name the app picked up by itself. */
+			learned: 'Learned',
+			learnedNote:
+				'“Learned” means you left it off twice. It goes again once you tick it in a recipe. What you add here stays.',
+			empty: 'Nothing here yet. Add something, or leave an ingredient off the list twice.',
+			remove: (name: string) => `Remove ${name}`
+		},
+
 		/**
 		 * Which tabs the household has (→ SPEC §14). The owner's switches; everyone
 		 * else reads the row. The tabs' names are `nav`'s.
@@ -2700,9 +2717,11 @@ export const en = {
 		tabOrder: {
 			row: 'Tab order',
 			title: 'Tab order',
-			subtitle: 'Drag the tabs into your order. This changes only your own app.',
+			subtitle: 'Drag the tabs into your order, or tap the arrows. This changes only your own app.',
 			alwaysFirst: 'Always first',
-			move: (tab: string) => `Move ${tab}`
+			move: (tab: string) => `Move ${tab}`,
+			moveUp: (tab: string) => `Move ${tab} up`,
+			moveDown: (tab: string) => `Move ${tab} down`
 		},
 
 		/** AI features [6a] — the household's own provider keys (→ plan 20, SPEC §6).

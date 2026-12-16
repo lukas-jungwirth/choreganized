@@ -19,11 +19,11 @@
 	parts and every change goes back through a callback.
 -->
 <script lang="ts">
+	import DragGrip from '$lib/components/ui/DragGrip.svelte';
 	import { messages } from '$lib/i18n';
 	import type { EditorIngredient, EditorPart } from '$lib/utils/recipe-editor';
-	import GripVertical from '@lucide/svelte/icons/grip-vertical';
 	import Plus from '@lucide/svelte/icons/plus';
-	import { dragHandle, dragHandleZone, type DndEvent } from 'svelte-dnd-action';
+	import { dragHandleZone, type DndEvent } from 'svelte-dnd-action';
 	import AddPart from './AddPart.svelte';
 	import PartName from './PartName.svelte';
 
@@ -107,15 +107,8 @@
 		>
 			{#each part.rows as row (row.id)}
 				{@const amount = m.units.amount(row.quantity, row.unit)}
-				<li class="row">
-					<button
-						type="button"
-						class="grip"
-						use:dragHandle
-						aria-label={t.reorder(row.name || t.ingredientSheet.eyebrow)}
-					>
-						<GripVertical size={18} strokeWidth={2} aria-hidden="true" />
-					</button>
+				<li class="row" aria-label={row.name}>
+					<DragGrip label={t.reorder(row.name || t.ingredientSheet.eyebrow)} />
 					<button
 						type="button"
 						class="open"
@@ -182,16 +175,6 @@
 
 	.row:first-child {
 		border-top: 0;
-	}
-
-	.grip {
-		display: grid;
-		place-items: center;
-		flex: none;
-		width: 40px;
-		min-height: 48px;
-		color: var(--text-5);
-		touch-action: none;
 	}
 
 	.open {

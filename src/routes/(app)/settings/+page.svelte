@@ -32,6 +32,7 @@
 	import ReceiptIcon from '$lib/components/icons/ReceiptIcon.svelte';
 	import PrefRow from '$lib/components/settings/PrefRow.svelte';
 	import ProfileSheet from '$lib/components/settings/ProfileSheet.svelte';
+	import StaplesSheet from '$lib/components/settings/StaplesSheet.svelte';
 	import StartOverModal from '$lib/components/settings/StartOverModal.svelte';
 	import TabOrderSheet from '$lib/components/settings/TabOrderSheet.svelte';
 	import TestDataSheet from '$lib/components/settings/TestDataSheet.svelte';
@@ -55,6 +56,7 @@
 	import Info from '@lucide/svelte/icons/info';
 	import PawPrint from '@lucide/svelte/icons/paw-print';
 	import Scale from '@lucide/svelte/icons/scale';
+	import CookingPot from '@lucide/svelte/icons/cooking-pot';
 	import Lock from '@lucide/svelte/icons/lock';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Ruler from '@lucide/svelte/icons/ruler';
@@ -80,6 +82,7 @@
 	let editingAi = $state(false);
 	let expenseSettings = $state(false);
 	let editingUnits = $state(false);
+	let editingStaples = $state(false);
 	let sendingFeedback = $state(false);
 	/** Which steps the install sheet shows, fixed at the tap: an offer may arrive meanwhile. */
 	let installSteps = $state<'ios' | 'menu' | null>(null);
@@ -499,6 +502,19 @@
 			</span>
 		</button>
 	{/if}
+
+	<!-- What a recipe's ingredient picker leaves unticked (→ SPEC §4.8). The picker
+		 needs both tabs, so this does too. -->
+	{#if has.cooking && has.shopping}
+		<button type="button" class="row" onclick={() => (editingStaples = true)}>
+			<span class="tile" aria-hidden="true"><CookingPot size={18} strokeWidth={1.9} /></span>
+			<span class="label">{m.settings.staples.row}</span>
+			<span class="end">
+				<span class="value">{data.staples.length}</span>
+				<ChevronRight size={15} strokeWidth={2} class="chevron" />
+			</span>
+		</button>
+	{/if}
 </RowGroup>
 
 <!-- The app itself, under the house: reporting a bug is not a household
@@ -661,6 +677,14 @@
 
 {#if editingAi}
 	<AiFeaturesSheet status={data.ai} onclose={() => (editingAi = false)} />
+{/if}
+
+{#if editingStaples}
+	<StaplesSheet
+		staples={data.staples}
+		names={data.stapleNames}
+		onclose={() => (editingStaples = false)}
+	/>
 {/if}
 
 {#if editingUnits}

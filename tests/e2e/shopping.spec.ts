@@ -6,6 +6,7 @@
  */
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { SEED, storageStateFor } from './accounts';
+import { at, carry } from './drag';
 
 const [GROCERY, DRUGSTORE, HARDWARE] = SEED.stores;
 
@@ -754,4 +755,71 @@ test('the menu counts a row whose tick is still playing as got, like the header'
 
 	await held[0].continue();
 	await page.unroute(posts('toggle'));
+});
+
+test('a finger anywhere on the grip drags an item up its list, and it stays', async ({ page }) => {
+	await page.goto('/shopping');
+	const field = page.getByPlaceholder(`Add to ${GROCERY}…`);
+	const [above, below] = [fresh('Above'), fresh('Below')];
+	for (const name of [above, below]) {
+		await field.fill(name);
+		await field.press('Enter');
+		await expect(page.getByRole('button', { name: `Check off ${name}` })).toBeVisible();
+	}
+	// A fresh page: the add field scrolls back to itself once an add has landed.
+	await page.reload();
+	const rows = card(page, GROCERY).locator('ul.rows').first().locator('li');
+	const place = async (name: string) => {
+		const texts = await rows.allInnerTexts();
+		return texts.findIndex((text) => text.includes(name));
+	};
+	expect(await place(below)).toBe((await place(above)) + 1);
+
+	const grip = (name: string) => page.getByRole('button', { name: `Drag to reorder ${name}` });
+	await grip(above).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+	// The grip's corner: only the 18px icon in its middle used to answer.
+	const from = await at(grip(below), 0.9, 0.1);
+	const to = await at(grip(above), 0.9, 0.2);
+	const start = await place(above);
+	await carry(page, from, to, () => expect(rows.nth(start)).toContainText(below));
+
+	await expect.poll(() => place(below)).toBe(start);
+	await page.reload();
+	await expect(grip(below)).toBeVisible();
+	expect(await place(below)).toBe(start);
+});
+
+test('a row moved from the keyboard stays, and the list goes on following the page', async ({
+	page
+}) => {
+	await page.goto('/shopping');
+	const field = page.getByPlaceholder(`Add to ${GROCERY}…`);
+	const [above, below, later] = [fresh('First'), fresh('Second'), fresh('Later')];
+	const add = async (name: string) => {
+		await field.fill(name);
+		await field.press('Enter');
+		await expect(page.getByRole('button', { name: `Check off ${name}` })).toBeVisible();
+	};
+	await add(above);
+	await add(below);
+
+	const names = card(page, GROCERY).locator('ul.rows').first();
+	const before = (a: string, b: string) =>
+		expect(names).toHaveText(new RegExp(`${a}[\\s\\S]*${b}`));
+	await before(above, below);
+	await page.getByRole('button', { name: `Drag to reorder ${below}` }).focus();
+	// Up, down, up, faster than the first answer: the last one counts.
+	await page.route(posts('reorder'), async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		await route.continue();
+	});
+	for (const key of ['Enter', 'ArrowUp', 'ArrowDown', 'ArrowUp', 'Enter']) {
+		await page.keyboard.press(key);
+	}
+	await before(below, above);
+
+	// Put down, the card takes the page's list again: what is added now shows up.
+	await add(later);
+	await page.reload();
+	await before(below, above);
 });

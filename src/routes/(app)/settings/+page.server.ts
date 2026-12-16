@@ -61,6 +61,7 @@ import {
 	setNotificationPrefs,
 	updateProfile
 } from '$lib/server/services/household';
+import { listStaples, pinStaples, recipeNames, removeStaple } from '$lib/server/services/pantry';
 import { countSightings } from '$lib/server/services/raccoons';
 import {
 	addUnit,
@@ -132,6 +133,9 @@ export const load: PageServerLoad = (event) => {
 		album: { found: countSightings(householdId, member.id), total: ALBUM_SIZE },
 		/** Settings → Units: the words the household added to the unit list (→ plan 46). */
 		units: listUnits(householdId),
+		/** Settings → Always at home, and the names its add field offers (→ SPEC §4.8). */
+		staples: listStaples(householdId),
+		stapleNames: recipeNames(householdId),
 		email: user.email,
 		/** About → Privacy and Imprint, each only if the deploy set its text (→ SPEC §13). */
 		legal: legalLinks(),
@@ -532,6 +536,23 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 		removeUnit(householdId, String(form.get('id') ?? ''));
 		return { unitRemoved: true };
+	},
+
+	/** Settings → Always at home: one name or several, "Salz, Öl, Pfeffer" (→ SPEC §4.8). */
+	addStaple: async (event) => {
+		const { householdId } = requireMember(event);
+		const form = await event.request.formData();
+		if (!pinStaples(householdId, String(form.get('name') ?? ''))) {
+			return fail(400, { stapleError: catalog(event.locals.locale).errors.shopping.itemName });
+		}
+		return { stapleAdded: true };
+	},
+
+	removeStaple: async (event) => {
+		const { householdId } = requireMember(event);
+		const form = await event.request.formData();
+		removeStaple(householdId, String(form.get('id') ?? ''));
+		return { stapleRemoved: true };
 	},
 
 	/**

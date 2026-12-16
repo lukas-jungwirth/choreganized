@@ -36,7 +36,9 @@ function rowCounts(householdId: string): Record<string, number> {
 function addOwnThings({ householdId, owner }: Fixture): void {
 	db.insert(tables.shoppingItems).values({ householdId, name: 'My milk' }).run();
 	db.insert(tables.recipes).values({ householdId, name: 'My soup', servings: 2 }).run();
-	db.insert(tables.pantryStaples).values({ householdId, name: 'Salt', nameKey: 'salt' }).run();
+	db.insert(tables.pantryStaples)
+		.values({ householdId, name: 'My salt', nameKey: 'my salt' })
+		.run();
 	db.insert(tables.householdUnits).values({ householdId, word: 'Ring', wordKey: 'ring' }).run();
 	db.insert(tables.cookTimers)
 		.values({ householdId, userId: owner.userId, label: 'Soup', endsAt: new Date() })

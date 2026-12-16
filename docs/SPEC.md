@@ -1428,12 +1428,20 @@ actually need is the chore this replaces (→ [DECISIONS #123](DECISIONS.md)).
 - **Add {n} to the list** writes them, and the result banner reports what happened: what's new,
   what was topped up, what was already there. They land on the first **shopping** list, and only
   shopping rows are matched: a checklist's "Sunscreen" is never topped up (§3.7).
-- **The cupboard is learned, never declared.** Leave an ingredient off twice and from then on it
-  opens unticked; tick it once and that is forgotten, because a household putting olive oil on
+- **The cupboard is learned, or entered in Settings** (below). Leave an ingredient off twice and from then on it
+  opens unticked; tick it once and what was learned is forgotten, because a household putting olive oil on
   the list has run out of olive oil. Only rows the sheet offered _ticked_ count as "left off" —
   a row skipped because it was already on the list says nothing about the cupboard. Two rather
   than one because the first skip is as likely to be "we bought that this morning", and
   pre-unticking something you do need is the one mistake this must not make often.
+- **Always at home** (de "Haben wir immer da"), Settings → Household, for every member, shown
+  while Cooking and Lists are both on. The row counts what the picker opens unticked; the sheet
+  lists it A to Z, each with an × that ticks it again (→ [DECISIONS #371](DECISIONS.md)).
+  - What was learned is marked "Learned" and still goes once it is ticked in a recipe. **What is
+    entered here stays** until it is taken off here, also when it is bought.
+  - The field takes one name or several with commas, and offers the ingredient names in the
+    household's recipes, most used first: only the name a recipe uses has an effect (capitals
+    don't matter). Entering a learned name keeps it.
 
 ---
 
@@ -1689,7 +1697,7 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
   not a master over the three above (→ DECISIONS #130).
 - **Away mode**: "Going away?" — same control as 5.5.
 - **Household**: name (owner can rename), Members · {n} → members screen, **Features** (→ §14),
-  **AI features** (→ plan 20), Expenses, Units. A setting for a tab that is off is not shown.
+  **AI features** (→ plan 20), Expenses, Units, **Always at home** (→ §4.8). A setting for a tab that is off is not shown.
 - **AI features** (owner only; members see the row read-only, e.g. "Gemini ·
   gemini-flash-latest", or "Not set up"). A sheet with a note on top — a free tier (Gemini, or
   OpenRouter's free models) is plenty for a household, but free tiers have limits and sometimes
@@ -2334,11 +2342,12 @@ app opens on it and Settings hangs off it.
     yet and that repeating expenses pause. Cancel puts the switch back. An empty tab goes without
     a question, and turning one **on** never asks.
 - **Tab order** (de "Reihenfolge der Tabs"), Settings → Account, for every member: the tabs under a
-  fixed Home row, dragged by their grip (or moved with the keyboard) and saved on every drop. Not
+  fixed Home row. A tab is moved by **dragging its row** (all of it but the arrows) or by its
+  **up and down arrows**, also from the keyboard, and every move is saved. Not
   shown when only one tab is on. A tab that is off keeps its place for when it comes back.
 - **Off means off.** The tab, its cards and counts on Home, its notification switches and its other
   settings go: for Tasks the chore cards, the standings, the activity and Away mode; for Cooking
-  the AI features and Units; for Lists the shop-closing notice and every "Add to list" in a recipe
+  the AI features, Units and Always at home; for Lists the shop-closing notice, Always at home and every "Add to list" in a recipe
   or the plan sheet. Opening one of its pages (an old notification, a bookmark, a phone that
   hadn't refreshed) lands on Home.
 - **Nothing goes on behind it.** No task reminders, no shop-closing pushes, no repeating expenses.
