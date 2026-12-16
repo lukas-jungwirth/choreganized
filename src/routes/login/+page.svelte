@@ -18,6 +18,7 @@
 	import CodeInput from '$lib/components/ui/CodeInput.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
 	import { messages } from '$lib/i18n';
+	import { forgetCopies } from '$lib/offline-copies';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -33,6 +34,10 @@
 	let clientError = $state<string | null>(null);
 	/** Set once "Send again" worked, so the line above the boxes says a new one is coming. */
 	let resent = $state(false);
+
+	// Only somebody signed out sees this screen, however that came about (a session
+	// that ran out, say), and the next to sign in may be somebody else.
+	$effect(() => void forgetCopies());
 
 	/**
 	 * When "Send again" comes back: a minute after each code (the server's limit

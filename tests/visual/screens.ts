@@ -8,7 +8,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import { SEED } from '../e2e/accounts';
-import { SEED_GUEST_TOKEN } from '../../scripts/seed-data';
+import { canGetPush } from '../e2e/push-device';
+import { SEED_GUEST_TOKEN } from '../../src/lib/server/demo/data';
 
 export type Screen = {
 	name: string;
@@ -29,9 +30,10 @@ export type Screen = {
 	 * Another seeded household than `visual` (→ tests/e2e/accounts.ts): `guests`
 	 * spent the sketch's weekend with Jonas (→ plan 38); `fullhouse` has a member
 	 * per colour, eight; `cookbook` has the recipe-filters sketch's tagged
-	 * library (→ plan 40). All unmutated, like `visual`.
+	 * library (→ plan 40); `fewtabs` has only Lists and Expenses on;
+	 * `birthdays` has two today and one tomorrow. All unmutated, like `visual`.
 	 */
-	account?: 'guests' | 'fullhouse' | 'cookbook' | 'cook';
+	account?: 'guests' | 'fullhouse' | 'cookbook' | 'cook' | 'fewtabs' | 'birthdays';
 };
 
 export async function openRecipe(page: Page): Promise<void> {
@@ -74,16 +76,29 @@ export const COOK_WORDS = {
 		more: 'Increase cooking for',
 		next: 'Next',
 		step: /^Step \d+ of/,
-		ingredients: /^Ingredients/
+		ingredients: /^Ingredients/,
+		setTimer: 'Set a timer',
+		startTimer: /^Start \d+-minute timer$/,
+		understood: 'Got it'
 	},
 	de: {
 		start: 'Los geht’s',
 		more: 'Für wie viele erhöhen',
 		next: 'Nächster Schritt',
 		step: /^Schritt \d+ von/,
-		ingredients: /^Zutaten/
+		ingredients: /^Zutaten/,
+		setTimer: 'Timer stellen',
+		startTimer: /^\d+-Minuten-Timer starten$/,
+		understood: 'Verstanden'
 	}
 };
+
+/** Settings → Features, the owner's switches (→ SPEC §14). */
+async function openFeatures(page: Page): Promise<void> {
+	await page.goto('/settings');
+	await page.getByRole('button', { name: /^Features/ }).click();
+	await page.getByRole('dialog', { name: 'Features' }).waitFor();
+}
 
 /** The risotto's cook mode (`--long-step`, the `cook` account), at `step`. */
 async function openRisottoCook(page: Page, step: number): Promise<void> {
@@ -137,6 +152,24 @@ export function cookShots(
 				await openRisottoCook(page, 2);
 				await page.getByRole('tab', { name: words.ingredients }).click();
 				await page.getByRole('button', { name: /Get ready|Bereitlegen/ }).waitFor();
+			}
+		},
+		// The warning over a timer just started (→ DECISIONS #360). The server's answer
+		// is made up, so no timer is left running on the next screens; and the network
+		// settles before the tap, because a running timer is what `settle` can't wait out.
+		{
+			name: 'cook-timer-warning',
+			navigate: async (page) => {
+				await ready(page);
+				await settle(page);
+				await page.route('**/api/timers', (route) =>
+					route.fulfill({ json: { id: 'not-a-row', remainingMs: 300_000 } })
+				);
+				await page.getByRole('button', { name: words.setTimer }).click();
+				await page.getByRole('button', { name: words.startTimer }).click();
+				await page.getByRole('button', { name: words.understood }).waitFor();
+				// Past the set-timer sheet's way out and this one's way in.
+				await page.waitForTimeout(400);
 			}
 		}
 	];
@@ -374,9 +407,34 @@ export async function newRaccoonCard(page: Page): Promise<void> {
 	await page.getByLabel('Household name').fill('Waschbärweg 1');
 	await page.getByLabel('Your display name').fill('Fresh');
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await page.waitForURL(/\/onboarding\/invite$/);
+	await page.waitForURL(/\/onboarding\/tabs$/);
 	await page.goto('/home');
 	await page.getByRole('link', { name: /New raccoon!/ }).waitFor();
+}
+
+/** What to be told about (→ SPEC §1.5b), in a household made for it. */
+async function openNotificationsStep(page: Page): Promise<void> {
+	await canGetPush(page);
+	await freshAccount(page);
+	await page.goto('/onboarding/create');
+	await page.getByLabel('Household name').fill('Testgasse 1');
+	await page.getByLabel('Your display name').fill('Fresh');
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await page.waitForURL(/\/onboarding\/tabs$/);
+	await page.goto('/onboarding/notifications');
+	await page.getByRole('checkbox').first().waitFor();
+}
+
+/** The last onboarding step (→ SPEC §1.5a), in a household made for it. */
+async function openInstallStep(page: Page): Promise<void> {
+	await freshAccount(page);
+	await page.goto('/onboarding/create');
+	await page.getByLabel('Household name').fill('Testgasse 1');
+	await page.getByLabel('Your display name').fill('Fresh');
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await page.waitForURL(/\/onboarding\/tabs$/);
+	await page.goto('/onboarding/install');
+	await page.getByRole('listitem').first().waitFor();
 }
 
 /** [9b] with an amount and a description typed, as it looks just before Save. */
@@ -801,6 +859,55 @@ export const SCREENS: Screen[] = [
 		theme: 'dark',
 		bottom: true
 	},
+	// Which tabs there are, the confirm before one goes, and the order of your
+	// own bar (→ SPEC §14). Nothing is saved; `fewtabs` is what it comes to.
+	{ name: 'settings-features', route: '/(app)/settings', path: '', navigate: openFeatures },
+	{
+		name: 'settings-features-off',
+		route: '/(app)/settings',
+		path: '',
+		navigate: async (page) => {
+			await openFeatures(page);
+			await page.getByRole('dialog').getByRole('checkbox', { name: 'Expenses' }).click();
+			await page.getByRole('dialog', { name: 'Turn off Expenses?' }).waitFor();
+		}
+	},
+	{
+		name: 'settings-tab-order',
+		route: '/(app)/settings',
+		path: '',
+		navigate: async (page) => {
+			await page.goto('/settings');
+			await page.getByRole('button', { name: 'Tab order' }).click();
+			await page.getByRole('dialog', { name: 'Tab order' }).waitFor();
+		}
+	},
+	// Always at home (→ SPEC §4.8): one name entered, one learned.
+	{
+		name: 'settings-staples',
+		route: '/(app)/settings',
+		path: '',
+		navigate: async (page) => {
+			await page.goto('/settings');
+			await page.getByRole('button', { name: 'Always at home' }).click();
+			await page.getByRole('dialog', { name: 'Always at home' }).waitFor();
+		}
+	},
+	{ name: 'home-few-tabs', route: '/(app)/home', path: '/home', account: 'fewtabs' },
+	// Both birthday cards (→ SPEC §15).
+	{
+		name: 'home-birthdays',
+		route: '/(app)/home',
+		path: '/home',
+		account: 'birthdays'
+	},
+	{
+		name: 'home-birthdays-dark',
+		route: '/(app)/home',
+		path: '/home',
+		account: 'birthdays',
+		theme: 'dark'
+	},
 	// A member per colour (`--full-house`): every place that lists the whole
 	// household, at its widest — the standings strip's "+4", the leaderboard,
 	// the roster, and the colour picker with seven of eight taken.
@@ -971,6 +1078,23 @@ export const SCREENS: Screen[] = [
 		fullPage: true
 	},
 	{
+		name: 'onboarding-tabs',
+		route: '/onboarding/tabs',
+		path: '',
+		navigate: async (page) => {
+			await freshAccount(page);
+			await page.goto('/onboarding/create');
+			await page.getByLabel('Household name').fill('Testgasse 1');
+			await page.getByLabel('Your display name').fill('Fresh');
+			await page.getByRole('button', { name: 'Continue' }).click();
+			await page.waitForURL(/\/onboarding\/tabs$/);
+			await page.getByRole('heading', { name: 'What do you need?' }).waitFor();
+			// One off, so the picture shows both states.
+			await page.getByRole('checkbox', { name: 'Expenses' }).uncheck();
+		},
+		fullPage: true
+	},
+	{
 		name: 'onboarding-invite',
 		route: '/onboarding/invite',
 		path: '',
@@ -980,10 +1104,43 @@ export const SCREENS: Screen[] = [
 			await page.getByLabel('Household name').fill('Testgasse 1');
 			await page.getByLabel('Your display name').fill('Fresh');
 			await page.getByRole('button', { name: 'Continue' }).click();
+			await page.waitForURL(/\/onboarding\/tabs$/);
+			await page.getByRole('button', { name: 'Continue' }).click();
 			await page.waitForURL(/\/onboarding\/invite$/);
 			await page.locator('.code').waitFor();
 		},
 		mask: ['.code', '.link .url'],
+		fullPage: true
+	},
+	// With a stand-in for the browser's push, which this Chromium hasn't got.
+	{
+		name: 'onboarding-notifications',
+		route: '/onboarding/notifications',
+		path: '',
+		navigate: openNotificationsStep,
+		fullPage: true
+	},
+	// The same step as two phones see it: no offer from the browser (what this
+	// Chromium always says), and an iPhone. It only needs a household to exist.
+	{
+		name: 'onboarding-install',
+		route: '/onboarding/install',
+		path: '',
+		navigate: openInstallStep,
+		fullPage: true
+	},
+	{
+		name: 'onboarding-install-ios',
+		route: '/onboarding/install',
+		path: '',
+		navigate: async (page) => {
+			await page.addInitScript(() =>
+				Object.defineProperty(navigator, 'userAgent', {
+					get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)'
+				})
+			);
+			await openInstallStep(page);
+		},
 		fullPage: true
 	},
 	{

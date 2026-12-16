@@ -1,7 +1,7 @@
 <!--
 	Edit your profile [6a] — the name and colour every avatar, chip and feed row
 	in the household paints you with, and an optional birthday (day and month,
-	no year) that only Home's raccoon reads (→ `utils/raccoon`).
+	no year; → SPEC §15).
 
 	Colours are the household's scarce resource, so the picker greys out the ones
 	housemates already wear (the same rule onboarding applies, SPEC §1.5) and the
@@ -135,9 +135,7 @@
 			/>
 		</div>
 		{#if birthdayError}
-			<p class="note error" role="alert">{birthdayError}</p>
-		{:else}
-			<p class="note">{m.settings.profile.birthdayNote}</p>
+			<p class="error" role="alert">{birthdayError}</p>
 		{/if}
 
 		<Button type="submit" disabled={submitting || !name.trim()}>{m.common.saveChanges}</Button>
@@ -167,14 +165,10 @@
 		gap: 12px;
 	}
 
-	.note {
+	.error {
 		margin: 8px 0 0;
 		font-size: var(--fs-13);
 		line-height: 1.4;
-		color: var(--text-4);
-	}
-
-	.note.error {
 		color: var(--danger);
 	}
 

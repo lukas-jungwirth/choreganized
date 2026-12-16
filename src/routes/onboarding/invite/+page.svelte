@@ -65,7 +65,7 @@
 	{#if data.fromMembers}
 		<StepHeader back="/settings/members" backLabel={m.onboarding.invite.backToMembers} />
 	{:else}
-		<StepHeader step={2} />
+		<StepHeader step={3} back="/onboarding/tabs" backLabel={m.onboarding.invite.backToTabs} />
 	{/if}
 
 	<header>
@@ -128,7 +128,7 @@
 		{#if data.fromMembers}
 			<Button href="/settings/members">{m.onboarding.invite.done}</Button>
 		{:else}
-			<Button href="/home">{m.onboarding.invite.moveIn}</Button>
+			<Button href="/onboarding/notifications">{m.onboarding.start.continue}</Button>
 		{/if}
 	</div>
 </Screen>

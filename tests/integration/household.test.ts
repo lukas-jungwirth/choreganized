@@ -21,10 +21,12 @@ import {
 	removeMember,
 	renameHousehold,
 	revokeInviteCode,
+	setNotificationPrefs,
 	transferOwnership,
 	updateProfile
 } from '$lib/server/services/household';
-import { insertUser, makeHousehold } from '../helpers/db';
+import { notificationPrefs } from '$lib/utils/notifications';
+import { insertUser, makeHousehold, memberRow } from '../helpers/db';
 
 function codeOf(error: unknown): string {
 	assert.ok(error instanceof HouseholdError, `expected a HouseholdError, got ${String(error)}`);
@@ -257,5 +259,37 @@ describe('updateProfile', () => {
 
 		assert.throws(() => updateProfile(other.householdId, home.owner.id, profile));
 		assert.equal(listMembers(home.householdId)[0].displayName, 'Owner');
+	});
+});
+
+describe('setNotificationPrefs', () => {
+	it('changes the answers it is given and leaves the others, and the housemates’, alone', () => {
+		const { householdId, owner, members } = makeHousehold({ housemates: ['Elisabeth'] });
+		const before = notificationPrefs(memberRow(owner.id));
+
+		assert.ok(
+			setNotificationPrefs(householdId, owner.id, {
+				notifyShoppingUpdates: true,
+				notifyExpenses: false
+			})
+		);
+		assert.deepEqual(notificationPrefs(memberRow(owner.id)), {
+			...before,
+			notifyShoppingUpdates: true,
+			notifyExpenses: false
+		});
+		assert.deepEqual(notificationPrefs(memberRow(members[1].id)), before);
+	});
+
+	it('writes nothing without an answer, and nothing from another household', () => {
+		const here = makeHousehold();
+		const elsewhere = makeHousehold();
+
+		assert.equal(setNotificationPrefs(here.householdId, here.owner.id, {}), false);
+		assert.equal(
+			setNotificationPrefs(elsewhere.householdId, here.owner.id, { notifyExpenses: false }),
+			false
+		);
+		assert.equal(memberRow(here.owner.id).notifyExpenses, true);
 	});
 });

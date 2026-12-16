@@ -40,6 +40,7 @@ import {
 	SPLIT_MODES
 } from '../../utils/expenses.ts';
 import { RECIPE_DIETS, RECIPE_TAGS } from '../../utils/recipe-tags.ts';
+import type { TabKey } from '../../utils/tabs.ts';
 
 const id = () =>
 	text('id')
@@ -160,6 +161,12 @@ export const households = sqliteTable('households', {
 	splitDefaultMode: text('split_default_mode', { enum: DEFAULT_SPLIT_MODES })
 		.notNull()
 		.default('equal'),
+	/**
+	 * The tabs this household does without, set by the owner (→ SPEC §14).
+	 * Stored as what is *off*, so a tab the app gains later is on for everyone.
+	 * Never all of them: `services/tabs.ts` keeps at least one.
+	 */
+	tabsOff: text('tabs_off', { mode: 'json' }).$type<TabKey[]>().notNull().default([]),
 	createdAt: createdAt()
 });
 
@@ -233,8 +240,9 @@ export const members = sqliteTable(
 		awaySince: text('away_since'),
 		/**
 		 * Optional birthday, `MM-DD` — day and month, never a year, so no age is
-		 * kept. Its only reader is Home's raccoon, which brings a cake that day
-		 * (→ `$lib/utils/raccoon`). `02-29` is shown on 28 February otherwise.
+		 * kept. Home's raccoon brings you a cake that day (→ `$lib/utils/raccoon`),
+		 * and the housemates are reminded before it (→ `birthdayNotices`, SPEC
+		 * §15). `02-29` is kept on 28 February in other years.
 		 */
 		birthday: text('birthday'),
 		/**
@@ -245,6 +253,13 @@ export const members = sqliteTable(
 		 * write a push notification in the language its recipient reads.
 		 */
 		locale: text('locale', { enum: LOCALES }),
+		/**
+		 * The order this member's tab bar is in (→ SPEC §14), every tab listed,
+		 * the household's switched-off ones included so they keep their place.
+		 * NULL = never arranged: the app's own order. Read it through
+		 * `$lib/utils/tabs`, which fills in a tab the list doesn't know yet.
+		 */
+		tabOrder: text('tab_order', { mode: 'json' }).$type<TabKey[]>(),
 		notifyTaskReminders: integer('notify_task_reminders', { mode: 'boolean' })
 			.notNull()
 			.default(true),
@@ -269,6 +284,12 @@ export const members = sqliteTable(
 		 * that is yours, never for the household's in general.
 		 */
 		notifyExpenses: integer('notify_expenses', { mode: 'boolean' }).notNull().default(true),
+		/**
+		 * The heads-up before a housemate's birthday (→ `birthdayNotices`, SPEC
+		 * §15). On by default: it fires a handful of times a year, and a birthday
+		 * missed can't be made up for.
+		 */
+		notifyBirthdays: integer('notify_birthdays', { mode: 'boolean' }).notNull().default(true),
 		joinedAt: integer('joined_at', { mode: 'timestamp_ms' })
 			.notNull()
 			.$defaultFn(() => new Date())
@@ -383,14 +404,16 @@ export const shoppingSuggestions = sqliteTable(
 );
 
 /**
- * The things this household keeps in the cupboard — learned, never declared.
+ * The things this household keeps in the cupboard — learned, or put there by
+ * hand in Settings → Always at home (`pinned`, → DECISIONS #371).
  *
  * Every recipe brings salt, oil and pepper with it, and nobody wants to untick
  * them on the way to the shopping list a hundred times (→ SPEC §4.8). So the
  * ingredient picker [3e] remembers what was left off: `skipCount` goes up each
  * time a name is offered and declined, and from the second time on that name
  * opens unticked. Ticking it again deletes the row — the cupboard is empty
- * again, and the household says so by buying the thing.
+ * again, and the household says so by buying the thing. A `pinned` row is
+ * unticked from the start and outlives being bought: only Settings removes it.
  *
  * Keyed like `shopping_suggestions` (`nameKey` = trimmed + lowercased), which is
  * what makes "Olive oil" in one recipe and "olive oil" in the next one word.
@@ -406,6 +429,8 @@ export const pantryStaples = sqliteTable(
 		nameKey: text('name_key').notNull(),
 		/** How many times it has been offered and left off. */
 		skipCount: integer('skip_count').notNull().default(1),
+		/** Entered by hand: stays until somebody takes it off again. */
+		pinned: integer('pinned', { mode: 'boolean' }).notNull().default(false),
 		lastSkippedAt: integer('last_skipped_at', { mode: 'timestamp_ms' })
 			.notNull()
 			.$defaultFn(() => new Date())
@@ -624,7 +649,11 @@ export const meals = sqliteTable(
 		householdId: text('household_id')
 			.notNull()
 			.references(() => households.id, { onDelete: 'cascade' }),
-		/** 'YYYY-MM-DD', household-local. A day holds one meal per slot. */
+		/**
+		 * 'YYYY-MM-DD', household-local. A slot can hold several dishes — a salad
+		 * and a main for dinner — each its own row, in the order they were
+		 * planned (→ DECISIONS #358).
+		 */
 		date: text('date').notNull(),
 		/**
 		 * Which meal of the day this is (→ `$lib/utils/meals`). Defaulted to
@@ -645,7 +674,7 @@ export const meals = sqliteTable(
 		}),
 		createdAt: createdAt()
 	},
-	(t) => [uniqueIndex('meals_household_date_slot_unique').on(t.householdId, t.date, t.slot)]
+	(t) => [index('meals_household_date_idx').on(t.householdId, t.date)]
 );
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -777,6 +806,39 @@ export const holidayNotices = sqliteTable(
 		// One row per member per closure — the upsert's conflict target, and the
 		// index the banner's read uses.
 		uniqueIndex('holiday_notices_member_closure_unique').on(t.memberId, t.closureDate)
+	]
+);
+
+/**
+ * Who has been told about whose birthday (→ SPEC §15, `services/birthdays.ts`).
+ *
+ * Only the push needs a row; the card on Home is worked out from the calendar.
+ * One per reader **and** birthday person, not per reader and day: two members
+ * can share a birthday, and one who adds theirs after the morning's push went
+ * out still has to be announced.
+ */
+export const birthdayNotices = sqliteTable(
+	'birthday_notices',
+	{
+		id: id(),
+		householdId: text('household_id')
+			.notNull()
+			.references(() => households.id, { onDelete: 'cascade' }),
+		/** Who was told. */
+		memberId: text('member_id')
+			.notNull()
+			.references(() => members.id, { onDelete: 'cascade' }),
+		/** Whose birthday it is. */
+		celebrantId: text('celebrant_id')
+			.notNull()
+			.references(() => members.id, { onDelete: 'cascade' }),
+		/** The day it is kept on this year, 'YYYY-MM-DD'. */
+		birthdayDate: text('birthday_date').notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [
+		// The claim's conflict target: a pair is told once per birthday.
+		uniqueIndex('birthday_notices_once_unique').on(t.memberId, t.celebrantId, t.birthdayDate)
 	]
 );
 

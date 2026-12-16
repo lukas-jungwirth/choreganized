@@ -215,13 +215,17 @@ for the sorting pass, → plans 40, 41) for the screens
 marked `account: 'cookbook'`; `e2e/recipe-filters.spec.ts` only reads it — a filter is a URL —
 and does its writing on `owner`. A sixth, `cook`, is seeded with `--long-step` (a risotto
 with a 400-character step, → plan 47, DECISIONS #339) for the cook-mode screens marked
-`account: 'cook'` (the long step), and read by `e2e/cooking.spec.ts`. No screenshot has a
+`account: 'cook'` (the long step), and read by `e2e/cooking.spec.ts`. A seventh,
+`fewtabs`, has Cooking and Tasks turned off by the setup (→ SPEC §14, DECISIONS #361) and is
+screenshotted only. An eighth, `birthdays` (`--full-house --birthdays`), has two housemates'
+birthday today and a third's tomorrow (→ SPEC §15); `e2e/birthdays.spec.ts`
+only reads it. No screenshot has a
 running timer: `settle` waits for an idle network and timed out with a ring running. Tests are
 serial (`workers: 1`) because they share a server and, within `e2e`, a household.
 
 Find things the way a user does — `getByRole`, `getByLabel`, `getByPlaceholder` — with the
 English copy from `en.ts`. A test that switches language switches it back in a `finally`. The
-seeded names live in `tests/e2e/accounts.ts`. Anything a test leaves on every screen of the
+seeded names live in `tests/e2e/accounts.ts`, the rows in `src/lib/server/demo/`. Anything a test leaves on every screen of the
 shared household is undone in an `afterEach`, passed or failed: a cook timer left running puts
 its bar over later specs' pages (→ DECISIONS #263).
 
@@ -309,6 +313,11 @@ curl -c jar -H 'Origin: http://localhost:5180' -H 'Content-Type: application/jso
 #    fetch('/api/auth/sign-in/email', { method:'POST', headers:{'Content-Type':'application/json'},
 #           body: JSON.stringify({ email:'verify@example.test', password:'verify-password' }) })
 ```
+
+**Push in the browser tests**: headless Chromium blocks notifications, so by default every screen
+behaves as if they were blocked. `canGetPush(page, answer)` (`tests/e2e/push-device.ts`) stands in
+for the permission dialog and the push service. The e2e server has a public VAPID key and no private
+one, so subscribing works and nothing is ever sent.
 
 No more editing `auth.ts` with a `TEMP-VERIFY` marker. The server warns on its first line
 whenever the flag is on, and `scripts/smoke.ts` asserts it is **off** on every deploy.

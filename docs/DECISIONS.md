@@ -98,7 +98,7 @@ Agents: when you make a judgment call that isn't in SPEC/ARCHITECTURE, **append 
 28. **One CTA on the invite screen, labelled "Move in"** — [5d] offers "Go to Choreganized" and
     "I'll invite them later", but both navigate to Home, so the second is a decoy; the invite
     screen also stays reachable from Settings → Members, so nothing is lost by skipping it.
-    "Move in" continues the "Set up your home" metaphor. When plan 10 links here from Settings
+    "Move in" continues the "Set up your home" metaphor (since #366 the button of the install step). When plan 10 links here from Settings
     the label should read "Done" — you already live there.
 29. **"Share invite" only renders where Web Share exists.** `navigator.share` opens the OS share
     sheet (WhatsApp, Signal, AirDrop) on phones — genuinely different from copying a link. Most
@@ -282,7 +282,8 @@ Agents: when you make a judgment call that isn't in SPEC/ARCHITECTURE, **append 
     offline" page when that fails. Caching rendered pages would be the other reading, and it
     buys a household staring at yesterday's shopping list believing it — plus one member's data
     sitting on the device after they sign out. There are no offline mutations in v1 (SPEC §8),
-    so there is nothing an offline page could usefully do anyway.
+    so there is nothing an offline page could usefully do anyway. _(Pages are kept since #368,
+    which answers both objections. The rest stands.)_
     Two follow-ons: the worker does **not** `skipWaiting()` (an open tab is still lazy-loading
     the previous build's chunks; the new worker takes over when the last tab closes, which is
     also when its `activate` deletes the old cache — verified), and the offline page is the one
@@ -5295,3 +5296,228 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      linked where a step's link names it, both without words where it names neither. "Rot-
      und Weißwein", "Mac and Cheese Sauce" and "Salz oder Pfeffer" stay one row, and a tidy
      keeps the household's rows as they are. Linking two words to one row already worked.
+
+358. **A meal holds several dishes** (2026-12-08; Lukas: "a salad and a main dish for dinner").
+     The `UNIQUE(household, date, slot)` from #126 is gone (migration 0033); a row is a dish.
+     `planMeal` adds unless it was given the dish being edited, so the plan sheet's "Replaces
+     {name}" became "Served with {names}" and nothing on a day is overwritten any more. Defaults
+     chosen with Lukas: a cook per dish (one makes the salad, the other the main); the first
+     dish planned leads — Home's card shows "Schnitzel + Salad" with its photo, link and cook,
+     and "+N more today" counts other meals' dishes only; a meal of several dishes is tagged
+     once in the week, and a dinner-only day stays untagged. A new dish opens on dinner from an
+     empty day, on the tapped dish's meal from "Add another dish", and on the recipe's tagged
+     meal from "Add to plan" (`slotForRecipe`, replacing `nextFreeSlot`), so a salad joins
+     dinner rather than landing on a free lunch. The shopping pick stays one per dish; cook mode
+     stays one recipe.
+359. **At most one legendary raccoon a day** (2026-12-15; Lukas met two surprise visitors in one
+     day; → SPEC §2, `services/raccoons` `metLegendaryToday`). Each slot rolls on its own (#257),
+     so a day could bring two, and the midnight raccoon one more. Now a surprise visitor stays
+     away once the member has met any ★★★ raccoon that day; the slot shows its everyday pose.
+     - **Met, not drawn**: it reads the album's sightings. Capping the rolls alone would let a
+       visitor nobody saw, or a midnight raccoon on one night in three, use up the day, and cut
+       the visitors' odds by a third. For someone who looks in all three slots they barely move.
+     - **The slot still holds still**: the current slot's own sighting doesn't count, so a
+       reload keeps the visitor. The night before counts as today, because it is dated by the
+       evening it began and the midnight raccoon is met after 00:00.
+     - Two in a row on either side of midnight (thief at 20:00, midnight raccoon at 00:30) are
+       two days, and stay possible.
+360. **A started timer says when it rings and when it may not** (Lukas 2026-12-15, after one stayed
+     silent during a YouTube video; → SPEC §4.6, `components/cooking/TimerWarningSheet.svelte`,
+     `lib/timer-warning.ts`, sketch `design/sketches/timer-warning.html`).
+     - **No way to the phone's own alarm, checked again.** Chrome opens only activities that declare
+       the `BROWSABLE` category; AOSP's clock doesn't for `SET_TIMER`, and asks for the `SET_ALARM`
+       permission, which Chrome doesn't hold. Notification Triggers was ended, and
+       `navigator.audioSession` is Safari's alone. What would work is a small Android app of our own,
+       or an Apple Shortcut each person builds by hand (untried). Neither is worth it for this.
+     - **Why the video won is not proven.** Chrome asks Android for the sound only once a track can
+       be heard, so the wait holds nothing; refused at the ring, it pauses the track. Android 17
+       also silences background apps more strictly, and a video can push the app out of memory.
+     - **Over the running timer, not before it**: a question first would cost the seconds the timer
+       is for. The title says it runs because the sheet covers the ring.
+     - **One sheet, sorted by phone.** `canTrack`, the test the track itself starts by, decides
+       which group a locked phone is in, so the list follows if iPhones ever get the track. One
+       list for everybody would be wrong for one of them.
+     - **"Swiped away", not "closed"**: leaving the app on Android keeps the track, swiping it away
+       doesn't. Lukas read the first draft's "closed" as the former, rightly. The swipe is how the
+       track works, not something heard on a phone yet.
+     - **Remembered per device**, like the push prompt: what it says depends on the phone.
+     - **Nothing about notifications being off** (Lukas, the same day, on seeing it): the line
+       "you won't hear about it at all" is gone, and so is the promise of one on such a device.
+361. **The owner decides which tabs there are, every member their order** (2026-12-15; Lukas). First
+     proposed as one personal setting (hide and order your own bar). Lukas asked how a tab then
+     ever goes for everyone, and it couldn't: each member would have to hide it, and a housemate
+     could still put you in an expense on a tab you don't see. So on/off is the household's and the
+     owner's, like the name and the AI keys; only the order is yours. What that costs: you can't
+     hide a tab your housemates use, only drag it to the end.
+     - `households.tabsOff` stores what is **off**, so a tab the app gains later is on for everyone;
+       `members.tabOrder` is null until touched and keeps switched-off tabs in their place
+       (`$lib/utils/tabs`, migration 0034).
+     - Closed in one place: `requireMember` knows the route, so it sends every load and action under
+       an off tab Home. The sweeps (`reminders`, `holidays`, `expense-recurrences`) ask `isTabOff`.
+     - Turning Expenses on skips the occurrences missed, and turning Tasks on marks what slipped as
+       nudged: a backlog of rents or a burst of pushes is nobody's wish.
+     - The album still counts the two reminder raccoons, which a household without Tasks can't
+       meet; not worth an album size per household.
+     - "Features" / "Bereiche", not "Tabs": it turns off more than a tab. The onboarding step for
+       it comes later, at Lukas's request (→ #362).
+362. **Creating a household asks which tabs it needs** (2026-12-15; Lukas, on a picture of it). The
+     step sits between "Set up your home" and the invite, so there are three now, and has no frame
+     in the design.
+     - **After the household is made, not before:** the answer needs somewhere to be stored, and
+       whoever closes the app halfway simply has everything on.
+     - **No "Skip":** Continue with nothing touched does the same thing (cf. #28, one way out).
+     - **No "Home is always there" line here**, on Lukas's word. Settings → Features keeps it.
+     - `setTabs` stores the whole choice in one go and shares its rules with `setTab`; the rows are
+       one component, `shell/TabSwitches`.
+     - The invite step and the invite landing no longer name the shopping list, tasks and meal
+       plan: the household may not have them. The landing also stopped saying "with Google", since
+       an email code works too (#178).
+363. **The timer warning promises the open app and nothing more** (Lukas 2026-12-15, after his
+     phone paused the track during a timer; replaces #360's "one sheet, sorted by phone"). #360
+     listed a locked phone and another app under "Normally rings" on Android, because the track had
+     rung there. A track the system can pause is not a promise, so both moved down, every phone
+     gets the same list, and "swiped away" is "closed" again: with no case that rings in the
+     background, the difference no longer matters. The track stays, since it often does ring;
+     the line under the group says "perhaps only the notification" for that reason.
+364. **A track the phone paused catches up with the clock** (2026-12-15; found while looking into
+     Lukas's paused track; → `AlarmTrack` `#catchUp`). A paused track resumed where it stood, so a
+     three-minute call made the ring three minutes late, even with the app open: the live alarm
+     saw a playing track and stood down. On resuming it now jumps to where the clock is, past zero
+     straight to the ring, and more than 10 minutes past it stays quiet. Once the live alarm has
+     rung in its place the track is dropped, so it can't ring again later.
+     - **Not resumed by force.** What paused it is unknown, and restarting a track from a hidden
+       page is what Android 17 restricts. Coming back to the app and tapping still starts a new one.
+365. **The test environment can fill, empty and restart a household** (2026-12-15; Lukas, who wanted
+     to see every part empty, with data, and from onboarding). SPEC §12 "Test environment".
+     - **Two locks, both on the server:** admin mode, and a server whose data is there to be thrown
+       away (`hasTestTools`: `APP_STAGE=test`, a dev server, or the browser tests). On the
+       household's deploy the group is not drawn and its actions are a 404, for an admin too.
+       `test-tools-guard.test.ts` holds that.
+     - **The demo data moved into the app**, `server/demo/`, one function per tab, because the
+       image ships no `scripts/`. `npm run db:seed` writes the same rows through it; every flag's
+       database was compared before and after the split, row for row.
+     - **Fill replaces, the script adds.** A button should give the same screen every time; the
+       script still never touches what is there (#25).
+     - **Empty means "as onboarding leaves it"**: the three first lists come back, the default
+       split is equal, and guests go with the expenses.
+     - **Start over deletes the household for everyone in it.** Accounts stay, so joining can be
+       tried again as well as creating. The demo housemates' accounts go: nobody can sign in to
+       them. The browser's own memory (`localStorage`) is cleared too, or the install and
+       notification hints dismissed the first time would be missing from the second.
+     - **The AI keys come along** (Lukas): they wait up to 30 days in `verification`, Better Auth's
+       table for things kept per account that expire, and move to the next household the same
+       person creates. A column or table of their own would be a migration on the household's
+       database for something only the test one uses. Only the keys and their models: the AI
+       instructions are the household's, and start over with it.
+     - The raccoon album is left alone by Fill and Empty (it belongs to no tab) and starts over
+       with the membership.
+366. **Installing is asked once at the end of onboarding, and the browser's offer is caught
+     app-wide** (2026-12-15; Lukas, after the card on Home came and went). Chromium fires
+     `beforeinstallprompt` once per page load, and only `InstallPrompt` on Home listened: an offer
+     made on the login page or another tab was lost, and leaving Home forgot it.
+     - **A page can't force an install.** Chromium's dialog needs its offer and a tap; Safari and
+       Firefox have no dialog at all, so they get steps to follow. `navigator.install()` and the
+       `<install>` element were still origin trials when this was built.
+     - **At the end, not the start:** an installed iPhone app keeps its own cookies (→ #178), so
+       installing first would mean onboarding twice, and losing the invite code.
+     - **Outside the "step x of 3"**, since joining has no count and the installed app skips it.
+       The invite's button is "Continue" now; "Move in" (#28) moved to the end of this step.
+     - **"Later" holds for the visit, "Not now" on Home for good**, and Settings → This device has
+       the way back from both. Installing no longer counts as "Not now", so a browser whose app
+       was removed may ask again.
+     - **An iPhone gets no card on Home.** Three steps are too much for one; onboarding and
+       Settings have them.
+     - **"Already installed" can't be told from "can't install"** in a browser tab: both simply
+       make no offer. The note under the menu steps says both.
+367. **Housemates are reminded of a birthday the day before, or on the last shopping day**
+     (2026-12-15; Lukas, on `design/sketches/birthday-reminders.html`; SPEC §15). One push and a
+     card that stays until the birthday is over, to everyone but the birthday person.
+     - **The last shopping day** because the day before a Monday is a Sunday, when a present or a
+       cake can no longer be bought. `utils/holidays.ts` already knew which days those are.
+     - **Amends #216**, which never sent a birthday to housemates. They still never get the column,
+       only the name and the day once the reminder is due. Birthdays entered before this count too.
+     - **No note under the birthday fields** (Lukas): the old one about the raccoon is gone, and
+       none says that the others are told.
+     - **The push is claimed per birthday person, not per day**, so members can share a day and one
+       who adds theirs at noon is still announced.
+     - **Away members are told**: the pause is about chores (#60), and you can congratulate from
+       anywhere. No push on the day itself, and no way to dismiss the card: it is up for two or
+       three days a year per housemate.
+     - **The shopping list gets no "add a cake" shortcut**: the birthday person reads that list.
+368. **Offline shows what was there, read only** (Lukas 2026-12-15; replaces #56's "never pages").
+     #56 had two objections to keeping pages: a household believing yesterday's list, and data left
+     on the phone after signing out. The bar with the time answers the first, deleting the copies
+     on sign-out the second.
+     - **No ticking off offline**, on Lukas's word. It was offered as a second step (ticks kept on
+       the phone and sent later) and the answer was read only. So the list can be read in the shop and
+       ticked once there is signal.
+     - **The main tabs and what was opened, not the whole cookbook**: people mostly cook at home
+       with Wi-Fi, and it would need a download of its own.
+     - **Whole documents rather than data.** After a tap inside the app the browser has only the
+       part of the data that changed, so a copy is fetched again in full. One small extra request
+       per screen, and offline there is nothing but ordinary pages to open.
+     - **Changes are refused in one place**, a capture listener on the window, not in fifty forms:
+       a form added later is covered without knowing about it. Buttons are faded, not `disabled`,
+       so a tap can say why.
+     - **Asking first on coming back.** `refetchOnFocus` used to refetch blindly, and a failed
+       refetch makes SvelteKit load the page again: unlocking the phone with no signal replaced the
+       recipe on screen with "You're offline". Now `/api/health` is asked first.
+     - **Timers are noted on the phone** (`localStorage`, by when each ends). Offline every change
+       of screen is a new document, and the list in a copy could bring back a stopped timer.
+       Stopping one offline is noted too (`timer-client`) and sent on later. Before, the DELETE
+       was simply lost, and the stopped timer came back with the next load. It is noted before
+       the server is asked, so closing the app right after loses nothing, and sent on the next time
+       the app opens with a connection. Paused timers are noted as well: they exist on no server.
+     - **Old copies are renewed only by the worker of the build the server runs.** Two deploys in a
+       row otherwise had the worker in between fetch them all again on every screen, and file them
+       where it didn't look.
+     - **Copies survive a deploy**: they are fetched again from the new build before the old goes.
+       A copy whose build's scripts aren't on the phone yet is never opened: it would be a page
+       without a script or a style.
+     - **No deadline on data requests.** The first version failed one after 3 seconds in the
+       service worker. On a slow line that looped (the copy's own catching-up was cut off, which
+       loaded the page again), or ended on SvelteKit's error page. Now the page itself opens the
+       copy after 3 seconds, and the catching-up takes as long as it takes.
+     - Recipe photos are not copied: `/api/uploads` is already cached by the browser for a year.
+369. **Onboarding asks which notifications you want, then for the permission** (2026-12-16; Lukas, on
+     `design/sketches/onboarding-notifications.html`; SPEC §1.5b). Until then only a card on Home
+     asked, and it promised "A nudge the morning a task is due. Nothing else.", which had stopped
+     being true with expenses, birthdays and shop closing days.
+     - **The switches come with the question** rather than staying in Settings: they say what you
+       would be agreeing to. That matters because "Block" can't be asked again, only undone in the
+       browser's settings.
+     - **Before installing, not after.** The install step ends in another window or, on an iPhone, in
+       another app; what comes after it would not be seen.
+     - **An iPhone is asked in the installed app**, by Home's card: Safari has no push before that.
+       The card opens the same screen instead of the bare dialog, so there is one place that asks.
+     - **The dialog is opened while the form is on its way**, not after it: a browser only opens it
+       straight from a tap.
+     - **All switches off counts as "no"** on this device, so Home's card doesn't ask again.
+     - **"Later" is for the visit**, like the install step's (#366).
+     - **The e2e server got a public VAPID key** without its private half: the browser side can be
+       tested, and nothing can be sent.
+370. **The whole grip drags, and the tab order has arrows** (Lukas 2026-12-16: "schwer zu erreichen
+     weils zu klein ist"). The grip was 44px wide and looked fine in the code, but
+     `svelte-dnd-action` refuses a press on a form control (anything with a `value`), and every
+     grip was a `<button>`: only the 18px icon inside it answered. A list's items and a recipe's
+     ingredients had it too, and from the keyboard none of the three worked at all.
+     - **One `ui/DragGrip`**, a `<span role="button">`, instead of three copies.
+       `tests/conventions/drag-grip.test.ts` keeps `use:dragHandle` in it. The tests that existed
+       pressed the exact middle, which was the one spot that worked.
+     - **In the tab order the whole row is the grip**, since there is nothing on it to tap, and
+       arrows do the same without dragging. They are Manage lists' arrows (#44), now shared as
+       `ui/MoveArrows` and 44px wide there too, up from 36.
+     - **No arrows on a list's items or a recipe's ingredients**: those rows are full and long, and
+       their trouble was the grip.
+     - Putting a row down from the keyboard sends `consider` and never `finalize`, so whatever
+       notes a drag in hand has to read the trigger.
+371. **"Always at home" can be seen and entered** (Lukas 2026-12-16; adds to #123, which only
+     learned). He asked how the app knows and whether he could set it. Nothing showed what had
+     been learned, so a wrong guess could only be undone by meeting it in a recipe.
+     - **Entered names stay when they are bought** (`pinned`); learned ones go, as before. Somebody
+       who writes "olive oil" has made a statement, and one empty bottle doesn't take it back.
+     - **The sheet marks what was learned**, because the two behave differently.
+     - **The field offers the recipes' own names.** The match is the exact name, so "Öl" does
+       nothing for a recipe that says "Olivenöl". No looser match: "Öl" would then also leave off
+       the sesame oil nobody has.
+     - **Every member, not only the owner**: anyone could teach it before by unticking.

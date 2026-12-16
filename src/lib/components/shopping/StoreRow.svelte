@@ -11,11 +11,10 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import ListIcon from '$lib/components/shopping/ListIcon.svelte';
+	import MoveArrows from '$lib/components/ui/MoveArrows.svelte';
 	import { messages } from '$lib/i18n';
 	import type { StoreSummary } from '$lib/server/services/shopping';
-	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import ChevronUp from '@lucide/svelte/icons/chevron-up';
 
 	type Props = {
 		store: StoreSummary;
@@ -57,24 +56,12 @@
 
 	<form class="move" method="POST" action="?/move" use:enhance>
 		<input type="hidden" name="id" value={store.id} />
-		<button
-			type="submit"
-			name="direction"
-			value="up"
-			disabled={first}
-			aria-label={m.shopping.stores.moveUp(store.name)}
-		>
-			<ChevronUp size={17} strokeWidth={2.2} />
-		</button>
-		<button
-			type="submit"
-			name="direction"
-			value="down"
-			disabled={last}
-			aria-label={m.shopping.stores.moveDown(store.name)}
-		>
-			<ChevronDown size={17} strokeWidth={2.2} />
-		</button>
+		<MoveArrows
+			{first}
+			{last}
+			upLabel={m.shopping.stores.moveUp(store.name)}
+			downLabel={m.shopping.stores.moveDown(store.name)}
+		/>
 	</form>
 </li>
 
@@ -161,27 +148,7 @@
 		flex: none;
 		align-items: center;
 		margin: 12px 0;
-		padding: 0 8px 0 6px;
+		padding: 0 4px;
 		border-left: 1px solid var(--divider);
-	}
-
-	.move button {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		flex: none;
-		width: 36px;
-		height: 44px;
-		border-radius: 10px;
-		color: var(--text-4);
-	}
-
-	.move button:disabled {
-		opacity: 0.3;
-		cursor: default;
-	}
-
-	.move button:active:not(:disabled) {
-		background: var(--field);
 	}
 </style>

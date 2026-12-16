@@ -21,6 +21,7 @@ user ─┬─ session / account / verification        (Better Auth)
                   │           │   outlives it)                └─ expense_recurrence_shares
                   │           └─ (payer and people of a series)
                   ├─ holiday_notices             (per member × shop closure)
+                  ├─ birthday_notices            (per member × housemate's birthday)
                   └─ raccoon_sightings           (per member × Home raccoon, the album)
 ```
 
@@ -55,6 +56,9 @@ user ─┬─ session / account / verification        (Better Auth)
 - `aiInstructions` (migration 0015, → plan 22): the household's standing instructions for every
   AI import, ≤ 300 chars, whitespace collapsed and control/bidi characters stripped on write
   (`$lib/ai.ts` `cleanInstructions`); `NULL` = none. Owner-only, like the connections.
+- `tabsOff` (JSON, migration 0034, → SPEC §14, [DECISIONS #361](DECISIONS.md)): the tabs the
+  household does without, as what is **off**, default `[]`. Owner-only, never all four
+  (`services/tabs.ts` `setTab`). Ask `isTabOff(householdId, tab)`.
 - ~~`recipeWording`~~ (migration 0016, → plan 24) was **dropped by migration 0030** (plan 44,
   DECISIONS #317). Recipes imported with it keep their names.
 
@@ -94,12 +98,16 @@ user ─┬─ session / account / verification        (Better Auth)
   and of the `(app)` layout load (pages reach it through `parent()`); it is idempotent (the clear wins once). A
   pause from before the column (`awaySince` NULL) moves nothing and is only cleared.
 - `birthday`: optional `MM-DD` — day and month, never a year, so no age is kept. Set in the
-  profile sheet; its only reader is Home's raccoon (`lib/utils/raccoon.ts`). Your own only:
-  `listMembers` doesn't select it, so housemates never receive it.
+  profile sheet; read by Home's raccoon (`lib/utils/raccoon.ts`) and by the housemates' reminder
+  (`services/birthdays.ts`, → SPEC §15). `listMembers` doesn't select it: housemates receive a
+  name and a day once the reminder is due, never the column.
+- `tabOrder` (JSON, migration 0034, → SPEC §14): the member's own order of all four tabs,
+  switched-off ones included; `NULL` = never arranged. Read it through `lib/utils/tabs.ts`, which
+  fills in a tab the list doesn't know.
 - Notification prefs live here (not on `user`) because they're household-app concerns.
   `notifyShopClosures` (→ `holiday_notices`, SPEC §3.6) defaults **on**, unlike
   `notifyShoppingUpdates` beside it: it fires around a dozen times a year rather than a dozen
-  times a week.
+  times a week. `notifyBirthdays` (→ `birthday_notices`, SPEC §15) defaults on for the same reason.
 - `locale`: `'en' | 'de' | NULL`. **NULL is a setting, not an absence** — it is Settings'
   "System" option, meaning "follow whatever device I'm on", which is what lets
   `hooks.server.ts` fall through to the `locale` cookie and then `Accept-Language`. On the
@@ -161,7 +169,9 @@ user ─┬─ session / account / verification        (Better Auth)
 - `pantry_staples` is the same shape as `shopping_suggestions` doing the opposite job: the names
   this household **doesn't** need to buy. Nobody fills in a pantry inventory, so it is learned
   from the ingredient picker (§4.8) — `skipCount` goes up each time a name is offered and left
-  off, and from the second time on it opens unticked; ticking it deletes the row. Same
+  off, and from the second time on it opens unticked; ticking it deletes the row. `pinned`
+  (migration 0036) is a name entered in Settings → Always at home: unticked whatever its
+  `skipCount`, and never deleted by ticking it (→ [DECISIONS #371](DECISIONS.md)). Same
   `nameKey` (trimmed + lowercased), same unique index per household
   (→ [DECISIONS #123](DECISIONS.md)).
 - `quantity REAL` + `unit TEXT` both optional — "Tomatoes ×6", "Oat milk 2 L", or bare names.
@@ -267,14 +277,15 @@ sortOrder)` with `UNIQUE(step_id, ingredient_id, phrase)` (migration 0029, → p
 
 ### `meals`
 
-- `UNIQUE(householdId, date, slot)` — a day holds **one meal per slot**, `slot` being
-  `breakfast | lunch | dinner | snack` (`$lib/utils/meals`, → DECISIONS #126). Planning onto an
-  occupied slot replaces (upsert). The column was added in migration 0009 with
-  `DEFAULT 'dinner'`, which is what every row written while the day held one meal was — no
-  backfill script, and no row that means something different afterwards than it did before.
-- Moving a meal to another slot is an upsert on the new `(date, slot)` plus a delete of the row
-  it came from, in one transaction (`planMeal`, which takes the edited `mealId` for exactly
-  this). Removing is by meal id, not by day.
+- A row is one **dish**: `slot` is `breakfast | lunch | dinner | snack` (`$lib/utils/meals`,
+  → DECISIONS #126), and a slot holds as many dishes as are planned on it — a salad and a main
+  for dinner (→ DECISIONS #358). Index `(householdId, date)`; the `UNIQUE(householdId, date,
+slot)` that made a slot hold one meal was dropped in migration 0033. Dishes of one slot list
+  in planned order (`createdAt`, then `id`). The column was added in migration 0009 with
+  `DEFAULT 'dinner'`, which is what every row written while the day held one meal was.
+- `planMeal` with a `mealId` rewrites that row in place (slot and date too, so changing the slot
+  moves it); without one — or when that id is gone or another household's — it inserts. Nothing
+  already planned is ever replaced. Removing is by meal id, not by day or slot.
 - Either `recipeId` (library meal) or `title` ("cook something not saved"); when both exist,
   `title` is the display fallback after recipe deletion. App ensures at least one is set:
   planning a recipe writes its name into `title` as the snapshot, and `deleteRecipe` refreshes
@@ -377,6 +388,15 @@ hiddenUntil IS NULL`) in the same statement that inserts it, which is what makes
 Per member, not per household: one person tapping dismiss must not silence the housemate who is
 actually doing the shopping. Rows for closures already under way are unreadable by definition
 and are deleted by the morning sweep, so the table stays at a couple of dozen rows a year.
+
+### `birthday_notices` (→ [SPEC §15](SPEC.md))
+
+Who has been told about whose birthday: one row per **reader × birthday person × day**
+(`memberId`, `celebrantId`, `birthdayDate`, unique together), inserted before the push goes out, so
+the row is the idempotency flag. Keyed by the person and not only by the day, because members can
+share a birthday and one of them may add theirs after the morning's push. The card on Home has no
+row: it is worked out from `members.birthday` and the calendar. Rows for days that have passed are
+deleted by the next sweep that has something to announce.
 
 ### `raccoon_sightings` (→ plan 35, SPEC §6)
 
@@ -527,7 +547,9 @@ verified field-by-field against 1.6.23's generated reference in plan 00 — all 
 (migration 0001). `verification` also holds the OAuth state during the Google round-trip, so
 it's live from the first sign-in. Since plan 31 it also holds the email sign-in codes
 (identifier `sign-in-otp-<email>`, value the **hashed** code plus its attempt count, 10-minute
-expiry → DECISIONS #178). No table of its own. After a Better Auth upgrade, re-run the diff:
+expiry → DECISIONS #178). No table of its own. On the test environment it also holds the AI keys
+between "Start over" and the next household (identifier `test-tools-ai:<userId>`, 30 days, plain
+like `ai_connections` → DECISIONS #365). After a Better Auth upgrade, re-run the diff:
 `npx @better-auth/cli generate` cannot read `auth.ts` (SvelteKit's `$app`/`$env` modules don't
 resolve outside Vite) — point it at a throwaway config with the same options minus those
 imports, and compare its output to `schema.ts`.
@@ -547,6 +569,9 @@ if localNow >= today 08:00:
   shop closure: a run of shut days starting within 3 days (→ utils/holidays.ts) → one push per
                 member, claimed in holiday_notices (skip away members, unclaimed; skip anyone
                 who has hidden it, and anyone with notifyShopClosures off — claimed)
+  birthdays:   each coming birthday whose reminder day (→ utils/birthday.ts) has been reached →
+                one push per reader and day, claimed per person in birthday_notices (never the
+                birthday person; away members too; notifyBirthdays off — claimed, not sent)
 timers: cook_timers where endsAt <= now and notifiedAt/canceledAt IS NULL → push, set notifiedAt
 feedback: rows with issue_number IS NULL and next_attempt_at <= now → create the issue, store
           the number (household-blind: "GitHub was down" is not a time of day)

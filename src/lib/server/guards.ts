@@ -8,6 +8,9 @@ import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import { catalog } from '$lib/i18n';
 import { adminMode } from './admin';
 import type { Member } from './db/schema';
+import { isTabOff } from './services/household';
+import { hasTestTools } from './stage';
+import { tabOfRoute, type TabKey } from '$lib/utils/tabs';
 
 export type SessionUser = NonNullable<App.Locals['user']>;
 
@@ -25,12 +28,28 @@ export function requireUser(event: RequestEvent): SessionUser {
 	return user;
 }
 
-/** Signed-in user *with* a household membership, or redirect to onboarding. */
+/**
+ * Signed-in user *with* a household membership, or redirect to onboarding.
+ *
+ * Also the one place a switched-off tab is closed (→ SPEC §14): every load and
+ * action under it starts here, so an old notification, a bookmark or a page
+ * left open on another phone all land on Home, and no route has to remember.
+ */
 export function requireMember(event: RequestEvent): MemberContext {
 	const user = requireUser(event);
 	const { member } = event.locals;
 	if (!member) redirect(303, '/onboarding');
+	const tab = tabOfRoute(event.route?.id);
+	if (tab) requireTab(member.householdId, tab);
 	return { user, member, householdId: member.householdId };
+}
+
+/**
+ * For the few actions that reach into another tab's feature: a recipe's "Add to
+ * list" posts to Cooking and writes to Lists.
+ */
+export function requireTab(householdId: string, tab: TabKey): void {
+	if (isTabOff(householdId, tab)) redirect(303, '/home');
 }
 
 /**
@@ -60,5 +79,16 @@ export function requireMemberApi(event: RequestEvent): MemberContext {
 export function requireAdmin(event: RequestEvent): MemberContext {
 	const context = requireMember(event);
 	if (!adminMode(event)) error(404, catalog(event.locals.locale).errors.notFound);
+	return context;
+}
+
+/**
+ * The test tools (→ `services/test-tools.ts`): an admin in admin mode, on a
+ * server whose data is there to be thrown away. On the household's deploy this
+ * is a 404 for everyone, admins included.
+ */
+export function requireTestTools(event: RequestEvent): MemberContext {
+	const context = requireAdmin(event);
+	if (!hasTestTools()) error(404, catalog(event.locals.locale).errors.notFound);
 	return context;
 }

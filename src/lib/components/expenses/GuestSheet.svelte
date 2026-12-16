@@ -27,11 +27,12 @@
 	import CenterModal from '$lib/components/ui/CenterModal.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
+	import { connection } from '$lib/connection.svelte';
 	import { messages } from '$lib/i18n';
 	import type { ExpensePerson } from '$lib/server/services/expenses';
 	import { DISPLAY_NAME_MAX } from '$lib/utils/household';
 	import type { SubmitFunction } from '@sveltejs/kit';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 
 	type Props = {
 		guest: ExpensePerson;
@@ -91,6 +92,13 @@
 			}
 		};
 	};
+
+	/** After `tick` the hidden field says what the switch does. */
+	async function saveInclude() {
+		await tick();
+		if (connection.refuses()) includeInNew = guest.includeInNew;
+		else includeForm?.requestSubmit();
+	}
 
 	const address = (value: string) => `${location.origin}/g/${value}`;
 
@@ -237,7 +245,7 @@
 			label={m.expenses.guests.includeInNew}
 			bind:checked={includeInNew}
 			disabled={!equalDefault || submitting}
-			onchange={() => queueMicrotask(() => includeForm?.requestSubmit())}
+			onchange={saveInclude}
 		/>
 	</form>
 
@@ -245,11 +253,17 @@
 		<h3 class="link-title" id="{guest.id}-link">{m.expenses.guests.page(guest.name)}</h3>
 		<p class="link-about">{m.expenses.guests.link.about}</p>
 		<div class="pair">
-			<Button type="button" disabled={linking} onclick={shareLink}>
+			<Button type="button" data-online-only disabled={linking} onclick={shareLink}>
 				<Share size={18} strokeWidth={2} aria-hidden="true" />
 				{m.expenses.guests.link.share}
 			</Button>
-			<Button type="button" variant="secondary" disabled={linking} onclick={copyLink}>
+			<Button
+				type="button"
+				variant="secondary"
+				data-online-only
+				disabled={linking}
+				onclick={copyLink}
+			>
 				<Copy size={18} strokeWidth={2} aria-hidden="true" />
 				{m.expenses.guests.link.copy}
 			</Button>

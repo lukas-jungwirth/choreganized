@@ -13,6 +13,7 @@
 import { schedule, shutdown } from 'node-cron';
 import { clockIn, todayIn, type CalendarDate } from '$lib/utils/dates';
 import { backUpDatabase, serverDay } from './backup';
+import { sendBirthdayReminders } from './services/birthdays';
 import { sweepCookTimers } from './services/cook-timers';
 import { materializeDue } from './services/expense-recurrences';
 import { sweepFeedback } from './services/feedback';
@@ -105,12 +106,13 @@ export function registerCronJobs(): void {
 	if (scope[REGISTERED]) return;
 	scope[REGISTERED] = true;
 
-	// The registry. The two sweeps that send push are async, which is what
+	// The registry. The sweeps that send push are async, which is what
 	// `guard` and `noOverlap` below are shaped for.
 	const jobs: Job[] = [
 		['shopping-cleanup', cleanUpCheckedShoppingItems],
 		['task-reminders', sweepTaskReminders],
 		['shop-closures', sweepShopClosures],
+		['birthdays', sweepBirthdays],
 		['recurring-expenses', logRecurringExpenses],
 		['cook-timers', catchUpCookTimers],
 		['feedback-sync', catchUpFeedback],
@@ -267,6 +269,32 @@ async function sweepShopClosures(now: Date = new Date()): Promise<void> {
 			if (sent.notices > 0) {
 				console.log(
 					`[cron] told ${sent.notices} member(s) in household ${household.id} the shops are closing → ${sent.devices} device(s)`
+				);
+			}
+		});
+	}
+}
+
+/**
+ * The heads-up before a housemate's birthday (→ SPEC §15,
+ * `services/birthdays.ts`). Same 08:00 gate as the two above, and the same
+ * idempotency: who has been told is a row in `birthday_notices`.
+ */
+async function sweepBirthdays(now: Date = new Date()): Promise<void> {
+	for (const household of listHouseholdClocks()) {
+		await guard(`birthdays ${household.id}`, async () => {
+			const { hour, minute } = clockIn(household.timezone, now);
+			if (hour * 60 + minute < REMINDER_MINUTE_OF_DAY) return;
+
+			const sent = await sendBirthdayReminders(
+				household.id,
+				household.timezone,
+				todayIn(household.timezone, now),
+				now
+			);
+			if (sent.notices > 0) {
+				console.log(
+					`[cron] ${sent.notices} birthday reminder(s) in household ${household.id} → ${sent.devices} device(s)`
 				);
 			}
 		});

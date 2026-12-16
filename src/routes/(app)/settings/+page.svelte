@@ -16,19 +16,26 @@
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { signOut } from '$lib/auth-client';
+	import { forgetCopies } from '$lib/offline-copies';
 	import { cookTimers } from '$lib/cook-timer.svelte';
 	import AwayControl from '$lib/components/AwayControl.svelte';
 	import EnablePush from '$lib/components/EnablePush.svelte';
 	import HomeIcon from '$lib/components/icons/HomeIcon.svelte';
 	import AiFeaturesSheet from '$lib/components/settings/AiFeaturesSheet.svelte';
+	import FeaturesSheet from '$lib/components/settings/FeaturesSheet.svelte';
 	import FeedbackSheet from '$lib/components/settings/FeedbackSheet.svelte';
 	import HouseholdNameSheet from '$lib/components/settings/HouseholdNameSheet.svelte';
+	import InstallSheet from '$lib/components/settings/InstallSheet.svelte';
 	import LanguageSheet from '$lib/components/settings/LanguageSheet.svelte';
 	import LeaveModal from '$lib/components/settings/LeaveModal.svelte';
 	import ExpenseSettingsSheet from '$lib/components/expenses/ExpenseSettingsSheet.svelte';
 	import ReceiptIcon from '$lib/components/icons/ReceiptIcon.svelte';
 	import PrefRow from '$lib/components/settings/PrefRow.svelte';
 	import ProfileSheet from '$lib/components/settings/ProfileSheet.svelte';
+	import StaplesSheet from '$lib/components/settings/StaplesSheet.svelte';
+	import StartOverModal from '$lib/components/settings/StartOverModal.svelte';
+	import TabOrderSheet from '$lib/components/settings/TabOrderSheet.svelte';
+	import TestDataSheet from '$lib/components/settings/TestDataSheet.svelte';
 	import ThemeSheet from '$lib/components/settings/ThemeSheet.svelte';
 	import UnitsSheet from '$lib/components/settings/UnitsSheet.svelte';
 	import SubHeader from '$lib/components/shell/SubHeader.svelte';
@@ -37,13 +44,21 @@
 	import Mascot from '$lib/components/ui/Mascot.svelte';
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
 	import { LOCALE_NAMES, isLocale, messages } from '$lib/i18n';
+	import { install } from '$lib/install.svelte';
 	import { preloadData } from '$lib/preload';
 	import { legalHref } from '$lib/utils/legal';
+	import { notificationsFor } from '$lib/utils/notifications';
+	import { TAB_KEYS } from '$lib/utils/tabs';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import FlaskConical from '@lucide/svelte/icons/flask-conical';
+	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+	import HousePlus from '@lucide/svelte/icons/house-plus';
 	import Info from '@lucide/svelte/icons/info';
 	import PawPrint from '@lucide/svelte/icons/paw-print';
 	import Scale from '@lucide/svelte/icons/scale';
+	import CookingPot from '@lucide/svelte/icons/cooking-pot';
 	import Lock from '@lucide/svelte/icons/lock';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Ruler from '@lucide/svelte/icons/ruler';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import MessageSquareText from '@lucide/svelte/icons/message-square-text';
@@ -61,18 +76,50 @@
 	let editingProfile = $state(false);
 	let choosingLanguage = $state(false);
 	let choosingTheme = $state(false);
+	let orderingTabs = $state(false);
 	let renamingHousehold = $state(false);
+	let choosingFeatures = $state(false);
 	let editingAi = $state(false);
 	let expenseSettings = $state(false);
 	let editingUnits = $state(false);
+	let editingStaples = $state(false);
 	let sendingFeedback = $state(false);
+	/** Which steps the install sheet shows, fixed at the tap: an offer may arrive meanwhile. */
+	let installSteps = $state<'ios' | 'menu' | null>(null);
 	let leaving = $state(false);
+	let choosingTestData = $state(false);
+	let startingOver = $state(false);
 	let sending = $state(false);
 	let signingOut = $state(false);
 	let signOutFailed = $state(false);
 
 	const me = $derived(data.currentMember);
 	const owner = $derived(me.role === 'owner');
+
+	/**
+	 * A setting for a tab the household turned off goes with it (→ SPEC §14): a
+	 * switch for pushes that can't come, or units for recipes nobody can open,
+	 * is a question without an answer.
+	 */
+	const has = $derived({
+		shopping: data.tabs.includes('shopping'),
+		cooking: data.tabs.includes('cooking'),
+		tasks: data.tabs.includes('tasks'),
+		expenses: data.tabs.includes('expenses')
+	});
+
+	/** "All on" or "3 of 4": which ones, the tab bar under it already says. */
+	const featuresValue = $derived(
+		data.tabs.length === TAB_KEYS.length
+			? m.settings.features.all
+			: m.settings.features.some(data.tabs.length, TAB_KEYS.length)
+	);
+
+	/** What is still owed across the household, for the confirm that turns Expenses off. */
+	const unsettled = $derived(
+		Object.values(data.expenses.balances).reduce((sum, balance) => sum + Math.max(balance, 0), 0)
+	);
+
 	/** Everyone else's colours — the picker marks each with its wearer (SPEC §1.5). */
 	const takenColors = $derived(
 		data.members
@@ -123,6 +170,12 @@
 		data.chosenTheme ? m.settings.theme[data.chosenTheme] : m.settings.theme.system
 	);
 
+	/** The browser's own dialog where there is one, else the steps to do it by hand. */
+	function installApp() {
+		if (install.way === 'offer') void install.ask();
+		else if (install.way === 'ios' || install.way === 'menu') installSteps = install.way;
+	}
+
 	/**
 	 * Sign-out is the one action here that isn't a form: Better Auth owns the
 	 * session cookie. If the round-trip fails the session is still live, and
@@ -147,6 +200,7 @@
 		// keep ticking on the login screen — and beep there, since a claim against
 		// a 401 answers "I own this". Clear them with the rest of the session.
 		cookTimers.reset();
+		await forgetCopies();
 
 		// `invalidateAll` so nothing of this household is left in the client cache.
 		await goto('/login', { invalidateAll: true });
@@ -286,6 +340,14 @@
 			<ChevronRight size={15} strokeWidth={2} class="chevron" />
 		</span>
 	</button>
+	<!-- Your own bar only; which tabs there are is the household's, below. With
+		 one tab there is nothing to put in order. -->
+	{#if data.tabs.length > 1}
+		<button type="button" class="row" onclick={() => (orderingTabs = true)}>
+			<span class="label">{m.settings.tabOrder.row}</span>
+			<ChevronRight size={15} strokeWidth={2} class="chevron" />
+		</button>
+	{/if}
 </RowGroup>
 
 <!-- Two groups, not one list (→ DECISIONS #130). What you want to hear
@@ -296,36 +358,14 @@
 <h2 class="section">{m.settings.notifications}</h2>
 
 <RowGroup>
-	<PrefRow
-		pref="notifyTaskReminders"
-		label={m.settings.prefs.taskReminders}
-		detail={m.settings.prefs.taskRemindersDetail}
-		checked={data.prefs.notifyTaskReminders}
-	/>
-	<PrefRow
-		pref="notifyOverdueNudges"
-		label={m.settings.prefs.overdueNudges}
-		detail={m.settings.prefs.overdueNudgesDetail}
-		checked={data.prefs.notifyOverdueNudges}
-	/>
-	<PrefRow
-		pref="notifyShoppingUpdates"
-		label={m.settings.prefs.shoppingUpdates}
-		detail={m.settings.prefs.shoppingUpdatesDetail}
-		checked={data.prefs.notifyShoppingUpdates}
-	/>
-	<PrefRow
-		pref="notifyShopClosures"
-		label={m.settings.prefs.shopClosures}
-		detail={m.settings.prefs.shopClosuresDetail}
-		checked={data.prefs.notifyShopClosures}
-	/>
-	<PrefRow
-		pref="notifyExpenses"
-		label={m.settings.prefs.expenses}
-		detail={m.settings.prefs.expensesDetail}
-		checked={data.prefs.notifyExpenses}
-	/>
+	{#each notificationsFor(data.tabs) as { pref, copy } (pref)}
+		<PrefRow
+			{pref}
+			label={m.settings.prefs[copy]}
+			detail={m.settings.prefs[`${copy}Detail`]}
+			checked={data.prefs[pref]}
+		/>
+	{/each}
 </RowGroup>
 
 <p class="note">{m.settings.prefs.note}</p>
@@ -351,15 +391,27 @@
 			{sending ? m.settings.test.sending : m.settings.test.send}
 		</button>
 	</form>
+
+	<!-- The way back after Home's card was waved away, and the only one on an
+		 iPhone (→ DECISIONS #366). Gone inside the installed app. -->
+	{#if install.way && install.way !== 'installed'}
+		<button type="button" class="row action" disabled={install.asking} onclick={installApp}>
+			<HousePlus size={17} strokeWidth={1.9} />
+			{install.asking ? m.install.opening : m.install.row}
+		</button>
+	{/if}
 </RowGroup>
 
 {#if testResult}<p class="result">{testResult}</p>{/if}
 
-<h2 class="section">{m.settings.awayMode}</h2>
+<!-- The pause is about chores, so it goes with them. -->
+{#if has.tasks}
+	<h2 class="section">{m.settings.awayMode}</h2>
 
-<RowGroup>
-	<AwayControl today={data.today} awayUntil={me.awayUntil} surface="row" />
-</RowGroup>
+	<RowGroup>
+		<AwayControl today={data.today} awayUntil={me.awayUntil} surface="row" />
+	</RowGroup>
+{/if}
 
 <h2 class="section">{m.settings.household}</h2>
 
@@ -388,45 +440,81 @@
 		</span>
 	</a>
 
-	<!-- AI features [plan 20] — the owner sets the providers, everyone else sees
-		 which one the house runs on (→ SPEC §6). Like the house name, a control for
-		 the owner and a plain fact for the rest. -->
+	<!-- Which tabs the house has (→ SPEC §14): the owner's switches, a plain fact
+		 for everyone else, like the name and the AI features. -->
 	{#if owner}
-		<button type="button" class="row" onclick={() => (editingAi = true)}>
-			<span class="tile" aria-hidden="true"><Sparkles size={18} strokeWidth={1.9} /></span>
-			<span class="label whole">{m.settings.ai.row}</span>
-			<span class="value long">{aiValue}</span>
+		<button type="button" class="row" onclick={() => (choosingFeatures = true)}>
+			<span class="tile" aria-hidden="true"><LayoutGrid size={18} strokeWidth={1.9} /></span>
+			<span class="label">{m.settings.features.row}</span>
+			<span class="value">{featuresValue}</span>
 			<ChevronRight size={15} strokeWidth={2} class="chevron" />
 		</button>
 	{:else}
 		<div class="row">
-			<span class="tile" aria-hidden="true"><Sparkles size={18} strokeWidth={1.9} /></span>
-			<span class="label whole">{m.settings.ai.row}</span>
-			<span class="value long">{aiValue}</span>
+			<span class="tile" aria-hidden="true"><LayoutGrid size={18} strokeWidth={1.9} /></span>
+			<span class="label">{m.settings.features.row}</span>
+			<span class="value">{featuresValue}</span>
 		</div>
 	{/if}
 
-	<!-- The currency (owner, before the first expense) and the default split
-		 (anyone) — one sheet, shared with the Expenses tab (→ SPEC §11.10). -->
-	<button type="button" class="row" onclick={() => (expenseSettings = true)}>
-		<span class="tile" aria-hidden="true"><ReceiptIcon size={18} strokeWidth={1.9} /></span>
-		<span class="label">{m.expenses.settings.row}</span>
-		<span class="end">
-			<span class="value">{data.expenses.currency}</span>
-			<ChevronRight size={15} strokeWidth={2} class="chevron" />
-		</span>
-	</button>
+	{#if has.cooking}
+		<!-- AI features [plan 20] — the owner sets the providers, everyone else sees
+			 which one the house runs on (→ SPEC §6). Like the house name, a control for
+			 the owner and a plain fact for the rest. -->
+		{#if owner}
+			<button type="button" class="row" onclick={() => (editingAi = true)}>
+				<span class="tile" aria-hidden="true"><Sparkles size={18} strokeWidth={1.9} /></span>
+				<span class="label whole">{m.settings.ai.row}</span>
+				<span class="value long">{aiValue}</span>
+				<ChevronRight size={15} strokeWidth={2} class="chevron" />
+			</button>
+		{:else}
+			<div class="row">
+				<span class="tile" aria-hidden="true"><Sparkles size={18} strokeWidth={1.9} /></span>
+				<span class="label whole">{m.settings.ai.row}</span>
+				<span class="value long">{aiValue}</span>
+			</div>
+		{/if}
+	{/if}
 
-	<!-- The household's own unit words (→ plan 46): added in a recipe's unit
-		 panel, removed here. -->
-	<button type="button" class="row" onclick={() => (editingUnits = true)}>
-		<span class="tile" aria-hidden="true"><Ruler size={18} strokeWidth={1.9} /></span>
-		<span class="label">{m.settings.units.row}</span>
-		<span class="end">
-			<span class="value">{data.units.length}</span>
-			<ChevronRight size={15} strokeWidth={2} class="chevron" />
-		</span>
-	</button>
+	{#if has.expenses}
+		<!-- The currency (owner, before the first expense) and the default split
+			 (anyone) — one sheet, shared with the Expenses tab (→ SPEC §11.10). -->
+		<button type="button" class="row" onclick={() => (expenseSettings = true)}>
+			<span class="tile" aria-hidden="true"><ReceiptIcon size={18} strokeWidth={1.9} /></span>
+			<span class="label">{m.expenses.settings.row}</span>
+			<span class="end">
+				<span class="value">{data.expenses.currency}</span>
+				<ChevronRight size={15} strokeWidth={2} class="chevron" />
+			</span>
+		</button>
+	{/if}
+
+	{#if has.cooking}
+		<!-- The household's own unit words (→ plan 46): added in a recipe's unit
+			 panel, removed here. -->
+		<button type="button" class="row" onclick={() => (editingUnits = true)}>
+			<span class="tile" aria-hidden="true"><Ruler size={18} strokeWidth={1.9} /></span>
+			<span class="label">{m.settings.units.row}</span>
+			<span class="end">
+				<span class="value">{data.units.length}</span>
+				<ChevronRight size={15} strokeWidth={2} class="chevron" />
+			</span>
+		</button>
+	{/if}
+
+	<!-- What a recipe's ingredient picker leaves unticked (→ SPEC §4.8). The picker
+		 needs both tabs, so this does too. -->
+	{#if has.cooking && has.shopping}
+		<button type="button" class="row" onclick={() => (editingStaples = true)}>
+			<span class="tile" aria-hidden="true"><CookingPot size={18} strokeWidth={1.9} /></span>
+			<span class="label">{m.settings.staples.row}</span>
+			<span class="end">
+				<span class="value">{data.staples.length}</span>
+				<ChevronRight size={15} strokeWidth={2} class="chevron" />
+			</span>
+		</button>
+	{/if}
 </RowGroup>
 
 <!-- The app itself, under the house: reporting a bug is not a household
@@ -491,6 +579,25 @@
 
 {#if feedbackSent}<p class="result">{m.settings.feedback.thanks}</p>{/if}
 
+<!-- The test environment's own group (→ SPEC §12, DECISIONS #365): in admin mode,
+	 and never on the household's deploy. The server asks both again. -->
+{#if data.testTools}
+	<h2 class="section">{m.settings.testTools.title}</h2>
+
+	<RowGroup>
+		<button type="button" class="row" onclick={() => (choosingTestData = true)}>
+			<span class="tile" aria-hidden="true"><FlaskConical size={18} strokeWidth={1.9} /></span>
+			<span class="label">{m.settings.testTools.data.row}</span>
+			<ChevronRight size={15} strokeWidth={2} class="chevron" />
+		</button>
+		<button type="button" class="row" onclick={() => (startingOver = true)}>
+			<span class="tile" aria-hidden="true"><RotateCcw size={18} strokeWidth={1.9} /></span>
+			<span class="label">{m.settings.testTools.startOver.row}</span>
+			<ChevronRight size={15} strokeWidth={2} class="chevron" />
+		</button>
+	</RowGroup>
+{/if}
+
 <!-- No section label, like [6a]: the two ways out sit on their own. -->
 <div class="exits">
 	<div class="perch">
@@ -547,6 +654,20 @@
 	<ThemeSheet chosen={data.chosenTheme} onclose={() => (choosingTheme = false)} />
 {/if}
 
+{#if orderingTabs}
+	<TabOrderSheet tabs={data.tabs} onclose={() => (orderingTabs = false)} />
+{/if}
+
+{#if choosingFeatures}
+	<FeaturesSheet
+		tabs={data.tabs}
+		contents={data.tabContents}
+		unsettled={unsettled > 0 ? m.expenses.money(unsettled, data.expenses.currency) : null}
+		repeating={Object.values(data.expenses.series).some((names) => names.length > 0)}
+		onclose={() => (choosingFeatures = false)}
+	/>
+{/if}
+
 {#if renamingHousehold}
 	<HouseholdNameSheet
 		householdName={data.household.name}
@@ -556,6 +677,14 @@
 
 {#if editingAi}
 	<AiFeaturesSheet status={data.ai} onclose={() => (editingAi = false)} />
+{/if}
+
+{#if editingStaples}
+	<StaplesSheet
+		staples={data.staples}
+		names={data.stapleNames}
+		onclose={() => (editingStaples = false)}
+	/>
 {/if}
 
 {#if editingUnits}
@@ -575,8 +704,24 @@
 	/>
 {/if}
 
+{#if installSteps}
+	<InstallSheet way={installSteps} onclose={() => (installSteps = null)} />
+{/if}
+
 {#if sendingFeedback}
 	<FeedbackSheet versionLabel={data.appVersion} onclose={() => (sendingFeedback = false)} />
+{/if}
+
+{#if choosingTestData}
+	<TestDataSheet contents={data.tabContents} onclose={() => (choosingTestData = false)} />
+{/if}
+
+{#if startingOver && data.testTools}
+	<StartOverModal
+		household={{ id: data.testTools.householdId, name: data.household.name }}
+		hasAiKey={data.ai.primary !== null}
+		onclose={() => (startingOver = false)}
+	/>
 {/if}
 
 {#if leaving}

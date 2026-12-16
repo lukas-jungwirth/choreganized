@@ -14,6 +14,7 @@
 	this screen must never produce.
 -->
 <script lang="ts">
+	import { renewCopies } from '$lib/offline-copies';
 	import { enhance } from '$app/forms';
 	import SheetOption from '$lib/components/settings/SheetOption.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
@@ -56,6 +57,7 @@
 				// document whose `<html lang>` and already-rendered strings are in the
 				// old language. Ask for the whole thing again instead.
 				if (result.type === 'success') {
+					await renewCopies();
 					location.reload();
 					return;
 				}

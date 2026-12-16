@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, vi } from 'vitest';
-import { AlarmTrack, buildTrack, MAX_WAIT_MS, startTrack } from './alarm-track';
+import { AlarmTrack, buildTrack, LATE_RING_MS, MAX_WAIT_MS, startTrack } from './alarm-track';
 
 vi.mock('./alarm', () => ({
 	renderRing: async () => new Float32Array([0.5, -0.5])
@@ -59,7 +59,11 @@ describe('startTrack', () => {
 		constructor() {
 			played.push(this);
 		}
-		addEventListener() {}
+		currentTime = 0;
+		heard: Record<string, () => void> = {};
+		addEventListener(name: string, listener: () => void) {
+			this.heard[name] = listener;
+		}
 		removeAttribute() {
 			this.src = '';
 		}
@@ -128,6 +132,42 @@ describe('startTrack', () => {
 		await settled();
 
 		assert.equal(track?.playing, false);
+	});
+
+	describe('after the phone paused it (→ DECISIONS #364)', () => {
+		/** A one-minute track that stood still at second 5 and resumes `after` ms in. */
+		async function resumed(after: number, position = 5) {
+			const start = Date.now();
+			const clock = vi.spyOn(Date, 'now').mockReturnValue(start);
+			try {
+				const track = startTrack(start + 60_000);
+				await settled();
+				const audio = played[played.length - 1];
+				audio.currentTime = position;
+				clock.mockReturnValue(start + after);
+				audio.heard.play();
+				return { at: audio.currentTime, playing: track?.playing };
+			} finally {
+				clock.mockRestore();
+			}
+		}
+
+		it('resumes where the clock is, so the ring is on time', async () => {
+			assert.deepEqual(await resumed(45_000), { at: 45, playing: true });
+		});
+
+		it('leaves a track alone that only started a moment late', async () => {
+			assert.deepEqual(await resumed(5_300), { at: 5, playing: true });
+		});
+
+		it('goes straight to the ring past zero, and never back into it', async () => {
+			assert.deepEqual(await resumed(120_000), { at: 60, playing: true });
+			assert.deepEqual(await resumed(120_000, 70), { at: 70, playing: true });
+		});
+
+		it('stays quiet about a pan long dealt with', async () => {
+			assert.equal((await resumed(60_000 + LATE_RING_MS + 1)).playing, false);
+		});
 	});
 
 	it('never plays once stopped, even if the ring was still being rendered', async () => {

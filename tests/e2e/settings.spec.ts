@@ -3,6 +3,7 @@
  * not just the copy, and feedback has to be a receipt (→ DECISIONS #136).
  */
 import { expect, test } from '@playwright/test';
+import { SEED } from './accounts';
 
 test.describe('language', () => {
 	// Every other test reads English. The restore runs as a hook rather than in a
@@ -132,4 +133,77 @@ test('a birthday is day and month, shown on its row, and cleared again', async (
 	await sheet.getByRole('button', { name: 'Save changes' }).click();
 	await expect(sheet).toBeHidden();
 	await expect(row).toContainText('Not set');
+});
+
+test('the birthday switch is on, and stays where it is put', async ({ page }) => {
+	await page.goto('/settings');
+	const birthdays = page.getByRole('checkbox', { name: 'Birthdays' });
+	await expect(birthdays).toBeChecked();
+
+	// Reloading before the answer would cancel the save.
+	const flip = async () => {
+		const saved = page.waitForResponse((response) => response.url().includes('?/notify'));
+		await birthdays.click();
+		await saved;
+	};
+
+	await flip();
+	await page.reload();
+	await expect(birthdays).not.toBeChecked();
+
+	await flip();
+	await page.reload();
+	await expect(birthdays).toBeChecked();
+});
+
+test('what is entered under Always at home starts unticked, and ticks again once removed', async ({
+	page
+}) => {
+	const openStaples = async () => {
+		await page.goto('/settings');
+		await page.getByRole('button', { name: 'Always at home' }).click();
+		return page.getByRole('dialog', { name: 'Always at home' });
+	};
+	const openPicker = async () => {
+		await page.goto('/cooking/recipes');
+		await page
+			.locator('a[href^="/cooking/recipes/"]', { hasText: SEED.recipes.curry })
+			.first()
+			.click();
+		await page.getByRole('button', { name: 'Add to list' }).click();
+		return page.getByRole('dialog').locator('li', { hasText: 'Red lentils' });
+	};
+
+	let sheet = await openStaples();
+	const field = sheet.getByRole('combobox', { name: 'Ingredient' });
+	// The field offers the name the recipes use; Enter takes it, Enter again adds it.
+	await field.fill('lenti');
+	await sheet.getByRole('option', { name: 'Red lentils' }).click();
+	await expect(field).toHaveValue('Red lentils');
+	await field.press('Enter');
+	const list = sheet.getByRole('list', { name: 'Always at home' });
+	await expect(list.getByText('Red lentils')).toBeVisible();
+	await expect(field).toHaveValue('');
+	// Several at once, split at the comma.
+	await field.fill('Pepper, coco');
+	await sheet.getByRole('option', { name: 'Coconut milk' }).click();
+	await expect(field).toHaveValue('Pepper, Coconut milk');
+	await field.fill('Pepper, Vinegar');
+	await field.press('Enter');
+	await expect(list.getByText('Vinegar')).toBeVisible();
+	await expect(list.getByText('Pepper', { exact: true })).toBeVisible();
+	// Only what the app picked up by itself says so.
+	await expect(list.getByRole('listitem').filter({ hasText: 'Learned' })).toHaveCount(1);
+
+	let row = await openPicker();
+	await expect(row).toContainText('You usually have this');
+	await expect(row.getByRole('checkbox')).not.toBeChecked();
+
+	sheet = await openStaples();
+	for (const name of ['Red lentils', 'Pepper', 'Vinegar']) {
+		await sheet.getByRole('button', { name: `Remove ${name}` }).click();
+		await expect(sheet.getByRole('button', { name: `Remove ${name}` })).toHaveCount(0);
+	}
+	row = await openPicker();
+	await expect(row.getByRole('checkbox')).toBeChecked();
 });

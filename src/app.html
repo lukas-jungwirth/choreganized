@@ -14,6 +14,16 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="text-scale" content="scale" />
 
+		<!-- Chrome offers the install dialog once per page load, and may do it before
+			 the app's own code has arrived. Kept here until `$lib/install.svelte.ts`
+			 picks it up (→ DECISIONS #366). -->
+		<script>
+			addEventListener('beforeinstallprompt', function (event) {
+				event.preventDefault();
+				window.__installOffer = event;
+			});
+		</script>
+
 		<!-- Icons + PWA. The icon folder and the two names are the deploy's, filled in
 			 hooks.server.ts: the test environment wears its own (→ $lib/server/stage).
 			 theme-color and description are deliberately NOT here: both

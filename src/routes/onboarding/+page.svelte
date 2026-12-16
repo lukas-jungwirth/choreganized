@@ -6,6 +6,7 @@
 	import Screen from '$lib/components/shell/Screen.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { messages } from '$lib/i18n';
+	import { forgetCopies } from '$lib/offline-copies';
 	import Check from '@lucide/svelte/icons/check';
 	import House from '@lucide/svelte/icons/house';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -14,6 +15,9 @@
 	let { data }: PageProps = $props();
 
 	const m = messages();
+
+	// In no household (any more): nothing of the last one stays on the phone.
+	$effect(() => void forgetCopies());
 
 	let choice = $state<'create' | 'join'>('create');
 

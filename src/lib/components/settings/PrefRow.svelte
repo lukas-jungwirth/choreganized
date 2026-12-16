@@ -9,9 +9,10 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import Toggle from '$lib/components/ui/Toggle.svelte';
-	import type { NotificationPref } from '$lib/server/push';
+	import type { NotificationPref } from '$lib/utils/notifications';
+	import { connection } from '$lib/connection.svelte';
 	import { tick, untrack } from 'svelte';
+	import SwitchRow from './SwitchRow.svelte';
 
 	type Props = {
 		pref: NotificationPref;
@@ -45,6 +46,10 @@
 	/** After `tick` the checkbox's DOM state matches `on`, so the post is right. */
 	async function save() {
 		await tick();
+		if (connection.refuses()) {
+			on = checked;
+			return;
+		}
 		form?.requestSubmit();
 	}
 </script>
@@ -66,39 +71,5 @@
 	}}
 >
 	<input type="hidden" name="pref" value={pref} />
-	<div class="row">
-		<span class="copy">
-			<span class="label">{label}</span>
-			{#if detail}<span class="detail">{detail}</span>{/if}
-		</span>
-		<Toggle name="enabled" bind:checked={on} {label} disabled={saving} onchange={save} />
-	</div>
+	<SwitchRow name="enabled" {label} {detail} bind:checked={on} disabled={saving} onchange={save} />
 </form>
-
-<style>
-	.row {
-		display: flex;
-		align-items: center;
-		gap: 13px;
-		min-height: 52px;
-		padding: 12px 16px;
-	}
-
-	.copy {
-		flex: 1;
-		min-width: 0;
-	}
-
-	.label {
-		display: block;
-		font-size: var(--fs-17);
-	}
-
-	.detail {
-		display: block;
-		margin-top: 2px;
-		font-size: var(--fs-14);
-		line-height: 1.4;
-		color: var(--text-4);
-	}
-</style>

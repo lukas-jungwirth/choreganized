@@ -9,7 +9,8 @@
  */
 import { spawnSync } from 'node:child_process';
 import { expect, request, test as setup, type APIRequestContext } from '@playwright/test';
-import { SEED_TIMEZONE } from '../../scripts/seed-data';
+import { SEED_TIMEZONE } from '../../src/lib/server/demo/data';
+import { MEMBER_COLORS } from '../../src/lib/member-colors';
 import { todayIn } from '../../src/lib/utils/dates';
 import { closureAhead } from '../../src/lib/utils/holidays';
 import { ACCOUNTS, DATABASE_PATH, storageStateFor } from './accounts';
@@ -40,6 +41,28 @@ setup('sign up the test accounts and seed their households', async ({ baseURL })
 			}
 		);
 		expect(seed.status, `seed for ${account.email}:\n${seed.stdout}${seed.stderr}`).toBe(0);
+
+		for (const tab of account.off ?? []) {
+			const turnedOff = await api.post('/settings?/feature', {
+				headers: { origin: baseURL!, 'x-sveltekit-action': 'true' },
+				form: { tab }
+			});
+			expect((await turnedOff.json()).type, `turning off ${tab}`).toBe('success');
+		}
+
+		if (account.birthdayToday) {
+			const [, month, day] = todayIn(SEED_TIMEZONE).split('-');
+			const saved = await api.post('/settings?/profile', {
+				headers: { origin: baseURL!, 'x-sveltekit-action': 'true' },
+				form: {
+					displayName: 'Lukas',
+					color: MEMBER_COLORS[0].value,
+					birthdayDay: String(Number(day)),
+					birthdayMonth: String(Number(month))
+				}
+			});
+			expect((await saved.json()).type, 'a birthday today').toBe('success');
+		}
 
 		if (account.key !== 'owner') await answerClosureNotice(api, baseURL!);
 		// Meet today's Home raccoon once and open the album once (→ plan 35), so

@@ -11,6 +11,7 @@
 The app is an installable PWA (Android-first) with five tabs — **Home, Shopping, Cooking,
 Tasks, Expenses** — plus onboarding and settings. No message board. Expenses, the
 household's shared tally, came after v1 (§11, → plans 29–30, [DECISIONS #167](DECISIONS.md)).
+A household can turn off any tab but Home, and each member orders their own bar (→ §14).
 
 The mascot is a raccoon in a green apron. Each tab's title line has its own pose beside the title
 — Shopping holds a grocery bag, Cooking a bowl, Tasks a checklist (History too), Expenses a
@@ -69,7 +70,7 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
   lands here is signed in with another account (usually another email) — the way back is
   signing out, not joining (→ [DECISIONS #185](DECISIONS.md)).
 
-### 1.3 Create → set up your home [5c] (step 1 of 2)
+### 1.3 Create → set up your home [5c] (step 1 of 3)
 
 - Fields: **Household name** (e.g. "Sonnengasse 12", up to 60 characters), **Your display
   name** (prefilled from Google given name, up to 20 characters, the same limit as the profile
@@ -81,21 +82,33 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
   (`Intl.DateTimeFormat().resolvedOptions().timeZone`), seeds default stores
   (Grocery, Drugstore, Hardware store) and generates an invite code.
 
-### 1.4 Create → invite housemates [5d] (step 2 of 2)
+### 1.3a Create → what do you need? (step 2 of 3; no design frame → [DECISIONS #362](DECISIONS.md))
 
+- "Turn off what your household won't use. You can change this later in Settings → Features." Four
+  switches, Lists · Cooking · Tasks · Expenses, with the names and lines of Settings → Features
+  (→ §14). All are on to begin with; the last one that is on can't be turned off.
+- **Continue** saves the choice and goes on to the invite. It is also the way to skip: nothing
+  touched means everything on, and so does closing the app here, because the household exists
+  already. No back arrow, for the same reason.
+- Only the creator is asked. Whoever joins gets the household's tabs, and a member who isn't the
+  owner lands on Home if they open the page.
+
+### 1.4 Create → invite housemates [5d] (step 3 of 3)
+
+- The back arrow returns to the tabs, with the choice as it was left.
 - Big sage card with the **invite code** displayed as `7K4-P2X` (stored without the dash), always
   on one line: its size follows the card's width so even `WWW-WWW` fits (DECISIONS #246).
 - Invite **link** `{ORIGIN}/j/{code}` with Copy; **Share invite** opens the OS share sheet and is
   shown **only where the Web Share API exists** (phones) — on desktop it would duplicate Copy
   (→ [DECISIONS.md #29](DECISIONS.md)).
 - Members list: you (Owner badge) + a dashed "Waiting for someone to join…" row.
-- One CTA: **Move in** → Home. (The design's second "I'll invite them later" link went to the same
-  place; the invite screen stays reachable from Settings → Members.)
+- One CTA: **Continue** → notifications (§1.5b), then installing the app (§1.5a). (The design's second "I'll invite them later"
+  link went to the same place; the invite screen stays reachable from Settings → Members.)
 
 ### 1.5 Join [5e]
 
 - Via link `/j/{code}`: public landing shows inviter avatar + "**Lukas** invited you to
-  **Sonnengasse 12**", then Google sign-in, then join.
+  **Sonnengasse 12**", then sign-in, then join.
 - Via code: 6-box code input (letters/digits, dash ignored, case-insensitive).
 - After joining, the joiner sets **display name + colour** (same fields as 1.3, minus household
   name; a colour another member already wears keeps its colour, carries their initial like their
@@ -105,6 +118,46 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
   server-side too (`household-full`).
 - Invalid/revoked code → inline error, stay on screen.
 - The landing has the same **Privacy · Imprint** pair at the bottom as sign-in (→ §13).
+- **Join household** leads to notifications (§1.5b), then installing the app (§1.5a).
+
+### 1.5a Install the app (no design frame → [DECISIONS #366](DECISIONS.md))
+
+The last step for whoever creates a household and whoever joins one, outside the "step x of 3"
+count. The app's icon, "Install the app", "Haushaltsheld then gets its own icon and opens full
+screen, like any other app." Below it, what this browser can do:
+
+- **The browser offers its dialog** (Chrome, Edge, Samsung Internet): **Install app** opens it;
+  the person confirms there. Chrome decides when it offers, so the button may replace the steps
+  below while the screen is open. Afterwards: "All set" and **Move in** → Home.
+- **iPhone and iPad**: three steps, Share → Add to Home Screen → Add, and a note that the app asks
+  for one more sign-in and that notifications only work there.
+- **Any other browser, or no offer yet**: open the browser's menu, choose "Install app" or "Add to
+  home screen", and what it means if neither is there.
+
+**Later** goes Home, and Home doesn't show its install card again in the same visit. Under it:
+"You can also do this later in Settings → This device." Inside the installed app the step is
+skipped: both ways in lead Home.
+
+### 1.5b Notifications (no design frame → [DECISIONS #369](DECISIONS.md), `design/sketches/onboarding-notifications.html`)
+
+Comes **before** §1.5a, for whoever creates a household and whoever joins one, and like it outside
+the "step x of 3" count. "Want a heads-up?" (de "Bescheid bekommen?") beside the raccoon with the
+bell, "Choose what reaches you. You can change it later in Settings.", and the switches of Settings
+→ Notifications with their lines, set to the member's answers: for a new member everything but
+Shopping list updates is on (→ §6). A switch of a tab that is off isn't shown and keeps its answer.
+
+- **Turn on notifications** saves the switches and opens the browser's permission dialog. Any answer
+  leads on. If this device can't be registered the screen stays and says so; the switches are saved.
+- **Later** saves nothing and leads on.
+- **With every switch off** there is nothing to allow: one button, **Continue**, saves that and
+  Home doesn't offer notifications on this device again.
+- **Skipped** where there is nothing to ask: notifications are already on or blocked here, or the
+  browser can't show them. That includes an **iPhone** until the app is on its home screen.
+
+**The card on Home** is the way in for everyone the step couldn't ask: in the installed app on an
+iPhone, on a second device, or on a later visit after **Later** or a dialog closed without an answer.
+"Want a heads-up? · Turn on notifications." with **Choose**, which opens this screen (it then leads
+back Home), and a × that is for good on this device.
 
 ### 1.6 Rules
 
@@ -154,6 +207,9 @@ pose, first match wins, top to bottom (`lib/utils/raccoon.ts`, by the household'
   glasses, wand, striped scarf), each on 1% of a member's morning, afternoon
   and evening slots, any day of the year. Seeded per member and slot like the draw, so it holds
   still for the slot. It only ever takes the everyday pose's place: everything above still wins.
+  **At most one legendary raccoon a day** ([DECISIONS #359](DECISIONS.md)): once you have met one
+  (a visitor, or the midnight raccoon after 00:00), a second visitor's slot shows the everyday
+  pose. One you weren't there for doesn't count, and a housemate's day is their own.
 - Otherwise an **everyday pose** ([DECISIONS #219](DECISIONS.md), [#220](DECISIONS.md)), from
   the ones in season — winter Dec–Feb, spring Mar–May, summer Jun–Aug, autumn Sep–Nov:
 
@@ -250,6 +306,9 @@ pose, first match wins, top to bottom (`lib/utils/raccoon.ts`, by the household'
   (→ item 5). Home counts a sighting once per slot (morning, afternoon, evening, or the night,
   dated by its evening). A pose from admin mode's picker is never a sighting (→ §12).
 
+**A housemate's birthday** (→ §15) comes before all the cards below, from the day before until it
+is over: one card per day, with the raccoon on the first.
+
 1. **Next chore card** — the chores on the current user: every task assigned to them or to
    Anyone (never a housemate's) that is already overdue or due within the next 3 days, soonest
    first, so the oldest overdue one leads. Eyebrow "Your next chore", the task name large, "Due today · weekly ·
@@ -275,8 +334,10 @@ pose, first match wins, top to bottom (`lib/utils/raccoon.ts`, by the household'
    view (or Cooking tab for custom meals). Hidden if nothing is planned today; show it as an
    "Add tonight's dinner" affordance linking to Cooking instead. A day can hold four meals
    (§4.1) and the card still shows **one**: the dinner, or — with no dinner planned — the last
-   meal the day does have, its eyebrow naming which ("Today's lunch"). Anything else today is
-   counted beside the cook line ("+1 more today"), never listed; the Cooking tab is the list.
+   meal the day does have, its eyebrow naming which ("Today's lunch"). Every dish of that meal
+   is named, in planned order ("Schnitzel + Salad"); the first planned leads (photo, link,
+   cook). Dishes of other meals today are counted beside the cook line ("+1 more today"),
+   never listed; the Cooking tab is the list (→ DECISIONS #358).
 4. **Stat tiles** (2-up): "{n} on shopping list" (unchecked items on shopping lists and "Other";
    a checklist's rows are not counted, §3.7) → Shopping;
    "{n} tasks due today" (due today + overdue) → Tasks.
@@ -306,7 +367,11 @@ pose, first match wins, top to bottom (`lib/utils/raccoon.ts`, by the household'
    "All →" to Tasks → History. Hidden when there are no completions yet. Last on the screen:
    pleasant to see, never the reason the app was opened.
 
-Bottom tab bar on all five tabs: Home, Shopping, Cooking, Tasks, Expenses; active = sage. The fifth tab, Expenses, is §11. Tasks tab shows
+A card about a tab the household turned off isn't shown, and a lone stat tile takes the whole row
+(→ §14).
+
+Bottom tab bar on all five tabs: Home, Shopping, Cooking, Tasks, Expenses; active = sage. Which of
+the four after Home there are, and in what order, is §14. The fifth tab, Expenses, is §11. Tasks tab shows
 a danger badge with the current user's overdue count [4e].
 
 ---
@@ -647,19 +712,19 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   anchor, not a control: the day rows below are the control (→ DECISIONS #129).
   (The heading anchor `#41-this-week` is kept as-is — plan files link it.)
 - **Meal card**: one row per **meal**, indented under the day it belongs to — the weekday
-  (MON…SUN) is written once, on that day's first row. A day holds up to four meals — one
-  **breakfast · lunch · dinner · snack** each (→ DECISIONS #126) — and each is a row of its
-  own, in that order: the meal's name, the slot as a quiet tag beside it, and the cook's
-  avatar. Nothing is summarised and nothing is folded away (→ DECISIONS #129). **The slot is
-  tagged unless the day holds nothing but a dinner**, so the ordinary week is a column of bare
-  names; a day with two meals tags both ("Breakfast", "Dinner"), and a day whose only meal is a
-  lunch says "Lunch". A day with nothing planned keeps its row and says **Nothing planned**.
+  (MON…SUN) is written once, on that day's first row. A day has four meals —
+  **breakfast · lunch · dinner · snack** (→ DECISIONS #126) — and each meal can hold several
+  **dishes**, a salad and a main (→ DECISIONS #358). Every dish is a row of its own, meals in
+  that order and dishes as planned: the dish's name, the slot as a quiet tag beside it, and the
+  cook's avatar. Nothing is summarised and nothing is folded away (→ DECISIONS #129). **The
+  slot is tagged unless the day holds nothing but dinner**, so the ordinary week is a column of
+  bare names (a salad and a schnitzel are two bare rows); a day with two meals tags both
+  ("Breakfast", "Dinner"), and a meal of several dishes is tagged once, on its first dish. A
+  day with nothing planned keeps its row and says **Nothing planned**.
 - **One row, one target, one action** (→ DECISIONS #132). The whole row — edge to edge,
   however long the name — opens that meal's **actions sheet**: **Show recipe** and **Start cook
-  mode** (planned recipes only), **Change meal** (plan sheet [3d] prefilled), **Add another meal
-  on {weekday}** (plan sheet blank on the first slot that day still has free — dinner, else
-  lunch, else breakfast, else snack; hidden when the day holds all four), and **Remove from the
-  plan**. Its eyebrow is the day, its title the meal, its subtitle the slot.
+  mode** (planned recipes only), **Change meal** (plan sheet [3d] prefilled), **Add another dish
+  on {weekday}** (plan sheet blank on the tapped dish's meal), and **Remove from the plan**. Its eyebrow is the day, its title the meal, its subtitle the slot.
   A day with **nothing planned** skips the sheet — one possible action is not a question — and
   its row opens the plan sheet itself; it wears a quiet **+** to say so.
   **Today is tinted** (`--sage-row`) and keeps its sage weekday and the strip's pill; next week
@@ -671,10 +736,11 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
 
 - Title "Plan a meal / {Weekday} · {date}".
 - **Which meal?** — chips for breakfast · lunch · dinner · snack, above everything else.
-  Opened from a meal it is that meal's slot; opened blank it is the day's first free one.
-  Choosing a slot another meal already holds says **"Replaces {name}"** under the chips rather
-  than refusing — replacing is what this sheet does, it just has four places to do it in now.
-  Changing the slot of an existing meal **moves** it (the old row is not left behind).
+  Opened from a dish it is that dish's slot; opened blank it is dinner on an empty day, the
+  tapped dish's meal from **Add another dish**, and the meal the recipe is tagged for (dinner
+  first, else dinner) from a recipe's **Add to plan**. Nothing is ever replaced: choosing a
+  meal that already has dishes says **"Served with {names}"** under the chips, and saving adds
+  beside them (→ DECISIONS #358). Changing the slot of an existing dish **moves** it.
 - Search field over the household's recipes; recent recipes listed with radio selection.
 - **The chosen meal's recipes first** (→ plan 41): when any recipe is tagged for the slot in
   **Which meal?**, the list splits into **For breakfast** (lunch, dinner, "For a snack") and
@@ -689,8 +755,8 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   with ingredients is selected; default on) — on save, the **ingredient picker [3e]** (§4.8)
   opens over the day it was just planned. The meal is written either way: the toggle buys the
   offer, not the pour, and a dismissed picker still leaves the dinner on the day.
-- CTA "Add to {weekday}". Replaces whatever holds the chosen slot; when opened on a planned
-  meal it's prefilled and offers **Remove meal**, which removes that meal only.
+- CTA "Add to {weekday}". Adds a dish; when opened on a planned dish it's prefilled, saving
+  changes that dish only, and it offers **Remove meal**, which removes that dish only.
 
 ### 4.3 Recipe library (Browse all)
 
@@ -1075,10 +1141,22 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   It needs the app still running in the background, so swiping the app away leaves only the
   notification. Music or a podcast keeps playing until the ring begins, then pauses. It shows as a
   media player, "{label} · rings at 18:42", whose pause button means Stop once it's ringing and
-  does nothing before, so nobody silences a timer by accident. Each running timer has its own
+  does nothing before, so nobody silences a timer by accident. A track
+  the phone paused (a call, another app) resumes where the clock is, so the ring isn't late by the
+  pause (→ #364); one that stays paused leaves the ring to the open app. Each running timer has its own
   track. A timer of more than 2 hours has none, because the file would be too big. Nor does a timer
   that came back with a reload until the next tap in the app. iPhones and computers keep the live
   alarm and the notification: it has only been tried on Android.
+
+- **Starting a timer says where it can be trusted** (→ [DECISIONS #360](DECISIONS.md)). A sheet
+  opens over the timer, which is already counting: "Your timer is running", keep the app open,
+  then two groups with an icon and a line each, the same on every phone (→ #363). **Normally
+  rings** is the open app and nothing else; **May stay silent** is the phone locked, another app
+  in front, music or a video playing, and the app closed. Under the second group it says that
+  perhaps only the notification comes then, on a device that gets them; elsewhere it says nothing. **Don't show this
+  again** is kept on the device and only by the **Got it** button; closing the sheet any other way
+  brings it back with the next timer. "+1:00" and Resume are not a start. The sheet goes away by
+  itself when the server refuses the timer or the timer rings.
 
 ### 4.7 Recipe import from a link (→ plans 12, 44, 45: opens on the review, the [3c] editor one tap away)
 
@@ -1350,12 +1428,20 @@ actually need is the chore this replaces (→ [DECISIONS #123](DECISIONS.md)).
 - **Add {n} to the list** writes them, and the result banner reports what happened: what's new,
   what was topped up, what was already there. They land on the first **shopping** list, and only
   shopping rows are matched: a checklist's "Sunscreen" is never topped up (§3.7).
-- **The cupboard is learned, never declared.** Leave an ingredient off twice and from then on it
-  opens unticked; tick it once and that is forgotten, because a household putting olive oil on
+- **The cupboard is learned, or entered in Settings** (below). Leave an ingredient off twice and from then on it
+  opens unticked; tick it once and what was learned is forgotten, because a household putting olive oil on
   the list has run out of olive oil. Only rows the sheet offered _ticked_ count as "left off" —
   a row skipped because it was already on the list says nothing about the cupboard. Two rather
   than one because the first skip is as likely to be "we bought that this morning", and
   pre-unticking something you do need is the one mistake this must not make often.
+- **Always at home** (de "Haben wir immer da"), Settings → Household, for every member, shown
+  while Cooking and Lists are both on. The row counts what the picker opens unticked; the sheet
+  lists it A to Z, each with an × that ticks it again (→ [DECISIONS #371](DECISIONS.md)).
+  - What was learned is marked "Learned" and still goes once it is ticked in a recipe. **What is
+    entered here stays** until it is taken off here, also when it is bought.
+  - The field takes one name or several with commas, and offers the ingredient names in the
+    household's recipes, most used first: only the name a recipe uses has an effect (capitals
+    don't matter). Entering a learned name keeps it.
 
 ---
 
@@ -1599,17 +1685,19 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
     `stats` in `mascots.json`), drafts for Lukas to review.
 - **Account**: Display name, Your colour (palette picker; taken colours disabled), **Birthday**
   (optional; day and month, no year — two selects in the profile sheet, "–" in both clears it,
-  one without the other is refused; its only use is Home's birthday raccoon), **Language**
-  (→ §9), **Appearance** (→ §10). (No password row in v1 — Google only.)
+  one without the other is refused, with no note under it; for Home's birthday raccoon and the
+  housemates' reminder, → §15), **Language**
+  (→ §9), **Appearance** (→ §10), **Tab order** (→ §14). (No password row in v1 — Google only.)
 - **Notifications**: Task reminders · Overdue nudges · Shopping list updates (shopping lists
-  only, never a checklist → §3.7) · Shop closing days (→ §3.6) — toggles per member, so they follow the person between devices, under a caption
+  only, never a checklist → §3.7) · Shop closing days (→ §3.6) · Expenses (→ §11.11) · Birthdays (→ §15) — toggles per member, so they follow the person between devices, under a caption
   saying they apply on every device switched on below.
 - **This device**: Enable on this device (subscribes push, shows permission state) · Send test
-  notification. Its own group and heading, because permission is per-browser and the switch is
+  notification · **Install app** (opens the browser's install dialog, or a sheet with the steps of
+  §1.5a where there is none; not shown inside the installed app). Its own group and heading, because permission is per-browser and the switch is
   not a master over the three above (→ DECISIONS #130).
 - **Away mode**: "Going away?" — same control as 5.5.
-- **Household**: name (owner can rename), **AI features** (→ plan 20), Members · {n} → members
-  screen.
+- **Household**: name (owner can rename), Members · {n} → members screen, **Features** (→ §14),
+  **AI features** (→ plan 20), Expenses, Units, **Always at home** (→ §4.8). A setting for a tab that is off is not shown.
 - **AI features** (owner only; members see the row read-only, e.g. "Gemini ·
   gemini-flash-latest", or "Not set up"). A sheet with a note on top — a free tier (Gemini, or
   OpenRouter's free models) is plenty for a household, but free tiers have limits and sometimes
@@ -1680,8 +1768,27 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
   screen still refreshes on focus; they can subscribe the same way when they need to.
 - **Empty states**: every list has one (designs: [7d] [7e] [7f]).
 - **PWA**: installable (manifest + icons + service worker), portrait, `theme-color #F5F3EE`;
-  push works with the app closed. Offline: app shell renders with an offline notice; no offline
-  mutations in v1.
+  push works with the app closed.
+- **Offline the app is read only** (→ [DECISIONS #368](DECISIONS.md)). The phone keeps a copy of
+  Home, every tab, the recipe library, and each list, recipe (with its cook mode) and expense
+  that was opened on it. A screen's copy is replaced each time it loads or changes online, and
+  the main tabs' are refreshed in the background while the app is in use (at most every 2
+  minutes). Without a connection, or when the server takes longer than 3 seconds, the copy opens.
+  - A bar on top says how old it is: "Offline, as of 14:32", "… as of yesterday, 14:32". It goes
+    by itself once the server answers (asked again after 1.5 s, then every 10 s while the app is on
+    screen, and at once when a change is refused), and the
+    screen catches up.
+  - **Nothing can be changed.** Every button that would is faded; a tap on one, or a form sent
+    by the keyboard, says "Not possible offline". That includes ticking off a list.
+  - A link to a screen with no copy (Settings, the editors, a search or a filter, a recipe never
+    opened) stays where you are and says "Not available offline". Reached any other way it is the
+    "You're offline" page, in the phone's language, with a way to Home.
+  - Changing the language or the appearance fetches every copy again: both are part of it.
+  - Coming back to the app with no signal leaves the open screen alone.
+  - A cook timer already running goes on and rings in the open app. It can be stopped, which the
+    server hears of later; starting, pausing and "+1:00" wait for a connection. A
+    paused one stays paused from screen to screen.
+  - Signing out, or a session that has ended, deletes every copy on that device.
 
 ---
 
@@ -1736,7 +1843,7 @@ that comes forward gets lighter rather than darker (→ [DECISIONS #119, #120](D
   must not be.
 - **Member colours never change** between themes. A member's colour is household content, and
   someone whose avatar shifted hue at night would stop being recognisable at a glance.
-- The **offline page** follows the device only — it is served by the service worker, which
+- The **"You're offline" page** follows the device only — it is served by the service worker, which
   can't read the httpOnly cookie.
 
 ---
@@ -1774,7 +1881,8 @@ balance card as a sentence (one person · `10a · 2` two owe you · `10a · 3` y
 
 ### 11.2 The tab [9a] (fifth tab, after Tasks)
 
-Tab bar order: **Home · Shopping · Cooking · Tasks · Expenses** ("Expenses" / "Ausgaben").
+Tab bar order, until a member changes their own (→ §14): **Home · Shopping · Cooking · Tasks ·
+Expenses** ("Expenses" / "Ausgaben").
 Only the active tab carries its label, in a sage pill; the others are icons — the bar's
 own treatment since [01/1d], which is what lets five fit at 390px in both languages
 [9a-tabbar] (→ [DECISIONS #171](DECISIONS.md)). Under the title: "{amount} this month", what
@@ -1954,7 +2062,8 @@ card updating. Edit and delete work as they do for expenses.
 - Each time it comes due, a normal expense is created at **06:00 household-local** with
   the template's amount, payer, category and split, and marked with a small repeat icon. The
   people in it get a push (§11.11). A missed day (server down) is caught up, once per
-  occurrence, never twice — with one push per series for the newest of them.
+  occurrence, never twice — with one push per series for the newest of them. While the household
+  has Expenses turned off nothing is logged, and those dates are not caught up (→ §14).
 - A series starts at most a year back, and only current members can pay or share in one: a
   former member is still pickable for a one-off while they have a balance, but nobody would be
   left to stop a series charging them (→ [DECISIONS #203](DECISIONS.md)).
@@ -2178,6 +2287,20 @@ For whoever runs the server, never for a household. No design frame (DECISIONS #
   where "First met" would be. Nothing is recorded: the count, the "New" badges and the
   sightings stay the admin's real ones, and leaving admin mode locks the unmet ones again.
 
+- **Test environment** ([DECISIONS #365](DECISIONS.md)): in admin mode, on the test deploy or a dev
+  server only, Settings has a group of its own above the ways out. On the household's deploy it
+  does not exist, and the actions behind it are a 404.
+  - **Test data** opens a sheet with a row per tab (Lists, Cooking, Tasks, Expenses, switched off
+    or not) and one for **Everything**, each with **Empty** and **Fill** and, for a tab, how much
+    is in it. Fill replaces what is there with the demo data of `npm run db:seed`, and adds the
+    demo housemate to someone living alone. Empty leaves the tab as onboarding does: three empty
+    lists, no recipes, units or planned meals, no tasks, points or history, no expenses, series
+    or guests. Neither asks first. Members, settings, the AI keys and the raccoon album stay.
+  - **Start over** asks, then deletes the household for everyone in it and goes to onboarding. All
+    accounts stay and you stay signed in, in admin mode. This browser's dismissed hints come back.
+    The AI keys move to the next household you create, if that is within 30 days. Only the
+    household the confirm names is deleted: if another device started over since, it is refused.
+
 ## 13. Impressum and Datenschutz (→ [DECISIONS #270](DECISIONS.md))
 
 Two public pages, `/legal/imprint` ("Imprint" / "Impressum") and `/legal/privacy` ("Privacy" /
@@ -2204,3 +2327,60 @@ Two public pages, `/legal/imprint` ("Imprint" / "Impressum") and `/legal/privacy
   `?from=invite-<CODE>` (→ that `/j/<CODE>`). Any other value is ignored, never followed: back
   then goes to Settings for a member and to sign-in for anyone else. The cross-link keeps the
   `from`.
+
+## 14. Which tabs, in which order (→ [DECISIONS #361](DECISIONS.md))
+
+Two settings with two owners. **Which** tabs there are is the household's, set by its owner; the
+**order** is each member's own. Home is neither: it is always there and always first, because the
+app opens on it and Settings hangs off it.
+
+- **Features** (de "Bereiche"), Settings → Household. The row says "All on" or "3 of 4". The owner
+  opens a sheet with four switches, Lists · Cooking · Tasks · Expenses, each with a line saying
+  what it is; everyone else reads the row. The last one that is on can't be turned off.
+  - Turning one **off** with something in it asks first: the tab goes for everyone, nothing is
+    deleted, how much stays behind ("Your 14 recipes…"), and for Expenses how much is not settled
+    yet and that repeating expenses pause. Cancel puts the switch back. An empty tab goes without
+    a question, and turning one **on** never asks.
+- **Tab order** (de "Reihenfolge der Tabs"), Settings → Account, for every member: the tabs under a
+  fixed Home row. A tab is moved by **dragging its row** (all of it but the arrows) or by its
+  **up and down arrows**, also from the keyboard, and every move is saved. Not
+  shown when only one tab is on. A tab that is off keeps its place for when it comes back.
+- **Off means off.** The tab, its cards and counts on Home, its notification switches and its other
+  settings go: for Tasks the chore cards, the standings, the activity and Away mode; for Cooking
+  the AI features, Units and Always at home; for Lists the shop-closing notice, Always at home and every "Add to list" in a recipe
+  or the plan sheet. Opening one of its pages (an old notification, a bookmark, a phone that
+  hadn't refreshed) lands on Home.
+- **Nothing goes on behind it.** No task reminders, no shop-closing pushes, no repeating expenses.
+  A cook timer already running still rings. A guest's link (§11.15) still shows what they owe.
+- **Back on starts from today.** Everything is as it was left. Repeating expenses go on from their
+  next date and the ones missed are not made up; tasks that slipped show as overdue, without a
+  push for each of them.
+- With two or three tabs the bar spaces them evenly instead of pushing them to the edges.
+- Creating a household asks the same question, with everything on to begin with (→ §1.3a).
+
+## 15. Birthdays (→ [DECISIONS #367](DECISIONS.md))
+
+Whoever put a birthday in their profile (§6) has it announced to the rest of the household. Drawn
+in `design/sketches/birthday-reminders.html`.
+
+- **When**: the day before. If the shops are shut that day (a Sunday or one of §3.6's holidays, for
+  a household in Austria), the last day they are open instead: a Monday birthday is announced on
+  Saturday.
+- **Who**: everyone **except the birthday person**, so a surprise stays one. They get their birthday
+  raccoon on the day (§2) and nothing before it. Being away (§5.5) doesn't stop it: that pauses
+  chores, not news.
+- **The push**: one, from 08:00 household-local on that day: "🎂 Tomorrow is Anna's birthday", with
+  the date under it. Sent early, it names the weekday and says why: "The shops are closed until
+  then, so get what you need today." None on the birthday itself, and a phone that was
+  off until midnight gets none. Tap → Home. Switch: Settings →
+  Notifications → Birthdays, on by default; the card doesn't depend on it.
+- **The card** opens Home, above the chores, from that day until the birthday is over. Faces,
+  "Tomorrow" ("In 2 days" when early), "Anna's birthday", the date. On the day it dresses up:
+  "Today", a terracotta tint, a party hat on every face, confetti along the top. Nothing to tap or
+  dismiss.
+- **A shared birthday** is one push and one card, naming everyone ("Anna and Ben's birthday"; from
+  four people on, the faces end in "+N"). If it is the reader's own day too, they are told about
+  the others only: "Ben's birthday too", "You share the day". Somebody who adds their birthday
+  after the push went out is still announced, in a push naming everybody that replaces the first and buzzes again.
+- **Two days running** are two cards, the nearer first, and a push each.
+- **29 February** is kept on the 28th in other years, and shares that day with anyone born on it.

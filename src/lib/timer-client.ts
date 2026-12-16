@@ -56,7 +56,50 @@ export async function requestTimer(input: StartTimerRequest): Promise<TimerSnaps
  * two by creating a fresh timer straight afterwards (→ DECISIONS #15).
  */
 export async function releaseTimer(id: string): Promise<void> {
-	await fetch(`${ENDPOINT}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+	// Noted first and crossed off once the server has heard. Stopping a timer has
+	// to work with no connection too, also when the app is closed right after: the
+	// row is still listed then, and `stoppedOffline` is what keeps it from coming
+	// back until `releaseStopped` gets through (→ DECISIONS #368).
+	writeStopped([...new Set([...stoppedOffline(), id])]);
+	try {
+		const response = await fetch(`${ENDPOINT}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+		// Mid-deploy it is the proxy that answers, and nobody has stopped anything.
+		if (response.status >= 500) return;
+		writeStopped(stoppedOffline().filter((stopped) => stopped !== id));
+	} catch {
+		// Still noted.
+	}
+}
+
+const STOPPED_KEY = 'haushaltsheld.timers-stopped';
+
+/** Rows stopped here that the server doesn't know of yet. */
+export function stoppedOffline(): string[] {
+	try {
+		const ids: unknown = JSON.parse(localStorage.getItem(STOPPED_KEY) ?? '[]');
+		return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : [];
+	} catch {
+		return [];
+	}
+}
+
+function writeStopped(ids: string[]): void {
+	try {
+		if (ids.length) localStorage.setItem(STOPPED_KEY, JSON.stringify(ids));
+		else localStorage.removeItem(STOPPED_KEY);
+	} catch {
+		// Storage is switched off: the timer comes back once, to be stopped again.
+	}
+}
+
+/** Tell the server now. Each stays noted until it has heard. */
+export async function releaseStopped(): Promise<void> {
+	await Promise.all(stoppedOffline().map(releaseTimer));
+}
+
+/** Signed out: they were somebody's timers. */
+export function forgetStopped(): void {
+	writeStopped([]);
 }
 
 /**

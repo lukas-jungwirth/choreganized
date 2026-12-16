@@ -188,6 +188,11 @@ function shoppingDay(lastOpenDay: CalendarDate, today: CalendarDate): string {
 	return formatWeekdayLong(lastOpenDay, L);
 }
 
+/** "Saturday, December 19": a birthday by its weekday and day. */
+function birthdayDate(date: CalendarDate): string {
+	return `${formatWeekdayLong(date, L)}, ${formatBirthday(date.slice(5), L)}`;
+}
+
 export const en = {
 	/* ── The document itself ───────────────────────────────────────────────── */
 	meta: {
@@ -802,6 +807,8 @@ export const en = {
 			cooking: (cook: string) => `${cook} is cooking`,
 			/** The rest of today, counted rather than listed — the tab is the list. */
 			more: (count: number) => (count === 1 ? '+1 more today' : `+${count} more today`),
+			/** Every dish of the meal the card shows: "Schnitzel + Salad" (→ #358). */
+			dishes: (names: string[]) => names.join(' + '),
 			add: 'Add tonight’s dinner'
 		},
 
@@ -1158,8 +1165,8 @@ export const en = {
 			showRecipe: 'Show recipe',
 			startCooking: 'Start cook mode',
 			change: 'Change meal',
-			/** The day's own action, offered on the meal that raised the sheet. */
-			addAnother: (weekday: string) => `Add another meal on ${weekday}`,
+			/** Opens on the tapped dish's meal — a salad beside the main (→ #358). */
+			addAnother: (weekday: string) => `Add another dish on ${weekday}`,
 			remove: 'Remove from the plan'
 		},
 
@@ -1210,8 +1217,8 @@ export const en = {
 			notSavedPlaceholder: 'Pizza night',
 			/** The chips above: which meal of that day this one is (→ #126). */
 			whichMeal: 'Which meal?',
-			/** Said under them when that slot is taken, before it's taken over. */
-			replaces: (meal: string) => `Replaces ${meal}`,
+			/** Under them when that meal already has dishes: the new one joins them. */
+			alongside: (dishes: string[]) => `Served with ${dishes.join(', ')}`,
 			cooking: 'Who’s cooking?',
 			optional: 'optional',
 			addIngredients: 'Add ingredients to shopping list',
@@ -1690,6 +1697,27 @@ export const en = {
 				'It rings while the app is open. With the phone locked, you get a notification.',
 			minutes: 'Minutes',
 			startMinutes: (minutes: number) => `Start ${minutes}-minute timer`,
+
+			/** The sheet over a timer just started (→ DECISIONS #360). */
+			warning: {
+				title: 'Your timer is running',
+				subtitle: 'Best keep the app open. That is when it rings most reliably.',
+				rings: 'Normally rings',
+				silent: 'May stay silent',
+				/** One line each: `open` under the first heading, the rest under the second. */
+				cases: {
+					open: 'The app is open',
+					locked: 'The phone is locked',
+					otherApp: 'You are in another app',
+					media: 'Music or a video is playing',
+					closed: 'The app is closed'
+				},
+				/** Under "May stay silent", on a device that gets notifications. */
+				notified: 'Then you may only get the notification.',
+				tip: 'If it really matters, set a second timer.',
+				never: 'Don’t show this again',
+				understood: 'Got it'
+			},
 
 			/** The running ring [7h] and the chip it shrinks to. */
 			timerLabel: (label: string, state: string) => `${label}: ${state}`,
@@ -2524,7 +2552,7 @@ export const en = {
 
 		displayName: 'Display name',
 		members: 'Members',
-		/** Optional, day and month (→ `members.birthday`); Home's raccoon is its reader. */
+		/** Optional, day and month (→ `members.birthday`, SPEC §15). */
 		birthday: 'Birthday',
 		birthdayNotSet: 'Not set',
 
@@ -2572,6 +2600,8 @@ export const en = {
 			shopClosuresDetail: 'A few days before a holiday shuts the shops',
 			expenses: 'Expenses',
 			expensesDetail: 'When an expense involves you',
+			birthdays: 'Birthdays',
+			birthdaysDetail: 'Just before a housemate’s birthday',
 			/** Says the half the switches can't: these are the account, not the phone. */
 			note: 'This applies on every device you switch on below.'
 		},
@@ -2597,9 +2627,7 @@ export const en = {
 			birthdayDay: 'Day',
 			birthdayMonth: 'Month',
 			/** The empty choice in both selects: no birthday. */
-			birthdayNone: '–',
-			birthdayNote:
-				'Optional. Day and month only, no year. On the day, a raccoon with a cake waits on Home.'
+			birthdayNone: '–'
 		},
 
 		/** Rename the household [6a] — owner only (→ DECISIONS #10). */
@@ -2621,6 +2649,79 @@ export const en = {
 				'Words your household added to the unit list. Removing one leaves the recipes that use it as they are.',
 			empty: 'None yet. Add one from the unit list of an ingredient.',
 			remove: (word: string) => `Remove ${word}`
+		},
+
+		/** What the ingredient picker opens unticked, learned or entered (→ SPEC §4.8). */
+		staples: {
+			row: 'Always at home',
+			title: 'Always at home',
+			subtitle: 'These start unticked when you put a recipe on the shopping list.',
+			field: 'Ingredient',
+			placeholder: 'e.g. Salt, Olive oil',
+			hint: 'Use the name from your recipes.',
+			add: 'Add',
+			/** Beside a name the app picked up by itself. */
+			learned: 'Learned',
+			learnedNote:
+				'“Learned” means you left it off twice. It goes again once you tick it in a recipe. What you add here stays.',
+			empty: 'Nothing here yet. Add something, or leave an ingredient off the list twice.',
+			remove: (name: string) => `Remove ${name}`
+		},
+
+		/**
+		 * Which tabs the household has (→ SPEC §14). The owner's switches; everyone
+		 * else reads the row. The tabs' names are `nav`'s.
+		 */
+		features: {
+			row: 'Features',
+			all: 'All on',
+			some: (on: number, total: number) => `${on} of ${total}`,
+			title: 'Features',
+			subtitle: 'Choose what your household uses. This changes the tabs for everyone.',
+			details: {
+				shopping: 'Shopping lists and checklists',
+				cooking: 'Meal plan and recipes',
+				tasks: 'Recurring chores and points',
+				expenses: 'Who paid and who owes whom'
+			},
+			note: 'Home is always there, and at least one other tab stays on.',
+			confirm: {
+				title: (tab: string) => `Turn off ${tab}?`,
+				forEveryone: 'The tab goes for everyone in your household.',
+				/** What stays behind it. Only asked when there is something. */
+				stays: {
+					shopping: (count: number) =>
+						count === 1
+							? 'Nothing is deleted. The open item is back when you turn it on again.'
+							: `Nothing is deleted. The ${count} open items are back when you turn it on again.`,
+					cooking: (count: number) =>
+						count === 1
+							? 'Nothing is deleted. Your recipe is back when you turn it on again.'
+							: `Nothing is deleted. Your ${count} recipes are back when you turn it on again.`,
+					tasks: (count: number) =>
+						count === 1
+							? 'Nothing is deleted. Your task is back when you turn it on again, and nobody is reminded until then.'
+							: `Nothing is deleted. Your ${count} tasks are back when you turn it on again, and nobody is reminded until then.`,
+					expenses: (count: number) =>
+						count === 1
+							? 'Nothing is deleted. The entry is back when you turn it on again.'
+							: `Nothing is deleted. The ${count} entries are back when you turn it on again.`
+				},
+				unsettled: (amount: string) => `${amount} is not settled yet.`,
+				repeating: 'Repeating expenses are not added while it is off.',
+				turnOff: 'Turn off for everyone'
+			}
+		},
+
+		/** The reader's own order of the tabs (→ SPEC §14). */
+		tabOrder: {
+			row: 'Tab order',
+			title: 'Tab order',
+			subtitle: 'Drag the tabs into your order, or tap the arrows. This changes only your own app.',
+			alwaysFirst: 'Always first',
+			move: (tab: string) => `Move ${tab}`,
+			moveUp: (tab: string) => `Move ${tab} up`,
+			moveDown: (tab: string) => `Move ${tab} down`
 		},
 
 		/** AI features [6a] — the household's own provider keys (→ plan 20, SPEC §6).
@@ -2723,6 +2824,34 @@ export const en = {
 			empty: 'Write a line or two first.',
 			/** Says *saved* first: that is true even when GitHub is unreachable. */
 			thanks: 'Thanks! That’s saved, and on its way to Lukas.'
+		},
+
+		/** Test data and starting over, on the test environment only (→ SPEC §12). */
+		testTools: {
+			title: 'Test environment',
+			data: {
+				row: 'Test data',
+				subtitle: 'Fill replaces what’s there with example data. Empty removes it.',
+				everything: 'Everything',
+				fill: 'Fill',
+				empty: 'Empty',
+				fillLabel: (what: string) => `Fill ${what}`,
+				emptyLabel: (what: string) => `Empty ${what}`,
+				filled: (what: string) => `${what}: filled with example data.`,
+				emptied: (what: string) => `${what}: empty now.`,
+				failed: "That didn't work. Try again."
+			},
+			startOver: {
+				row: 'Start over',
+				title: 'Start over?',
+				copy: (household: string) =>
+					`${household} and everything in it will be deleted for everyone who lives there. This can't be undone.`,
+				stays: 'All accounts stay, and you stay signed in.',
+				aiKey: 'Your AI key moves to the next household you create.',
+				stale: 'You’re in a different household by now. Reload the page and try again.',
+				confirm: 'Delete and start over',
+				failed: "That didn't work. Try again."
+			}
 		},
 
 		/** Leave household [6d] — three things to say, one confirm (→ SPEC §7). */
@@ -2853,7 +2982,7 @@ export const en = {
 	},
 
 	onboarding: {
-		/** "‹ · STEP 1 OF 2" [5c] [5d]. */
+		/** "‹ · STEP 1 OF 3" [5c] [5d]. */
 		step: (step: number, total: number) => `Step ${step} of ${total}`,
 		backToStart: 'Back to the start',
 
@@ -2883,14 +3012,21 @@ export const en = {
 			displayName: 'Your display name'
 		},
 
+		/** Which tabs the household uses; the rows are `settings.features`. */
+		tabs: {
+			title: 'What do you need?',
+			sub: 'Turn off what your household won’t use. You can change this later in Settings → Features.'
+		},
+
 		/** Invite your housemates [5d]. */
 		invite: {
 			title: 'Invite your housemates',
 			/** Two lines in the design; the break is between these. */
 			titleLead: 'Invite your',
 			titleRest: 'housemates',
-			sub: 'They’ll share the shopping list, tasks and meal plan with you.',
+			sub: 'You’ll share everything you add here.',
 			backToMembers: 'Back to members',
+			backToTabs: 'Back to choosing features',
 			code: 'Invite code',
 			copy: 'Copy',
 			copied: 'Copied',
@@ -2901,8 +3037,7 @@ export const en = {
 				'This household has no active invite code. The owner can make a new one under Settings → Members.',
 			members: 'Members',
 			waiting: 'Waiting for someone to join…',
-			done: 'Done',
-			moveIn: 'Move in'
+			done: 'Done'
 		},
 
 		/** Join a household [5e]. */
@@ -2923,7 +3058,7 @@ export const en = {
 		landing: {
 			invited: 'You’re invited',
 			notFound: 'Invite not found',
-			copy: 'You’ll share the shopping list, meal plan and tasks with them. Sign in with Google to join.',
+			copy: 'You’ll share everything in this household. Sign in to join.',
 			gone: 'This invite link isn’t valid any more. The code may have been replaced or revoked. Ask your housemate for a fresh one.',
 			accept: 'Accept invitation',
 			goToSignIn: 'Go to sign in',
@@ -2939,12 +3074,6 @@ export const en = {
 		row: 'Enable on this device',
 		toggle: 'Enable notifications on this device',
 		unavailable: 'Unavailable',
-		/** The prompt card on Home — asked once, then never again. */
-		promptTitle: 'Turn on notifications',
-		promptDetail: 'A nudge the morning a task is due. Nothing else.',
-		enable: 'Enable',
-		enabling: 'Enabling…',
-		notNow: 'Not now',
 		/** Why the switch isn't the answer, when there's something to say. */
 		unsupported:
 			'This browser can’t show notifications. On iPhone, add Haushaltsheld to your home screen first.',
@@ -2961,12 +3090,80 @@ export const en = {
 		failed: 'Something went wrong.'
 	},
 
+	/** What to be told about: the onboarding step and the card on Home that leads to it (→ SPEC §1.5b). */
+	pushStep: {
+		heading: 'Want a heads-up?',
+		sub: 'Choose what reaches you. You can change it later in Settings.',
+		turnOn: 'Turn on notifications',
+		turningOn: 'Turning on…',
+		failed: 'That didn’t work. Try again, or do it later in Settings.',
+		cardDetail: 'Turn on notifications.',
+		choose: 'Choose',
+		notNow: 'Not now'
+	},
+
 	install: {
 		title: 'Add to your home screen',
 		detail: 'Install Haushaltsheld for one-tap, full-screen access.',
 		add: 'Add',
 		opening: 'Opening…',
-		notNow: 'Not now'
+		notNow: 'Not now',
+
+		/** The button in onboarding and the row in Settings → This device. */
+		row: 'Install app',
+		/** The last onboarding step, and the sheet in Settings. */
+		heading: 'Install the app',
+		sub: 'Haushaltsheld then gets its own icon and opens full screen, like any other app.',
+		later: 'Later',
+		laterNote: 'You can also do this later in Settings → This device.',
+		doneHeading: 'All set',
+		doneSub:
+			'Haushaltsheld will be with your other apps in a moment. Open it from there from now on.',
+		moveIn: 'Move in',
+		/** iPhone and iPad have no dialog. The quoted words are iOS's own. */
+		ios: {
+			share: 'Tap Share. In Safari it may be behind the ••• button.',
+			choose: 'Scroll down and choose “Add to Home Screen”.',
+			confirm: 'Tap “Add”.',
+			note: 'The app will ask you to sign in once more. On iPhone and iPad, notifications only work in the installed app.'
+		},
+		/** Every other browser without an offer; the words differ between them. */
+		menu: {
+			open: 'Open your browser’s menu.',
+			choose: 'Choose “Install app” or “Add to home screen”.',
+			note: 'Nothing like that in the menu? Then the app is already installed, or this browser can’t install it. Haushaltsheld works in the browser too.'
+		}
+	},
+
+	/* ── No connection (→ SPEC §8, DECISIONS #368) ─────────────────────────── */
+	offline: {
+		bar: 'Offline',
+		/** On top of every screen while offline: when what is below it came from the server. */
+		barAsOf: (time: string, date: CalendarDate, today: CalendarDate) => {
+			const days = daysBetween(today, date);
+			if (days === 0) return `Offline, as of ${time}`;
+			if (days === -1) return `Offline, as of yesterday, ${time}`;
+			return `Offline, as of ${formatDayStamp(date, L, needsYear(date, today))}, ${time}`;
+		},
+		/** Why a tap did nothing. */
+		refused: {
+			change: 'Not possible offline',
+			screen: 'Not available offline'
+		}
+	},
+
+	/* ── Birthdays (→ SPEC §15) ────────────────────────────────────────────── */
+	birthday: {
+		/** The card's eyebrow: "Today", "Tomorrow", or "In 2 days" over a Sunday. */
+		when: (date: CalendarDate, today: CalendarDate): string => {
+			const days = daysBetween(today, date);
+			return days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+		},
+		/** "Anna and Ben’s birthday"; "Ben’s birthday too" when it is the reader's as well. */
+		title: (names: string[], shared: boolean) => `${list(names)}’s birthday${shared ? ' too' : ''}`,
+		/** "Saturday, December 19". */
+		date: (date: CalendarDate) => birthdayDate(date),
+		shared: 'You share the day'
 	},
 
 	/* ── The shop-closure notice [Home, Shopping] ──────────────────────────── */
@@ -3042,7 +3239,7 @@ export const en = {
 
 		/**
 		 * The holiday heads-up (→ SPEC §3.6), sent once on the first morning of the
-		 * notice. The one push in the app with a body: what is shut and when to
+		 * notice. One of the few pushes with a body: what is shut and when to
 		 * shop are two facts, and the second is the one worth acting on.
 		 */
 		shopsClosed: (holidays: string, closedDays: number) =>
@@ -3051,6 +3248,18 @@ export const en = {
 				: `🛍️ ${holidays}: the shops are closed for ${closedDays} days`,
 		shopsClosedBody: (lastOpenDay: CalendarDate, today: CalendarDate) =>
 			`Last shopping day is ${shoppingDay(lastOpenDay, today)}.`,
+
+		/**
+		 * Before a housemate's birthday (→ SPEC §15). `names` never holds the
+		 * reader's own; `shared` is when it is their birthday too.
+		 */
+		birthday: (names: string[], shared: boolean, date: CalendarDate, today: CalendarDate) =>
+			`🎂 ${daysBetween(today, date) === 1 ? 'Tomorrow' : formatWeekdayLong(date, L)} is ${list(names)}’s birthday${shared ? ' too' : ''}`,
+		/** `lastCall`: sent early, because the shops are shut until then. */
+		birthdayBody: (date: CalendarDate, lastCall: boolean) =>
+			lastCall
+				? 'The shops are closed until then, so get what you need today.'
+				: birthdayDate(date),
 
 		/** "Does this actually work?", answered on the device that asks (→ SPEC §6). */
 		testTitle: '🔔 Notifications are on',
@@ -3191,7 +3400,8 @@ export const en = {
 			'transfer-first': 'Make someone else the owner first. A household needs one.',
 			'remove-self': 'To leave yourself, use Leave household in Settings.',
 			'stale-roster':
-				'You’re the only one here now, so leaving would delete the household. Reload and confirm again.'
+				'You’re the only one here now, so leaving would delete the household. Reload and confirm again.',
+			'last-tab': 'At least one tab besides Home stays on.'
 		},
 
 		/** The two profile fields, wherever they're written. */
@@ -3669,3 +3879,15 @@ export const en = {
 };
 
 export type Messages = typeof en;
+
+/**
+ * The service worker's own page, for a screen with no copy (→ SPEC §8). Beside
+ * the catalog rather than in it: the worker takes these words alone, and the
+ * rest stays out of its file.
+ */
+export const offlinePage = {
+	title: 'You’re offline',
+	copy: 'This screen isn’t saved on your phone. It’ll be right here when you’re back.',
+	retry: 'Try again',
+	home: 'Go to Home'
+};

@@ -16,6 +16,7 @@
 	import Avatar from '$lib/components/ui/Avatar.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
+	import { connection } from '$lib/connection.svelte';
 	import { messages } from '$lib/i18n';
 	import type { ExpensePerson, SplitDefault } from '$lib/server/services/expenses';
 	import { CURRENCIES } from '$lib/utils/expenses';
@@ -24,6 +25,7 @@
 	import GuestSheet from './GuestSheet.svelte';
 	import SplitSheet from './SplitSheet.svelte';
 	import { draftFromDefault } from './split-draft';
+	import { tick, untrack } from 'svelte';
 
 	type Props = {
 		people: ExpensePerson[];
@@ -67,6 +69,16 @@
 	const guests = $derived(people.filter((person) => person.guest && !person.removed));
 	const openGuest = $derived(guests.find((person) => person.id === guestId) ?? null);
 	const canChooseCurrency = $derived(isOwner && !currencyLocked);
+	let chosen = $state(untrack(() => currency));
+	$effect(() => {
+		chosen = currency;
+	});
+
+	async function saveCurrency() {
+		await tick();
+		if (connection.refuses()) chosen = currency;
+		else form?.requestSubmit();
+	}
 	const options = CURRENCIES.map((code) => ({ value: code, label: code }));
 
 	/** "Equally between everyone", or "Lukas 30 · Elisabeth 70". */
@@ -113,9 +125,9 @@
 			<Select
 				label={m.expenses.settings.currency}
 				name="currency"
-				value={currency}
+				bind:value={chosen}
 				{options}
-				onchange={() => form?.requestSubmit()}
+				onchange={saveCurrency}
 			/>
 		{:else}
 			<div class="fixed">

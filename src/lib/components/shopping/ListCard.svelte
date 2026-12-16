@@ -27,6 +27,7 @@
 	import { enhance } from '$app/forms';
 	import ListIcon from '$lib/components/shopping/ListIcon.svelte';
 	import ShoppingRow from '$lib/components/shopping/ShoppingRow.svelte';
+	import { connection } from '$lib/connection.svelte';
 	import { messages } from '$lib/i18n';
 	import type { ShoppingGroup, ShoppingListItem } from '$lib/server/services/shopping';
 	import { OTHER_ICON } from '$lib/utils/lists';
@@ -36,7 +37,7 @@
 	import OpenPill from '$lib/components/shopping/OpenPill.svelte';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import { tick, untrack } from 'svelte';
-	import { dragHandleZone, type DndEvent } from 'svelte-dnd-action';
+	import { dragHandleZone, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
 
 	type Props = {
 		group: ShoppingGroup;
@@ -90,6 +91,8 @@
 	let dragging = $state(false);
 	/** An order we've dropped and posted, until the server has it. */
 	let saving = $state(false);
+	/** Moved again meanwhile: that order goes once this one has answered. */
+	let again = false;
 	let formEl: HTMLFormElement | undefined = $state();
 	let idsInput: HTMLInputElement | undefined = $state();
 
@@ -129,14 +132,29 @@
 	});
 
 	function handleConsider(event: CustomEvent<DndEvent<ShoppingListItem>>) {
-		dragging = true;
+		// Putting a row down from the keyboard says so here, and never finalizes.
+		dragging = event.detail.info.trigger !== TRIGGERS.DRAG_STOPPED;
 		items = event.detail.items;
+		if (!dragging && again) save();
 	}
 
 	function handleFinalize(event: CustomEvent<DndEvent<ShoppingListItem>>) {
 		items = event.detail.items;
-		saving = true;
 		dragging = false;
+		save();
+	}
+
+	function save() {
+		if (saving) {
+			again = true;
+			return;
+		}
+		again = false;
+		if (connection.refuses()) {
+			items = group.items;
+			return;
+		}
+		saving = true;
 		// Svelte writes the hidden field on the next tick; `requestSubmit` reads it
 		// now, so set the value straight on the node.
 		if (idsInput) idsInput.value = items.map((item) => item.id).join(',');
@@ -168,6 +186,8 @@
 		async ({ update }) => {
 			await update({ reset: false });
 			saving = false;
+			// A row in hand saves them both when it is put down.
+			if (again && !dragging) save();
 		};
 </script>
 

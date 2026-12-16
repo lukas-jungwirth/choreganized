@@ -20,11 +20,12 @@
 	you go and look (→ `AlbumCard`, DECISIONS #244).
 -->
 <script lang="ts">
-	import EnablePush from '$lib/components/EnablePush.svelte';
 	import HolidayNotice from '$lib/components/HolidayNotice.svelte';
 	import InstallPrompt from '$lib/components/InstallPrompt.svelte';
+	import PushPrompt from '$lib/components/PushPrompt.svelte';
 	import ActivityCard from '$lib/components/home/ActivityCard.svelte';
 	import AlbumCard from '$lib/components/home/AlbumCard.svelte';
+	import BirthdayCard from '$lib/components/home/BirthdayCard.svelte';
 	import DinnerCard from '$lib/components/home/DinnerCard.svelte';
 	import NextChoreStack from '$lib/components/home/NextChoreStack.svelte';
 	import RaccoonPoke from '$lib/components/home/RaccoonPoke.svelte';
@@ -59,6 +60,12 @@
 		...data.members.filter((member) => member.id !== data.currentMember.id)
 	]);
 
+	/**
+	 * A card about a tab the household turned off goes with it (→ SPEC §14). What
+	 * the Tasks tab asks of you (chore cards, banner) the server already left out.
+	 */
+	const lists = $derived(data.tabs.includes('shopping'));
+	const tasks = $derived(data.tabs.includes('tasks'));
 	const names = $derived(stack.map((member) => member.displayName).join(', '));
 
 	const tasksLabel = $derived(m.home.stats.tasksDue(data.tasksDueCount));
@@ -160,6 +167,13 @@
 {/if}
 
 <div class="stack">
+	<!-- A housemate's birthday, from the day before until it is over (→ SPEC §15).
+		 Above the chores: it is a handful of days a year, and the one thing here
+		 that can't be done tomorrow. -->
+	{#each data.birthdays as birthday (birthday.date)}
+		<BirthdayCard {birthday} today={data.today} />
+	{/each}
+
 	<!-- The one thing on this screen you can finish from this screen: one card,
 		 or a stack to swipe when more than one chore is on you. -->
 	<NextChoreStack
@@ -192,41 +206,54 @@
 	{/if}
 
 	<!-- Renders nothing unless push is genuinely available and unanswered on this
-		 device; asks once, then never again. -->
-	<EnablePush variant="prompt" />
+		 device; its × is for good (→ SPEC §1.5b). -->
+	<PushPrompt />
 
 	<!-- Same shape: shows only when the browser reports the app is installable and
 		 not already installed, and can be dismissed for good. -->
 	<InstallPrompt />
 
-	<DinnerCard dinner={data.dinner} />
+	{#if data.tabs.includes('cooking')}
+		<DinnerCard dinner={data.dinner} />
+	{/if}
 
-	<div class="stats">
-		<StatTile
-			href="/shopping"
-			value={data.shoppingCount}
-			label={m.home.stats.shopping}
-			color="var(--sage)"
-		>
-			{#snippet icon()}<BasketIcon size={22} strokeWidth={1.8} />{/snippet}
-		</StatTile>
-		<StatTile href="/tasks" value={data.tasksDueCount} label={tasksLabel} color="var(--terracotta)">
-			{#snippet icon()}<ChecklistIcon size={22} strokeWidth={1.8} />{/snippet}
-		</StatTile>
-	</div>
+	{#if lists || tasks}
+		<div class="stats">
+			{#if lists}
+				<StatTile
+					href="/shopping"
+					value={data.shoppingCount}
+					label={m.home.stats.shopping}
+					color="var(--sage)"
+				>
+					{#snippet icon()}<BasketIcon size={22} strokeWidth={1.8} />{/snippet}
+				</StatTile>
+			{/if}
+			{#if tasks}
+				<StatTile
+					href="/tasks"
+					value={data.tasksDueCount}
+					label={tasksLabel}
+					color="var(--terracotta)"
+				>
+					{#snippet icon()}<ChecklistIcon size={22} strokeWidth={1.8} />{/snippet}
+				</StatTile>
+			{/if}
+		</div>
+	{/if}
 
 	<AlbumCard album={data.album} />
 
-	{#if data.balance}
+	{#if data.balance && data.tabs.includes('expenses')}
 		<BalanceLine balance={data.balance} />
 	{/if}
 
-	{#if data.standings}
+	{#if tasks && data.standings}
 		<StandingsStrip standings={data.standings} members={data.members} />
 	{/if}
 
 	<!-- Last: nice to see, never the reason you opened the app. -->
-	{#if data.activity.length > 0}
+	{#if tasks && data.activity.length > 0}
 		<ActivityCard entries={data.activity} />
 	{/if}
 </div>
@@ -333,5 +360,10 @@
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: 12px;
+	}
+
+	/* One of the two tabs is off: its neighbour takes the row. */
+	.stats > :global(:only-child) {
+		grid-column: 1 / -1;
 	}
 </style>

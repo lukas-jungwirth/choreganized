@@ -2,7 +2,7 @@
  * Server wiring: boot tasks (`init`) and per-request auth + language context
  * (`handle`).
  */
-import { building, dev } from '$app/environment';
+import { building, dev, version } from '$app/environment';
 import { isAuthPath, svelteKitHandler } from 'better-auth/svelte-kit';
 import { eq } from 'drizzle-orm';
 import type { Handle, RequestEvent, ServerInit } from '@sveltejs/kit';
@@ -23,6 +23,7 @@ import { installFixedClock } from '$lib/fixed-clock';
 import { assertE2EModeAllowed, e2eMode } from '$lib/server/e2e-mode';
 import { branding } from '$lib/server/stage';
 import { isTheme, THEME_COOKIE, type Theme } from '$lib/theme';
+import { BUILD_HEADER } from '$lib/utils/offline';
 
 /** Runs once before the first request — safe with a single instance. */
 export const init: ServerInit = () => {
@@ -125,6 +126,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// been served and so gets the hint for free
 	// (→ `routes/manifest.webmanifest`, `$lib/theme`).
 	response.headers.append('Accept-CH', 'Sec-CH-Prefers-Color-Scheme');
+
+	// Which build's scripts this page loads: the service worker keeps a copy of a
+	// screen only together with the build that can open it.
+	response.headers.set(BUILD_HEADER, version);
 
 	if (guestPage) {
 		// Kept out of search engines, never cached, and the link itself never

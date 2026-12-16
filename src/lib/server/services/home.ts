@@ -30,9 +30,10 @@ import {
 	tasks,
 	type Member
 } from '../db/schema';
+import { birthdaysFor, type BirthdayCard } from './birthdays';
 import { completionRowColumns, groupCompletions, type FeedEntry } from './history';
-import type { HouseholdMember } from './household';
-import { isFirstVisit, recordSighting } from './raccoons';
+import { isTabOff, type HouseholdMember } from './household';
+import { isFirstVisit, metLegendaryToday, recordSighting } from './raccoons';
 import { notOnChecklist } from './shopping';
 import {
 	assigneeNotAway,
@@ -54,7 +55,9 @@ export type TonightsDinner = {
 	/** Path under UPLOADS_DIR; null renders the placeholder tile. */
 	imagePath: string | null;
 	cook: { displayName: string; color: string } | null;
-	/** How many *other* meals today — the card's "+2 more today" (→ #126). */
+	/** The other dishes of the same meal, in planned order — "+ Salad" (→ #358). */
+	sides: string[];
+	/** How many dishes of *other* meals today — the card's "+2 more today" (→ #126). */
 	others: number;
 };
 
@@ -99,6 +102,11 @@ export type HomeSummary = {
 	greeting: TimeOfDay;
 	/** The raccoon on the first card — the day, the chore, the hour (→ `utils/raccoon`). */
 	raccoon: MascotName;
+	/**
+	 * The housemates' birthdays to show, nearest first; a day several share is
+	 * one entry (→ SPEC §15). Empty on most days of the year: no card.
+	 */
+	birthdays: BirthdayCard[];
 	/** The stretch of the day it holds still for — what the raccoon album counts by (→ plan 35). */
 	slot: string;
 	/**
@@ -153,6 +161,7 @@ export function getHomeSummary(householdId: string, context: HomeContext): HomeS
 		greeting: greetingFor(hour),
 		raccoon: raccoonOnHome(householdId, member, today, hour, nextChores[0]?.dueDate ?? null),
 		slot,
+		birthdays: birthdaysFor(householdId, member.id, timezone, today),
 		nextChores,
 		moreChores: inWindow.length - nextChores.length,
 		dinner: tonightsDinner(householdId, today),
@@ -173,13 +182,15 @@ function raccoonOnHome(
 	// The first card's: it holds still while you swipe through the rest.
 	nextChoreDue: CalendarDate | null
 ): MascotName {
+	const slot = homeSlot(today, hour);
 	return homeRaccoon({
 		today,
 		hour,
 		birthday: member.birthday,
 		nextChoreDue,
 		seed: member.id,
-		firstVisit: isFirstVisit(householdId, member.id, homeSlot(today, hour))
+		firstVisit: isFirstVisit(householdId, member.id, slot),
+		metLegendary: metLegendaryToday(householdId, member.id, today, slot)
 	});
 }
 
@@ -224,10 +235,11 @@ const NEXT_CHORE_CARDS = 5;
  * there ⇒ no card at all.
  *
  * Away means nothing is being asked of them, which is the whole promise of the
- * holiday pause: no banner, no badge, and no card either (→ SPEC §5.5).
+ * holiday pause: no banner, no badge, and no card either (→ SPEC §5.5). The same
+ * goes for a household without Tasks (→ SPEC §14), raccoon's reminder included.
  */
 function choresInWindow(householdId: string, member: Member, today: CalendarDate): NextChore[] {
-	if (isAway(member, today)) return [];
+	if (isAway(member, today) || isTabOff(householdId, 'tasks')) return [];
 
 	return (
 		db
@@ -266,9 +278,9 @@ function choresInWindow(householdId: string, member: Member, today: CalendarDate
 /**
  * Today's dinner, whether it came from the library or is a free-text meal.
  *
- * A day can hold four now (→ DECISIONS #126), and Home still shows **one**:
- * the dinner, because that is the meal this card has always been about and the
- * one still ahead of you when Home is read. With no dinner planned it shows the
+ * A day can hold four meals (→ DECISIONS #126), and Home still shows **one**:
+ * the dinner — every dish of it, "Schnitzel + Salad" (#358) — because that
+ * is the meal this card has always been about and the one still ahead of you when Home is read. With no dinner planned it shows the
  * latest meal the day does have — a card that went blank because lunch isn't
  * dinner would be a worse answer than "today's lunch" — and says how many
  * others are behind it rather than listing them; the Cooking tab is the list.
@@ -288,6 +300,8 @@ function tonightsDinner(householdId: string, today: CalendarDate): TonightsDinne
 		.leftJoin(recipes, eq(meals.recipeId, recipes.id))
 		.leftJoin(members, eq(meals.cookMemberId, members.id))
 		.where(and(eq(meals.householdId, householdId), eq(meals.date, today)))
+		// Planned order inside a slot; the stable sort below keeps it.
+		.orderBy(asc(meals.createdAt), asc(meals.id))
 		.all()
 		// `title` doubles as the name snapshot for a deleted recipe, so the recipe
 		// name wins while it exists (→ docs/DATA-MODEL.md → meals). A row with
@@ -302,6 +316,8 @@ function tonightsDinner(householdId: string, today: CalendarDate): TonightsDinne
 	if (rows.length === 0) return null;
 
 	const meal = rows.find((row) => row.slot === 'dinner') ?? rows[rows.length - 1];
+	// The first dish planned leads — its photo, its link, its cook.
+	const sameMeal = rows.filter((row) => row.slot === meal.slot);
 
 	return {
 		name: meal.name,
@@ -312,7 +328,8 @@ function tonightsDinner(householdId: string, today: CalendarDate): TonightsDinne
 			meal.cookName && meal.cookColor
 				? { displayName: meal.cookName, color: meal.cookColor }
 				: null,
-		others: rows.length - 1
+		sides: sameMeal.slice(1).map((row) => row.name),
+		others: rows.length - sameMeal.length
 	};
 }
 

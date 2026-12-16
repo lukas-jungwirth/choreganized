@@ -232,6 +232,34 @@
       "when": 1796737153456,
       "tag": "0032_recipe_source_url",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1796758465594,
+      "tag": "0033_colorful_agent_zero",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1797324995125,
+      "tag": "0034_yellow_krista_starr",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1797338095247,
+      "tag": "0035_smiling_genesis",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1797430684060,
+      "tag": "0036_dear_forge",
+      "breakpoints": true
     }
   ]
 }

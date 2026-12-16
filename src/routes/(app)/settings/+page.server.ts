@@ -20,10 +20,10 @@ import {
 	type Messages
 } from '$lib/i18n';
 import { isMemberColor } from '$lib/member-colors';
-import { enterAdminMode, isAdmin, leaveAdminMode } from '$lib/server/admin';
-import { requireMember } from '$lib/server/guards';
+import { adminMode, enterAdminMode, isAdmin, leaveAdminMode } from '$lib/server/admin';
+import { requireMember, requireTestTools } from '$lib/server/guards';
 import { legalLinks } from '$lib/server/legal';
-import { pushConfigured, sendTestNotification, type NotificationPref } from '$lib/server/push';
+import { pushConfigured, sendTestNotification } from '$lib/server/push';
 import {
 	aiErrorMessage,
 	AiSettingsError,
@@ -58,9 +58,10 @@ import {
 	leaveHousehold,
 	renameHousehold,
 	setLocale,
-	setNotificationPref,
+	setNotificationPrefs,
 	updateProfile
 } from '$lib/server/services/household';
+import { listStaples, pinStaples, recipeNames, removeStaple } from '$lib/server/services/pantry';
 import { countSightings } from '$lib/server/services/raccoons';
 import {
 	addUnit,
@@ -72,6 +73,9 @@ import {
 import { UNIT_WORD_MAX } from '$lib/utils/amounts';
 import { setAway } from '$lib/server/services/tasks';
 import { appVersion } from '$lib/server/version';
+import { setTab, setTabOrder, tabContents } from '$lib/server/services/tabs';
+import { emptyTabs, fillTabs, startOver } from '$lib/server/services/test-tools';
+import { hasTestTools } from '$lib/server/stage';
 import { isTheme, THEME_COOKIE, THEME_COOKIE_MAX_AGE } from '$lib/theme';
 import { birthdayFrom } from '$lib/utils/birthday';
 import { isCalendarDate, todayIn } from '$lib/utils/dates';
@@ -79,19 +83,14 @@ import { ALBUM_SIZE } from '$lib/utils/raccoon-album';
 import { FEEDBACK_BODY_MAX, isFeedbackKind } from '$lib/utils/feedback';
 import { isAiProvider, isAiSlot, looksLikeApiKey, looksLikeModelId } from '$lib/ai';
 import { DISPLAY_NAME_MAX, HOUSEHOLD_NAME_MAX } from '$lib/utils/household';
+import { isNotificationPref, notificationPrefs } from '$lib/utils/notifications';
+import { isTabKey, TAB_KEYS, type TabKey } from '$lib/utils/tabs';
 import type { Actions, PageServerLoad } from './$types';
 
-/** The switches [6a] draws, and the columns `push.ts` filters sends on. */
-const PREFS: NotificationPref[] = [
-	'notifyTaskReminders',
-	'notifyOverdueNudges',
-	'notifyShoppingUpdates',
-	'notifyShopClosures',
-	'notifyExpenses'
-];
-
-function isPref(value: unknown): value is NotificationPref {
-	return typeof value === 'string' && PREFS.includes(value as NotificationPref);
+/** The tabs a test-data button is about: one by name, or `all` of them. */
+function testDataTabs(value: unknown): readonly TabKey[] | null {
+	if (value === 'all') return TAB_KEYS;
+	return isTabKey(value) ? [value] : null;
 }
 
 /**
@@ -113,6 +112,8 @@ function refuse(cause: unknown, m: Messages) {
 				return fail(409, { error: m.errors.household['transfer-first'] });
 			case 'stale-roster':
 				return fail(409, { error: m.errors.household['stale-roster'] });
+			case 'last-tab':
+				return fail(409, { error: m.errors.household['last-tab'] });
 			case 'not-member':
 				// Removed from the household between loading this page and posting.
 				return fail(404, { error: m.errors.household['not-member'] });
@@ -132,6 +133,9 @@ export const load: PageServerLoad = (event) => {
 		album: { found: countSightings(householdId, member.id), total: ALBUM_SIZE },
 		/** Settings → Units: the words the household added to the unit list (→ plan 46). */
 		units: listUnits(householdId),
+		/** Settings → Always at home, and the names its add field offers (→ SPEC §4.8). */
+		staples: listStaples(householdId),
+		stapleNames: recipeNames(householdId),
 		email: user.email,
 		/** About → Privacy and Imprint, each only if the deploy set its text (→ SPEC §13). */
 		legal: legalLinks(),
@@ -159,13 +163,9 @@ export const load: PageServerLoad = (event) => {
 				mySeries: seriesByMember(householdId)[member.id] ?? []
 			};
 		})(),
-		prefs: {
-			notifyTaskReminders: member.notifyTaskReminders,
-			notifyOverdueNudges: member.notifyOverdueNudges,
-			notifyShoppingUpdates: member.notifyShoppingUpdates,
-			notifyShopClosures: member.notifyShopClosures,
-			notifyExpenses: member.notifyExpenses
-		},
+		/** How much sits behind each tab, for the confirm that turns one off (→ SPEC §14). */
+		tabContents: tabContents(householdId),
+		prefs: notificationPrefs(member),
 		/** The stored choice, not the resolved language: null is "System" [6a]. */
 		chosenLocale: member.locale,
 		/**
@@ -186,7 +186,9 @@ export const load: PageServerLoad = (event) => {
 		 * (→ `server/version.ts`). The sheet names it *before* sending, because
 		 * saying what travels with a report is the honest way to collect it.
 		 */
-		appVersion: appVersion().label
+		appVersion: appVersion().label,
+		/** The Test environment group (→ SPEC §12): admin mode, and never on the household's deploy. */
+		testTools: adminMode(event) && hasTestTools() ? { householdId } : null
 	};
 };
 
@@ -241,11 +243,11 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 
 		const pref = form.get('pref');
-		if (!isPref(pref)) {
+		if (!isNotificationPref(pref)) {
 			return fail(400, { error: catalog(event.locals.locale).errors.tasks.notANotification });
 		}
 
-		setNotificationPref(householdId, member.id, pref, form.get('enabled') !== null);
+		setNotificationPrefs(householdId, member.id, { [pref]: form.has('enabled') });
 
 		return { prefSaved: true };
 	},
@@ -348,6 +350,33 @@ export const actions: Actions = {
 		);
 
 		return { awaySaved: true };
+	},
+
+	/** One tab on or off, for the whole household (→ SPEC §14). Owner-only, in the service. */
+	feature: async (event) => {
+		const { householdId, member } = requireMember(event);
+		const form = await event.request.formData();
+
+		const tab = form.get('tab');
+		if (!isTabKey(tab)) return fail(400, {});
+
+		try {
+			setTab(householdId, member.id, tab, form.get('on') !== null);
+		} catch (cause) {
+			return refuse(cause, catalog(event.locals.locale));
+		}
+
+		return { featureSaved: true };
+	},
+
+	/** This member's own order of the tabs they see, first to last (→ SPEC §14). */
+	tabOrder: async (event) => {
+		const { householdId, member } = requireMember(event);
+		const form = await event.request.formData();
+
+		setTabOrder(householdId, member.id, [...new Set(form.getAll('tab').filter(isTabKey))]);
+
+		return { tabOrderSaved: true };
 	},
 
 	/** Owner-only; the service is what enforces that (→ DECISIONS #10). */
@@ -509,6 +538,23 @@ export const actions: Actions = {
 		return { unitRemoved: true };
 	},
 
+	/** Settings → Always at home: one name or several, "Salz, Öl, Pfeffer" (→ SPEC §4.8). */
+	addStaple: async (event) => {
+		const { householdId } = requireMember(event);
+		const form = await event.request.formData();
+		if (!pinStaples(householdId, String(form.get('name') ?? ''))) {
+			return fail(400, { stapleError: catalog(event.locals.locale).errors.shopping.itemName });
+		}
+		return { stapleAdded: true };
+	},
+
+	removeStaple: async (event) => {
+		const { householdId } = requireMember(event);
+		const form = await event.request.formData();
+		removeStaple(householdId, String(form.get('id') ?? ''));
+		return { stapleRemoved: true };
+	},
+
 	/**
 	 * The household's standing instructions for every AI import (→ plan 22).
 	 * Owner-only like the connections — they shape every member's imports — and
@@ -626,5 +672,41 @@ export const actions: Actions = {
 		requireMember(event);
 		leaveAdminMode(event);
 		return { adminLeft: true };
+	},
+
+	/** Test data [→ SPEC §12]: one tab, or all four, replaced with the demo data. */
+	fillTestData: async (event) => {
+		const { householdId, member } = requireTestTools(event);
+		const tabs = testDataTabs((await event.request.formData()).get('tab'));
+		if (!tabs) return fail(400, {});
+
+		fillTabs(householdId, member.id, tabs);
+		return { testData: 'filled' as const };
+	},
+
+	/** …or emptied, down to the three lists onboarding makes. */
+	emptyTestData: async (event) => {
+		const { householdId } = requireTestTools(event);
+		const tabs = testDataTabs((await event.request.formData()).get('tab'));
+		if (!tabs) return fail(400, {});
+
+		const lists = catalog(event.locals.locale).shopping.stores.defaults;
+		emptyTabs(householdId, tabs, [lists.grocery, lists.drugstore, lists.hardware]);
+		return { testData: 'emptied' as const };
+	},
+
+	/** The household goes, for everyone in it; the accounts stay (→ SPEC §12). */
+	startOver: async (event) => {
+		const { householdId, user } = requireTestTools(event);
+
+		// The confirm named one household. Another phone may have started over since,
+		// and then this page would delete the new one unseen (cf. `expectDelete`).
+		if ((await event.request.formData()).get('household') !== householdId) {
+			const { startOver: t } = catalog(event.locals.locale).settings.testTools;
+			return fail(409, { error: t.stale });
+		}
+
+		startOver(householdId, user.id);
+		redirect(303, '/onboarding');
 	}
 };

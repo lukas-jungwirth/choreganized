@@ -2,13 +2,16 @@
  * From a bare account to a household (→ SPEC §1.2–1.4). A brand-new sign-up
  * each run, so the journey starts where a real first sign-in does.
  */
-import { expect, request, test } from '@playwright/test';
+import { expect, request, test, type Page } from '@playwright/test';
 import { ALPHABET } from '../../src/lib/utils/invite-code';
 import { freshAccount } from '../visual/screens';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test('create a household: chooser → set up → invite → home', async ({ browser, baseURL }) => {
+test('create a household: chooser → set up → tabs → invite → home', async ({
+	browser,
+	baseURL
+}) => {
 	const api = await request.newContext({ baseURL });
 	const email = `fresh-${Date.now()}@e2e.test`;
 	const signUp = await api.post('/api/auth/sign-up/email', {
@@ -46,12 +49,18 @@ test('create a household: chooser → set up → invite → home', async ({ brow
 	await expect(page.getByRole('radio', { name: 'Terracotta' })).toBeChecked();
 	await page.getByRole('button', { name: 'Continue' }).click();
 
+	// Everything is on, and Continue takes it as it is.
+	await expect(page).toHaveURL(/\/onboarding\/tabs$/);
+	await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(4);
+	await page.getByRole('button', { name: 'Continue' }).click();
+
 	await expect(page).toHaveURL(/\/onboarding\/invite$/);
 	await expect(page.locator('.code')).toHaveText(/^[A-Z2-9]{3}\W?[A-Z2-9]{3}$/);
 
 	await page.goto('/');
 	await expect(page).toHaveURL(/\/home$/);
 	await expect(page.getByText('Testgasse 1')).toBeVisible();
+	await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link')).toHaveCount(5);
 
 	// Nothing planned, nothing due: the dashed "add dinner" card is the first
 	// card, the raccoon sits on it, and its waist must not show through.
@@ -64,6 +73,71 @@ test('create a household: chooser → set up → invite → home', async ({ brow
 	expect(card).toBe(screen);
 
 	await context.close();
+});
+
+test('the creator leaves tabs off, and whoever joins gets the same ones unasked', async ({
+	browser,
+	baseURL
+}) => {
+	const newcomer = async () => {
+		const page = await (await browser.newContext({ baseURL })).newPage();
+		await freshAccount(page);
+		return page;
+	};
+	const bar = (page: Page) =>
+		page
+			.getByRole('navigation', { name: 'Sections' })
+			.getByRole('link')
+			.evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+
+	const page = await newcomer();
+	await page.goto('/onboarding/create');
+	await page.getByLabel('Household name').fill('Testgasse 2');
+	await page.getByLabel('Your display name').fill('Fresh');
+	await page.getByRole('button', { name: 'Continue' }).click();
+
+	const tab = (name: string) => page.getByRole('checkbox', { name });
+	await tab('Lists').uncheck();
+	await tab('Cooking').uncheck();
+	await tab('Expenses').uncheck();
+	// The last one can't go, and still counts as on although its switch is locked.
+	await expect(tab('Tasks')).toBeDisabled();
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await expect(page).toHaveURL(/\/onboarding\/invite$/);
+
+	// Back from the invite the answer is still there, and can change.
+	await page.getByRole('link', { name: 'Back to choosing features' }).click();
+	await expect(tab('Tasks')).toBeChecked();
+	await expect(tab('Lists')).not.toBeChecked();
+	await tab('Lists').check();
+	await page.getByRole('button', { name: 'Continue' }).click();
+	const code = (await page.locator('.code').innerText()).replace(/\W/g, '');
+	await page.getByRole('link', { name: 'Continue' }).click();
+	// Both ways in end on the install step, and "Later" is the way Home.
+	await expect(page).toHaveURL(/\/onboarding\/install$/);
+	await page.getByRole('link', { name: 'Later' }).click();
+	await expect(page).toHaveURL(/\/home$/);
+	expect(await bar(page)).toEqual(['/home', '/shopping', '/tasks']);
+
+	const joiner = await newcomer();
+	await joiner.goto(`/onboarding/join?code=${code}`);
+	await joiner.getByLabel('Your display name').fill('Elisabeth');
+	await joiner.locator('label', { has: joiner.getByRole('radio', { name: 'Blue' }) }).click();
+	await joiner.getByRole('button', { name: 'Join household' }).click();
+	await expect(joiner).toHaveURL(/\/onboarding\/install$/);
+	await joiner.getByRole('link', { name: 'Later' }).click();
+	await expect(joiner).toHaveURL(/\/home$/);
+	expect(await bar(joiner)).toEqual(['/home', '/shopping', '/tasks']);
+	// The question is the owner's.
+	await joiner.goto('/onboarding/tabs');
+	await expect(joiner).toHaveURL(/\/home$/);
+
+	// Settings → Features changes it later.
+	await page.goto('/settings');
+	await expect(page.getByRole('button', { name: /^Features/ })).toContainText('2 of 4');
+
+	await joiner.context().close();
+	await page.context().close();
 });
 
 test('the chooser shows who is signed in and lets them switch account', async ({
@@ -113,7 +187,8 @@ test('every invite code stays on one line, however wide its letters', async ({
 	await page.getByLabel('Household name').fill('Breite Gasse 1');
 	await page.getByLabel('Your display name').fill('Fresh');
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await page.waitForURL(/\/onboarding\/invite$/);
+	await page.waitForURL(/\/onboarding\/tabs$/);
+	await page.goto('/onboarding/invite');
 	await page.evaluate(() => document.fonts.ready);
 
 	for (const width of [390, 320]) {

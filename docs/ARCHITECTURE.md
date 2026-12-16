@@ -39,7 +39,8 @@ src/
     i18n/                      # locale.ts (negotiation), context.ts (per-request catalog),
                                # messages/en.ts (the schema) + messages/de.ts       [i18n]
     components/
-      EnablePush.svelte        # "notifications on this device" (Settings + Home) [plan 05]
+      EnablePush.svelte        # "notifications on this device" (Settings) [plan 05]
+      PushPrompt.svelte        # Home's card that leads to /onboarding/notifications [§1.5b]
       AwayControl.svelte       # the holiday pause (snooze sheet + Settings)      [plan 10]
       HolidayNotice.svelte     # "the shops are shut on Monday" (Home + Shopping)  [SPEC §3.6]
       ui/                      # dumb primitives: Button, Card, BottomSheet, Chip,
@@ -89,8 +90,11 @@ docs/                          # this documentation + plans/
 /g/[token]                      [G6]  public, read-only page of one guest from their link; no session looked up, noindex/no-referrer/no-store; 404 [G8] [§11.15]
 /onboarding                     [5b]  create-or-join chooser        (authed, no household)
 /onboarding/create              [5c]  household + profile
+/onboarding/tabs                [§1.3a] which tabs the household uses; owner only
 /onboarding/join                [5e]  code entry + profile
 /onboarding/invite              [5d]  invite screen after create
+/onboarding/notifications       [§1.5b] which notifications, and the permission; after create and after join, or from Home's card (?from=home)
+/onboarding/install             [§1.5a] install the app; after that
 (app)/                          layout: session + membership guard, tab bar shell
   home                          [02/8b]
   shopping                      [L1]   lists overview; sheets: add/edit item [3a], New list [L6]
@@ -136,7 +140,9 @@ same form means the same thing wherever it is posted from.
   subscribe, timers, uploads).
 - **Guards** (`lib/server/guards.ts`):
   `requireUser(event)` → session user or redirect `/login`;
-  `requireMember(event)` → `{ user, member, householdId }` or redirect `/onboarding`.
+  `requireMember(event)` → `{ user, member, householdId }` or redirect `/onboarding`; for a route
+  under a tab the household turned off it redirects to `/home` (→ SPEC §14), so no route checks
+  that itself. `requireTab` is the same question for an action that writes into another tab.
   Every `(app)` load/action starts with `requireMember`; **every service function takes
   `householdId` as its first argument**. That convention is the multi-tenancy boundary.
 - **Services own logic, actions stay thin.** Form actions parse/validate input, call one
@@ -153,7 +159,8 @@ same form means the same thing wherever it is posted from.
   build's one test door: password sign-in and `/dev/kit`. Never on a deployed instance — the
   smoke test asserts it is off.
 - **Freshness:** actions naturally invalidate; plus a small shared `refetchOnFocus` helper
-  (visibilitychange → `invalidateAll`) in the app layout. That is the whole story for every
+  (visibilitychange → `connection.refresh`, which is `invalidateAll` once the server has
+  answered) in the app layout. That is the whole story for every
   screen but one.
 - **The live channel (SSE)** is the upgrade this always pointed at, and it landed where it said
   it would — in one place (→ [DECISIONS #135](DECISIONS.md)). `lib/server/live.ts` is a hub of
@@ -210,13 +217,14 @@ Two delivery paths, one send module (`lib/server/push.ts`):
 1. **Event-driven** (someone did something): called fire-and-forget from the action/service —
    `void sendToMembers(...)` — never awaited in the request path, errors logged, 404/410 prunes
    the subscription row.
-2. **Time-driven** (reminders, shop closures, recurring expenses, timers, cleanup): `node-cron`
+2. **Time-driven** (reminders, shop closures, birthdays, recurring expenses, timers, cleanup): `node-cron`
    minute tick scanning
    the DB with idempotency flags and an effective lookback (see DATA-MODEL.md → "Reminder
    time-sweep"). Cook timers additionally get a precise in-process `setTimeout` at creation; the
-   cron sweep is the restart-safe fallback. The shop-closure notice (→ SPEC §3.6) is the one
-   time-driven send whose _occurrence_ has no row at all — it is computed from the calendar, and
-   only the flag lives in `holiday_notices`.
+   cron sweep is the restart-safe fallback. The shop-closure notice (→ SPEC §3.6) and the
+   birthday reminder (→ SPEC §15) are the time-driven sends whose _occurrence_ has no row at all:
+   it is computed from the calendar, and only the flag lives in `holiday_notices` and
+   `birthday_notices`.
 
 Payload contract (`PushPayload` in `push.ts` ⟷ the SW `push` handler):
 `{ title, body?, tag, url, renotify?, vibrate? }`. **`title` carries the message** — the
@@ -241,13 +249,31 @@ addresses somebody who isn't making the request, so each device gets its recipie
 
 Service worker: hand-written `src/service-worker.ts` (SvelteKit builds/registers it):
 `push` → `showNotification`; `notificationclick` → focus existing client & navigate, else
-`openWindow(url)`; precache of build assets + `static/` with cache cleanup on activate;
-navigations go to the network with a self-contained offline notice when it fails — pages are
-never cached (→ [#56](DECISIONS.md)).
+`openWindow(url)`; precache of build assets + `static/`; navigations go to the network first.
+
+**Offline copies** (→ [#368](DECISIONS.md), SPEC §8). What is kept is the whole HTML document of
+a screen, data and all, so a copy is opened like any page and needs no second way to render.
+
+- `lib/utils/offline.ts` — which screens (an allow-list) and the key each is kept under, shared
+  by both sides. A new `(app)` screen that is worth reading offline is added there.
+- `lib/offline-copies.ts` — the page asks for copies whenever `page.data` changes.
+- `service-worker.ts` — fetches them with `x-offline-copy`, and keeps one cache per build
+  (`haushaltsheld-pages-<version>`, the build from the `x-app-build` header), because a copy only
+  opens with its own build's scripts. After a deploy the old ones are fetched again one by one
+  before they and their assets go. Serving one, it stamps `data-saved-at` on `<html>`.
+- `lib/connection.svelte.ts` — the `connection` singleton: offline or not (`/api/health` decides,
+  `navigator.onLine` only when it says no), refusing changes in one capture listener, and opening
+  links. A change that isn't a POST form's button calls `connection.refuses()` first or carries
+  `data-online-only`.
+- **A load that writes** must not do so for a copy: check `COPY_HEADER`, as Home does for the
+  raccoon it records.
 
 Browser side: `lib/push-client.ts` (permission → subscribe → POST `/api/push/subscribe`) and
 `components/EnablePush.svelte` (the state machine: unsupported / unconfigured / denied /
-prompt / subscribed).
+prompt / subscribed). `/onboarding/notifications` asks for both at once, which notifications and the
+permission, and `components/PushPrompt.svelte` on Home leads there; `lib/push-prompt.svelte.ts`
+remembers a "no" on this device. **The notifications there are** stand in one list,
+`lib/utils/notifications.ts` (column, catalog key, tab): Settings and the step both draw it.
 
 ## PWA
 
@@ -269,8 +295,13 @@ prompt / subscribed).
   metas, and `viewport-fit=cover` — which is what makes the app's `env(safe-area-inset-*)`
   padding resolve at all). `theme-color` is the one dynamic head tag and lives in the root layout
   so cook mode swaps it dark (→ DECISIONS #92).
-- Install nudge: `components/InstallPrompt.svelte` on Home fires on `beforeinstallprompt`
-  (Android / desktop Chrome), suppresses Chrome's infobar, and remembers a dismissal.
+- Installing: Chromium fires `beforeinstallprompt` once per document, on whatever page that is.
+  An inline script in `app.html` catches it before the app's code has loaded, and
+  `$lib/install.svelte.ts` (listening from the root layout) keeps it for the whole visit.
+  `install.way` says what this browser can do (`offer` · `ios` · `menu` · `installed`, the rules in
+  `utils/install.ts`), `install.ask()` opens the dialog. Read by Home's card
+  (`InstallPrompt`, offer only, remembers "Not now"), `/onboarding/install` and Settings → This
+  device; `InstallSteps` is the way by hand (→ DECISIONS #366).
 - Wake lock in cook mode; `navigator.vibrate` on timer completion in-page.
 
 ## Deployment (Coolify)
@@ -288,7 +319,9 @@ prompt / subscribed).
   in `static/icons/test/`, so the two installed apps can't be mixed up on one phone. Anything else,
   unset included, is the household's look. `$lib/server/stage` decides; `hooks.server.ts` fills
   `app.html`'s icon folder and names, the manifest takes the rest, and the service worker doesn't
-  precache the test set (→ [DECISIONS #236](DECISIONS.md)).
+  precache the test set (→ [DECISIONS #236](DECISIONS.md)). It also unlocks the test tools in
+  Settings, which overwrite or delete a household (`requireTestTools`, → SPEC §12,
+  [DECISIONS #365](DECISIONS.md)): **never set it on the household's deploy.**
 - **One Dockerfile, one container** (see `Dockerfile`) — SQLite is embedded, so a separate DB
   image would only add failure modes. Answering the open question in the brief: no separate DB
   container.

@@ -2,6 +2,7 @@
 	import '../app.css';
 	import { page } from '$app/state';
 	import { messages, setI18nContext } from '$lib/i18n';
+	import { install } from '$lib/install.svelte';
 	import { themeColor } from '$lib/theme';
 	import { untrack } from 'svelte';
 	import type { LayoutProps } from './$types';
@@ -29,6 +30,10 @@
 	$effect(() => {
 		if (data.locale !== mounted) location.reload();
 	});
+
+	// Up here, above every page, because the browser's offer to install can come
+	// on any of them, and comes once (→ `$lib/install.svelte.ts`).
+	$effect(() => install.listen());
 
 	/**
 	 * Cook mode is the app's darkest screen in *either* theme, so it gets its own

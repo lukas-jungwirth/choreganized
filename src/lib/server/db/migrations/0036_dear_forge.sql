@@ -1,0 +1,1 @@
+ALTER TABLE `pantry_staples` ADD `pinned` integer DEFAULT false NOT NULL;

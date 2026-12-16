@@ -20,7 +20,7 @@ async function freshHousehold(page: Page, name: string) {
 	await page.getByLabel('Household name').fill(name);
 	await page.getByLabel('Your display name').fill('Fresh');
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/onboarding\/invite$/);
+	await expect(page).toHaveURL(/\/onboarding\/tabs$/);
 }
 
 function moveHousehold(name: string, timezone: string) {
@@ -198,9 +198,12 @@ test('poking the sleeping raccoon wakes it for a moment, and it goes in the albu
 	await expect(art).toHaveAttribute('src', /sleeping/, { timeout: 8000 });
 	await expect(raccoon).toBeVisible();
 
-	// Woken again the same night: still one sighting.
-	for (let poke = 0; poke < 3; poke++) await raccoon.click();
-	await expect(art).toHaveAttribute('src', /woken/);
+	// Woken again the same night: still one sighting. Poked until it wakes: a tap
+	// while it is still fading back to sleep doesn't count.
+	await expect(async () => {
+		await raccoon.click();
+		await expect(art).toHaveAttribute('src', /woken/, { timeout: 100 });
+	}).toPass({ timeout: 7000 });
 	await page.goto('/settings/raccoons?card=woken');
 	await expect(page.getByRole('dialog').getByText('Seen 1×')).toBeVisible();
 

@@ -16,6 +16,7 @@ import {
 	type TaskContext
 } from '$lib/server/services/tasks';
 import { isCalendarDate, todayIn } from '$lib/utils/dates';
+import { COPY_HEADER } from '$lib/utils/offline';
 import { isHomeRaccoon } from '$lib/utils/raccoon';
 import { isAlbumName } from '$lib/utils/raccoon-album';
 import type { Actions, PageServerLoad } from './$types';
@@ -55,8 +56,12 @@ export const load: PageServerLoad = async (event) => {
 	// picked raccoon was never met, so the picker unlocks nothing. A pose the
 	// album doesn't number yet (the convention test's business) just isn't
 	// recorded: Home still renders.
+	//
+	// Nor does the copy of Home kept for offline: nobody is looking at that one
+	// (→ DECISIONS #368).
 	const met = summary.raccoon;
-	if (!picked && isAlbumName(met)) {
+	const copying = event.request.headers.has(COPY_HEADER);
+	if (!picked && !copying && isAlbumName(met)) {
 		recordSighting(householdId, member.id, met, today, summary.slot);
 	}
 

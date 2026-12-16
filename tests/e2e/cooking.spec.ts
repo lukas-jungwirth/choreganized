@@ -3,8 +3,9 @@
  * routes, stepped through the way a phone on the counter does.
  */
 import Database from 'better-sqlite3';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { ACCOUNTS, DATABASE_PATH, SEED, storageStateFor } from './accounts';
+import { at, carry } from './drag';
 import { finger } from './touch';
 
 /** The same address at step `n` (cook mode opens on Get ready, → plan 47). */
@@ -571,16 +572,11 @@ test('an ingredient dragged by its grip lands in another part, and is saved ther
 	// Both lists clear of the tab bar, so the row is dropped on the list and not behind the bar.
 	await part.evaluate((list) => list.scrollIntoView({ block: 'center' }));
 
-	// The grip, held and carried onto the Butter row: slowly, as a finger would,
-	// because the drag library looks where the row is every few frames.
-	const from = (await page.getByRole('button', { name: 'Move Muskat' }).boundingBox())!;
-	const to = (await part.getByRole('button', { name: '30 g Butter, edit' }).boundingBox())!;
-	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-	await page.mouse.down();
-	await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+	// Held by the corner of the grip, not its icon, and carried onto the Butter row.
+	const from = await at(page.getByRole('button', { name: 'Move Muskat' }), 0.1, 0.1);
+	const to = await at(part.getByRole('button', { name: 'Move Butter' }), 0.1, 0.3);
 	// The list has made room (the gap is a hidden row, so it is counted in the DOM, not by role).
-	await expect(part.locator('li')).toHaveCount(2);
-	await page.mouse.up();
+	await carry(page, from, to, () => expect(part.locator('li')).toHaveCount(2));
 
 	await expect(part.getByRole('button', { name: '1 Prise Muskat, edit' })).toBeVisible();
 	await expect(page.getByRole('list', { name: 'Ingredients' }).getByRole('listitem')).toHaveCount(
@@ -720,6 +716,88 @@ test('tapping a finished timer’s bar goes to look at it, and doesn’t stop it
 	await expect(page.getByRole('timer')).toHaveCount(0);
 });
 
+/** The warning over a timer just started (→ DECISIONS #360). */
+test.describe('the timer warning', () => {
+	const warning = (page: Page) => page.getByRole('dialog', { name: 'Your timer is running' });
+	const chip = (page: Page) => page.getByRole('button', { name: 'Start 2:00 timer' });
+
+	async function openStepOne(page: Page) {
+		await page.goto('/cooking/recipes');
+		await page
+			.getByRole('link', { name: new RegExp(SEED.recipes.curry) })
+			.first()
+			.click();
+		await page.getByRole('link', { name: 'Cook', exact: true }).click();
+		await page.getByRole('button', { name: 'Start cooking' }).click();
+	}
+
+	test('opens over every timer until its box is ticked and confirmed', async ({ page }) => {
+		await openStepOne(page);
+		await chip(page).click();
+
+		// Only the open app is promised, on this Android phone too (→ DECISIONS #363).
+		const sections = warning(page).locator('section');
+		await expect(sections.nth(0).getByRole('listitem')).toHaveText(['The app is open']);
+		await expect(sections.nth(1).getByRole('listitem')).toHaveText([
+			'The phone is locked',
+			'You are in another app',
+			'Music or a video is playing',
+			'The app is closed'
+		]);
+		// No notifications on this browser, so the sheet doesn't promise one.
+		await expect(sections.nth(1)).not.toContainText(/notification/i);
+		await expect.poll(() => runningTimers().length).toBe(1);
+
+		// Ticked, but closed another way: that is not a "never again".
+		await warning(page).getByRole('checkbox', { name: 'Don’t show this again' }).check();
+		await page.keyboard.press('Escape');
+		await expect(warning(page)).toHaveCount(0);
+		await page.getByRole('button', { name: 'Cancel' }).click();
+
+		// The other way to start one, through the set-timer sheet.
+		await page.getByRole('button', { name: 'Set a timer', exact: true }).click();
+		await page.getByRole('button', { name: /^Start \d+-minute timer$/ }).click();
+		const box = warning(page).getByRole('checkbox');
+		await expect(box).not.toBeChecked();
+		await box.check();
+		await warning(page).getByRole('button', { name: 'Got it' }).click();
+		await expect(warning(page)).toHaveCount(0);
+		await page.getByRole('button', { name: 'Cancel' }).click();
+
+		// Remembered on this device, past a reload.
+		await page.reload();
+		await chip(page).click();
+		await expect(page.getByRole('timer')).toBeVisible();
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+	});
+
+	test('gives way when the timer was refused, and when it rings', async ({ page }) => {
+		await openStepOne(page);
+
+		let refuse = () => {};
+		const asked = new Promise<void>((done) => (refuse = done));
+		await page.route('**/api/timers', async (route) => {
+			await asked;
+			await route.fulfill({ status: 409, json: { message: 'No more timers.' } });
+		});
+		await chip(page).click();
+		await expect(warning(page)).toBeVisible();
+		refuse();
+		await expect(warning(page)).toHaveCount(0);
+		await expect(chip(page)).toBeVisible();
+
+		await page.unroute('**/api/timers');
+		await page.route('**/api/timers', (route) =>
+			route.fulfill({ json: { id: 'not-a-row', remainingMs: 1500 } })
+		);
+		await chip(page).click();
+		await expect(warning(page)).toBeVisible();
+		await expect(page.getByRole('timer')).toContainText(/−0:0\d/);
+		await expect(warning(page)).toHaveCount(0);
+		await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	});
+});
+
 test.describe('on an Android phone', () => {
 	test.use({
 		userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/130.0 Mobile Safari/537.36'
@@ -752,6 +830,8 @@ test.describe('on an Android phone', () => {
 		await page.getByRole('button', { name: 'Start cooking' }).click();
 		await page.getByRole('button', { name: 'Start 2:00 timer' }).click();
 
+		await page.getByRole('button', { name: 'Got it' }).click();
+
 		// Two minutes of silence, and the minute the alarm rings for. The silence is
 		// measured once the ring has rendered, not at the tap (→ `AlarmTrack`), so a
 		// slow first render shortens it: on a CI runner by more than half a second.
@@ -761,6 +841,22 @@ test.describe('on an Android phone', () => {
 		};
 		await expect.poll(playing).toBeGreaterThan(175);
 		expect(await playing()).toBeLessThanOrEqual(180);
+
+		// Paused by the phone for three seconds, it resumes where the clock is (→ #364).
+		const position = () =>
+			page.evaluate(
+				() => (window as unknown as { tracks: HTMLMediaElement[] }).tracks[0].currentTime
+			);
+		await page.evaluate(() =>
+			(window as unknown as { tracks: HTMLMediaElement[] }).tracks[0].pause()
+		);
+		const stood = await position();
+		await page.waitForTimeout(3000);
+		expect(await position()).toBe(stood);
+		await page.evaluate(() =>
+			(window as unknown as { tracks: HTMLMediaElement[] }).tracks[0].play()
+		);
+		await expect.poll(position, { timeout: 1500 }).toBeGreaterThan(stood + 2.9);
 
 		const player = await page.evaluate(() => ({
 			title: navigator.mediaSession.metadata?.title,
@@ -1044,4 +1140,48 @@ test('the link sheet: one owner per amount, and an amount linked by hand anywher
 	// Cook mode for twice as many rewrites the 150 g where it stands.
 	await page.goto(`${new URL(page.url()).pathname}/cook?serves=8&step=1`);
 	await expect(page.locator('.scaled')).toContainText(['4 TL', '300 g']);
+});
+
+test('a dinner holds a salad beside the main, and adding never replaces (→ DECISIONS #358)', async ({
+	page
+}) => {
+	await page.goto('/cooking');
+	await page.getByRole('link', { name: /^Next week/ }).click();
+	await expect(page).toHaveURL(/\?week=/);
+	const sheet = page.getByRole('dialog');
+
+	// Next week's last free day, so the days other specs plan on stay as they were.
+	await page
+		.getByRole('button', { name: /^Plan a meal on / })
+		.last()
+		.click();
+	await sheet.getByRole('button', { name: 'Cook something not saved' }).click();
+	await sheet.getByLabel('Cook something not saved').fill('Schnitzel E2E');
+	await sheet.getByRole('button', { name: /^Add to / }).click();
+	await expect(sheet).toHaveCount(0);
+
+	// From the main's own sheet, a second dish opens on dinner and says what it joins.
+	await page.getByRole('button', { name: /Schnitzel E2E/ }).click();
+	await sheet.getByRole('button', { name: /^Add another dish on / }).click();
+	await expect(sheet.getByText('Served with Schnitzel E2E')).toBeVisible();
+	await sheet.getByRole('button', { name: 'Cook something not saved' }).click();
+	await sheet.getByLabel('Cook something not saved').fill('Salad E2E');
+	await sheet.getByRole('button', { name: /^Add to / }).click();
+	await expect(sheet).toHaveCount(0);
+
+	// Both are on the day, in planned order, and a dinner-only day stays untagged.
+	const main = page.getByRole('button', { name: /Schnitzel E2E/ });
+	const salad = page.getByRole('button', { name: /Salad E2E/ });
+	await expect(main).toBeVisible();
+	await expect(salad).toBeVisible();
+	await expect(main.getByText('Dinner', { exact: true })).toHaveCount(0);
+	expect((await main.boundingBox())!.y).toBeLessThan((await salad.boundingBox())!.y);
+
+	// Leave the household's plan as it was found.
+	for (const dish of [salad, main]) {
+		await dish.click();
+		await sheet.getByRole('button', { name: 'Remove from the plan' }).click();
+		await expect(sheet).toHaveCount(0);
+	}
+	await expect(main).toHaveCount(0);
 });

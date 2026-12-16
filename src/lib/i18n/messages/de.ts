@@ -46,7 +46,7 @@ import type { ImportSource } from '$lib/utils/recipes';
 import { formatQuantity, type UnitLabels } from '$lib/utils/shopping';
 import type { RecurUnit, TaskSchedule } from '$lib/utils/tasks';
 import type { DaySlot, Weekday } from '$lib/assets/mascot/everyday';
-import type { Messages, RichText, SentencePart } from './en';
+import type { Messages, offlinePage as offlinePageEn, RichText, SentencePart } from './en';
 
 const L = 'de';
 
@@ -148,6 +148,11 @@ function shoppingDay(lastOpenDay: CalendarDate, today: CalendarDate): string {
 	if (days <= 0) return 'heute';
 	if (days === 1) return 'morgen';
 	return formatWeekdayLong(lastOpenDay, L);
+}
+
+/** "Samstag, 19. Dezember". */
+function birthdayDate(date: CalendarDate): string {
+	return `${formatWeekdayLong(date, L)}, ${formatBirthday(date.slice(5), L)}`;
 }
 
 export const de: Messages = {
@@ -606,6 +611,7 @@ export const de: Messages = {
 							: 'Snack heute',
 			cooking: (cook: string) => `${cook} kocht`,
 			more: (count: number) => `+${count} weitere heute`,
+			dishes: (names: string[]) => names.join(' + '),
 			add: 'Abendessen eintragen'
 		},
 
@@ -875,7 +881,7 @@ export const de: Messages = {
 			showRecipe: 'Rezept ansehen',
 			startCooking: 'Kochmodus starten',
 			change: 'Essen ändern',
-			addAnother: (weekday: string) => `Noch ein Essen am ${weekday}`,
+			addAnother: (weekday: string) => `Noch ein Gericht am ${weekday}`,
 			remove: 'Aus dem Plan entfernen'
 		},
 
@@ -916,7 +922,7 @@ export const de: Messages = {
 			notSaved: 'Etwas kochen, das nicht gespeichert ist',
 			notSavedPlaceholder: 'Pizzaabend',
 			whichMeal: 'Welche Mahlzeit?',
-			replaces: (meal: string) => `Ersetzt ${meal}`,
+			alongside: (dishes: string[]) => `Dazu: ${dishes.join(', ')}`,
 			cooking: 'Wer kocht?',
 			optional: 'optional',
 			addIngredients: 'Zutaten auf die Einkaufsliste',
@@ -1306,6 +1312,24 @@ export const de: Messages = {
 				'Er klingelt, solange die App offen ist. Bei gesperrtem Handy kommt eine Benachrichtigung.',
 			minutes: 'Minuten',
 			startMinutes: (minutes: number) => `${minutes}-Minuten-Timer starten`,
+
+			warning: {
+				title: 'Dein Timer läuft',
+				subtitle: 'Lass die App am besten offen, dann klingelt er am zuverlässigsten.',
+				rings: 'Klingelt normalerweise',
+				silent: 'Kann stumm bleiben',
+				cases: {
+					open: 'Die App ist offen',
+					locked: 'Das Handy ist gesperrt',
+					otherApp: 'Du bist in einer anderen App',
+					media: 'Musik oder ein Video läuft',
+					closed: 'Die App ist geschlossen'
+				},
+				notified: 'Dann kommt vielleicht nur die Benachrichtigung.',
+				tip: 'Wenn es darauf ankommt, stell zusätzlich einen Timer.',
+				never: 'Nicht mehr anzeigen',
+				understood: 'Verstanden'
+			},
 
 			timerLabel: (label: string, state: string) => `${label}: ${state}`,
 			timerOver: (over: string) => `seit ${over} fertig`,
@@ -2040,6 +2064,8 @@ export const de: Messages = {
 			shopClosuresDetail: 'Ein paar Tage bevor ein Feiertag die Geschäfte zusperrt',
 			expenses: 'Ausgaben',
 			expensesDetail: 'Wenn eine Ausgabe dich betrifft',
+			birthdays: 'Geburtstage',
+			birthdaysDetail: 'Kurz bevor jemand im Haushalt Geburtstag hat',
 			note: 'Das gilt auf jedem Gerät, das du unten einschaltest.'
 		},
 
@@ -2061,9 +2087,7 @@ export const de: Messages = {
 			eyebrow: 'Konto',
 			birthdayDay: 'Tag',
 			birthdayMonth: 'Monat',
-			birthdayNone: '–',
-			birthdayNote:
-				'Freiwillig. Nur Tag und Monat, kein Jahr. An dem Tag wartet auf der Startseite ein Waschbär mit Torte.'
+			birthdayNone: '–'
 		},
 
 		householdName: {
@@ -2080,6 +2104,72 @@ export const de: Messages = {
 				'Wörter, die euer Haushalt zur Liste der Einheiten hinzugefügt hat. Entfernen lässt die Rezepte, die sie verwenden, wie sie sind.',
 			empty: 'Noch keine. Füg eine in der Einheitenliste einer Zutat hinzu.',
 			remove: (word: string) => `${word} entfernen`
+		},
+
+		staples: {
+			row: 'Haben wir immer da',
+			title: 'Haben wir immer da',
+			subtitle: 'Das ist schon abgewählt, wenn ihr ein Rezept auf die Einkaufsliste setzt.',
+			field: 'Zutat',
+			placeholder: 'z. B. Salz, Olivenöl',
+			hint: 'Nehmt den Namen aus euren Rezepten.',
+			add: 'Hinzufügen',
+			learned: 'Gemerkt',
+			learnedNote:
+				'„Gemerkt“ heißt, ihr habt es zweimal weggelassen. Es verschwindet, sobald ihr es bei einem Rezept wieder anhakt. Was ihr hier eintragt, bleibt.',
+			empty: 'Noch nichts. Tragt etwas ein oder lasst eine Zutat zweimal weg.',
+			remove: (name: string) => `${name} entfernen`
+		},
+
+		features: {
+			row: 'Bereiche',
+			all: 'Alle an',
+			some: (on: number, total: number) => `${on} von ${total}`,
+			title: 'Bereiche',
+			subtitle: 'Wähl aus, was euer Haushalt nutzt. Das ändert die Tabs für alle.',
+			details: {
+				shopping: 'Einkaufslisten und Checklisten',
+				cooking: 'Essensplan und Rezepte',
+				tasks: 'Wiederkehrende Aufgaben und Punkte',
+				expenses: 'Wer gezahlt hat und wer wem etwas schuldet'
+			},
+			note: 'Start ist immer da, und mindestens ein weiterer Tab bleibt an.',
+			confirm: {
+				title: (tab: string) => `${tab} ausschalten?`,
+				forEveryone: 'Der Tab verschwindet für alle in eurem Haushalt.',
+				stays: {
+					shopping: (count: number) =>
+						count === 1
+							? 'Es wird nichts gelöscht. Der offene Eintrag ist wieder da, sobald du den Bereich einschaltest.'
+							: `Es wird nichts gelöscht. Die ${count} offenen Einträge sind wieder da, sobald du den Bereich einschaltest.`,
+					cooking: (count: number) =>
+						count === 1
+							? 'Es wird nichts gelöscht. Euer Rezept ist wieder da, sobald du den Bereich einschaltest.'
+							: `Es wird nichts gelöscht. Eure ${count} Rezepte sind wieder da, sobald du den Bereich einschaltest.`,
+					tasks: (count: number) =>
+						count === 1
+							? 'Es wird nichts gelöscht. Eure Aufgabe ist wieder da, sobald du den Bereich einschaltest. Bis dahin wird niemand erinnert.'
+							: `Es wird nichts gelöscht. Eure ${count} Aufgaben sind wieder da, sobald du den Bereich einschaltest. Bis dahin wird niemand erinnert.`,
+					expenses: (count: number) =>
+						count === 1
+							? 'Es wird nichts gelöscht. Der Eintrag ist wieder da, sobald du den Bereich einschaltest.'
+							: `Es wird nichts gelöscht. Die ${count} Einträge sind wieder da, sobald du den Bereich einschaltest.`
+				},
+				unsettled: (amount: string) => `${amount} sind noch nicht ausgeglichen.`,
+				repeating: 'Wiederkehrende Ausgaben werden währenddessen nicht eingetragen.',
+				turnOff: 'Für alle ausschalten'
+			}
+		},
+
+		tabOrder: {
+			row: 'Reihenfolge der Tabs',
+			title: 'Reihenfolge der Tabs',
+			subtitle:
+				'Zieh die Tabs in deine Reihenfolge oder tipp auf die Pfeile. Das ändert nur deine eigene App.',
+			alwaysFirst: 'Immer zuerst',
+			move: (tab: string) => `${tab} verschieben`,
+			moveUp: (tab: string) => `${tab} nach oben`,
+			moveDown: (tab: string) => `${tab} nach unten`
 		},
 
 		ai: {
@@ -2164,6 +2254,34 @@ export const de: Messages = {
 			pickKind: 'Wähl einen Fehler oder eine Idee.',
 			empty: 'Schreib erst ein, zwei Zeilen.',
 			thanks: 'Danke! Gespeichert und auf dem Weg zu Lukas.'
+		},
+
+		testTools: {
+			title: 'Testumgebung',
+			data: {
+				row: 'Testdaten',
+				subtitle: 'Füllen ersetzt, was da ist, durch Beispieldaten. Leeren entfernt es.',
+				everything: 'Alles',
+				fill: 'Füllen',
+				empty: 'Leeren',
+				fillLabel: (what: string) => `${what} füllen`,
+				emptyLabel: (what: string) => `${what} leeren`,
+				filled: (what: string) => `${what}: mit Beispieldaten gefüllt.`,
+				emptied: (what: string) => `${what}: jetzt leer.`,
+				failed: 'Das hat nicht geklappt. Versuch es nochmal.'
+			},
+			startOver: {
+				row: 'Von vorne anfangen',
+				title: 'Von vorne anfangen?',
+				copy: (household: string) =>
+					`${household} wird mit allem, was darin ist, für alle Mitglieder gelöscht. Das lässt sich nicht rückgängig machen.`,
+				stays: 'Alle Konten bleiben, und du bleibst angemeldet.',
+				aiKey: 'Dein KI-Schlüssel kommt in den nächsten Haushalt mit, den du erstellst.',
+				stale:
+					'Du bist inzwischen in einem anderen Haushalt. Lade die Seite neu und versuch es nochmal.',
+				confirm: 'Löschen und neu anfangen',
+				failed: 'Das hat nicht geklappt. Versuch es nochmal.'
+			}
 		},
 
 		leave: {
@@ -2303,12 +2421,18 @@ export const de: Messages = {
 			displayName: 'Dein Anzeigename'
 		},
 
+		tabs: {
+			title: 'Was braucht ihr?',
+			sub: 'Schalt aus, was euer Haushalt nicht nutzt. Ändern kannst du das später unter Einstellungen → Bereiche.'
+		},
+
 		invite: {
 			title: 'Lade deine Mitbewohner:innen ein',
 			titleLead: 'Lade deine',
 			titleRest: 'Mitbewohner:innen ein',
-			sub: 'Ihr teilt dann Einkaufsliste, Aufgaben und Essensplan.',
+			sub: 'Ihr teilt dann alles, was ihr hier eintragt.',
 			backToMembers: 'Zurück zu den Mitgliedern',
+			backToTabs: 'Zurück zur Auswahl der Bereiche',
 			code: 'Einladungscode',
 			copy: 'Kopieren',
 			copied: 'Kopiert',
@@ -2318,8 +2442,7 @@ export const de: Messages = {
 				'Dieser Haushalt hat gerade keinen aktiven Einladungscode. Die Besitzer:in kann unter Einstellungen → Mitglieder einen neuen anlegen.',
 			members: 'Mitglieder',
 			waiting: 'Warten, dass jemand dazukommt…',
-			done: 'Fertig',
-			moveIn: 'Einziehen'
+			done: 'Fertig'
 		},
 
 		join: {
@@ -2337,7 +2460,7 @@ export const de: Messages = {
 		landing: {
 			invited: 'Du bist eingeladen',
 			notFound: 'Einladung nicht gefunden',
-			copy: 'Ihr teilt dann Einkaufsliste, Essensplan und Aufgaben. Melde dich mit Google an, um beizutreten.',
+			copy: 'Ihr teilt dann alles in diesem Haushalt. Melde dich an, um beizutreten.',
 			gone: 'Dieser Einladungslink gilt nicht mehr. Der Code wurde vielleicht ersetzt oder zurückgezogen. Frag nach einem neuen.',
 			accept: 'Einladung annehmen',
 			goToSignIn: 'Zur Anmeldung',
@@ -2351,11 +2474,6 @@ export const de: Messages = {
 		row: 'Auf diesem Gerät aktivieren',
 		toggle: 'Benachrichtigungen auf diesem Gerät aktivieren',
 		unavailable: 'Nicht verfügbar',
-		promptTitle: 'Benachrichtigungen einschalten',
-		promptDetail: 'Ein Hinweis am Morgen, wenn etwas fällig ist. Sonst nichts.',
-		enable: 'Einschalten',
-		enabling: 'Wird eingeschaltet…',
-		notNow: 'Jetzt nicht',
 		unsupported:
 			'Dieser Browser kann keine Benachrichtigungen zeigen. Auf dem iPhone: leg Haushaltsheld zuerst auf den Home-Bildschirm.',
 		unconfigured: 'Push ist auf dem Server noch nicht eingerichtet.',
@@ -2367,12 +2485,72 @@ export const de: Messages = {
 		failed: 'Da ist etwas schiefgegangen.'
 	},
 
+	pushStep: {
+		heading: 'Bescheid bekommen?',
+		sub: 'Such dir aus, was ankommt. Ändern kannst du es in den Einstellungen.',
+		turnOn: 'Benachrichtigungen einschalten',
+		turningOn: 'Wird eingeschaltet…',
+		failed: 'Das hat nicht geklappt. Versuch es nochmal, oder später in den Einstellungen.',
+		cardDetail: 'Benachrichtigungen einschalten.',
+		choose: 'Auswählen',
+		notNow: 'Jetzt nicht'
+	},
+
 	install: {
 		title: 'Zum Home-Bildschirm hinzufügen',
 		detail: 'Installiere Haushaltsheld für Vollbild mit einem Tipp.',
 		add: 'Hinzufügen',
 		opening: 'Wird geöffnet…',
-		notNow: 'Jetzt nicht'
+		notNow: 'Jetzt nicht',
+
+		row: 'App installieren',
+		heading: 'App installieren',
+		sub: 'Haushaltsheld bekommt dann ein eigenes Symbol und öffnet sich im Vollbild, wie jede andere App.',
+		later: 'Später',
+		laterNote: 'Das geht auch später unter Einstellungen → Dieses Gerät.',
+		doneHeading: 'Alles bereit',
+		doneSub: 'Haushaltsheld ist gleich bei deinen anderen Apps. Öffne es ab jetzt von dort.',
+		moveIn: 'Einziehen',
+		ios: {
+			share: 'Tipp auf „Teilen“. In Safari steckt es manchmal hinter der Taste •••.',
+			choose: 'Scroll nach unten und wähl „Zum Home-Bildschirm“.',
+			confirm: 'Tipp auf „Hinzufügen“.',
+			note: 'In der App meldest du dich noch einmal an. Auf iPhone und iPad gibt es Benachrichtigungen nur in der installierten App.'
+		},
+		menu: {
+			open: 'Öffne das Menü deines Browsers.',
+			choose: 'Wähl „App installieren“ oder „Zum Startbildschirm hinzufügen“.',
+			note: 'Nichts davon im Menü? Dann ist die App schon installiert, oder dieser Browser kann sie nicht installieren. Haushaltsheld funktioniert auch im Browser.'
+		}
+	},
+
+	/* ── Keine Verbindung ──────────────────────────────────────────────────── */
+	offline: {
+		bar: 'Offline',
+		barAsOf: (time: string, date: CalendarDate, today: CalendarDate) => {
+			const days = daysBetween(today, date);
+			if (days === 0) return `Offline, Stand ${time}`;
+			if (days === -1) return `Offline, Stand gestern, ${time}`;
+			return `Offline, Stand ${formatDayStamp(date, L, needsYear(date, today))}, ${time}`;
+		},
+		refused: {
+			change: 'Offline nicht möglich',
+			screen: 'Offline nicht verfügbar'
+		}
+	},
+
+	/* ── Geburtstage (→ SPEC §15) ──────────────────────────────────────────── */
+	birthday: {
+		when: (date: CalendarDate, today: CalendarDate): string => {
+			const days = daysBetween(today, date);
+			return days <= 0 ? 'Heute' : days === 1 ? 'Morgen' : `In ${days} Tagen`;
+		},
+		/** Als Satz statt mit Genitiv: "Lukas’ Geburtstag" bliebe dem Code überlassen. */
+		title: (names: string[], shared: boolean) =>
+			`${list(names)} ${names.length === 1 ? 'hat' : 'haben'} ${shared ? 'auch ' : ''}Geburtstag`,
+		/** "Samstag, 19. Dezember". */
+		date: (date: CalendarDate) => birthdayDate(date),
+		shared: 'Am selben Tag wie du'
 	},
 
 	/* ── Geschäfte zu [Home, Einkaufen] ────────────────────────────────────── */
@@ -2420,6 +2598,15 @@ export const de: Messages = {
 				: `🛍️ ${holidays}: die Geschäfte haben ${closedDays} Tage zu`,
 		shopsClosedBody: (lastOpenDay: CalendarDate, today: CalendarDate) =>
 			`Letzter Einkaufstag ist ${shoppingDay(lastOpenDay, today)}.`,
+
+		birthday: (names: string[], shared: boolean, date: CalendarDate, today: CalendarDate) =>
+			`🎂 ${list(names)} ${names.length === 1 ? 'hat' : 'haben'} ${
+				daysBetween(today, date) === 1 ? 'morgen' : `am ${formatWeekdayLong(date, L)}`
+			} ${shared ? 'auch ' : ''}Geburtstag`,
+		birthdayBody: (date: CalendarDate, lastCall: boolean) =>
+			lastCall
+				? 'Bis dahin haben die Geschäfte zu. Besorg heute, was du brauchst.'
+				: birthdayDate(date),
 
 		testTitle: '🔔 Benachrichtigungen sind an',
 		testBody: 'So sieht ein Hinweis von Haushaltsheld aus.',
@@ -2543,7 +2730,8 @@ export const de: Messages = {
 			'transfer-first': 'Mach zuerst jemand anderen zur Besitzer:in. Ein Haushalt braucht eine.',
 			'remove-self': 'Zum Selbst-Gehen nutze „Haushalt verlassen“ in den Einstellungen.',
 			'stale-roster':
-				'Du bist jetzt die einzige Person hier. Gehen würde den Haushalt löschen. Lade neu und bestätige nochmal.'
+				'Du bist jetzt die einzige Person hier. Gehen würde den Haushalt löschen. Lade neu und bestätige nochmal.',
+			'last-tab': 'Außer Start bleibt mindestens ein Tab an.'
 		},
 
 		displayName: 'Sag uns, wie wir dich nennen sollen.',
@@ -2994,4 +3182,12 @@ export const de: Messages = {
 		pauseUntil: (date: string) => `Aufgaben pausieren bis ${date}`,
 		updateUntil: (date: string) => `Pause ändern auf ${date}`
 	}
+};
+
+/** Die eigene Seite des Service Workers (→ `en.ts`). */
+export const offlinePage: typeof offlinePageEn = {
+	title: 'Du bist offline',
+	copy: 'Diese Seite ist nicht auf deinem Handy gespeichert. Sobald du wieder online bist, ist sie da.',
+	retry: 'Nochmal versuchen',
+	home: 'Zur Startseite'
 };

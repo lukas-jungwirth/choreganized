@@ -15,9 +15,11 @@
  */
 import { and, asc, eq, isNull, lt, or, sql } from 'drizzle-orm';
 import type { CalendarDate } from '$lib/utils/dates';
+import type { NotificationPref } from '$lib/utils/notifications';
 import { db } from '../db';
 import { members, tasks } from '../db/schema';
-import { sendToUser, type NotificationPref, type PayloadFor } from '../push';
+import { sendToUser, type PayloadFor } from '../push';
+import { isTabOff, type Transaction } from './household';
 import { isAway, settleReturns } from './tasks';
 
 /** The two nudges of [4e], in the order they go out. */
@@ -72,6 +74,10 @@ export async function sendTaskReminders(
 	today: CalendarDate,
 	now: Date = new Date()
 ): Promise<ReminderSweep> {
+	// No Tasks tab, no nudges (→ SPEC §14). What slips meanwhile isn't announced
+	// in one burst later either (→ `claimMissedNudges`).
+	if (isTabOff(householdId, 'tasks')) return { nudges: 0, devices: 0 };
+
 	// A holiday that ended yesterday moves its tasks before anything is judged
 	// overdue, so the returning member isn't greeted by a pile of nudges for the
 	// days they were away (→ DECISIONS #293). One cheap read when nobody returned.
@@ -201,6 +207,29 @@ function claim(householdId: string, taskId: string, kind: ReminderKind, at: Date
 		.run();
 
 	return result.changes === 1;
+}
+
+/**
+ * Turning Tasks back on (→ `services/tabs.ts`): whatever slipped while it was
+ * off counts as nudged already. The tasks show as overdue, which is true; a
+ * phone buzzing once for each of them the next minute would help nobody.
+ */
+export function claimMissedNudges(
+	tx: Transaction,
+	householdId: string,
+	today: CalendarDate,
+	at: Date
+): void {
+	tx.update(tasks)
+		.set({ overdueReminderSentAt: at })
+		.where(
+			and(
+				eq(tasks.householdId, householdId),
+				lt(tasks.dueDate, today),
+				isNull(tasks.overdueReminderSentAt)
+			)
+		)
+		.run();
 }
 
 /**

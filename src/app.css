@@ -184,6 +184,10 @@
 	--cook-sheet: light-dark(#302c26, #252220);
 	--cook-amber: light-dark(#e0a458, #e8b36a); /* step highlights, timer accents */
 	--cook-sage: light-dark(#5f8d72, #74a585); /* the timer ring's elapsed arc */
+	/* The warning sheet's "normally rings" group (→ DECISIONS #360): the lifted sage
+	   text in both themes, because cook mode is dark in both. */
+	--cook-sage-text: #a9cfb6;
+	--cook-sage-tint: color-mix(in srgb, var(--cook-sage) 14%, transparent);
 	--cook-surface: rgba(255, 255, 255, 0.1); /* chips & buttons on the dark screen */
 	--cook-track: rgba(255, 255, 255, 0.15); /* step segments & ring behind the countdown */
 	--cook-divider: rgba(255, 255, 255, 0.07); /* row hairlines in the ingredients peek */
@@ -462,10 +466,38 @@ textarea {
 	outline-offset: 2px;
 }
 
+/*
+	Offline nothing can be changed, so everything that would change something is
+	faded, wherever it is (→ SPEC §8, DECISIONS #368). Faded and not `disabled`:
+	a tap on it still says why (→ `refuseChanges` in lib/connection.svelte.ts,
+	which goes by the same two rules).
+*/
+html[data-offline]
+	:is(
+		form[method='post' i] button:is([type='submit'], :not([type])),
+		[data-online-only]:not(.fab)
+	) {
+	opacity: 0.45;
+}
+
 /* Hide scrollbars on horizontal scrollers (day strip etc.) */
 .no-scrollbar::-webkit-scrollbar {
 	display: none;
 }
 .no-scrollbar {
 	scrollbar-width: none;
+}
+
+/*
+ * The row in hand while it is dragged (→ `ui/DragGrip`): lifted off the list it
+ * came from. `svelte-dnd-action` copies the row and writes the original's
+ * background and border onto the copy, hence the `!important`s; it also focuses
+ * it, which drew a square focus ring around a row nobody reached by keyboard.
+ */
+#dnd-action-dragged-el {
+	outline: none;
+	border-color: transparent !important;
+	border-radius: var(--r-block) !important;
+	background: var(--card) !important;
+	box-shadow: var(--shadow-modal);
 }

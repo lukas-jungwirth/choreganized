@@ -3,11 +3,10 @@
  * values with a key, the catalog keeps what they're called, so a slot is a word
  * in two languages and one string in the database).
  *
- * A day holds **one meal per slot** rather than an unbounded list: it keeps the
- * write an upsert on `(household, date, slot)` the way one-dinner-per-day
- * already was, it gives Home something to mean by "tonight's dinner", and it
- * makes a second meal on a day self-labelling instead of an anonymous second
- * line (→ SPEC §4.1, DECISIONS #126).
+ * A day is four slots, not an unbounded list: it gives Home something to mean
+ * by "tonight's dinner", and it makes a second meal on a day self-labelling
+ * instead of an anonymous second line (→ SPEC §4.1, DECISIONS #126). A slot
+ * holds as many dishes as are planned on it — a salad and a main (#358).
  */
 export const MEAL_SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
 
@@ -18,14 +17,6 @@ export type MealSlot = (typeof MEAL_SLOTS)[number];
  * before slots existed is (→ the schema's column default).
  */
 export const DEFAULT_MEAL_SLOT: MealSlot = 'dinner';
-
-/**
- * Which slot a *new* meal on a day should open on: dinner while it's free,
- * then the rest of the day in the order you'd actually add them. All four
- * taken means the sheet opens on dinner and says what it would replace — the
- * picker is never empty.
- */
-const ADD_ORDER: MealSlot[] = ['dinner', 'lunch', 'breakfast', 'snack'];
 
 export function isMealSlot(value: unknown): value is MealSlot {
 	return typeof value === 'string' && (MEAL_SLOTS as readonly string[]).includes(value);
@@ -45,7 +36,15 @@ export function mealSlotOrder(slot: MealSlot): number {
 	return MEAL_SLOTS.indexOf(slot);
 }
 
-/** The slot "Add a meal" on a day should land on, given what that day holds. */
-export function nextFreeSlot(taken: readonly MealSlot[]): MealSlot {
-	return ADD_ORDER.find((slot) => !taken.includes(slot)) ?? DEFAULT_MEAL_SLOT;
+/**
+ * The slot a recipe planned from its own screen opens on: the meal it is
+ * tagged for (dinner first, when it fits several), else dinner. Whatever the
+ * day already holds doesn't matter — a new dish adds, it never replaces.
+ */
+export function slotForRecipe(tags: readonly string[]): MealSlot {
+	return (
+		(['dinner', 'lunch', 'breakfast', 'snack'] as const).find((slot) =>
+			tags.includes(`meal:${slot}`)
+		) ?? DEFAULT_MEAL_SLOT
+	);
 }

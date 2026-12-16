@@ -18,7 +18,6 @@
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
 	import { messages } from '$lib/i18n';
 	import type { PlannedMeal, WeekDay } from '$lib/server/services/meals';
-	import { MEAL_SLOTS } from '$lib/utils/meals';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import ChefHat from '@lucide/svelte/icons/chef-hat';
 	import Pencil from '@lucide/svelte/icons/pencil';
@@ -46,9 +45,6 @@
 	$effect(() => {
 		if (!open) onclose();
 	});
-
-	/** A day holds one meal per slot, so four is full and there is nothing to add. */
-	const dayIsFull = $derived(day.meals.length >= MEAL_SLOTS.length);
 </script>
 
 <BottomSheet
@@ -75,17 +71,17 @@
 		</button>
 	</RowGroup>
 
-	{#if !dayIsFull}
-		<div class="second">
-			<RowGroup surface="sunken">
-				<button type="button" class="item" onclick={onadd}>
-					<Plus size={19} strokeWidth={2} aria-hidden="true" />{m.cooking.mealMenu.addAnother(
-						m.date.weekdayLong(day.date)
-					)}
-				</button>
-			</RowGroup>
-		</div>
-	{/if}
+	<!-- Opens on this dish's slot: a salad beside the main is the usual second
+		 dish, and the chips still move it to another meal (→ DECISIONS #358). -->
+	<div class="second">
+		<RowGroup surface="sunken">
+			<button type="button" class="item" onclick={onadd}>
+				<Plus size={19} strokeWidth={2} aria-hidden="true" />{m.cooking.mealMenu.addAnother(
+					m.date.weekdayLong(day.date)
+				)}
+			</button>
+		</RowGroup>
+	</div>
 
 	<div class="second">
 		<RowGroup surface="sunken">
