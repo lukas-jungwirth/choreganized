@@ -110,7 +110,7 @@ const openTabOrder = async (page: Page) => {
 const MOVED = ['/home', '/tasks', '/shopping', '/cooking', '/expenses'];
 
 // Anywhere on the grip and anywhere on the row: the grip used to answer only on
-// the 18px of its icon (→ `ui/DragGrip`, DECISIONS #369).
+// the 18px of its icon (→ `ui/DragGrip`, DECISIONS #370).
 for (const [where, across, down] of [
 	['the corner of its grip', 0.02, 0.1],
 	['its name', 0.4, 0.5]

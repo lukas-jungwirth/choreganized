@@ -2,7 +2,7 @@
 	What a row is dragged by: on a list, in a recipe's ingredients, in the tab
 	order. Goes inside a row of a `dragHandleZone`.
 
-	A `<span role="button">`, never a `<button>` (→ DECISIONS #369).
+	A `<span role="button">`, never a `<button>` (→ DECISIONS #370).
 	`svelte-dnd-action` refuses to start on a form control, by finger, mouse and
 	keyboard alike, so a grip that was one answered only where the icon inside it
 	was hit: 18px of its 44. `tests/conventions/drag-grip.test.ts` keeps every

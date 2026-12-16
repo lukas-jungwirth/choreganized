@@ -405,7 +405,7 @@ export const shoppingSuggestions = sqliteTable(
 
 /**
  * The things this household keeps in the cupboard — learned, or put there by
- * hand in Settings → Always at home (`pinned`, → DECISIONS #370).
+ * hand in Settings → Always at home (`pinned`, → DECISIONS #371).
  *
  * Every recipe brings salt, oil and pepper with it, and nobody wants to untick
  * them on the way to the shopping list a hundred times (→ SPEC §4.8). So the

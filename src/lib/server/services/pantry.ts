@@ -13,7 +13,7 @@
  * need to buy is the one mistake this feature must not make often.
  *
  * Settings → Always at home shows what was learned and takes names by hand
- * (→ DECISIONS #370). Those are `pinned`: somebody said so, so buying olive oil
+ * (→ DECISIONS #371). Those are `pinned`: somebody said so, so buying olive oil
  * once doesn't forget it. Only taking it off the list there does.
  */
 import { and, eq, gte, inArray, or, sql } from 'drizzle-orm';

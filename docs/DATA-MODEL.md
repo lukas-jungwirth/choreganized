@@ -171,7 +171,7 @@ user ─┬─ session / account / verification        (Better Auth)
   from the ingredient picker (§4.8) — `skipCount` goes up each time a name is offered and left
   off, and from the second time on it opens unticked; ticking it deletes the row. `pinned`
   (migration 0036) is a name entered in Settings → Always at home: unticked whatever its
-  `skipCount`, and never deleted by ticking it (→ [DECISIONS #370](DECISIONS.md)). Same
+  `skipCount`, and never deleted by ticking it (→ [DECISIONS #371](DECISIONS.md)). Same
   `nameKey` (trimmed + lowercased), same unique index per household
   (→ [DECISIONS #123](DECISIONS.md)).
 - `quantity REAL` + `unit TEXT` both optional — "Tomatoes ×6", "Oat milk 2 L", or bare names.

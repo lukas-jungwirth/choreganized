@@ -1,5 +1,5 @@
 /**
- * Rows are dragged by `ui/DragGrip` and nothing else (→ DECISIONS #369).
+ * Rows are dragged by `ui/DragGrip` and nothing else (→ DECISIONS #370).
  * `svelte-dnd-action` ignores a press on a form control, so a grip written as a
  * `<button>` only answered on the icon inside it. Three lists had that bug at
  * once, each with its own copy of the grip; one file can't drift.

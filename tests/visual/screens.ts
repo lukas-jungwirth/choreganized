@@ -8,6 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import { SEED } from '../e2e/accounts';
+import { canGetPush } from '../e2e/push-device';
 import { SEED_GUEST_TOKEN } from '../../src/lib/server/demo/data';
 
 export type Screen = {
@@ -409,6 +410,19 @@ export async function newRaccoonCard(page: Page): Promise<void> {
 	await page.waitForURL(/\/onboarding\/tabs$/);
 	await page.goto('/home');
 	await page.getByRole('link', { name: /New raccoon!/ }).waitFor();
+}
+
+/** What to be told about (→ SPEC §1.5b), in a household made for it. */
+async function openNotificationsStep(page: Page): Promise<void> {
+	await canGetPush(page);
+	await freshAccount(page);
+	await page.goto('/onboarding/create');
+	await page.getByLabel('Household name').fill('Testgasse 1');
+	await page.getByLabel('Your display name').fill('Fresh');
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await page.waitForURL(/\/onboarding\/tabs$/);
+	await page.goto('/onboarding/notifications');
+	await page.getByRole('checkbox').first().waitFor();
 }
 
 /** The last onboarding step (→ SPEC §1.5a), in a household made for it. */
@@ -1096,6 +1110,14 @@ export const SCREENS: Screen[] = [
 			await page.locator('.code').waitFor();
 		},
 		mask: ['.code', '.link .url'],
+		fullPage: true
+	},
+	// With a stand-in for the browser's push, which this Chromium hasn't got.
+	{
+		name: 'onboarding-notifications',
+		route: '/onboarding/notifications',
+		path: '',
+		navigate: openNotificationsStep,
 		fullPage: true
 	},
 	// The same step as two phones see it: no offer from the browser (what this

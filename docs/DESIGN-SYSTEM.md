@@ -111,8 +111,9 @@ SegmentedControl · Toggle · ProgressBar · Banner · EmptyState · FAB · Bott
 CenterModal**, plus `shell/TabBar` · `shell/PageHeader` and the bespoke icons in
 `components/icons/`. Plan 03: **Select · Stepper** + `shell/SubHeader`. Plan 04: **DateField**. Plan 31: **CodeInput**. The recipe fixes of 2026-12-08: **ActionBar**.
 Plan 05: **RowGroup**, `Banner` gained an acting/dismissable form, plus the feature component
-**`components/EnablePush`** (the push permission state machine, in a Settings row or as Home's
-one-time prompt card). Plan 07: **SearchField**, and `RowGroup` gained the `surface="sunken"`
+**`components/EnablePush`** (the push permission state machine, in a Settings row; Home's card is
+**`PushPrompt`**, and **`settings/SwitchRow`** is the label, line and switch that `PrefRow` and the
+onboarding step share, → SPEC §1.5b). Plan 07: **SearchField**, and `RowGroup` gained the `surface="sunken"`
 variant the in-sheet menus [7c] are built from. Plan 09 added no primitives of its own — the
 podium and the completed feed are the feature components **`components/tasks/Podium`** and
 **`components/tasks/HistoryRow`**, composed from Card · Avatar · CrownIcon and RowGroup ·
@@ -305,7 +306,7 @@ none` — the knob's `transform` otherwise paints it over the input and swallows
   and as tall as the row, all of it live. A list's items, a recipe's ingredients, the tab order.
   Children become part of the grip, for a row with nothing on it to tap. The row in hand lies on `--card` at `--r-block` with
   `--shadow-modal` (`app.css`). The only place
-  `use:dragHandle` may stand, and never a `<button>` (→ [DECISIONS #369](DECISIONS.md)).
+  `use:dragHandle` may stand, and never a `<button>` (→ [DECISIONS #370](DECISIONS.md)).
 - **MoveArrows** — up and down, 44px each, off at the ends: sorting without dragging, in Manage
   lists and the tab order. `onmove` for plain buttons, else they submit the form around them.
 - **EmptyState** — 88px icon well (`--sunken`, r26), Fraunces 21px title, `--text-4` copy,

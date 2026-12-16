@@ -1,5 +1,5 @@
 <!--
-	Settings → Always at home (→ SPEC §4.8, DECISIONS #370): what the ingredient
+	Settings → Always at home (→ SPEC §4.8, DECISIONS #371): what the ingredient
 	picker opens unticked. The app learns most of it from what gets left off; here
 	it can be seen, taken off and entered by hand.
 

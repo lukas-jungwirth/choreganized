@@ -314,6 +314,11 @@ curl -c jar -H 'Origin: http://localhost:5180' -H 'Content-Type: application/jso
 #           body: JSON.stringify({ email:'verify@example.test', password:'verify-password' }) })
 ```
 
+**Push in the browser tests**: headless Chromium blocks notifications, so by default every screen
+behaves as if they were blocked. `canGetPush(page, answer)` (`tests/e2e/push-device.ts`) stands in
+for the permission dialog and the push service. The e2e server has a public VAPID key and no private
+one, so subscribing works and nothing is ever sent.
+
 No more editing `auth.ts` with a `TEMP-VERIFY` marker. The server warns on its first line
 whenever the flag is on, and `scripts/smoke.ts` asserts it is **off** on every deploy.
 

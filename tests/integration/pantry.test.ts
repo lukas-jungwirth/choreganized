@@ -1,5 +1,5 @@
 /**
- * What the household always has at home (→ SPEC §4.8, DECISIONS #370): learned
+ * What the household always has at home (→ SPEC §4.8, DECISIONS #371): learned
  * from what the ingredient picker leaves off, or entered in Settings. Both open
  * the picker unticked; they differ in what buying one does.
  */

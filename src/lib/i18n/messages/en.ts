@@ -3074,12 +3074,6 @@ export const en = {
 		row: 'Enable on this device',
 		toggle: 'Enable notifications on this device',
 		unavailable: 'Unavailable',
-		/** The prompt card on Home — asked once, then never again. */
-		promptTitle: 'Turn on notifications',
-		promptDetail: 'A nudge the morning a task is due. Nothing else.',
-		enable: 'Enable',
-		enabling: 'Enabling…',
-		notNow: 'Not now',
 		/** Why the switch isn't the answer, when there's something to say. */
 		unsupported:
 			'This browser can’t show notifications. On iPhone, add Haushaltsheld to your home screen first.',
@@ -3094,6 +3088,18 @@ export const en = {
 		perDevice: 'Each phone or laptop has to be switched on separately.',
 		subscribed: 'Task reminders and shopping updates arrive here, even with the app closed.',
 		failed: 'Something went wrong.'
+	},
+
+	/** What to be told about: the onboarding step and the card on Home that leads to it (→ SPEC §1.5b). */
+	pushStep: {
+		heading: 'Want a heads-up?',
+		sub: 'Choose what reaches you. You can change it later in Settings.',
+		turnOn: 'Turn on notifications',
+		turningOn: 'Turning on…',
+		failed: 'That didn’t work. Try again, or do it later in Settings.',
+		cardDetail: 'Turn on notifications.',
+		choose: 'Choose',
+		notNow: 'Not now'
 	},
 
 	install: {

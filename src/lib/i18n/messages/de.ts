@@ -2474,11 +2474,6 @@ export const de: Messages = {
 		row: 'Auf diesem Gerät aktivieren',
 		toggle: 'Benachrichtigungen auf diesem Gerät aktivieren',
 		unavailable: 'Nicht verfügbar',
-		promptTitle: 'Benachrichtigungen einschalten',
-		promptDetail: 'Ein Hinweis am Morgen, wenn etwas fällig ist. Sonst nichts.',
-		enable: 'Einschalten',
-		enabling: 'Wird eingeschaltet…',
-		notNow: 'Jetzt nicht',
 		unsupported:
 			'Dieser Browser kann keine Benachrichtigungen zeigen. Auf dem iPhone: leg Haushaltsheld zuerst auf den Home-Bildschirm.',
 		unconfigured: 'Push ist auf dem Server noch nicht eingerichtet.',
@@ -2488,6 +2483,17 @@ export const de: Messages = {
 		subscribed:
 			'Aufgaben-Erinnerungen und Einkaufs-Updates kommen hier an, auch wenn die App zu ist.',
 		failed: 'Da ist etwas schiefgegangen.'
+	},
+
+	pushStep: {
+		heading: 'Bescheid bekommen?',
+		sub: 'Such dir aus, was ankommt. Ändern kannst du es in den Einstellungen.',
+		turnOn: 'Benachrichtigungen einschalten',
+		turningOn: 'Wird eingeschaltet…',
+		failed: 'Das hat nicht geklappt. Versuch es nochmal, oder später in den Einstellungen.',
+		cardDetail: 'Benachrichtigungen einschalten.',
+		choose: 'Auswählen',
+		notNow: 'Jetzt nicht'
 	},
 
 	install: {
