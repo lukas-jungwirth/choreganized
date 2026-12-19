@@ -1342,7 +1342,9 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   OpenRouter, on a model it picked. Nothing reaches any model without one. When the main provider
   can't answer (limit reached, out of credit, key refused, down), the household's **backup**
   provider, if it has one, gets the same request, and the draft says so ("Gemini couldn't
-  answer, so your backup (Claude) did"). Every path lands on the same
+  answer, so your backup (Claude) did"). The model is asked to think little, since copying lines
+  into the draft's shape needs little thought: a recipe should be back in well under a minute,
+  and the whole request gives up after two (→ DECISIONS #372). Every path lands on the same
   review with a quiet "Made with AI — check it over before saving" note (**the AI never
   saves on its own**). Ways in besides a link (photo and text are their own focused modes off
   the chooser §4.3); a fetched page the model could not read offers them too:

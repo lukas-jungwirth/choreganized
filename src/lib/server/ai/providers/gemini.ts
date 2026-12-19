@@ -8,8 +8,21 @@
  *
  * No `temperature`: Google asks for the default on its current models (lower
  * values make them loop), and the schema already pins the answer's shape.
+ *
+ * **Thinking `low`.** Gemini 3 thinks at `high` unless told otherwise, and
+ * `gemini-flash-latest` follows Google onto each new one: on a recipe page it
+ * thought for ~23 000 tokens and two minutes, then ran out of room — every
+ * import timed out (#214, DECISIONS #372). At `low` the same pages answer in
+ * 20–40 s and pass the gate. A model that refuses the setting (the 2.5 family
+ * speaks `thinkingBudget`, some reject a level) is asked once more without it.
  */
-import { AiError, type ModelInfo, type ProviderAdapter } from '../types';
+import {
+	AiError,
+	type AiErrorCode,
+	type GenerateRequest,
+	type ModelInfo,
+	type ProviderAdapter
+} from '../types';
 import { isRecord, parseJsonText, requestJson } from '../http';
 import { toGeminiSchema } from '../schema';
 
@@ -26,43 +39,70 @@ const LATEST = /-latest$/;
 const NOT_FOR_JSON =
 	/embed|aqa|imagen|veo|lyria|tts|audio|live|image|learnlm|gemma|robotics|computer-use/i;
 
+/**
+ * How hard the model thinks before it answers. Copying lines into a strict
+ * schema needs little of it, and every thought token is time someone spends
+ * looking at a spinner.
+ */
+const THINKING_LEVEL = 'low';
+
 /** A model id as the sheet shows it — the API prefixes every name with `models/`. */
 function bare(name: string): string {
 	return name.replace(/^models\//, '');
+}
+
+/** The codes a 400 about a request field comes back as (→ `codeForStatus`). */
+const REFUSED_SETTING: AiErrorCode[] = ['model-unsupported', 'failed'];
+
+function generateBody(request: GenerateRequest, thinking: boolean): Record<string, unknown> {
+	return {
+		systemInstruction: { parts: [{ text: request.system }] },
+		contents: [
+			{
+				role: 'user',
+				parts: request.parts.map((part) =>
+					part.type === 'text'
+						? { text: part.text }
+						: { inlineData: { mimeType: 'image/webp', data: part.webp.toString('base64') } }
+				)
+			}
+		],
+		generationConfig: {
+			responseMimeType: 'application/json',
+			responseSchema: toGeminiSchema(request.schema),
+			maxOutputTokens: request.maxOutputTokens,
+			...(thinking ? { thinkingConfig: { thinkingLevel: THINKING_LEVEL } } : {})
+		}
+	};
 }
 
 export const gemini: ProviderAdapter = {
 	defaultBaseUrl: 'https://generativelanguage.googleapis.com',
 
 	async generate(call, request) {
-		const body = await requestJson(
-			PROVIDER,
-			`${call.baseUrl}/v1beta/models/${encodeURIComponent(bare(call.model))}:generateContent`,
-			{
-				method: 'POST',
-				headers: { 'content-type': 'application/json', 'x-goog-api-key': call.apiKey },
-				body: JSON.stringify({
-					systemInstruction: { parts: [{ text: request.system }] },
-					contents: [
-						{
-							role: 'user',
-							parts: request.parts.map((part) =>
-								part.type === 'text'
-									? { text: part.text }
-									: { inlineData: { mimeType: 'image/webp', data: part.webp.toString('base64') } }
-							)
-						}
-					],
-					generationConfig: {
-						responseMimeType: 'application/json',
-						responseSchema: toGeminiSchema(request.schema),
-						maxOutputTokens: request.maxOutputTokens
-					}
-				}),
-				signal: call.signal
-			},
-			call.fetch
-		);
+		const send = (thinking: boolean) =>
+			requestJson(
+				PROVIDER,
+				`${call.baseUrl}/v1beta/models/${encodeURIComponent(bare(call.model))}:generateContent`,
+				{
+					method: 'POST',
+					headers: { 'content-type': 'application/json', 'x-goog-api-key': call.apiKey },
+					body: JSON.stringify(generateBody(request, thinking)),
+					signal: call.signal
+				},
+				call.fetch
+			);
+
+		let body: unknown;
+		try {
+			body = await send(true);
+		} catch (cause) {
+			// A 400 about the thinking setting reads as "not supported" or as
+			// nothing in particular; either way it comes back at once, so the
+			// retry costs no time. A real refusal (no images) just repeats.
+			if (!(cause instanceof AiError) || !REFUSED_SETTING.includes(cause.code)) throw cause;
+			body = await send(false);
+		}
 
 		if (!isRecord(body)) throw new AiError('bad-output', PROVIDER);
 
