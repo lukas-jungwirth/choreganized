@@ -80,12 +80,56 @@ describe('gemini', () => {
 		assert.equal(config.responseMimeType, 'application/json');
 		assert.equal((config.responseSchema as Record<string, unknown>).type, 'OBJECT');
 		assert.equal('temperature' in config, false);
+		// Gemini 3 thinks at `high` by default: two minutes and more on a recipe page (#214).
+		assert.deepEqual(config.thinkingConfig, { thinkingLevel: 'low' });
 
 		const parts = (sent[0].body!.contents as { parts: Record<string, unknown>[] }[])[0].parts;
 		assert.deepEqual(parts[0], {
 			inlineData: { mimeType: 'image/webp', data: Buffer.from('webp-bytes').toString('base64') }
 		});
 		assert.deepEqual(parts[1], { text: 'Pancakes: 200 g flour' });
+	});
+
+	it('asks once more without the thinking level when a model refuses it', async () => {
+		const answer = {
+			candidates: [{ content: { parts: [{ text: '{"name":"Pancakes"}' }] }, finishReason: 'STOP' }]
+		};
+		// What Google says, word for word, to a level a model doesn't take — and a
+		// field the model doesn't know at all, which reads as a plain failure.
+		for (const message of [
+			'Thinking level MINIMAL is not supported for this model. Please retry with other thinking level.',
+			'Invalid JSON payload received. Unknown name "thinkingLevel" at \'generation_config.thinking_config\'.'
+		]) {
+			const { sent, fetcher } = recorder(
+				Response.json(
+					{ error: { code: 400, message, status: 'INVALID_ARGUMENT' } },
+					{ status: 400 }
+				),
+				Response.json(answer)
+			);
+
+			assert.deepEqual(await gemini.generate(call(fetcher, base), request), { name: 'Pancakes' });
+			assert.equal(sent.length, 2);
+			const retried = sent[1].body!.generationConfig as Record<string, unknown>;
+			assert.equal('thinkingConfig' in retried, false);
+			assert.equal(retried.responseMimeType, 'application/json');
+		}
+	});
+
+	it('does not retry a refused key, a limit or an outage', async () => {
+		for (const [status, code] of [
+			[400, 'bad-key'],
+			[429, 'rate-limited'],
+			[503, 'unavailable']
+		] as const) {
+			const message = status === 400 ? 'API key not valid. Please pass a valid API key.' : 'no';
+			const { sent, fetcher } = recorder(Response.json({ error: { message } }, { status }));
+			await assert.rejects(
+				gemini.generate(call(fetcher, base), request),
+				(cause: unknown) => cause instanceof AiError && cause.code === code
+			);
+			assert.equal(sent.length, 1);
+		}
 	});
 
 	it('calls a cut-off or blocked answer bad output', async () => {
