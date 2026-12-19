@@ -5521,3 +5521,23 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        nothing for a recipe that says "Olivenöl". No looser match: "Öl" would then also leave off
        the sesame oil nobody has.
      - **Every member, not only the owner**: anyone could teach it before by unticking.
+372. **Gemini thinks at `low`, and a model that refuses the setting is asked without it** (#214,
+     2026-12-19; Lukas: every import, photo and link, ended in "Gemini took too long"). Nothing in
+     the code had changed. `gemini-flash-latest` had moved on to a Gemini 3 model, and those think at
+     `high` unless asked otherwise. Measured with a real key and the import's exact request: a pasted
+     recipe took 31 s, a photo of it 38 s, and the Chefkoch lasagne page 133 s. On that page the model
+     thought for ~23 000 of the 24 000 output tokens, ran out of room (MAX_TOKENS) and still produced
+     nothing. The 120 s budget (#146) cut it off first.
+     - **`thinkingConfig.thinkingLevel: 'low'`** (`providers/gemini.ts`): 9 s, 11 s and 24 s for the
+       same three. Four harder pages took 21–37 s (the goose roast, 36 rows and 39 steps, was the
+       slowest), and every draft passed the gate. Copying lines into a strict schema needs little
+       thought, and each thought token is time spent watching a spinner. `minimal` is refused by the
+       current Flash.
+     - **Refused → asked again without it.** The 2.5 family takes a `thinkingBudget` and no level,
+       and future models may refuse one. A 400 the setting causes reads as `model-unsupported` or
+       `failed`, so on either code the adapter sends the request once more without `thinkingConfig`.
+       The 400 comes back at once, so the retry costs no time. A real refusal (no images) simply
+       repeats.
+     - The budget stays 120 s, because the wait was the model's thinking, not a budget that was too
+       short. The Settings connection test (1 024 tokens) benefits too: a high-thinking model could
+       spend all of it before answering.
