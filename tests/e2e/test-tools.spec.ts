@@ -3,7 +3,8 @@
  * empty it, and start over from onboarding with the AI key still there. On an
  * account and a household of its own, since it deletes the household.
  */
-import { expect, request, test, type Page, type Route } from './test';
+import { expect, test, type Page, type Route } from './test';
+import { newPerson } from './helpers';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -22,18 +23,10 @@ test('fill and empty a tab, then start over and keep the AI key', async ({
 	browser,
 	baseURL
 }, info) => {
-	const api = await request.newContext({ baseURL });
-	const signUp = await api.post('/api/auth/sign-up/email', {
-		data: {
-			name: 'Tess Tools',
-			email: `tools-${info.retry}@e2e.test`,
-			password: 'e2e-password-tools'
-		}
+	const { context, page } = await newPerson(browser, baseURL, {
+		name: 'Tess Tools',
+		email: `tools-${info.retry}@e2e.test`
 	});
-	expect(signUp.ok(), await signUp.text()).toBe(true);
-	const context = await browser.newContext({ storageState: await api.storageState() });
-	await api.dispose();
-	const page = await context.newPage();
 
 	await page.goto('/onboarding');
 	await onboard(page, 'Testgasse 1');

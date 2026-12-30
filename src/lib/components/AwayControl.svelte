@@ -104,7 +104,7 @@
 	</div>
 
 	<!-- The value the form posts, whether or not the picker is on screen:
-		 empty clears the holiday (→ services/tasks.ts `setAway`). -->
+		 empty clears the holiday (→ services/away.ts `setAway`). -->
 	<input type="hidden" name="until" value={away ? returnDate : ''} />
 
 	{#if away}

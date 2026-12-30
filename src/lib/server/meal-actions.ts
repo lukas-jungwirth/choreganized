@@ -15,6 +15,7 @@ import { fail, type Actions, type RequestEvent } from '@sveltejs/kit';
 import { catalog } from '$lib/i18n';
 import { readPlanForm, readServings } from '$lib/utils/recipes';
 import { requireMember, requireTab } from './guards';
+import { limitMessage } from './limits';
 import { planMeal, removeMeal } from './services/meals';
 import { addRecipeIngredients } from './services/recipe-shopping';
 
@@ -29,7 +30,13 @@ export const mealPlanActions = {
 		const input = readPlanForm(form, m);
 		if ('error' in input) return fail(400, { error: input.error });
 
-		const { planned, pick } = planMeal(householdId, member.id, input);
+		let result;
+		try {
+			result = planMeal(householdId, member.id, input);
+		} catch (cause) {
+			return fail(409, { error: limitMessage(cause, m) });
+		}
+		const { planned, pick } = result;
 		// Nothing was written — the sheet must stay up and say so rather than
 		// closing on a meal that doesn't exist.
 		if (!planned) {
@@ -50,12 +57,17 @@ export const mealPlanActions = {
 		requireTab(householdId, 'shopping');
 		const form = await event.request.formData();
 
-		const shopping = addRecipeIngredients(householdId, member.id, {
-			recipeId: String(form.get('recipeId') ?? ''),
-			chosen: form.getAll('ingredientId').map(String),
-			offered: form.getAll('candidateId').map(String),
-			cookingFor: readServings(form.get('cookingFor'))
-		});
+		let shopping;
+		try {
+			shopping = addRecipeIngredients(householdId, member.id, {
+				recipeId: String(form.get('recipeId') ?? ''),
+				chosen: form.getAll('ingredientId').map(String),
+				offered: form.getAll('candidateId').map(String),
+				cookingFor: readServings(form.get('cookingFor'))
+			});
+		} catch (cause) {
+			return fail(409, { error: limitMessage(cause, catalog(event.locals.locale)) });
+		}
 
 		if (!shopping) {
 			return fail(409, { error: catalog(event.locals.locale).errors.recipes.gone });

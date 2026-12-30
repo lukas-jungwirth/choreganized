@@ -2665,6 +2665,8 @@ export const de: Messages = {
 
 	errors: {
 		keepUnder: (max: number) => `Höchstens ${max} Zeichen.`,
+		limitReached: (max: number) =>
+			`Die Grenze von ${max} ist erreicht. Es wurde nichts gespeichert.`,
 
 		notSignedIn: 'Nicht angemeldet',
 		notInHousehold: 'In keinem Haushalt',

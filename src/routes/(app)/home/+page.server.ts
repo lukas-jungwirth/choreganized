@@ -9,12 +9,12 @@ import { albumSummary, recordSighting } from '$lib/server/services/raccoons';
 import {
 	completeTask,
 	parseSnapshot,
-	setAway,
 	snoozeTask,
 	setCompletionDoers,
 	undoCompletion,
 	type TaskContext
 } from '$lib/server/services/tasks';
+import { setAway } from '$lib/server/services/away';
 import { isCalendarDate, todayIn } from '$lib/utils/dates';
 import { COPY_HEADER } from '$lib/utils/offline';
 import { isHomeRaccoon } from '$lib/utils/raccoon';

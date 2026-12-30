@@ -10,8 +10,9 @@
  * midnight: from 00:00 to 02:00 it might be the midnight raccoon instead.
  */
 import Database from 'better-sqlite3';
-import { expect, request, test, type Browser, type Locator, type Page } from './test';
+import { expect, test, type Locator, type Page } from './test';
 import { DATABASE_PATH } from './accounts';
+import { newPerson } from './helpers';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -30,19 +31,6 @@ function moveHousehold(name: string, timezone: string) {
 	} finally {
 		db.close();
 	}
-}
-
-/** Signed up, with no household yet. */
-async function newPerson(browser: Browser, baseURL: string | undefined) {
-	const api = await request.newContext({ baseURL });
-	const email = `album-${Date.now()}@e2e.test`;
-	const signUp = await api.post('/api/auth/sign-up/email', {
-		data: { name: 'Fresh Person', email, password: 'e2e-password-album' }
-	});
-	expect(signUp.ok()).toBe(true);
-	const context = await browser.newContext({ storageState: await api.storageState() });
-	await api.dispose();
-	return { context, page: await context.newPage() };
 }
 
 /** A press that turns into a scroll: it starts on the link and never opens it. */

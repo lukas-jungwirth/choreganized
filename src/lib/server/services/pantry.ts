@@ -21,12 +21,8 @@ import { INGREDIENT_NAME_MAX } from '$lib/utils/recipes';
 import { STAPLES_TYPED_MAX, suggestionKey } from '$lib/utils/shopping';
 import { db } from '../db';
 import { pantryStaples, recipeIngredients, recipes } from '../db/schema';
-
-/**
- * better-sqlite3 gives Drizzle a single connection, so a plain `db` read inside
- * a `db.transaction` callback runs *in* that transaction (→ services/shopping).
- */
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+import { checkRoom, hasRoom } from '../limits';
+import type { Transaction } from './household';
 
 /** How many times something has to be left off before the picker assumes it. */
 export const STAPLE_AFTER = 2;
@@ -97,6 +93,9 @@ export function pinStaples(householdId: string, typed: string): number {
 	if (!names.size) return 0;
 
 	db.transaction((tx) => {
+		const ours = eq(pantryStaples.householdId, householdId);
+		const adding = names.size - knownKeys(tx, householdId, [...names.keys()]);
+		checkRoom(tx, 'staples', pantryStaples, ours, adding);
 		for (const [nameKey, name] of names) {
 			tx.insert(pantryStaples)
 				.values({ householdId, name, nameKey, skipCount: 0, pinned: true })
@@ -108,6 +107,15 @@ export function pinStaples(householdId: string, typed: string): number {
 		}
 	});
 	return names.size;
+}
+
+/** How many of `keys` this household has a row for. */
+function knownKeys(tx: Transaction, householdId: string, keys: string[]): number {
+	return tx
+		.select({ id: pantryStaples.id })
+		.from(pantryStaples)
+		.where(and(eq(pantryStaples.householdId, householdId), inArray(pantryStaples.nameKey, keys)))
+		.all().length;
 }
 
 /** Take one off; the picker ticks it again. Another household's id does nothing. */
@@ -180,6 +188,11 @@ function count(tx: Transaction, householdId: string, name: string): void {
 	const trimmed = name.trim();
 	const nameKey = suggestionKey(trimmed);
 	if (!nameKey) return;
+
+	// A full cupboard learns nothing new; the shopping it learns from goes on.
+	const ours = eq(pantryStaples.householdId, householdId);
+	const known = knownKeys(tx, householdId, [nameKey]) > 0;
+	if (!known && !hasRoom(tx, 'staples', pantryStaples, ours)) return;
 
 	tx.insert(pantryStaples)
 		.values({ householdId, name: trimmed, nameKey, skipCount: 1, lastSkippedAt: new Date() })

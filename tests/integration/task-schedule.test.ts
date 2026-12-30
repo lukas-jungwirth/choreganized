@@ -15,14 +15,13 @@ import {
 	createTask,
 	getTaskList,
 	listOverdueForMember,
-	setAway,
-	settleReturns,
 	skipTask,
 	snoozeTask,
 	undoCompletion,
 	updateTask,
 	type TaskInput
 } from '$lib/server/services/tasks';
+import { setAway, settleReturns } from '$lib/server/services/away';
 import { db, makeHousehold, tables, type Fixture } from '../helpers/db';
 
 const FIRST_SUNDAY = '2026-12-06';

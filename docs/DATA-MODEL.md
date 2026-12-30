@@ -89,7 +89,7 @@ user ─┬─ session / account / verification        (Better Auth)
   nudge stays unclaimed), Home banner.
 - `awaySince`: the household-local day the current pause began, stamped by `setAway` when the
   pause goes from off to on and kept while the return date changes; NULL whenever `awayUntil`
-  is. **The return shift** (`settleReturns` / `returnHome` in `services/tasks.ts`,
+  is. **The return shift** (`settleReturns` / `returnHome` in `services/away.ts`,
   → [DECISIONS #293](DECISIONS.md), SPEC §5.5): on the first day home R (`awayUntil + 1`, or
   today when the pause is ended early) the member's own tasks with
   `awaySince <= dueDate < R` get `dueDate = R + min(dueDate − awaySince, 7)` and both reminder
@@ -421,7 +421,7 @@ household (or the household going) takes the album with it.
 ### `push_subscriptions`
 
 - One row per browser/device (`endpoint` unique, upsert on re-subscribe). Send failures with
-  status 404/410 delete the row (pruning). A user may have several (phone + laptop), at most 20;
+  status 404/410 delete the row (pruning), and so does an address that is no push service's (→ #383). A user may have several (phone + laptop), at most 20;
   one more drops the oldest. `endpoint` is an address the server calls, so only those of the
   known push services are taken (`server/push-services.ts`, → [DECISIONS #383](DECISIONS.md)).
 - The row follows the person signed in on the device: signing out deletes it, and the first
@@ -499,7 +499,7 @@ household (or the household going) takes the album with it.
   link" (`renewGuestShareToken`), cleared on removal and whenever a member is removed. No load
   carries it: the sheet asks for the one it shows (→ DECISIONS #381). Stored readable, not hashed, so the link can be
   shown again (→ DECISIONS #288); `guestPage(token)` looks it up by the unique index alone. **Former members and guests are both `memberId IS NULL`**: read `kind` (and `removedAt`)
-  to tell them apart. The service (`services/expenses.ts` `addGuest` · `renameGuest` ·
+  to tell them apart. The service (`services/expense-guests.ts` `addGuest` · `renameGuest` ·
   `setGuestIncludeInNew` · `removeGuest`) checks the name, the cap of 10 and the balance inside
   the transaction.
 - **An expense and a payment are the same row** (→ #167): `kind = 'payment'` is paid by the

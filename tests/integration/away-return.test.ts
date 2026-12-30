@@ -1,5 +1,5 @@
 /**
- * Coming back from a holiday (→ services/tasks.ts `settleReturns`, SPEC §5.5,
+ * Coming back from a holiday (→ services/away.ts `settleReturns`, SPEC §5.5,
  * DECISIONS #293): the days away are cut out of the calendar, so what fell due
  * during them comes back after the return instead of as a pile of red.
  */
@@ -7,13 +7,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { sendTaskReminders } from '$lib/server/services/reminders';
-import {
-	createTask,
-	listOverdueForMember,
-	setAway,
-	settleReturns,
-	type TaskInput
-} from '$lib/server/services/tasks';
+import { createTask, listOverdueForMember, type TaskInput } from '$lib/server/services/tasks';
+import { setAway, settleReturns } from '$lib/server/services/away';
 import { addDays } from '$lib/utils/dates';
 import { db, makeHousehold, memberRow, tables, type Fixture } from '../helpers/db';
 

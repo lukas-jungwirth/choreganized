@@ -10,6 +10,7 @@ import { catalog, type Messages } from '$lib/i18n';
 import { isListKind, parseQuickAdd, type ListKind } from '$lib/utils/lists';
 import { ITEM_NAME_MAX, STORE_NAME_MAX, suggestionKey } from '$lib/utils/shopping';
 import { requireMember } from './guards';
+import { limitMessage } from './limits';
 import {
 	addItem,
 	createStore,
@@ -105,19 +106,24 @@ export const shoppingActions = {
 	add: async (event: RequestEvent) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
+		const m = catalog(event.locals.locale);
 
-		const name = readName(form, catalog(event.locals.locale));
+		const name = readName(form, m);
 		if ('error' in name) return fail(400, { error: name.error });
 
 		const storeId = readStoreId(form);
 
 		if (form.get('quick') === null) {
-			addItem(householdId, member.id, {
-				name: name.name,
-				quantity: readQuantity(form),
-				unit: readUnit(form),
-				storeId
-			});
+			try {
+				addItem(householdId, member.id, {
+					name: name.name,
+					quantity: readQuantity(form),
+					unit: readUnit(form),
+					storeId
+				});
+			} catch (cause) {
+				return fail(409, { error: limitMessage(cause, m) });
+			}
 			return { added: true };
 		}
 
@@ -147,18 +153,22 @@ export const shoppingActions = {
 		// step 2), so they are not respelled after them either.
 		const respell = kindOf(target) === 'buy' ? known?.name : undefined;
 
-		const result = quickAddItem(householdId, member.id, {
-			name: respell ?? parsed.name,
-			quantity: parsed.quantity,
-			unit: parsed.unit,
-			storeId: target
-		});
+		let result;
+		try {
+			result = quickAddItem(householdId, member.id, {
+				name: respell ?? parsed.name,
+				quantity: parsed.quantity,
+				unit: parsed.unit,
+				storeId: target
+			});
+		} catch (cause) {
+			return fail(409, { error: limitMessage(cause, m) });
+		}
 
 		// What happened, so the field can say it when nothing new appeared: a row
 		// already there grew, or was there with nothing to change.
 		return {
 			added: true,
-			restored: result.restored,
 			effect: result.effect,
 			name: result.name,
 			quantity: result.quantity,
@@ -241,14 +251,17 @@ export const shoppingActions = {
 		const name = readListName(form, catalog(event.locals.locale));
 		if ('error' in name) return fail(400, { error: name.error });
 
-		const list = createStore(
-			householdId,
-			name.name,
-			String(form.get('icon') ?? '') || null,
-			readKind(form) ?? 'buy'
-		);
-
-		return { listId: list.id };
+		try {
+			const list = createStore(
+				householdId,
+				name.name,
+				String(form.get('icon') ?? '') || null,
+				readKind(form) ?? 'buy'
+			);
+			return { listId: list.id };
+		} catch (cause) {
+			return fail(409, { error: limitMessage(cause, catalog(event.locals.locale)) });
+		}
 	},
 
 	/**
