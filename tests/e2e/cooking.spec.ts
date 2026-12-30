@@ -1035,7 +1035,7 @@ test('Get ready keeps its ticks, sets the count, and the steps show what they ne
 	await page.getByRole('button', { name: 'Next' }).click();
 	await page.getByRole('button', { name: 'Next' }).click();
 	await page.getByRole('link', { name: 'Finish' }).click();
-	await page.getByRole('heading', { name: SEED.recipes.lasagne, level: 1 }).waitFor();
+	await page.waitForURL((url) => !url.pathname.endsWith('/cook'));
 	await expect(page.getByRole('timer')).toHaveCount(0);
 	await expect.poll(() => runningTimers().length).toBe(0);
 	await page.getByRole('link', { name: 'Cook', exact: true }).click();

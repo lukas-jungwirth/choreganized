@@ -126,6 +126,8 @@ test('an opened recipe opens offline with its cook mode; a screen without a copy
 	await page.reload();
 	await expect(page.getByText(/^Step 2 of \d+$/)).toBeVisible();
 	await page.getByRole('link', { name: 'Close cook mode' }).click();
+	// The address, since cook mode's own heading is the recipe's name too.
+	await expect(page).toHaveURL(recipe);
 	await expect(page.getByRole('heading', { name: SEED.recipes.curry, level: 1 })).toBeVisible();
 
 	// A copy from a build this phone hasn't got the scripts of is no copy.

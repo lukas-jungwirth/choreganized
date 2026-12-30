@@ -37,7 +37,7 @@
  * ordinary week and its monthly series, so the balance card reads the
  * sketch's "Elisabeth and Jonas owe you €299.80" [G3].
  *
- * The email is the Google account you signed in with: the seed binds the demo
+ * The email is the account you signed in with: the seed binds the demo
  * household to that existing user, so **sign in once before running it**. If you
  * already have a household (plan 01 onboarding), the demo data is added to that
  * one instead of creating a second.

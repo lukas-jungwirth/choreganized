@@ -564,7 +564,7 @@
 		<p class="note">
 			The step text with its ingredient underlines read out of the sentence (→ DECISIONS #14), and
 			the dark <code>tone</code> both BottomSheet and Stepper grew for these screens. The ring [7h]
-			and the ingredients peek want a live timer, so they only make sense on the real screen —
+			and the Ingredients tab want a live timer, so they only make sense on the real screen —
 			<code>/cooking/recipes/…/cook</code>.
 		</p>
 		<div class="cook-panel">

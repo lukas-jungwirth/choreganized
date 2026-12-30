@@ -1822,7 +1822,8 @@ export const en = {
 					'That site doesn’t let apps read its recipes. Open it in your browser and copy the recipe from there.',
 				notHtml: 'That link isn’t a web page. Paste the recipe’s page, not a file or an image.',
 				tooLarge: 'That page is too big to read. Try a direct link to the recipe.',
-				noRecipe: 'No recipe data on that page.'
+				noRecipe: 'No recipe data on that page.',
+				tooMany: 'That’s a lot of imports at once. Try again in an hour.'
 			},
 
 			/** AI import [plans 13, 22]: read a page with no recipe data, pasted text
@@ -3377,7 +3378,9 @@ export const en = {
 		notSignedIn: 'Not signed in',
 		notInHousehold: 'Not in a household',
 		notFound: 'Not found',
-		bodyTooLarge: 'Body too large',
+		bodyTooLarge: 'That is too large to send.',
+		/** Too many large uploads from everybody together (→ `server/request-body.ts`). */
+		busy: 'A lot is being uploaded right now. Try again in a moment.',
 		expectedJson: 'Expected JSON',
 		/** The live stream's two protocol refusals (→ `api/live/+server.ts`). */
 		noTopic: 'Name at least one topic',

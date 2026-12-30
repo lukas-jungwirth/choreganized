@@ -12,8 +12,8 @@
  * `lastError` — a response body can quote the request that produced it, so only
  * the code and the status ever leave this file (→ `services/feedback.ts`).
  *
- * Unlike the Gemini key, which is per household and lives in the database
- * because it bills the household (→ SPEC §4.7), this is the *app's* credential
+ * Unlike the households' AI keys, which live in the database because they bill
+ * the household (→ SPEC §4.7), this is the *app's* credential
  * for the *app's* repository. It belongs in the environment beside the VAPID
  * keys, and a household never sees or sets it (→ DECISIONS #136).
  */

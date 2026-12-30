@@ -8,10 +8,12 @@ schema changes). This doc explains the _shape_ and the _lifecycle algorithms_ th
 user ─┬─ session / account / verification        (Better Auth)
       ├─ push_subscriptions                      (per device)
       └─ members ─┬─→ households
-                  │      ├─ stores ──→ shopping_items
+                  │      ├─ stores ──→ shopping_items / shopping_suggestions
+                  │      ├─ pantry_staples           (what it doesn't need to buy)
                   │      ├─ recipes ──→ recipe_ingredients / recipe_steps / recipe_tags
                   │      │                     └─ recipe_step_ingredients ─┘
-                  │      ├─ meals (→ recipes, one per date × slot)
+                  │      ├─ household_units          (its own words to count in)
+                  │      ├─ meals (→ recipes, one row per dish, several per date × slot)
                   │      ├─ tasks ──→ task_completions (snapshots)
                   │      ├─ cook_timers
                   │      ├─ ai_connections          (primary + backup provider keys)
@@ -30,9 +32,9 @@ user ─┬─ session / account / verification        (Better Auth)
 1. **Everything is household-scoped.** All app tables carry `householdId`; every query filters
    by it (enforced via the `requireMember` guard — see ARCHITECTURE.md). SQLite has no RLS; the
    service layer is the boundary.
-2. **Identity vs. profile.** `user` is the Better Auth identity (Google). `members` is the
-   household profile (display name of up to 20 characters, colour, role, notification prefs,
-   away state). UI always shows member data, never user data. v1 enforces one household per
+2. **Identity vs. profile.** `user` is the Better Auth identity (Google or an email code).
+   `members` is the household profile (display name of up to 20 characters, colour, role,
+   notification prefs, away state). UI always shows member data, never user data. v1 enforces one household per
    user (`members_user_unique` index) — drop that index to unlock multi-household later;
    nothing else assumes it.
 3. **Calendar dates are TEXT `YYYY-MM-DD`** in the household's timezone (`households.timezone`,
@@ -546,12 +548,12 @@ where personId = p`. Always derived on read, never stored; there is no reset.
   even deleting a series would leave the expenses it logged.
 - `members.notifyExpenses` (default on) silences the expense notices for one member (→ #176).
 
-(`user`, `session`, `account`, `verification`)
+### `user` / `session` / `account` / `verification` (Better Auth)
 
-Hand-written to Better Auth 1.6 core schema (drizzle adapter maps on property names) and
-verified field-by-field against 1.6.23's generated reference in plan 00 — all timestamps are
-`timestamp_ms`, `verification.created_at/updated_at` are NOT NULL and `identifier` is indexed
-(migration 0001). `verification` also holds the OAuth state during the Google round-trip, so
+Hand-written to Better Auth's core schema (the drizzle adapter maps on property names) and
+verified field by field against 1.6.23's generated reference; 1.7 changed nothing in it (→ #374).
+All timestamps are `timestamp_ms`, `verification.created_at/updated_at` are NOT NULL and
+`identifier` is indexed (migration 0001). `verification` also holds the OAuth state during the Google round-trip, so
 it's live from the first sign-in. Since plan 31 it also holds the email sign-in codes
 (identifier `sign-in-otp-<email>`, value the **hashed** code plus its attempt count, 10-minute
 expiry → DECISIONS #178). No table of its own. On the test environment it also holds the AI keys
@@ -563,11 +565,13 @@ imports, and compare its output to `schema.ts`.
 
 ## Reminder time-sweep (cron, every minute)
 
-For each household (timezone-aware, ~6 h lookback so restarts/redeploys can't lose a send —
-idempotent via the flags):
+For each household, on its own clock (→ `lib/server/cron.ts`). The flags make every send happen
+once, and a restart or a redeploy can't lose one:
 
 ```
 localNow, localToday = now in household.timezone
+if localNow >= today 06:00:
+  recurring expenses: series whose nextDate has come → log each occurrence, move nextDate on
 if localNow >= today 08:00:
   settleReturns: holidays that ended before localToday move their tasks first (→ members)
   due today:   tasks where dueDate == localToday and dueReminderSentAt IS NULL  → push, set flag
@@ -582,7 +586,9 @@ if localNow >= today 08:00:
 timers: cook_timers where endsAt <= now and notifiedAt/canceledAt IS NULL → push, set notifiedAt
 feedback: rows with issue_number IS NULL and next_attempt_at <= now → create the issue, store
           the number (household-blind: "GitHub was down" is not a time of day)
-cleanup (03:30 local): checked shopping items older than 12h
+cleanup (03:30 local): shopping items checked more than 12 h ago, expenses deleted more than a day ago
+once a day, on the server's clock: the database backup (03:00), and photos no recipe has that are
+          older than a day (04:00)
 ```
 
 The "lookback" is implicit in the `IS NULL` flags + the `>= 08:00` condition: whether the tick

@@ -25,6 +25,7 @@ import { AI_INSTRUCTIONS_MAX } from '$lib/ai';
 import { catalog, type Messages } from '$lib/i18n';
 import { formAction, readText } from '$lib/server/form';
 import { requireMember } from '$lib/server/guards';
+import { mayImport } from '$lib/server/import-limit';
 import { limitMessage } from '$lib/server/limits';
 import {
 	cardSuggestion,
@@ -152,6 +153,9 @@ export const actions: Actions = {
 		const url = readText(form, 'url', { max: SOURCE_URL_MAX }) ?? '';
 
 		if (!url) return fail(400, { fetchError: m.cooking.import.error.invalidUrl, url });
+		if (!mayImport(householdId)) {
+			return fail(429, { fetchError: m.cooking.import.error.tooMany, url });
+		}
 
 		let page: RecipePage;
 		try {

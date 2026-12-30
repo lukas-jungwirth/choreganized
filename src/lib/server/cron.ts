@@ -6,9 +6,10 @@
  * and asks each household what time it is there (→ docs/ARCHITECTURE.md
  * "Notifications", docs/DATA-MODEL.md "Reminder time-sweep").
  *
- * Two jobs don't ask, and say so where they're defined: the cook-timer sweep,
- * whose `endsAt` is an instant rather than a time of day, and the feedback
- * mirror, because "GitHub was down" isn't one either. Both run household-blind.
+ * Four jobs don't ask, and say so where they're defined: the cook-timer sweep,
+ * whose `endsAt` is an instant rather than a time of day; the feedback mirror,
+ * because "GitHub was down" isn't one either; and the backup and the photo
+ * sweep, which go by the server's clock. All four run household-blind.
  */
 import { schedule, shutdown } from 'node-cron';
 import { clockIn, todayIn, type CalendarDate } from '$lib/utils/dates';

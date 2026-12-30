@@ -45,6 +45,44 @@ const IMAGE_MAX_PX = 1200;
  */
 const UPLOAD_MAX_BYTES = 15 * 1024 * 1024;
 
+/** Past any photo a phone takes by itself (50 megapixels), short of a decompression bomb. */
+const MAX_PIXELS = 70_000_000;
+/** The slowest honest photo takes a second or two. */
+const MAX_SECONDS = 10;
+
+/**
+ * Only formats that are pixels. An SVG is a program: 4 KB of filters took 12 seconds to
+ * draw, on the threads every other request reads its files with (→ DECISIONS #397).
+ */
+sharp.block({ operation: ['VipsForeignLoad'] });
+sharp.unblock({
+	operation: [
+		'VipsForeignLoadJpeg',
+		'VipsForeignLoadPng',
+		'VipsForeignLoadWebp',
+		'VipsForeignLoadNsgif',
+		'VipsForeignLoadHeif'
+	]
+});
+
+/** Two at a time leaves half of Node's four worker threads to everybody else. */
+const AT_ONCE = 2;
+let working = 0;
+const waiting: (() => void)[] = [];
+
+async function inTurn<T>(work: () => Promise<T>): Promise<T> {
+	if (working >= AT_ONCE) await new Promise<void>((next) => waiting.push(next));
+	else working++;
+	try {
+		return await work();
+	} finally {
+		// The place goes to the next in line, or is free.
+		const next = waiting.shift();
+		if (next) next();
+		else working--;
+	}
+}
+
 /** Everything under here is a recipe photo; the subfolder keeps room for more. */
 const RECIPES_DIR = 'recipes';
 
@@ -129,7 +167,16 @@ export async function reencodeUpload(file: File): Promise<Buffer> {
  */
 async function reencode(input: Buffer): Promise<Buffer> {
 	try {
-		return await sharp(input)
+		return await inTurn(() => shrink(input));
+	} catch {
+		throw new UploadError('unreadable');
+	}
+}
+
+function shrink(input: Buffer): Promise<Buffer> {
+	return (
+		sharp(input, { limitInputPixels: MAX_PIXELS })
+			.timeout({ seconds: MAX_SECONDS })
 			// Phone cameras store the orientation in EXIF rather than in the
 			// pixels; without this a portrait photo arrives on its side.
 			.rotate()
@@ -140,10 +187,8 @@ async function reencode(input: Buffer): Promise<Buffer> {
 				withoutEnlargement: true
 			})
 			.webp({ quality: 80 })
-			.toBuffer();
-	} catch {
-		throw new UploadError('unreadable');
-	}
+			.toBuffer()
+	);
 }
 
 /** Write processed WebP bytes and hand back the path to store in `imagePath`. */

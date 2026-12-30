@@ -82,7 +82,7 @@ export type ModelInfo = {
 };
 
 export type ProviderAdapter = {
-	/** Where its API lives unless E2E mode points it somewhere else (→ `config.ts`). */
+	/** Where its API lives unless E2E mode points it somewhere else (→ `ai/index.ts`). */
 	defaultBaseUrl: string;
 	/** One structured-output call; resolves to the parsed (unvalidated) JSON. */
 	generate(call: AiCall, request: GenerateRequest): Promise<unknown>;

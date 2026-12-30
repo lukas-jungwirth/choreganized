@@ -1,7 +1,7 @@
 /**
  * Start a cook timer (→ SPEC §4.6, `services/cook-timers.ts`).
  *
- * One of the three JSON endpoints the load-and-form-actions rule allows
+ * One of the JSON endpoints the load-and-form-actions rule allows
  * (→ DECISIONS #20), for the same reason the push one is: there is no form here
  * and no progressive enhancement to preserve. A timer that only exists once
  * JavaScript has counted down to zero cannot have been started without it.

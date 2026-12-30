@@ -64,9 +64,8 @@ left.
    [docs/TESTING.md](docs/TESTING.md) — the layers, the fixtures, the flow to `main`.
    [docs/BACKUP.md](docs/BACKUP.md) — Litestream to B2, restoring, the Coolify variables.
 
-The DB schema is **already written** (`src/lib/server/db/schema.ts`) with the initial
-migration generated. Read DATA-MODEL.md before touching it; schema changes require
-`npm run db:generate`.
+The DB schema is `src/lib/server/db/schema.ts`. Read DATA-MODEL.md before touching it; schema
+changes require `npm run db:generate`.
 
 ## Commands
 
@@ -87,6 +86,7 @@ npm run db:seed -- you@example.com   # demo data for a signed-in user (idempoten
 npm run db:seed -- you@example.com --full-house   # …plus stub members up to the max (8)
 npm run db:seed -- you@example.com --cookbook     # …plus 13 tagged + 3 untagged recipes (filters, sorting)
 npm run db:seed -- you@example.com --history      # …plus ~14 months of older expenses
+npm run db:seed -- you@example.com --guests       # …the week's expenses with a guest, Jonas, instead
 npm run db:seed -- you@example.com --long-step    # …plus a risotto with a 400-character step (cook mode)
 npm run db:seed -- you@example.com --full-house --birthdays  # …plus two birthdays today, one tomorrow
 npm run db:studio      # inspect the DB
@@ -99,8 +99,7 @@ npm run format         # prettier
 
 Env: copy `.env.example` → `.env`. Google OAuth + VAPID keys are required for auth/push work
 (generation commands are in `.env.example` comments); DB works with no env at all
-(`./data/choreganized.db` auto-created, migrations run on boot via the init hook once plan 00
-lands).
+(`./data/choreganized.db` auto-created, migrations run on boot via the init hook).
 
 ## Hard conventions (deviations = bugs)
 
@@ -117,8 +116,8 @@ lands).
 - **Both themes, one line** — a colour token that differs by theme is
   `light-dark(<light>, <dark>)`; splitting one across two `:root` blocks is how they drift.
   A bare value is correct **only** when the colour is deliberately theme-independent — the
-  member palette, `--on-member`, `--member-shade`, cook mode's text ramp — and those say so in
-  a comment. Don't "fix" them. Dark isn't an inversion: stay warm, depth reads as elevation,
+  member palette, `--on-member`, cook mode's text ramp — and those say so in a
+  comment. Don't "fix" them. Dark isn't an inversion: stay warm, depth reads as elevation,
   brand hues lift but member colours never do. → DESIGN-SYSTEM "Light & dark", SPEC §10,
   DECISIONS #119–#121.
 - **No user-facing string in a component or a service.** Copy lives in
@@ -135,9 +134,15 @@ lands).
   and transactions; actions stay thin. JSON endpoints only where a form can't do it (push,
   timers, uploads, the live stream, `/api/health`); every one is guarded unless it is on the
   `PUBLIC_ENDPOINTS` list in `tests/conventions/guards.test.ts`, with a reason.
-- **Dates**: calendar dates are household-local `YYYY-MM-DD` strings (`lib/utils/dates.ts`
-  helpers once plan 04 creates them) — never round-trip them through UTC. Timezone and language
-  are separate axes: render them through `m.date.*`, never `formatShortDate` directly.
+- **A form is read through `lib/server/form.ts`** — `readText`, `readId`, `readNumber`, … inside
+  `formAction`: not posted is the default, posted and unreadable is a 400 with a sentence. Never
+  `form.get()` in an action. → ARCHITECTURE "Server patterns", DECISIONS #386.
+- **What happened is said through `lib/announce.svelte.ts`** — `announce()`, or `said` on
+  `sheetSubmit`. No `role="status"` or `aria-live` of your own. → DESIGN-SYSTEM "Said aloud",
+  DECISIONS #393.
+- **Dates**: calendar dates are household-local `YYYY-MM-DD` strings (`lib/utils/dates.ts`) —
+  never round-trip them through UTC. Timezone and language are separate axes: render them
+  through `m.date.*`, never `formatShortDate` directly.
 - Mobile-first at 390px, max-width 480px shell, tab bar–aware padding.
 - **Tests ship with the change**, and the house rules above are themselves tests
   (`tests/conventions/`): a hardcoded colour, a bare `font-size`, a route without
@@ -161,7 +166,7 @@ environment, say so explicitly in the handoff — never claim untested things wo
 
 `src/lib/server/` db + auth + services + push + cron · `src/lib/components/` ui / shell /
 feature · `src/routes/` see ARCHITECTURE.md routing map · `tests/` integration · conventions ·
-e2e · visual (+ `helpers/`) · `scripts/` seed, e2e server, visual runner, smoke, migration check, import probe, icons + raccoon intake, agent run summary, release PR, triage verdict/apply/issue probe, fixed-on-dev, version check, audit check ·
+e2e · visual (+ `helpers/`, `fixtures/`) · `scripts/` seed, e2e server, visual runner, smoke, migration check, import probe, icons + raccoon intake, agent run summary, release PR, triage verdict/apply/issue probe, fixed-on-dev, version check, audit check, import eval, fake AI, fixed clock ·
 `.github/workflows/` ci · smoke · update-snapshots · triage · build · merged · release · tag-release · `design/` mockups · `artwork/raccoon/` mascot + icon masters (`npm run icons`) · `docs/` specs
-& plans · `static/` manifest + icons · `Dockerfile` single-container deploy (SQLite volume
+& plans · `static/` icons · `Dockerfile` single-container deploy (SQLite volume
 at `/data`, started by `scripts/docker-entrypoint.sh`, replicated by `litestream.yml`).

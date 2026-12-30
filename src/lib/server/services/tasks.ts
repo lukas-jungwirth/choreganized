@@ -139,7 +139,7 @@ export type TaskListItem = {
 	/**
 	 * The household-local mornings the two nudges went out on, for the overdue
 	 * card's footer. Calendar dates rather than instants, because the footer only
-	 * ever says which morning it was (→ `formatReminderNote`).
+	 * ever says which morning it was (→ `m.task.reminderNote`).
 	 */
 	dueRemindedOn: CalendarDate | null;
 	overdueRemindedOn: CalendarDate | null;

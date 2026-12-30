@@ -382,7 +382,7 @@ export async function openChecklist(page: Page): Promise<void> {
 
 /**
  * A brand-new sign-up with no household, for the onboarding screens — the only
- * way to reach them, since both seeded accounts own one. A new account per test
+ * way to reach them, since every seeded account owns one. A new account per test
  * (→ tests/e2e/onboarding.spec.ts), so nothing here touches the `visual`
  * household. The name is fixed: "Welcome, Fresh" is on the screen.
  */

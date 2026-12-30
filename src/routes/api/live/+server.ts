@@ -2,8 +2,8 @@
  * The live stream: server-sent events for one household (→ SPEC §3.1,
  * DECISIONS #135).
  *
- * The fourth JSON-ish endpoint, and it needs the same argument the other three
- * do (→ DECISIONS #20). A form action can't hold a connection open, and there is
+ * Not a form action, and that needs the same argument the JSON endpoints make
+ * (→ DECISIONS #20). A form action can't hold a connection open, and there is
  * no progressive enhancement to preserve: a list that updates while you look at
  * it is by definition a thing JavaScript does. What it is *not* is a data API —
  * an event says what changed and who did it, and the page refetches its own load

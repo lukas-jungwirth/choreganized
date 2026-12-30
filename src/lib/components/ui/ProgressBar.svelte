@@ -1,6 +1,6 @@
 <!--
-	Points bar on the month card [02] — a share of the leader's total, painted in
-	the member's colour.
+	How far along something is, as a bar: a checklist's ticks, the raccoon album,
+	the recipes still to sort. Sage unless it is given a `color`.
 -->
 <script lang="ts">
 	type Props = {
