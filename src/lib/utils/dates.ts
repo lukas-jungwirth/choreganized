@@ -161,7 +161,7 @@ export function weekOfMonth(date: CalendarDate): WeekOfMonth {
  *
  * Done or skipped, the next date is this with `after` = the later of today and
  * the date it was due: lateness doesn't move the schedule, and nothing piles up
- * (→ `services/tasks.ts`).
+ * (→ `services/tasks.ts`). It ends at the last day of the year 9999.
  */
 export function nextOnSchedule(
 	anchor: CalendarDate,
@@ -175,14 +175,27 @@ export function nextOnSchedule(
 
 	if (unit === 'week') {
 		const days = step * 7;
-		return addDays(anchor, (Math.floor(daysBetween(anchor, after) / days) + 1) * days);
+		const next = addDays(anchor, (Math.floor(daysBetween(anchor, after) / days) + 1) * days);
+		return onCalendar(next) ? next : LAST_DATE;
 	}
 
 	const months = monthIndex(after) - monthIndex(anchor);
 	let k = Math.max(0, Math.floor(months / step));
 	let candidate = monthOnSchedule(anchor, k * step, by);
-	while (candidate <= after) candidate = monthOnSchedule(anchor, ++k * step, by);
-	return candidate;
+	while (candidate <= after && onCalendar(candidate)) {
+		candidate = monthOnSchedule(anchor, ++k * step, by);
+	}
+	return onCalendar(candidate) ? candidate : LAST_DATE;
+}
+
+/**
+ * Where a schedule stops. Dates are compared as text, and '10000-01-06' sorts
+ * before '9999-12-31', so going past it would never end.
+ */
+const LAST_DATE: CalendarDate = '9999-12-31';
+
+function onCalendar(date: CalendarDate): boolean {
+	return date.length === LAST_DATE.length;
 }
 
 /** The anchor's day, `offset` months on, the schedule's way. */

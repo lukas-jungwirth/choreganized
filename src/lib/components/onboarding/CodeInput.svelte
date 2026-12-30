@@ -72,7 +72,7 @@
 	/>
 	<div class="boxes" aria-hidden="true">
 		{#each boxes as char, index (index)}
-			<span class="box" class:active={focused && index === caretAt && !char}>
+			<span class="box" class:active={focused && index === caretAt}>
 				{#if char}
 					{char}
 				{:else if focused && index === caretAt}

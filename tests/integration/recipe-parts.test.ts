@@ -16,7 +16,8 @@ import {
 	updateRecipe
 } from '$lib/server/services/recipes';
 import { listOpenItems } from '$lib/server/services/shopping';
-import { readRecipeForm, recipeShareText, type RecipeInput } from '$lib/utils/recipes';
+import { readRecipeForm } from '$lib/server/recipe-form';
+import { recipeShareText, type RecipeInput } from '$lib/utils/recipes';
 import { makeHousehold } from '../helpers/db';
 
 const m = catalog('en');

@@ -198,6 +198,17 @@ export const de: Messages = {
 			indigo: 'Indigo',
 			rose: 'Altrosa'
 		},
+		sort: {
+			place: 'Platz in der Liste',
+			of: (place: number, count: number) => `${place} von ${count}`,
+			up: (name: string) => `${name} nach oben`,
+			down: (name: string) => `${name} nach unten`,
+			picked: (name: string) =>
+				`${name} wird verschoben. Mit den Pfeiltasten bewegen, mit Enter ablegen.`,
+			moved: (name: string, place: number, count: number) => `${name}: ${place} von ${count}`,
+			dropped: (name: string, place: number, count: number) =>
+				`${name} abgelegt: ${place} von ${count}`
+		},
 		colourTaken: (colour: string) => `${colour}, schon vergeben`
 	},
 
@@ -2451,7 +2462,6 @@ export const de: Messages = {
 			submit: 'Beitreten',
 			badCode: 'Zu diesem Code gibt es keinen Haushalt. Frag nach, wer dich eingeladen hat.',
 			tooManyTries: 'Zu viele Versuche. Warte ein paar Minuten und versuch es dann nochmal.',
-			nameTooLong: (max: number) => `Dein Name darf höchstens ${max} Zeichen haben.`,
 			full: (max: number) =>
 				`Dieser Haushalt ist voll: Er hat schon ${max} Mitglieder, eins pro Farbe. Frag, wer dich eingeladen hat, ob jemand Platz machen kann.`
 		},
@@ -2679,6 +2689,12 @@ export const de: Messages = {
 
 	errors: {
 		keepUnder: (max: number) => `Höchstens ${max} Zeichen.`,
+		unreadable: 'So lässt sich das nicht speichern. Schau es dir noch einmal an.',
+		numberBetween: (min: number, max: number, whole: boolean) =>
+			`Gib eine ${whole ? 'ganze ' : ''}Zahl von ${min} bis ${max} ein.`,
+		dateBetween: (from: string, to: string) => `Wähle ein Datum vom ${from} bis zum ${to}.`,
+		limitReached: (max: number) =>
+			`Die Grenze von ${max} ist erreicht. Es wurde nichts gespeichert.`,
 
 		notSignedIn: 'Nicht angemeldet',
 		notInHousehold: 'In keinem Haushalt',
@@ -2709,7 +2725,6 @@ export const de: Messages = {
 
 		recipes: {
 			name: 'Gib dem Rezept einen Namen.',
-			nameTooLong: (max: number) => `Der Name darf höchstens ${max} Zeichen haben.`,
 			sourceUrl:
 				'Der Link sieht nicht richtig aus. Füg die ganze Adresse ein, mit https:// am Anfang.',
 			gone: 'Das Rezept gibt es nicht mehr.',

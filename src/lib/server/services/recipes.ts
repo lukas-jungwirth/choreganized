@@ -58,6 +58,7 @@ import {
 	recipeTags,
 	recipes
 } from '../db/schema';
+import { checkRoom } from '../limits';
 import type { Transaction } from './household';
 import {
 	copyImage,
@@ -510,6 +511,7 @@ export function createRecipe(
 	const fields = normalize(input);
 
 	return db.transaction((tx) => {
+		checkRoom(tx, 'recipes', recipes, eq(recipes.householdId, householdId));
 		const recipe = tx
 			.insert(recipes)
 			.values({ householdId, ...fields, imagePath, createdByMemberId: memberId })
@@ -585,6 +587,8 @@ export function duplicateRecipe(
 ): string | null {
 	const source = getRecipe(householdId, recipeId);
 	if (!source) return null;
+	// Before the photo is copied, so a refusal leaves no file behind.
+	checkRoom(db, 'recipes', recipes, eq(recipes.householdId, householdId));
 
 	// The file first, so the row is complete the first time it exists — the same
 	// order `createRecipe` takes. A copy whose insert then fails is one orphaned
@@ -782,12 +786,8 @@ export function listUntaggedRecipes(householdId: string): UntaggedRecipe[] {
 	const names = db
 		.select({ recipeId: recipeIngredients.recipeId, name: recipeIngredients.name })
 		.from(recipeIngredients)
-		.where(
-			inArray(
-				recipeIngredients.recipeId,
-				rows.map((row) => row.id)
-			)
-		)
+		.innerJoin(recipes, eq(recipeIngredients.recipeId, recipes.id))
+		.where(eq(recipes.householdId, householdId))
 		.orderBy(asc(recipeIngredients.sortOrder), asc(recipeIngredients.id))
 		.all();
 

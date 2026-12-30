@@ -4,8 +4,8 @@
 	expense's delete both raise it; each says what happened and posts its own
 	undo.
 
-	Gone after five seconds, unless a keyboard is on the button — then it is the
-	only way back, and it waits.
+	Gone after five seconds, or `seconds` where nothing else brings the thing back
+	(a deleted expense), and it waits as long as a keyboard is on the button.
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
@@ -26,12 +26,12 @@
 		onclose: () => void;
 		/** Re-arms the timer when it changes — a second tick gets its own few seconds. */
 		key: unknown;
+		/** How long it stays: longer where this is the only way back. */
+		seconds?: number;
 		icon?: Snippet;
 	};
 
-	let { message, action, fields, label, undo, onclose, key, icon }: Props = $props();
-
-	const DURATION = 5000;
+	let { message, action, fields, label, undo, onclose, key, seconds = 5, icon }: Props = $props();
 
 	/** Held open while a keyboard is on the button — it is the only way back. */
 	let held = $state(false);
@@ -39,7 +39,7 @@
 	$effect(() => {
 		key;
 		if (held) return;
-		const timer = setTimeout(onclose, DURATION);
+		const timer = setTimeout(onclose, seconds * 1000);
 		return () => clearTimeout(timer);
 	});
 </script>

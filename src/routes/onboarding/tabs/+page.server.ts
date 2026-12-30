@@ -1,9 +1,10 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { catalog } from '$lib/i18n';
+import { formAction, readIds } from '$lib/server/form';
 import { requireMember } from '$lib/server/guards';
 import { getHousehold, HouseholdError } from '$lib/server/services/household';
 import { setTabs } from '$lib/server/services/tabs';
-import { isTabKey, visibleTabs } from '$lib/utils/tabs';
+import { isTabKey, TAB_KEYS, visibleTabs } from '$lib/utils/tabs';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -19,12 +20,16 @@ export const load: PageServerLoad = (event) => {
 };
 
 export const actions: Actions = {
-	default: async (event) => {
+	default: formAction(async (event) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
 
 		try {
-			setTabs(householdId, member.id, form.getAll('tab').filter(isTabKey));
+			setTabs(
+				householdId,
+				member.id,
+				readIds(form, 'tab', { max: TAB_KEYS.length }).filter(isTabKey)
+			);
 		} catch (cause) {
 			// The switches keep the last one on; without JavaScript nothing does.
 			if (cause instanceof HouseholdError && cause.code === 'last-tab') {
@@ -37,5 +42,5 @@ export const actions: Actions = {
 		}
 
 		redirect(303, '/onboarding/invite');
-	}
+	})
 };

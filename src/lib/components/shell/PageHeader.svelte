@@ -115,4 +115,11 @@
 	header.mascot .trailing {
 		margin-left: 0;
 	}
+
+	/* "Expenses" beside the raccoon and a button, on one line (→ DECISIONS #390). */
+	@media (max-width: 351px) {
+		.titles h1 {
+			font-size: var(--fs-28);
+		}
+	}
 </style>

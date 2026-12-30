@@ -1,6 +1,8 @@
 <script lang="ts">
 	import '../app.css';
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
+	import { keepFocus } from '$lib/focus-keeper';
 	import LiveRegion from '$lib/components/ui/LiveRegion.svelte';
 	import { messages, setI18nContext } from '$lib/i18n';
 	import { install } from '$lib/install.svelte';
@@ -35,6 +37,19 @@
 	// Up here, above every page, because the browser's offer to install can come
 	// on any of them, and comes once (→ `$lib/install.svelte.ts`).
 	$effect(() => install.listen());
+
+	// Nobody using the keyboard loses their place (→ `$lib/focus-keeper.ts`). A new
+	// screen has no place yet; the same one with another filter keeps it.
+	let keeper: ReturnType<typeof keepFocus> | undefined;
+
+	$effect(() => {
+		keeper = keepFocus();
+		return keeper.stop;
+	});
+
+	afterNavigate(({ from, to }) => {
+		if (from?.url.pathname !== to?.url.pathname) keeper?.forget();
+	});
 
 	/**
 	 * Cook mode is the app's darkest screen in *either* theme, so it gets its own

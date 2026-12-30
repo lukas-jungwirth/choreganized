@@ -246,9 +246,7 @@
 						type="button"
 						class="recipe"
 						class:on
-						role="radio"
-						aria-checked={on}
-						aria-label={recipe.name}
+						aria-pressed={on}
 						onclick={() => pick(recipe)}
 					>
 						<span class="thumb"><RecipeImage imagePath={recipe.imagePath} stripe={5} /></span>
@@ -263,7 +261,7 @@
 				</li>
 			{/snippet}
 
-			<div role="radiogroup" aria-label={m.cooking.plan.recipeGroup}>
+			<div role="group" aria-label={m.cooking.plan.recipeGroup}>
 				{#if halves.labelled}
 					<p class="half">{m.cooking.plan.forSlot[slot]}</p>
 					<ul class="recipes">

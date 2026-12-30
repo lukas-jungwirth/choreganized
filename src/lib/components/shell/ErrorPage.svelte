@@ -1,5 +1,5 @@
 <!--
-	What `+error.svelte` shows, inside the app and outside it (→ DECISIONS #441): a
+	What `+error.svelte` shows, inside the app and outside it (→ DECISIONS #394): a
 	page like any other, with a title, a heading and a way on. A 404 says the thing
 	is gone; anything else says it wasn't the reader and offers another try. Never
 	the error's own message, which is written for a log and in English.

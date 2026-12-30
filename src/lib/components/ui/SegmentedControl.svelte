@@ -4,7 +4,9 @@
 	Two modes, because the design uses the shape for two different things. Give
 	the options an `href` and the control becomes navigation: real links, real
 	`aria-current`, works without JavaScript, and `value` just says which page
-	you're on. Without one it's a local switch you `bind:value` to.
+	you're on. Without one it's a local switch you `bind:value` to: a group of
+	buttons, one of them pressed, and not `tab`s, which would promise arrow keys
+	and a panel each (→ DECISIONS #391).
 
 	An option may carry an icon in front of its label — "Shopping list |
 	Checklist" in the New list sheet [L6] — and a count behind it, in a small
@@ -53,10 +55,9 @@
 		{:else}
 			<button
 				type="button"
-				role={navigational ? undefined : 'tab'}
 				class="segment"
 				class:active
-				aria-selected={navigational ? undefined : active}
+				aria-pressed={active}
 				onclick={() => (value = option.value)}
 			>
 				{#if option.icon}<option.icon size={17} strokeWidth={1.9} aria-hidden="true" />{/if}
@@ -70,7 +71,7 @@
 {#if navigational}
 	<nav class="track" class:dark={tone === 'dark'} aria-label={label}>{@render segments()}</nav>
 {:else}
-	<div class="track" class:dark={tone === 'dark'} role="tablist" aria-label={label}>
+	<div class="track" class:dark={tone === 'dark'} role="group" aria-label={label}>
 		{@render segments()}
 	</div>
 {/if}

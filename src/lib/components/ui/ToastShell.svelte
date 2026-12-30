@@ -45,6 +45,7 @@
 	class:over={overSheets}
 	popover={overSheets ? 'manual' : undefined}
 	use:raise
+	data-toast
 	{...rest}
 >
 	<div class="row" class:acting={children} class:plain={typeof message === 'string'}>

@@ -6,8 +6,8 @@
  * makes this the real thing: nothing but the copies can answer.
  */
 import { expect, test, type BrowserContext, type Page } from './test';
-import { ACCOUNTS, DATABASE_PATH, SEED, storageStateFor } from './accounts';
-import Database from 'better-sqlite3';
+import { SEED, storageStateFor } from './accounts';
+import { runningTimers } from './helpers';
 
 const bar = (page: Page) => page.getByRole('main').getByText(/^Offline, as of /);
 
@@ -34,21 +34,6 @@ async function openCurry(page: Page): Promise<string> {
 		.click();
 	await expect(page.getByRole('heading', { name: SEED.recipes.curry, level: 1 })).toBeVisible();
 	return new URL(page.url()).pathname;
-}
-
-/** The timers still running for the e2e account, straight from the database. */
-function runningTimers(): { id: string }[] {
-	const db = new Database(DATABASE_PATH, { readonly: true });
-	try {
-		return db
-			.prepare(
-				`select cook_timers.id from cook_timers join user on user.id = cook_timers.user_id
-				 where user.email = ? and cook_timers.canceled_at is null`
-			)
-			.all(ACCOUNTS[0].email) as { id: string }[];
-	} finally {
-		db.close();
-	}
 }
 
 const reconnect = (context: BrowserContext) => context.setOffline(false);

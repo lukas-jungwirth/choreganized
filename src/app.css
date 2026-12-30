@@ -336,6 +336,25 @@
 	--timer-dock-open-h: 58px;
 }
 
+:root:has([data-timer-dock]) {
+	--timer-dock-h: var(--timer-dock-open-h);
+}
+
+/*
+	A window this low is a page at 400% zoom, not a phone lying down: the tab bar
+	and the Save bar would cover half of it, so both go to the end of the page
+	(→ TabBar, `ui/ActionBar`, DECISIONS #390).
+*/
+@media (max-height: 320px) {
+	:root {
+		--tabbar-h: 0px;
+	}
+
+	:root:has(.action-bar) {
+		scroll-padding-bottom: 16px;
+	}
+}
+
 /*
 	Pinning a theme. `<html data-theme>` is stamped server-side from the cookie so
 	the document opens in the right palette with no flash and no script
@@ -394,6 +413,23 @@
 
 html {
 	background: var(--bg);
+	/* The tab bar and the timer dock lie over the page's end: without this the
+	   browser takes a row under them for visible, and the keyboard's focus lands
+	   where nobody sees it (→ DECISIONS #389). The 16px leave room for the ring. */
+	scroll-padding: 16px 0
+		calc(var(--tabbar-h) + var(--timer-dock-h) + env(safe-area-inset-bottom) + 16px);
+}
+
+/* A Save bar rides on top of the tab bar (→ `ui/ActionBar`). */
+html:has(.action-bar) {
+	scroll-padding-bottom: calc(
+		var(--tabbar-h) + var(--timer-dock-h) + env(safe-area-inset-bottom) + 108px
+	);
+}
+
+/* The import review's count sticks to the top (→ `review/ImportReview`). */
+html:has(.sticky-top) {
+	scroll-padding-top: 72px;
 }
 
 /* A definite height down to the page, so the `Screen` shell can fill the
@@ -459,6 +495,16 @@ textarea {
 :focus-visible {
 	outline: 2px solid var(--sage);
 	outline-offset: 2px;
+}
+
+/*
+	A block that cuts its children to its rounded corners cuts their ring as well,
+	so in one of those the ring is drawn inside the row. Every `overflow: hidden`
+	around something focusable wears this (→ `tests/conventions/focus-ring.test.ts`,
+	DECISIONS #389).
+*/
+.clips :focus-visible {
+	outline-offset: -2px;
 }
 
 /*

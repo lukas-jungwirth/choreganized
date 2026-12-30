@@ -1,6 +1,6 @@
 /**
  * Saying what happened to somebody who can't see it: "Expense saved", "12 recipes",
- * "The timer is up" (→ DECISIONS #440). One place, because a region that arrives
+ * "The timer is up" (→ DECISIONS #393). One place, because a region that arrives
  * together with its text is often read by nobody: it has to be there first.
  *
  * `ui/LiveRegion` is that region. The root layout has one, and every open sheet and
@@ -24,7 +24,7 @@ export class Region {
 
 /** Innermost last. Only ever filled in a browser (→ `region`). */
 let regions: Region[] = [];
-let waiting: { text: string; urgent: boolean }[] = [];
+let waiting: { text: string; urgent: boolean; about?: unknown }[] = [];
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 /** For `ui/LiveRegion`, while it is on the screen. */
@@ -39,8 +39,15 @@ export function open(mine: Region): () => void {
 	return () => (regions = regions.filter((one) => one !== mine));
 }
 
-export function announce(text: string, { urgent = false } = {}): void {
-	waiting.push({ text, urgent });
+type Options = {
+	urgent?: boolean;
+	/** One thing that keeps changing: only its last line counts, not every one on the way. */
+	about?: unknown;
+};
+
+export function announce(text: string, { urgent = false, about }: Options = {}): void {
+	if (about) waiting = waiting.filter((one) => one.about !== about);
+	waiting.push({ text, urgent, about });
 	// Emptied first, so the same words twice in a row are said twice.
 	for (const one of regions) one[urgent ? 'urgent' : 'polite'] = '';
 	clearTimeout(timer);
@@ -81,10 +88,11 @@ export function announceWhen(
 /** For what was there all along and is read with the page: only what it becomes. */
 export function announceChange(line: () => string): void {
 	let before = untrack(line);
+	const about = {};
 	$effect(() => {
 		const text = line();
 		if (text === before) return;
 		before = text;
-		if (text) announce(text);
+		if (text) announce(text, { about });
 	});
 }

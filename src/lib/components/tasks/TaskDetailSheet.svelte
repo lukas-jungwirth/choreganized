@@ -122,7 +122,7 @@
 <BottomSheet bind:open {onclose} title={picking ? m.tasks.detail.pickTitle : task.name}>
 	{#if picking}
 		<p class="picked">{task.name}</p>
-		<div class="menu" bind:this={list}>
+		<div class="clips menu" bind:this={list}>
 			{#each members as member (member.id)}
 				{@const current = member.id === task.assignee?.id}
 				<form method="POST" action="?/reassign" use:enhance={submit.enhance}>
@@ -215,7 +215,7 @@
 			</Button>
 		</form>
 
-		<div class="menu">
+		<div class="clips menu">
 			<button type="button" class="item" onclick={onsnooze}>
 				<Clock size={19} strokeWidth={1.9} aria-hidden="true" />
 				<span class="what">{m.tasks.detail.snooze}</span>

@@ -260,7 +260,8 @@
 
 	function showFirst() {
 		const first = document.querySelector<HTMLElement>('[data-open-check]');
-		first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		first?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
 		first?.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
 	}
 
@@ -404,7 +405,7 @@
 	</form>
 
 	<!-- Discard and the title; Save is the bar at the bottom (Lukas, 2026-12-08). -->
-	<header>
+	<header class="sticky-top">
 		<button type="button" class="quiet" onclick={discard}>{t.discard}</button>
 		<h1>{t.title}</h1>
 	</header>

@@ -23,6 +23,7 @@
 <script lang="ts">
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import MoveRow from '$lib/components/ui/MoveRow.svelte';
 	import { messages } from '$lib/i18n';
 	import { countingForm, parseQuantity, clampAmount } from '$lib/utils/amounts';
 	import { formatQuantityValue } from '$lib/utils/ingredients';
@@ -49,6 +50,10 @@
 		/** A unit word the household just added in the panel. */
 		onadded: (word: string) => void;
 		onclose: () => void;
+		/** Where the row stands in its part; without it there is nothing to sort. */
+		place?: { at: number; count: number };
+		/** One place up or down, at once. Another part is the Part row's. */
+		onmove?: (delta: -1 | 1) => void;
 		/** A row not in the recipe yet: added on "Add", dropped on close. */
 		fresh?: boolean;
 	};
@@ -62,6 +67,8 @@
 		onremove,
 		onadded,
 		onclose,
+		place,
+		onmove,
 		fresh = false
 	}: Props = $props();
 
@@ -228,6 +235,11 @@
 		<Button type="button" onclick={save} disabled={!name.trim() || unreadable}
 			>{fresh ? t.add : t.done}</Button
 		>
+		{#if onmove && place && place.count > 1}
+			<div class="sort">
+				<MoveRow name={ingredient.name || t.eyebrow} at={place.at} count={place.count} {onmove} />
+			</div>
+		{/if}
 		{#if onremove}
 			<button type="button" class="remove" onclick={remove}>{t.remove}</button>
 		{/if}
@@ -355,6 +367,10 @@
 
 	.foot {
 		margin-top: 22px;
+	}
+
+	.sort {
+		margin-top: 14px;
 	}
 
 	.remove {

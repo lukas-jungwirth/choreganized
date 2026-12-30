@@ -100,7 +100,9 @@
 		display: none;
 	}
 
+	/* 20px drawn, 36 to hit. */
 	.clear {
+		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -110,5 +112,11 @@
 		border-radius: 50%;
 		background: var(--sunken-2);
 		color: var(--text-4);
+	}
+
+	.clear::after {
+		content: '';
+		position: absolute;
+		inset: -8px;
 	}
 </style>

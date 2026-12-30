@@ -405,9 +405,10 @@
 		border-top: 1px solid var(--divider);
 	}
 
+	/* At least a few letters: on a 320px screen the button wraps instead. */
 	.row-name {
 		flex: 1;
-		min-width: 0;
+		min-width: 4.5em;
 		overflow: hidden;
 		font-size: var(--fs-17);
 		font-weight: 500;

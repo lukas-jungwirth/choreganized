@@ -65,7 +65,7 @@
 		<span class="next-date">{next}</span>
 	</div>
 
-	<div class="group">
+	<div class="clips group">
 		<button
 			type="button"
 			class="row"

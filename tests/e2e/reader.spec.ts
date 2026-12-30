@@ -1,6 +1,6 @@
 /**
  * What somebody hears who can't see the screen (→ DESIGN-SYSTEM "Said aloud",
- * DECISIONS #440, #441): that a thing worked, that it was refused and by which
+ * DECISIONS #393, #394): that a thing worked, that it was refused and by which
  * field, what a row is, and where they are when an address leads nowhere. The
  * rules axe can check on every screen are in `tests/visual/a11y.spec.ts`.
  */

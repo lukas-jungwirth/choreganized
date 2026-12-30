@@ -561,6 +561,8 @@ sketch is `design/sketches/lists.html`, frames [L1]–[L7]. A list is one of two
 - Saving with another **List** chosen moves the row to the **end** of that list, where a new
   item goes. A tick moves with it as it is: a bought row arrives bought, and on a checklist
   ticked (→ [DECISIONS #279](DECISIONS.md)).
+- Editing an item whose list has more than one, a row **Place in the list** says "3 of 8" with
+  arrows up and down. A tap moves it at once, without Save (→ [DECISIONS #392](DECISIONS.md)).
 - CTA: "Add to {list} list". Editing: "Save changes" + a delete row.
 
 ### 3.3 Empty state [7d]
@@ -682,7 +684,7 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   through ([DECISIONS #278](DECISIONS.md)).
 - **Start over** appears at the right of the card's foot once anything is ticked, quiet while
   the trip is under way and filled once everything is. It unticks every row in one transaction
-  and raises the undo bar ("**Vacation packing** started over · Undo"), which puts back exactly
+  and raises the undo bar ("**Vacation packing** started over · Undo", for ten seconds), which puts back exactly
   those ticks with their own time and ticker. It never happens by itself. Its button leaves
   with the press, so focus moves to the first row's circle.
 - **Live**: a housemate's tick or Start over refreshes the open screen without an animation or a
@@ -847,8 +849,8 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
 - **Ingredients** [E1]: a row shows the name, the amount on the right and the **note** in a
   smaller second line. Tapping it opens the **ingredient sheet** [E2]: Name ("what goes on the
   list"), **Amount as a number and a unit kept apart**, Note ("shown in the recipe"), and Part
-  when the recipe has parts (the row lands at the end of the part picked), with Done and
-  Remove ingredient.
+  when the recipe has parts (the row lands at the end of the part picked), **Place in the
+  list** with arrows when its part has more than one row, with Done and Remove ingredient.
   - The number field takes numbers only ("500", "1,5", "½", "1/2"), with the number keyboard;
     a letter is refused as it is typed, and the field says so.
   - The unit is a button showing the unit ("g", "No unit"); it opens the **unit panel** [E2b]
@@ -1496,7 +1498,8 @@ actually need is the chore this replaces (→ [DECISIONS #123](DECISIONS.md)).
     Lukas …" — rotates through members in join order after each done/skip.
   - **Repeat**: One-off · Every day · Every week · Every 2 weeks · Every month · custom
     interval (unit + count picker).
-  - **First due** (date picker; "Today"/"Tomorrow" shortcuts). Optional for one-offs.
+  - **First due** (date picker; "Today"/"Tomorrow" shortcuts). Optional for one-offs. From a
+    year back to ten years ahead; the date a task already has may stay (→ DECISIONS #387).
   - **Keep to the schedule** (de "Fester Termin", → plan 39, DECISIONS #297–#299, sketch
     `design/sketches/task-schedule.html` [S1]): a switch in a `--field` box under the date,
     shown only for week and month repeats (any interval), **off by default**. Off, the next
@@ -1603,7 +1606,8 @@ actually need is the chore this replaces (→ [DECISIONS #123](DECISIONS.md)).
 - Either way: sets `dueDate`, clears reminder flags (they re-fire for the new date).
 - **Going away?** toggle in the same sheet: pauses **all my tasks** until a picked return date
   (`member.awayUntil`) — no overdue, no reminders; banner appears for the household. Turning it
-  off clears the date. Also accessible from Settings.
+  off clears the date. Also accessible from Settings. A return date that has passed or is more
+  than a year away is refused under the date field, and nothing changes (→ DECISIONS #387).
 - **The holiday is cut out of the calendar** (→ DECISIONS #293): on the first day home, every
   task assigned to the returning member that fell due while they were away moves to after the
   return, as far past it as it fell into the holiday, capped at a week (due on day 2 of the
@@ -1785,9 +1789,29 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
   stream per household, opened by that screen alone, which says _what_ changed and lets the
   page refetch its own load for the truth (→ §3.1, [DECISIONS #135](DECISIONS.md)). Every other
   screen still refreshes on focus; they can subscribe the same way when they need to.
+- **Limits** (→ `server/limits.ts`, [DECISIONS #385](DECISIONS.md)): a household holds up to 50
+  lists, 1,000 items, 500 tasks, 2,000 recipes, 20 dishes a day, 100 units of its own, 2,000
+  staples and 20,000 expenses; a member sends up to 20 reports in 24 hours. One more is refused
+  with "You’ve reached the limit of 50. Nothing was saved." where the form shows its errors.
+  Editing, deleting and undoing always work, also for a household that was over a number before.
 - **Empty states**: every list has one (designs: [7d] [7e] [7f]).
-- **PWA**: installable (manifest + icons + service worker), portrait, `theme-color #F5F3EE`;
+- **PWA**: installable (manifest + icons + service worker), `theme-color #F5F3EE`, turning with
+  the phone (→ [DECISIONS #390](DECISIONS.md));
   push works with the app closed.
+- **Keyboard and small windows** (WCAG 2.2 AA). A finger notices none of this.
+  - Every stop of the Tab key is on screen, under no bar, with its whole ring showing (→
+    [DECISIONS #389](DECISIONS.md)).
+  - When what was pressed goes away (a ticked item, a deleted row, a button that turned into
+    another), the focus goes to what took its place, else to the next row, else to the nearest
+    control; closing a sheet does the same when its row is gone (→ [DECISIONS #388](DECISIONS.md)).
+  - ••• menus are buttons in a row: Tab walks them, Escape closes and returns to the •••, and so
+    does tabbing past the end (→ [DECISIONS #391](DECISIONS.md)).
+  - A list sorted by grips can be sorted with the keyboard on the grip (Enter, arrows, Enter),
+    read out in the app's language, and by single taps without dragging (→
+    [DECISIONS #392](DECISIONS.md)).
+  - Down to 320px wide nothing scrolls sideways but the chip rows. In a window 320px low or
+    lower (400% zoom) the tab bar and a screen's button wait at the end of the page; cook mode
+    scrolls as one page up to 450px, a phone on its side (→ [DECISIONS #390](DECISIONS.md)).
 - **Offline the app is read only** (→ [DECISIONS #368](DECISIONS.md)). The phone keeps a copy of
   Home, every tab, the recipe library, and each list, recipe (with its cook mode) and expense
   that was opened on it. A screen's copy is replaced each time it loads or changes online, and
@@ -1808,13 +1832,13 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
     server hears of later; starting, pausing and "+1:00" wait for a connection. A
     paused one stays paused from screen to screen.
   - Signing out, or a session that has ended, deletes every copy on that device.
-- **What a screen reader hears** (→ [DECISIONS #440](DECISIONS.md)). A row is read as it looks,
+- **What a screen reader hears** (→ [DECISIONS #393](DECISIONS.md)). A row is read as it looks,
   with what only the eye gets (whose turn, who ticked it, "Edit") added at the end. What happens
   is said: "Milk added.", "Saved.", "Rent deleted.", the step cook mode turned to with its text,
   the number of recipes or entries a search leaves, a timer that is up. A refusal is said at once,
   and again with the field it is about. Not said: a new page, a field that takes the focus, a
   switch's own "on", which are heard anyway.
-- **An address that leads nowhere** (→ [DECISIONS #441](DECISIONS.md)) is a page in the reader's
+- **An address that leads nowhere** (→ [DECISIONS #394](DECISIONS.md)) is a page in the reader's
   language with the raccoon, a title and **Back to home**: "This page isn’t there · It may have
   been deleted, or the link is wrong." Anything else that fails is "Something went wrong · It
   wasn’t you. Try again in a moment." with **Try again** above it. Inside the app the tab bar
@@ -2003,7 +2027,7 @@ A bottom sheet. Its fields, in this order:
 
 **Save** is disabled until amount, description and a valid split exist. Editing opens the same
 sheet filled in, with **Delete** at the bottom. Delete removes the expense right away, with
-an undo bar like shopping's (§3.1). Any member may add, edit or delete any expense: it is a
+an undo bar like shopping's (§3.1), up for ten seconds because nothing else brings it back. Any member may add, edit or delete any expense: it is a
 household of people who trust each other. The detail shows who did it last.
 
 ### 11.4 Split [9c]

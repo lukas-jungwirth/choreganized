@@ -11,12 +11,15 @@ import { isActionFailure, isHttpError, isRedirect } from '@sveltejs/kit';
 import sharp from 'sharp';
 import { afterAll, describe, it } from 'vitest';
 import { env } from '$env/dynamic/private';
+import { LIMITS } from '$lib/server/limits';
 import { createRecipe, getRecipe, listRecipes } from '$lib/server/services/recipes';
 import { RECIPE_NAME_MAX, type RecipeInput } from '$lib/utils/recipes';
+import { actions as imported } from '../../src/routes/(app)/cooking/recipes/import/+page.server';
+import { actions as created } from '../../src/routes/(app)/cooking/recipes/new/+page.server';
 import { actions as edit } from '../../src/routes/(app)/cooking/recipes/[id]/edit/+page.server';
 import { actions as recipe } from '../../src/routes/(app)/cooking/recipes/[id]/+page.server';
 import { actions as tidy } from '../../src/routes/(app)/cooking/recipes/[id]/tidy/+page.server';
-import { makeHousehold } from '../helpers/db';
+import { db, makeHousehold, tables } from '../helpers/db';
 
 // A folder of its own: the other files write photos to the shared one meanwhile.
 const uploads = mkdtempSync(join(tmpdir(), 'recipe-actions-'));
@@ -121,6 +124,26 @@ describe.each([
 		const name = await post(save, house, id, form({ name: '' }));
 		assert.equal((name.data as { field: string }).field, 'name');
 		assert.equal(getRecipe(house.householdId, id)!.name, 'Suppe');
+	});
+});
+
+describe('a library that is full', () => {
+	it('says so above the form, or on a page for a copy, and keeps no photo', async () => {
+		const house = makeHousehold();
+		const { householdId, owner } = house;
+		const id = createRecipe(householdId, owner.id, input('Suppe'));
+		const rows = Array.from({ length: LIMITS.recipes }, (_, n) => ({ householdId, name: `R${n}` }));
+		db.insert(tables.recipes).values(rows).run();
+		const before = photos();
+
+		for (const save of [created.save, imported.save]) {
+			const body = form({ name: 'Over', photo: await picture() });
+			const refused = await post(save, house, id, body);
+			assert.equal(refused.status, 409);
+			assert.equal((refused.data as { field: string }).field, 'name');
+		}
+		assert.equal((await post(recipe.duplicate, house, id)).status, 409);
+		assert.deepEqual(photos(), before);
 	});
 });
 

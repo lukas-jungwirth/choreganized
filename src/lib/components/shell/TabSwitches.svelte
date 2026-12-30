@@ -28,7 +28,7 @@
 	const id = $props.id();
 </script>
 
-<ul class="list" class:on-page={onPage}>
+<ul class="clips list" class:on-page={onPage}>
 	{#each TAB_KEYS as tab (tab)}
 		{@const Icon = TAB_ICONS[tab]}
 		{@const locked = lastOn && on[tab]}

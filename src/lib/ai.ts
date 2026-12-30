@@ -6,6 +6,7 @@
  * `schema.ts` loads it outside Vite (drizzle-kit, `db:seed`), and the settings
  * sheet loads it in the browser. The keys themselves never come near this file.
  */
+import { cleanLine } from './utils/text.ts';
 
 /**
  * The providers a household can bring a key for. Order is the order the sheet
@@ -64,16 +65,10 @@ export function looksLikeApiKey(key: string): boolean {
  */
 export const AI_INSTRUCTIONS_MAX = 300;
 
-/** Instructions as stored and sent: whitespace collapsed, control characters out, capped; '' → null. */
+/** Instructions as stored and sent: one clean line (→ `cleanLine`), capped; '' → null. */
 export function cleanInstructions(value: unknown): string | null {
 	if (typeof value !== 'string') return null;
-	const text = value
-		.replace(/[\u0000-\u001F\u007F​-‏‪-‮⁠-⁩﻿]/g, ' ')
-		.replace(/\s+/g, ' ')
-		.trim()
-		.slice(0, AI_INSTRUCTIONS_MAX)
-		.trim();
-	return text || null;
+	return cleanLine(value).slice(0, AI_INSTRUCTIONS_MAX).trim() || null;
 }
 
 /**

@@ -151,6 +151,10 @@
 
 	/** null = closed. Mounting the sheet per opening is what resets its form. */
 	let sheet = $state<{ item: ShoppingListItem | null; name: string } | null>(null);
+
+	/** Each list's card: it keeps the order, so it also answers the sheet's arrows. */
+	const cards = $state<Record<string, ListCard | undefined>>({});
+	const sheetCard = $derived(sheet?.item ? cards[keyOf(sheet.item.storeId)] : undefined);
 	let newList = $state(false);
 
 	/** Lives here rather than in QuickAdd so the sheet can take it over. */
@@ -229,6 +233,7 @@
 				/>
 			{:else}
 				<ListCard
+					bind:this={cards[keyOf(group.storeId)]}
 					{group}
 					toggle={ticks.toggle}
 					onedit={edit}
@@ -273,6 +278,8 @@
 		stores={data.stores}
 		defaultStoreId={firstListId}
 		onadded={() => (quickName = '')}
+		place={sheetCard?.placeOf(sheet.item?.id ?? '')}
+		onmove={(delta) => sheet?.item && sheetCard?.move(sheet.item.id, delta)}
 		onclose={() => (sheet = null)}
 	/>
 {/if}

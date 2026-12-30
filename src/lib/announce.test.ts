@@ -53,6 +53,16 @@ describe('announce', () => {
 		assert.equal(page.urgent, 'Rice is done');
 	});
 
+	it('of one thing that keeps changing, only the last line', () => {
+		const page = shown();
+		const list = {};
+		announce('Milk: 2 of 5', { about: list });
+		announce('Rent deleted.');
+		announce('Milk: 3 of 5', { about: list });
+		vi.advanceTimersByTime(200);
+		assert.equal(page.polite, 'Rent deleted. Milk: 3 of 5');
+	});
+
 	it('is gone after a while: it was news, not content', () => {
 		const page = shown();
 		announce('Saved.');

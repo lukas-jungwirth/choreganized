@@ -1,6 +1,6 @@
 /**
  * What a screen reader hears when something happens (→ DESIGN-SYSTEM "Said aloud",
- * DECISIONS #440). A region that arrives together with its text is often read by
+ * DECISIONS #393). A region that arrives together with its text is often read by
  * nobody, and one on the page is silent under an open sheet, so there is one region
  * and `announce()` fills it. A refusal is a `role="alert"`.
  */

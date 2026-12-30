@@ -6,9 +6,25 @@
  * is still one service call (→ docs/ARCHITECTURE.md "Server patterns").
  */
 import { fail, type RequestEvent } from '@sveltejs/kit';
-import { catalog, type Messages } from '$lib/i18n';
-import { isListKind, parseQuickAdd, type ListKind } from '$lib/utils/lists';
-import { ITEM_NAME_MAX, STORE_NAME_MAX, suggestionKey } from '$lib/utils/shopping';
+import { catalog } from '$lib/i18n';
+import { UNIT_WORD_MAX } from '$lib/utils/amounts';
+import { LIST_KINDS, parseQuickAdd } from '$lib/utils/lists';
+import {
+	ITEM_NAME_MAX,
+	STORE_NAME_MAX,
+	suggestionKey,
+	TOTAL_QUANTITY_MAX
+} from '$lib/utils/shopping';
+import {
+	BadField,
+	formAction,
+	readId,
+	readIds,
+	readJson,
+	readNumber,
+	readOneOf,
+	readText
+} from './form';
 import { requireMember } from './guards';
 import {
 	addItem,
@@ -28,31 +44,24 @@ import {
 	type ResetTick
 } from './services/shopping';
 
-/** The trimmed item name, or the message to send back with a 400. */
-function readName(form: FormData, m: Messages): { name: string } | { error: string } {
-	const name = String(form.get('name') ?? '').trim();
-	if (!name) return { error: m.errors.shopping.itemName };
-	if (name.length > ITEM_NAME_MAX) return { error: m.errors.keepUnder(ITEM_NAME_MAX) };
-	return { name };
+function readName(form: FormData): string {
+	const name = readText(form, 'name', { max: ITEM_NAME_MAX });
+	if (!name) throw new BadField('name', (m) => m.errors.shopping.itemName);
+	return name;
 }
 
-/** "" (or a stray non-number) means no quantity; the service clamps the rest. */
-function readQuantity(form: FormData): number | null {
-	const raw = String(form.get('quantity') ?? '').trim();
-	if (!raw) return null;
-	const parsed = Number(raw.replace(',', '.'));
-	return Number.isFinite(parsed) ? parsed : null;
+/** "" means no quantity. A row may hold more than its field would take (→ `TOTAL_QUANTITY_MAX`). */
+function readAmount(form: FormData) {
+	return {
+		quantity: readNumber(form, 'quantity', { min: 0, max: TOTAL_QUANTITY_MAX }),
+		unit: readText(form, 'unit', { max: UNIT_WORD_MAX })
+	};
 }
 
-function readUnit(form: FormData): string | null {
-	return String(form.get('unit') ?? '').trim() || null;
-}
-
-function readListName(form: FormData, m: Messages): { name: string } | { error: string } {
-	const name = String(form.get('name') ?? '').trim();
-	if (!name) return { error: m.errors.shopping.storeName };
-	if (name.length > STORE_NAME_MAX) return { error: m.errors.keepUnder(STORE_NAME_MAX) };
-	return { name };
+function readListName(form: FormData): string {
+	const name = readText(form, 'name', { max: STORE_NAME_MAX });
+	if (!name) throw new BadField('name', (m) => m.errors.shopping.storeName);
+	return name;
 }
 
 /**
@@ -60,14 +69,7 @@ function readListName(form: FormData, m: Messages): { name: string } | { error: 
  * (the first list → services/shopping.ts).
  */
 function readStoreId(form: FormData): string | null | undefined {
-	const store = form.get('storeId');
-	return store === null ? undefined : String(store) || null;
-}
-
-/** The New list sheet's switch; anything else is a shopping list. */
-function readKind(form: FormData): ListKind | undefined {
-	const kind = form.get('kind');
-	return isListKind(kind) ? kind : undefined;
+	return form.has('storeId') ? readId(form, 'storeId') || null : undefined;
 }
 
 /**
@@ -75,12 +77,7 @@ function readKind(form: FormData): ListKind | undefined {
  * `{ id, checkedAt, by }`. Shape only; the service decides what may be restored.
  */
 function readTicks(form: FormData): ResetTick[] {
-	let raw: unknown;
-	try {
-		raw = JSON.parse(String(form.get('ticks') ?? '[]'));
-	} catch {
-		return [];
-	}
+	const raw = readJson(form, 'ticks', { maxChars: 200_000 });
 	if (!Array.isArray(raw)) return [];
 	return raw
 		.slice(0, 500)
@@ -102,22 +99,16 @@ export const shoppingActions = {
 	 * household's spelling ("milk" → "Milk"), and a name under "{n} bought" on
 	 * the target list is put back rather than added twice (plan 36).
 	 */
-	add: async (event: RequestEvent) => {
+	add: formAction(async (event: RequestEvent) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
+		const m = catalog(event.locals.locale);
 
-		const name = readName(form, catalog(event.locals.locale));
-		if ('error' in name) return fail(400, { error: name.error });
-
+		const name = readName(form);
 		const storeId = readStoreId(form);
 
-		if (form.get('quick') === null) {
-			addItem(householdId, member.id, {
-				name: name.name,
-				quantity: readQuantity(form),
-				unit: readUnit(form),
-				storeId
-			});
+		if (!form.has('quick')) {
+			addItem(householdId, member.id, { name, ...readAmount(form), storeId });
 			return { added: true };
 		}
 
@@ -126,10 +117,9 @@ export const shoppingActions = {
 		// line the household uses as a name is never split. The chip switched
 		// off (`literal`) means the line is the name, exactly as typed.
 		const names = listItemNames(householdId);
-		const parsed =
-			form.get('literal') !== null
-				? { name: name.name.replace(/\s+/g, ' '), quantity: null, unit: null }
-				: parseQuickAdd(name.name, new Set(names.map((row) => suggestionKey(row.name))));
+		const parsed = form.has('literal')
+			? { name, quantity: null, unit: null }
+			: parseQuickAdd(name, new Set(names.map((row) => suggestionKey(row.name))));
 		const key = suggestionKey(parsed.name);
 		const known = names.find((row) => suggestionKey(row.name) === key);
 		const lists = listStores(householdId);
@@ -158,151 +148,127 @@ export const shoppingActions = {
 		// already there grew, or was there with nothing to change.
 		return {
 			added: true,
-			restored: result.restored,
 			effect: result.effect,
 			name: result.name,
 			quantity: result.quantity,
 			unit: result.unit
 		};
-	},
+	}),
 
-	update: async (event: RequestEvent) => {
+	update: formAction(async (event: RequestEvent) => {
 		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
 
-		const id = String(form.get('id') ?? '');
-		const name = readName(form, catalog(event.locals.locale));
-		if ('error' in name) return fail(400, { error: name.error });
-
-		updateItem(householdId, id, {
-			name: name.name,
-			quantity: readQuantity(form),
-			unit: readUnit(form),
-			storeId: String(form.get('storeId') ?? '') || null
+		updateItem(householdId, readId(form, 'id'), {
+			name: readName(form),
+			...readAmount(form),
+			storeId: readStoreId(form) ?? null
 		});
 
 		return { updated: true };
-	},
+	}),
 
 	/**
 	 * `checked` is the state the row wants to be in, not a flip: two taps racing
 	 * each other then settle on an answer instead of undoing one another.
 	 */
-	toggle: async (event: RequestEvent) => {
+	toggle: formAction(async (event: RequestEvent) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
 
-		setChecked(
-			householdId,
-			String(form.get('id') ?? ''),
-			member.id,
-			form.get('checked') === 'true'
-		);
+		const checked = readOneOf(form, 'checked', ['true', 'false']) === 'true';
+		setChecked(householdId, readId(form, 'id'), member.id, checked);
 
 		return { toggled: true };
-	},
+	}),
 
-	delete: async (event: RequestEvent) => {
+	delete: formAction(async (event: RequestEvent) => {
 		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
 
-		deleteItem(householdId, String(form.get('id') ?? ''));
+		deleteItem(householdId, readId(form, 'id'));
 
 		return { deleted: true };
-	},
+	}),
 
 	/**
 	 * A list's new walking order after a drag: its storeId ("" for "Other") and
 	 * its item ids, in order, as one comma-separated field. The service is what
 	 * guards which of those ids may actually move.
 	 */
-	reorder: async (event: RequestEvent) => {
+	reorder: formAction(async (event: RequestEvent) => {
 		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
 
-		// "" is the "Other" group, a real target — only a missing field is "no store".
-		const rawStore = form.get('storeId');
-		const storeId = rawStore ? String(rawStore) : null;
-		const ids = String(form.get('ids') ?? '')
-			.split(',')
-			.map((id) => id.trim())
-			.filter(Boolean);
-
-		reorderItems(householdId, storeId, ids);
+		reorderItems(householdId, readStoreId(form) ?? null, readIds(form, 'ids', { max: 2_000 }));
 
 		return { reordered: true };
-	},
+	}),
 
 	/** New list [L6]: answers with its id, and the sheet opens it. */
-	createList: async (event: RequestEvent) => {
+	createList: formAction(async (event: RequestEvent) => {
 		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
-
-		const name = readListName(form, catalog(event.locals.locale));
-		if ('error' in name) return fail(400, { error: name.error });
 
 		const list = createStore(
 			householdId,
-			name.name,
-			String(form.get('icon') ?? '') || null,
-			readKind(form) ?? 'buy'
+			readListName(form),
+			readId(form, 'icon') || null,
+			readOneOf(form, 'kind', LIST_KINDS) ?? 'buy'
 		);
 
 		return { listId: list.id };
-	},
+	}),
 
 	/**
 	 * Rename a list, change its icon and its kind (the ⋯ on an opened list). The
 	 * sheet has already asked, if changing the kind moves ticked rows.
 	 */
-	editList: async (event: RequestEvent) => {
+	editList: formAction(async (event: RequestEvent) => {
 		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
 
-		const name = readListName(form, catalog(event.locals.locale));
-		if ('error' in name) return fail(400, { error: name.error });
-
-		const id = String(form.get('id') ?? '');
-		renameStore(householdId, id, name.name, String(form.get('icon') ?? '') || null);
-		const kind = readKind(form);
+		const id = readId(form, 'id');
+		const kind = readOneOf(form, 'kind', LIST_KINDS);
+		renameStore(householdId, id, readListName(form), readId(form, 'icon') || null);
 		if (kind) setStoreKind(householdId, id, kind);
 
 		return { listId: id };
-	},
+	}),
 
 	/**
 	 * Delete a list, from its edit sheet (Manage lists or an opened list's ⋯).
 	 * A shopping list's items move to "Other"; a checklist's rows go with it
 	 * (→ `deleteStore`). The sheet has asked first.
 	 */
-	deleteList: async (event: RequestEvent) => {
+	deleteList: formAction(async (event: RequestEvent) => {
 		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
 
-		return { deleted: deleteStore(householdId, String(form.get('id') ?? '')) };
-	},
+		return { deleted: deleteStore(householdId, readId(form, 'id')) };
+	}),
 
 	/**
 	 * Start over (plan 36 [L4]): every tick on a checklist, gone in one go.
 	 * Answers with what it took away, for the undo bar.
 	 */
-	resetList: async (event: RequestEvent) => {
+	resetList: formAction(async (event: RequestEvent) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
 
-		const result = resetList(householdId, member.id, String(form.get('id') ?? ''));
+		const result = resetList(householdId, member.id, readId(form, 'id'));
 		if (!result) return fail(404, { error: catalog(event.locals.locale).shopping.lists.notFound });
 
 		return { reset: result };
-	},
+	}),
 
 	/** The undo bar's way back from Start over. */
-	undoReset: async (event: RequestEvent) => {
+	undoReset: formAction(async (event: RequestEvent) => {
 		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
 
-		const restored = undoReset(householdId, String(form.get('id') ?? ''), readTicks(form));
+		const restored = undoReset(householdId, readId(form, 'id'), readTicks(form));
 
 		return { restored };
-	}
+	})
 };

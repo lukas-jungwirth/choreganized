@@ -20,6 +20,7 @@
 	import TextField from '$lib/components/ui/TextField.svelte';
 	import { messages } from '$lib/i18n';
 	import { forgetCopies } from '$lib/offline-copies';
+	import { tick } from 'svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -70,6 +71,12 @@
 	);
 
 	type AuthError = { code?: string; status: number; retryAfter?: number };
+
+	/** What comes next is typing: the form before went with the focus in it. */
+	async function focusField(name: 'email' | 'code') {
+		await tick();
+		document.querySelector<HTMLInputElement>(`input[name="${name}"]`)?.focus();
+	}
 
 	/** Better Auth's error codes → the catalog; anything else is "didn't complete". */
 	function describe(error: AuthError, fallback: string): string {
@@ -136,6 +143,7 @@
 		resent = again;
 		step = 'code';
 		holdResend(data.codeCooldownSeconds);
+		await focusField('code');
 	}
 
 	async function verifyCode(event?: SubmitEvent) {
@@ -149,6 +157,7 @@
 		if (error) {
 			pending = null;
 			clientError = describe(error, m.auth.failed);
+			await focusField('code');
 			return;
 		}
 		// `/` sends a member home and anyone else to onboarding (or the invite
@@ -165,6 +174,7 @@
 		resent = false;
 		cooldownUntil = 0;
 		clientError = null;
+		void focusField('email');
 	}
 </script>
 
@@ -202,7 +212,7 @@
 						bind:value={email}
 						aria-invalid={aboutEmail ? 'true' : undefined}
 						aria-describedby={aboutEmail ? 'sign-in-error' : undefined}
-						disabled={pending !== null}
+						readonly={pending !== null}
 						required
 					/>
 					<Button type="submit" disabled={pending !== null} aria-busy={pending === 'send'}>
@@ -221,7 +231,7 @@
 						invalid={aboutCode}
 						aria-describedby={aboutCode ? 'sign-in-error' : undefined}
 						oncomplete={() => void verifyCode()}
-						disabled={pending !== null}
+						readonly={pending !== null}
 						required
 					/>
 					<Button

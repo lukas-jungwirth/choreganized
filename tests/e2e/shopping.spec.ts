@@ -223,8 +223,8 @@ test('a new checklist opens, ticks stay in place, Start over and its undo', asyn
 	const sheet = page.getByRole('dialog', { name: 'New list' });
 	const name = fresh('Camping');
 	await sheet.getByLabel('Name').fill(name);
-	await sheet.getByRole('tab', { name: 'Checklist' }).click();
-	await sheet.getByRole('radio', { name: 'Tent' }).click();
+	await sheet.getByRole('button', { name: 'Checklist' }).click();
+	await sheet.getByRole('button', { name: 'Tent' }).click();
 	await sheet.getByRole('button', { name: 'Create list' }).click();
 
 	// It opens, ready to fill.
@@ -248,7 +248,7 @@ test('a new checklist opens, ticks stay in place, Start over and its undo', asyn
 	await expect(page.getByRole('button', { name: /^Tent pegs ticked by Lukas/ })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Sleeping bags Edit', exact: true })).toBeVisible();
 
-	await page.getByRole('button', { name: 'Start over' }).click();
+	await page.getByRole('button', { name: 'Start over' }).press('Enter');
 	await expect(page.getByText('0 of 3 done')).toBeVisible();
 	// Start over leaves the screen with the press; focus goes to the first row, not nowhere.
 	await expect(page.getByRole('button', { name: 'Check off Tent pegs' })).toBeFocused();
@@ -278,7 +278,7 @@ test('a checklist changes kind both ways, and the confirm says what moves', asyn
 	await page.getByRole('button', { name: 'New list' }).last().click();
 	const name = fresh('Errands');
 	await page.getByRole('dialog', { name: 'New list' }).getByLabel('Name').fill(name);
-	await page.getByRole('tab', { name: 'Checklist' }).click();
+	await page.getByRole('button', { name: 'Checklist' }).click();
 	await page.getByRole('button', { name: 'Create list' }).click();
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 
@@ -293,7 +293,7 @@ test('a checklist changes kind both ways, and the confirm says what moves', asyn
 
 	// Checklist → shopping list: the ticked row goes under "1 bought".
 	await page.getByRole('button', { name: `Edit ${name}` }).click();
-	await page.getByRole('tab', { name: 'Shopping list' }).click();
+	await page.getByRole('button', { name: 'Shopping list' }).click();
 	const confirm = page.getByRole('dialog', { name: `Make ${name} a shopping list?` });
 	// Enter in the name field (a phone keyboard's "Go") asks as the button does.
 	await page.getByRole('dialog', { name: 'Edit list' }).getByLabel('Name').press('Enter');
@@ -308,7 +308,7 @@ test('a checklist changes kind both ways, and the confirm says what moves', asyn
 
 	// And back: the bought row stays ticked, in place.
 	await page.getByRole('button', { name: `Edit ${name}` }).click();
-	await page.getByRole('tab', { name: 'Checklist' }).click();
+	await page.getByRole('button', { name: 'Checklist' }).click();
 	await page.getByRole('button', { name: 'Save changes' }).click();
 	const back = page.getByRole('dialog', { name: `Make ${name} a checklist?` });
 	await expect(back).toContainText('stays ticked until you start the list over');
@@ -512,7 +512,7 @@ test('Manage lists: tap a list, change its name and icon, and both show', async 
 	const sheet = page.getByRole('dialog', { name: 'Edit list' });
 	const renamed = fresh('Garden centre');
 	await sheet.getByLabel('Name').fill(renamed);
-	await sheet.getByRole('radio', { name: 'Tent' }).click();
+	await sheet.getByRole('button', { name: 'Tent' }).click();
 	await sheet.getByRole('button', { name: 'Save changes' }).click();
 	await expect(sheet).toBeHidden();
 	const edited = page.getByRole('button', { name: new RegExp(`^${renamed}.*Edit$`) });
@@ -603,7 +603,7 @@ test('a checklist row ticked and unticked before the first answer stays unticked
 	await page.getByRole('button', { name: 'New list' }).last().click();
 	const list = fresh('Day trip');
 	await page.getByRole('dialog', { name: 'New list' }).getByLabel('Name').fill(list);
-	await page.getByRole('tab', { name: 'Checklist' }).click();
+	await page.getByRole('button', { name: 'Checklist' }).click();
 	await page.getByRole('button', { name: 'Create list' }).click();
 	const name = 'Charger';
 	const field = page.getByPlaceholder(`Add to ${list}…`);
@@ -639,7 +639,7 @@ test('a row ticked again before Start over answers stays ticked', async ({ page 
 	await page.getByRole('button', { name: 'New list' }).last().click();
 	const name = fresh('Bike trip');
 	await page.getByRole('dialog', { name: 'New list' }).getByLabel('Name').fill(name);
-	await page.getByRole('tab', { name: 'Checklist' }).click();
+	await page.getByRole('button', { name: 'Checklist' }).click();
 	await page.getByRole('button', { name: 'Create list' }).click();
 	const field = page.getByPlaceholder(`Add to ${name}…`);
 	await field.fill('Pump');

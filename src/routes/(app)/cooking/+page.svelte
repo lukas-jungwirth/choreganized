@@ -143,7 +143,7 @@
 	<ShoppingResultBanner result={shopping} />
 
 	<Card>
-		<ul class="days">
+		<ul class="clips days">
 			{#each week.days as entry (entry.date)}
 				<MealRow
 					day={entry}

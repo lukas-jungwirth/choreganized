@@ -430,7 +430,7 @@
 	{#if menuOpen && !fixed}
 		<div
 			bind:this={menu}
-			class="menu"
+			class="clips menu"
 			id="{listId}-menu"
 			role="group"
 			aria-label={m.shopping.quickAdd.menu}

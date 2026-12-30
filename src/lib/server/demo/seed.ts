@@ -578,6 +578,89 @@ function seedShopping(ctx: DemoContext): void {
 		.run();
 }
 
+type RecipeRow = typeof recipes.$inferInsert;
+type IngredientRow = typeof recipeIngredients.$inferInsert;
+
+type DemoRecipe = Omit<RecipeRow, 'id' | 'householdId' | 'createdByMemberId'> & {
+	tags?: (typeof recipeTags.$inferInsert)['tag'][];
+	ingredients: (Omit<IngredientRow, 'id' | 'recipeId' | 'sortOrder'> & { key?: string })[];
+	steps: {
+		key?: string;
+		text: string;
+		section?: string;
+		/** With these the step's ingredients are pinned, not read out of its text. */
+		links?: {
+			ingredient: string;
+			phrase: string | null;
+			amountPhrase?: string;
+			quantity?: number;
+		}[];
+	}[];
+};
+
+/**
+ * One recipe with its rows, in the order given. Every id is made of `key`s, or
+ * of the position where there is none: another key is another row, and a re-seed
+ * would add it beside the first. Answers the recipe's id.
+ */
+function insertRecipe(ctx: DemoContext, key: string, recipe: DemoRecipe): string {
+	const { tx, householdId, sid, ownerMemberId } = ctx;
+	const { tags = [], ingredients, steps, ...columns } = recipe;
+	const recipeId = sid('recipe', key);
+
+	tx.insert(recipes)
+		.values({ ...columns, id: recipeId, householdId, createdByMemberId: ownerMemberId })
+		.onConflictDoNothing()
+		.run();
+
+	if (tags.length > 0) {
+		tx.insert(recipeTags)
+			.values(tags.map((tag) => ({ recipeId, tag })))
+			.onConflictDoNothing()
+			.run();
+	}
+
+	tx.insert(recipeIngredients)
+		.values(
+			ingredients.map(({ key: own, ...ingredient }, sortOrder) => ({
+				...ingredient,
+				id: sid('ing', `${key}-${own ?? sortOrder}`),
+				recipeId,
+				sortOrder
+			}))
+		)
+		.onConflictDoNothing()
+		.run();
+
+	steps.forEach(({ key: own, text, section, links }, sortOrder) => {
+		const stepKey = own ?? `${key}-${sortOrder}`;
+		const stepId = sid('step', stepKey);
+
+		tx.insert(recipeSteps)
+			.values({ id: stepId, recipeId, text, section, ingredientsSet: Boolean(links), sortOrder })
+			.onConflictDoNothing()
+			.run();
+
+		if (!links?.length) return;
+		tx.insert(recipeStepIngredients)
+			.values(
+				links.map((link, at) => ({
+					id: sid('uses', `${stepKey}:${link.ingredient}:${link.phrase ?? ''}`),
+					stepId,
+					ingredientId: sid('ing', `${key}-${link.ingredient}`),
+					quantity: link.quantity ?? null,
+					phrase: link.phrase,
+					amountPhrase: link.amountPhrase ?? null,
+					sortOrder: at
+				}))
+			)
+			.onConflictDoNothing()
+			.run();
+	});
+
+	return recipeId;
+}
+
 /** Three recipes, one of them in parts, and the meals that plan two of them. */
 function seedCooking(ctx: DemoContext): void {
 	const { tx, householdId, options, sid, ownerMemberId, housemateMemberId, today } = ctx;
@@ -645,50 +728,22 @@ function seedCooking(ctx: DemoContext): void {
 
 	// --cookbook: the recipe-filters sketch's library (→ plan 40, data.ts).
 	if (options.cookbook) {
+		const rowsOf = (entry: (typeof SEED_UNTAGGED)[number]) => ({
+			name: entry.name,
+			timeMinutes: entry.time,
+			createdAt: daysAgo(entry.added, 18),
+			ingredients: entry.ingredients.map((name) => ({ name })),
+			steps: [{ key: `cookbook-${entry.key}`, text: entry.step }]
+		});
+
 		for (const entry of SEED_COOKBOOK) {
-			const recipeId = sid('recipe', `cookbook-${entry.key}`);
-
-			tx.insert(recipes)
-				.values({
-					id: recipeId,
-					householdId,
-					name: entry.name,
-					timeMinutes: entry.time,
-					servings: 2,
-					diet: entry.diet,
-					favourite: entry.favourite,
-					createdByMemberId: ownerMemberId,
-					createdAt: daysAgo(entry.added, 18)
-				})
-				.onConflictDoNothing()
-				.run();
-
-			tx.insert(recipeTags)
-				.values(readRecipeTags(entry.tags).map((tag) => ({ recipeId, tag })))
-				.onConflictDoNothing()
-				.run();
-
-			tx.insert(recipeIngredients)
-				.values(
-					entry.ingredients.map((name, sortOrder) => ({
-						id: sid('ing', `cookbook-${entry.key}-${sortOrder}`),
-						recipeId,
-						name,
-						sortOrder
-					}))
-				)
-				.onConflictDoNothing()
-				.run();
-
-			tx.insert(recipeSteps)
-				.values({
-					id: sid('step', `cookbook-${entry.key}`),
-					recipeId,
-					text: entry.step,
-					sortOrder: 0
-				})
-				.onConflictDoNothing()
-				.run();
+			const recipeId = insertRecipe(ctx, `cookbook-${entry.key}`, {
+				...rowsOf(entry),
+				servings: 2,
+				diet: entry.diet,
+				favourite: entry.favourite,
+				tags: readRecipeTags(entry.tags)
+			});
 
 			if (entry.cooked !== null) {
 				const date = addDays(today, -entry.cooked);
@@ -708,42 +763,7 @@ function seedCooking(ctx: DemoContext): void {
 
 		// …and three nobody has tagged yet, for the sorting pass (→ plan 41).
 		for (const entry of SEED_UNTAGGED) {
-			const recipeId = sid('recipe', `cookbook-${entry.key}`);
-
-			tx.insert(recipes)
-				.values({
-					id: recipeId,
-					householdId,
-					name: entry.name,
-					timeMinutes: entry.time,
-					servings: 4,
-					createdByMemberId: ownerMemberId,
-					createdAt: daysAgo(entry.added, 18)
-				})
-				.onConflictDoNothing()
-				.run();
-
-			tx.insert(recipeIngredients)
-				.values(
-					entry.ingredients.map((name, sortOrder) => ({
-						id: sid('ing', `cookbook-${entry.key}-${sortOrder}`),
-						recipeId,
-						name,
-						sortOrder
-					}))
-				)
-				.onConflictDoNothing()
-				.run();
-
-			tx.insert(recipeSteps)
-				.values({
-					id: sid('step', `cookbook-${entry.key}`),
-					recipeId,
-					text: entry.step,
-					sortOrder: 0
-				})
-				.onConflictDoNothing()
-				.run();
+			insertRecipe(ctx, `cookbook-${entry.key}`, { ...rowsOf(entry), servings: 4 });
 		}
 	}
 
@@ -838,142 +858,35 @@ function seedCooking(ctx: DemoContext): void {
 	// The two-part recipe (→ plan 43, data.ts): parts, notes and links
 	// stored with the words that name them. Older than the other two, so "Recently
 	// added" [04] still shows those.
-	const lasagneId = sid('recipe', 'lasagne');
-
-	tx.insert(recipes)
-		.values({
-			id: lasagneId,
-			householdId,
-			name: SEED_RECIPE_NAMES.lasagne,
-			timeMinutes: SEED_LASAGNE.time,
-			servings: SEED_LASAGNE.servings,
-			diet: 'meat',
-			createdByMemberId: ownerMemberId,
-			createdAt: daysAgo(40, 18)
-		})
-		.onConflictDoNothing()
-		.run();
-
-	tx.insert(recipeTags)
-		.values([
-			{ recipeId: lasagneId, tag: 'meal:dinner' },
-			{ recipeId: lasagneId, tag: 'kind:main' }
-		])
-		.onConflictDoNothing()
-		.run();
-
-	tx.insert(recipeIngredients)
-		.values(
-			SEED_LASAGNE.ingredients.map((ingredient, sortOrder) => ({
-				id: sid('ing', `lasagne-${ingredient.key}`),
-				recipeId: lasagneId,
-				name: ingredient.name,
-				quantity: ingredient.quantity,
-				unit: ingredient.unit,
-				note: ingredient.note,
-				section: ingredient.section,
-				sortOrder
-			}))
-		)
-		.onConflictDoNothing()
-		.run();
-
-	tx.insert(recipeSteps)
-		.values(
-			SEED_LASAGNE.steps.map((step, sortOrder) => ({
-				id: sid('step', `lasagne-${sortOrder}`),
-				recipeId: lasagneId,
-				text: step.text,
-				section: step.section,
-				ingredientsSet: true,
-				sortOrder
-			}))
-		)
-		.onConflictDoNothing()
-		.run();
-
-	const lasagneLinks = SEED_LASAGNE.steps.flatMap((step, at) =>
-		step.links.map((link, sortOrder) => ({
-			id: sid('uses', `lasagne-${at}:${link.ingredient}:${link.phrase ?? ''}`),
-			stepId: sid('step', `lasagne-${at}`),
-			ingredientId: sid('ing', `lasagne-${link.ingredient}`),
-			quantity: null,
-			phrase: link.phrase,
-			amountPhrase: link.amountPhrase ?? null,
-			sortOrder
-		}))
-	);
-	tx.insert(recipeStepIngredients).values(lasagneLinks).onConflictDoNothing().run();
+	insertRecipe(ctx, 'lasagne', {
+		name: SEED_RECIPE_NAMES.lasagne,
+		timeMinutes: SEED_LASAGNE.time,
+		servings: SEED_LASAGNE.servings,
+		diet: 'meat',
+		createdAt: daysAgo(40, 18),
+		tags: ['meal:dinner', 'kind:main'],
+		ingredients: SEED_LASAGNE.ingredients,
+		steps: SEED_LASAGNE.steps
+	});
 
 	// --long-step: a risotto with one long imported step (→ plan 47, data.ts).
 	if (options.longStep) {
-		const risottoId = sid('recipe', 'risotto');
-
-		tx.insert(recipes)
-			.values({
-				id: risottoId,
-				householdId,
-				name: SEED_LONG_STEP.name,
-				timeMinutes: 35,
-				servings: SEED_LONG_STEP.servings,
-				diet: 'vegetarian',
-				createdByMemberId: ownerMemberId,
-				createdAt: daysAgo(50, 18)
-			})
-			.onConflictDoNothing()
-			.run();
-
-		tx.insert(recipeIngredients)
-			.values(
-				SEED_LONG_STEP.ingredients.map((ingredient, sortOrder) => ({
-					id: sid('ing', `risotto-${ingredient.key}`),
-					recipeId: risottoId,
-					name: ingredient.name,
-					quantity: ingredient.quantity,
-					unit: ingredient.unit,
-					note: ingredient.note,
-					sortOrder
-				}))
-			)
-			.onConflictDoNothing()
-			.run();
-
-		tx.insert(recipeSteps)
-			.values(
-				SEED_LONG_STEP.steps.map((step, sortOrder) => ({
-					id: sid('step', `risotto-${sortOrder}`),
-					recipeId: risottoId,
-					text: step.text,
-					ingredientsSet: true,
-					sortOrder
-				}))
-			)
-			.onConflictDoNothing()
-			.run();
-
-		tx.insert(recipeStepIngredients)
-			.values(
-				SEED_LONG_STEP.steps.flatMap((step, at) =>
-					step.links.map((link, sortOrder) => ({
-						id: sid('uses', `risotto-${at}:${link.ingredient}:${link.phrase}`),
-						stepId: sid('step', `risotto-${at}`),
-						ingredientId: sid('ing', `risotto-${link.ingredient}`),
-						quantity: link.quantity ?? null,
-						phrase: link.phrase,
-						amountPhrase: null,
-						sortOrder
-					}))
-				)
-			)
-			.onConflictDoNothing()
-			.run();
+		insertRecipe(ctx, 'risotto', {
+			name: SEED_LONG_STEP.name,
+			timeMinutes: 35,
+			servings: SEED_LONG_STEP.servings,
+			diet: 'vegetarian',
+			createdAt: daysAgo(50, 18),
+			ingredients: SEED_LONG_STEP.ingredients,
+			steps: SEED_LONG_STEP.steps
+		});
 	}
 
 	// Keyed by date and slot, not by "today": re-running next week plans that
 	// week's meals instead of skipping every insert and leaving the plan in the
-	// past. (`UNIQUE(householdId, date, slot)` keeps a meal you planned yourself
-	// untouched.) Tomorrow gets a breakfast as well as a dinner, so the day that
-	// holds two — the shape the week's rows label — is in the demo data too.
+	// past. A meal you planned yourself stays, with the demo one beside it.
+	// Tomorrow gets a breakfast as well as a dinner, so the day that holds two —
+	// the shape the week's rows label — is in the demo data too.
 	tx.insert(meals)
 		.values([
 			{
@@ -1021,11 +934,9 @@ function seedCooking(ctx: DemoContext): void {
  * undated one-off (→ SPEC §5.1). Points are the canonical presets
  * 5/10/20/40 (→ DECISIONS #2).
  *
- * The reminder flags are seeded too, so the [4e] lifecycle is walkable
- * without waiting for a morning (→ SPEC §5.6): "Water the plants" is due
- * today and unnudged, "Clean the fridge" slipped yesterday with only its due
- * nudge spent, and "Change the bedsheets" has had both and must stay silent.
- * The first tick past 08:00 household-local sends the first two.
+ * Every nudge that is already due is stamped as sent (→ SPEC §5.6): the minute
+ * sweep would otherwise send it on the first tick after boot and change the row
+ * under a screenshot (→ plan 17).
  */
 function seedTasks(ctx: DemoContext): void {
 	const {
@@ -1053,7 +964,6 @@ function seedTasks(ctx: DemoContext): void {
 				dueDate: addDays(today, -3),
 				assigneeMemberId: housemateMemberId,
 				rotate: true,
-				// Both nudges already went out for this occurrence (→ SPEC §5.6).
 				dueReminderSentAt: daysAgo(3, 8),
 				overdueReminderSentAt: daysAgo(2, 8),
 				createdByMemberId: ownerMemberId
@@ -1069,7 +979,6 @@ function seedTasks(ctx: DemoContext): void {
 				dueDate: today,
 				dueReminderSentAt: daysAgo(0, 8),
 				assigneeMemberId: ownerMemberId,
-				// No flags: this is the due nudge, waiting for the next tick.
 				createdByMemberId: ownerMemberId
 			},
 			{
@@ -1085,11 +994,7 @@ function seedTasks(ctx: DemoContext): void {
 				// (→ SPEC §5.2, plan 39), so the list and the sheet show one.
 				scheduleAnchor: addDays(today, -1),
 				scheduleBy: 'weekday',
-				// "Anyone", so the overdue nudge goes to every opted-in member.
 				dueReminderSentAt: daysAgo(1, 8),
-				// Stamped as sent, like every seeded nudge that is already due: the
-				// minute sweep would otherwise send it on the first tick after boot and
-				// change the row under a screenshot (→ plan 17).
 				overdueReminderSentAt: daysAgo(0, 8),
 				createdByMemberId: housemateMemberId
 			},

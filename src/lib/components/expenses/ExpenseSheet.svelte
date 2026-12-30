@@ -27,6 +27,7 @@
 	import { messages } from '$lib/i18n';
 	import type { SeriesItem } from '$lib/server/services/expense-recurrences';
 	import type { ExpenseItem, ExpensePerson, SplitDefault } from '$lib/server/services/expenses';
+	import { itemSuggest } from '$lib/item-suggest.svelte';
 	import type { CalendarDate } from '$lib/utils/dates';
 	import { EXPENSE_CATEGORIES, type ExpenseCategory } from '$lib/utils/expenses';
 	import { formatAmountInput, parseAmount } from '$lib/utils/money';
@@ -109,7 +110,6 @@
 	let splitting = $state(false);
 	/** The payer picker's "Someone else…" [G2]: the new guest becomes the payer. */
 	let addingPayer = $state(false);
-	let describing = $state(false);
 	const submit = sheetSubmit({
 		said: () => (item || series ? m.said.saved : m.said.added(description.trim())),
 		onsuccess: () => (open = false)
@@ -123,17 +123,14 @@
 	const byId = $derived(new Map(people.map((person) => [person.id, person])));
 
 	/** "Billa" finds "Wocheneinkauf · Billa": matched anywhere in the words [9b-suggest]. */
-	const matches = $derived.by(() => {
-		const query = description.trim().toLocaleLowerCase();
-		if (!describing || query.length < 1) return [];
-		return suggestions
-			.filter(
-				(suggestion) =>
-					suggestion.description.toLocaleLowerCase().includes(query) &&
-					suggestion.description !== description
-			)
-			.slice(0, 4);
-	});
+	const suggest = itemSuggest(
+		() => description,
+		() => suggestions.map((suggestion) => suggestion.description),
+		4
+	);
+	const matches = $derived(
+		suggest.matches.flatMap((name) => suggestions.find((one) => one.description === name) ?? [])
+	);
 
 	/** The description's history proposes a category until you pick one yourself. */
 	$effect(() => {
@@ -177,15 +174,15 @@
 	 * adding " + drinks" to "Weekly shop · Billa" keeps it under Groceries.
 	 */
 	function pick(suggestion: { description: string; category: ExpenseCategory }) {
-		description = suggestion.description;
+		description = suggest.pick(suggestion.description);
 		if (!categoryChosen) {
 			category = suggestion.category;
 			categoryChosen = true;
 		}
-		describing = false;
 	}
 
 	const uid = $props.id();
+	const listId = `${uid}-suggestions`;
 </script>
 
 <BottomSheet
@@ -207,26 +204,44 @@
 				autofocus={!source}
 				onsomeoneelse={() => (addingPayer = true)}
 				describe={{
-					onfocus: () => (describing = true),
-					oninput: () => (describing = true),
-					onblur: () => setTimeout(() => (describing = false), 150)
+					role: 'combobox',
+					'aria-expanded': suggest.open,
+					'aria-controls': suggest.open ? listId : undefined,
+					'aria-autocomplete': 'list',
+					'aria-activedescendant': suggest.active >= 0 ? `${listId}-${suggest.active}` : undefined,
+					onfocus: () => (suggest.focused = true),
+					onblur: () => (suggest.focused = false),
+					onkeydown: (event) => {
+						const at = suggest.active;
+						if (suggest.keydown(event)) pick(matches[at]);
+					}
 				}}
 			/>
-			{#if matches.length > 0}
-				<ul class="suggestions" aria-label={m.expenses.form.suggestions}>
-					{#each matches as suggestion (suggestion.description)}
-						<li>
-							<button
-								type="button"
-								onmousedown={(event) => event.preventDefault()}
-								onclick={() => pick(suggestion)}
-							>
-								<CategoryIcon category={suggestion.category} size={28} />
-								<span>{suggestion.description}</span>
-							</button>
-						</li>
+			{#if suggest.open}
+				<!-- The arrows of the field walk it, as in Lists (→ `shopping/SuggestionList`);
+					 a press must not take the field's focus, which would close it. -->
+				<div
+					class="suggestions"
+					id={listId}
+					role="listbox"
+					aria-label={m.expenses.form.suggestions}
+				>
+					{#each matches as suggestion, index (suggestion.description)}
+						<button
+							type="button"
+							id="{listId}-{index}"
+							role="option"
+							aria-selected={index === suggest.active}
+							tabindex="-1"
+							onpointerdown={(event) => event.preventDefault()}
+							onmousedown={(event) => event.preventDefault()}
+							onclick={() => pick(suggestion)}
+						>
+							<CategoryIcon category={suggestion.category} size={28} />
+							<span>{suggestion.description}</span>
+						</button>
 					{/each}
-				</ul>
+				</div>
 			{/if}
 		</div>
 
@@ -325,7 +340,6 @@
 	.suggestions {
 		margin: 6px 0 0;
 		padding: 4px;
-		list-style: none;
 		border: 1px solid var(--border);
 		border-radius: var(--r-input);
 		background: var(--card);
@@ -345,7 +359,7 @@
 	}
 
 	.suggestions button:hover,
-	.suggestions button:focus-visible {
+	.suggestions [aria-selected='true'] {
 		background: var(--sunken);
 	}
 
@@ -358,8 +372,10 @@
 	/* The categories scroll sideways so the sheet never has to [9b]. */
 	.scroll {
 		flex-wrap: nowrap;
-		margin: 0 calc(-1 * var(--page-pad));
-		padding: 0 var(--page-pad) 2px;
+		/* 4px above and below, and a gutter beside: room for a chip's focus ring. */
+		margin: -4px calc(-1 * var(--page-pad)) -2px;
+		padding: 4px var(--page-pad);
+		scroll-padding-inline: var(--page-pad);
 		overflow-x: auto;
 		scrollbar-width: none;
 	}

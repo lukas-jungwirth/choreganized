@@ -247,13 +247,24 @@ export const en = {
 			indigo: 'Indigo',
 			rose: 'Rose'
 		},
-		colourTaken: (colour: string) => `${colour}, already taken`
+		colourTaken: (colour: string) => `${colour}, already taken`,
+		/** Sorting a list: the arrows in a row's sheet, and what a keyboard drag says. */
+		sort: {
+			place: 'Place in the list',
+			of: (place: number, count: number) => `${place} of ${count}`,
+			up: (name: string) => `Move ${name} up`,
+			down: (name: string) => `Move ${name} down`,
+			picked: (name: string) => `Moving ${name}. The arrow keys move it, Enter puts it down.`,
+			moved: (name: string, place: number, count: number) => `${name}: ${place} of ${count}`,
+			dropped: (name: string, place: number, count: number) =>
+				`${name} put down: ${place} of ${count}`
+		}
 	},
 
 	/* ── The tab bar [02] ──────────────────────────────────────────────────── */
 	/**
 	 * What `announce()` says to a screen reader once something is done and the
-	 * screen only shows it (→ DECISIONS #440). Whole sentences: two can follow.
+	 * screen only shows it (→ DECISIONS #393). Whole sentences: two can follow.
 	 */
 	said: {
 		saved: 'Saved.',
@@ -3055,7 +3066,6 @@ export const en = {
 			badCode: 'That code doesn’t match a household. Check it with whoever invited you.',
 			/** This address tried too many wrong codes (→ `server/invite-limit.ts`). */
 			tooManyTries: 'Too many tries. Wait a few minutes, then try again.',
-			nameTooLong: (max: number) => `Keep your name under ${max} characters.`,
 			/** Every colour is worn, so nobody else fits (→ `MAX_MEMBERS`). */
 			full: (max: number) =>
 				`This household is full: it already has ${max} people, one for each colour. Ask whoever invited you to make room.`
@@ -3355,6 +3365,13 @@ export const en = {
 	errors: {
 		/** Shared by every length-capped field. */
 		keepUnder: (max: number) => `Keep it under ${max} characters.`,
+		/** A field the server can't read or won't take (→ `server/form.ts`). */
+		unreadable: 'That can’t be saved like this. Check it and try again.',
+		numberBetween: (min: number, max: number, whole: boolean) =>
+			`Enter a ${whole ? 'whole ' : ''}number from ${min} to ${max}.`,
+		dateBetween: (from: string, to: string) => `Pick a date from ${from} to ${to}.`,
+		/** One sentence for every table in `server/limits.ts` (→ DECISIONS #385). */
+		limitReached: (max: number) => `You’ve reached the limit of ${max}. Nothing was saved.`,
 
 		/** The API guards (→ `server/guards.ts`) and the uploads endpoint. */
 		notSignedIn: 'Not signed in',
@@ -3389,7 +3406,6 @@ export const en = {
 
 		recipes: {
 			name: 'Give the recipe a name.',
-			nameTooLong: (max: number) => `Keep the name under ${max} characters.`,
 			sourceUrl: 'That link does not look right. Paste the whole address, starting with https://',
 			gone: 'That recipe is gone.',
 			gonePickAnother: 'That recipe is gone. Pick another, or name what you’re cooking.',

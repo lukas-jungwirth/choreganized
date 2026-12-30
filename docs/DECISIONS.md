@@ -5676,8 +5676,8 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      server call hosts of somebody's choosing. `server/push-services.ts` lists Google, Mozilla,
      Apple and Microsoft, from their own documentation; https, the default port, no credentials.
      A refused host is logged by name only: that is how a browser with a new service shows up.
-     Rows from before the list are left alone; they came from browsers. At most 20 devices a
-     person, the oldest goes.
+     A row from before the list is dropped, not called, the next time something would be sent to
+     it. At most 20 devices a person, the oldest goes.
 
 384. **One copy of every shared part, and the podium is gone** (the code review of 2026-12-29; adds
      to #75 and #296). Forty-three sheets each told their page they had closed, thirty wrote out the
@@ -5694,9 +5694,83 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        app long ago, and only the design gallery still drew it. #75 stays as the record of how it
        ranked, in case it is wanted again.
 
-<!-- Placeholder numbers from feat/a11y-reader: the comment keeps Prettier from renumbering them. -->
+385. **A household has room for a lot, not for everything** (security audit 2026-12-30). One account
+     could write tasks, items or expenses until the disk was full, and each feedback report became
+     a public issue. `server/limits.ts` holds one table of numbers no household reaches by living
+     with the app, and every insert a member can cause asks it first.
+     - **Only adding is refused**, with one sentence. A household already over a number keeps every
+       row and can edit and delete; an undo and the next expense of a running series never ask.
+     - Bought items, and deleted expenses until their purge, count: they take the same space.
+     - **A full "Always at home" learns nothing new** but refuses only names typed in by hand, so
+       putting a recipe on the list never fails over it.
+     - **Live streams make room instead**: the eleventh of a member closes their oldest and tells
+       that browser to wait ten minutes, or its reconnect would close the next one in a circle.
+     - **Still open**: finished tasks and the names the add field remembers have no number.
+       Somebody who adds and deletes in a loop can grow them, slowly and for themselves only;
+       cutting them would cost points or suggestions.
 
-440. **One place says what happened** (accessibility audit 2026-12-30; `lib/announce.svelte.ts`,
+386. **A form is read by one small set of readers, and a wrong value is refused** (2026-12-30; adds
+     to #373). Every action had its own way to read a field and its own idea of what a wrong one
+     means: an impossible return date ended a holiday, "1,5" points became 10, a repeat with an
+     impossible interval was saved without repeating. Now `lib/server/form.ts` has a reader per
+     kind of field: not posted is the default, posted and unreadable is a 400 with a sentence.
+     `tests/conventions/form-readers.test.ts` keeps `form.get` out of the actions, and
+     `tests/integration/input-fuzz.test.ts` posts some forty odd values into every field.
+     - **`BadField` is thrown, not returned**, and `formAction` turns it into the answer. Forty
+       actions would otherwise each check forty results. An action still starts with its guard.
+     - **`readId` answers '' for none**, not null: every caller wrote `?? ''`, and '' finds no row.
+     - **A name is cleaned of what nobody can see** (`utils/text.ts`): control characters,
+       zero-width spaces, marks that turn text round. The zero-width joiner stays between two
+       characters, since family emoji are made of it. What the AI's instructions had, for all.
+     - **Every name's length is counted like the field's `maxlength`**, in UTF-16 units. Guest
+       names counted whole characters in the action, so 20 emoji fitted a guest and not a member.
+     - **A recipe's rows are still cut to fit**, not refused: a form has dozens, and no place to
+       say which one. The editor's own fields stop at the same lengths.
+     - Not merged: Members' own words for the household's refusals, since they say more there.
+387. **A task's date is within a year back and ten years ahead** (2026-12-30). Any year up to 9999
+     was taken, and the schedule then ran off the calendar: "due 10000-01-05", and nearly three
+     seconds of looking for the next date. Snooze keeps the same range; a holiday ends within a
+     year, a meal is a year away at most. The date a task already has always stays, or a chore
+     that is years overdue couldn't be renamed. `nextOnSchedule` stops at 9999-12-31 by itself,
+     for rows from before.
+
+388. **The focus is kept in one place** (2026-12-30; `lib/focus-keeper.ts`, in the root layout).
+     Around twenty actions take away or switch off what was just pressed: ticking an item, deleting
+     a row, Next turning into Finish, a switch that saves. The browser then drops the focus to the
+     top of the page. A keeper watches the page and hands it on: to the same control once it is
+     back, else the same control in the row that took its place, else the nearest one.
+     - **Only after a key.** After a finger or a mouse it does nothing, so no ring appears and no
+       phone keyboard opens.
+     - The alternative, a line in every screen, is what the code had in four places and forgot in
+       the others. Where the next step is known better than by nearness (the code field after the
+       address), the screen says so itself.
+389. **The focus ring shows whole, and under no bar** (2026-12-30). A block that cuts its corners off
+     (`overflow: hidden`) cut the ring too, on nearly every card: it wears `.clips`, which draws the
+     rings 2px inside, and `tests/conventions/focus-ring.test.ts` asks for it. The tab bar, the
+     timer dock and a screen's button are `scroll-padding` of the page, so what is tabbed to stops
+     above them. `tests/e2e/keyboard.spec.ts` tabs through the screens and looks.
+390. **Low and narrow windows** (2026-12-30). 400% zoom on a laptop is a window of 320 × 256, where the
+     bars left nothing to read.
+     - **Up to 320px high** the tab bar and a screen's button aren't fixed: they stand at the end of
+       the page. No phone is that low, lying down included.
+     - **Cook mode up to 450px high** scrolls as one page; that does include a phone on its side.
+     - **The manifest no longer asks for portrait.** It was there from the first plan with no reason
+       given, and it kept a phone fixed to a wheelchair or a stand from turning the installed app.
+391. **Plain buttons where a widget was promised** (2026-12-30). `tab`, `radio` and `menuitem` tell a
+     screen reader that the arrow keys work, and none did. The switches and the pickers are groups
+     of buttons with `aria-pressed`, the ••• menus a button with `aria-expanded` and what it opens
+     (`lib/pop-menu.ts`). Building the arrow keys instead would have been more code for a list of
+     two to eight. The expense description is the exception: it truly is a field with suggestions,
+     so it got the arrows Lists already had (`lib/item-suggest.svelte.ts`).
+392. **Sorting without dragging, in the row's sheet** (2026-12-30; adds to #370). Manage lists and the
+     tab order have arrows in the row. A list's items and a recipe's ingredients don't: two 44px
+     arrows would take a quarter of a phone's width from the names, on the screens used most. Their
+     sheet has a row "Place in the list" with the arrows, two taps away for whoever needs them.
+     - Moving is saved at once, as a drag is; the sheet's Save is for its fields.
+     - Dragging with the keyboard on the grip stays. What `svelte-dnd-action` says about it was
+       English only and is replaced by our own words (`lib/drag-list.svelte.ts`).
+
+393. **One place says what happened** (accessibility audit 2026-12-30; `lib/announce.svelte.ts`,
      DESIGN-SYSTEM "Said aloud"). Fifteen components had a `role="status"` of their own and most
      saves had nothing.
      - **A region has to be there before its words.** One that arrives together with them is often
@@ -5708,12 +5782,12 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        an answer, for a form whose result is heard some other way.
      - **Rows lose their `aria-label`.** "Edit Milk" hid the amount and the note from a reader, and
        from voice control what is on the screen. The content speaks, "Edit" follows it.
-441. **Error pages of our own, and none of them says why** (2026-12-30; `shell/ErrorPage`). An
+394. **Error pages of our own, and none of them says why** (2026-12-30; `shell/ErrorPage`). An
      unknown address was SvelteKit's bare "404 Not Found": no title, no way back, in English.
      There are two texts, gone and broken, since that is all a reader can act on; the error's own
      message is for the log. One `+error.svelte` in `(app)` keeps the tab bar, one at the root
      serves the rest, and `src/error.html` has both languages because it can't know which.
-442. **axe-core on every screen, with the known contrast listed** (2026-12-30; a development
+395. **axe-core on every screen, with the known contrast listed** (2026-12-30; a development
      dependency, nothing of it ships). It runs in the visual project because that has the table of
      screens. The design's greys, sage and terracotta miss AA in many places, and changing them is
      Lukas's decision; until then each failing pair of colours is written down in

@@ -2,7 +2,7 @@
  * KNOWN contrast failures, written colour on ground, as axe measures them.
  *
  * They wait for one decision that isn't a builder's: how far the greys, the sage and
- * the terracotta of the design may darken (audit of 2026-12-30, → DECISIONS #442). A
+ * the terracotta of the design may darken (audit of 2026-12-30, → DECISIONS #395). A
  * pair that isn't here fails, wherever it turns up. When the colours are decided,
  * delete this file and its two uses in `a11y.spec.ts`.
  */

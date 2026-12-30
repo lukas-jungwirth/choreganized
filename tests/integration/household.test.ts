@@ -15,7 +15,7 @@ import {
 	guestPage,
 	guestShareToken,
 	guestsWithLink
-} from '$lib/server/services/expenses';
+} from '$lib/server/services/expense-guests';
 import {
 	createHousehold,
 	getHousehold,

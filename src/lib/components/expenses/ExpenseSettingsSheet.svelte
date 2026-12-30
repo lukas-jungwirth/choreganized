@@ -134,7 +134,7 @@
 	</button>
 
 	<h3 class="section">{m.expenses.guests.group}</h3>
-	<ul class="guests">
+	<ul class="clips guests">
 		{#each guests as guest (guest.id)}
 			{@const balance = balances[guest.id] ?? 0}
 			<li>

@@ -104,7 +104,9 @@ test('Done closes the pop-up and keeps the tick; it shows the points, not the st
 		.getByRole('navigation', { name: 'Task view' })
 		.getByRole('link', { name: 'History' })
 		.click();
-	await expect(page.getByText(name).first()).toBeVisible();
+	await page.getByRole('link', { name: 'All completed chores' }).click();
+	await expect(page).toHaveURL(/\/tasks\/history\/all$/);
+	await expect(page.getByRole('main').getByText(name).first()).toBeVisible();
 
 	// The other journeys expect the seed's tasks where they were.
 	const undone = await page.request.post('/tasks?/undo', { headers: { origin: baseURL! }, form });

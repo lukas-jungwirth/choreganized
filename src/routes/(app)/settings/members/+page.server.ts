@@ -6,11 +6,11 @@
  * The role checks are in `services/household.ts`, not here: this file decides
  * what to *render*, the service decides what may *happen*.
  */
-import { error, fail } from '@sveltejs/kit';
+import { fail } from '@sveltejs/kit';
 import { catalog, type Messages } from '$lib/i18n';
-import { requireMember } from '$lib/server/guards';
+import { formAction, readId } from '$lib/server/form';
+import { requireHousehold, requireMember } from '$lib/server/guards';
 import {
-	getHousehold,
 	HouseholdError,
 	listMemberProfiles,
 	regenerateInviteCode,
@@ -19,8 +19,9 @@ import {
 	transferOwnership
 } from '$lib/server/services/household';
 import { seriesByMember } from '$lib/server/services/expense-recurrences';
-import { balancesByMember, guestsWithLink } from '$lib/server/services/expenses';
-import { monthPointsByMember } from '$lib/server/services/tasks';
+import { balancesByMember } from '$lib/server/services/expenses';
+import { guestsWithLink } from '$lib/server/services/expense-guests';
+import { monthPointsByMember } from '$lib/server/services/history';
 import { formatInviteCode } from '$lib/utils/invite-code';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -29,8 +30,7 @@ export const load: PageServerLoad = async (event) => {
 	const { household, today } = await event.parent();
 
 	// The layout hands over name and timezone; the code lives on the row itself.
-	const record = getHousehold(householdId);
-	if (!record) error(500, catalog(event.locals.locale).errors.householdMissing);
+	const record = requireHousehold(event, householdId);
 
 	return {
 		roster: listMemberProfiles(householdId, household.timezone),
@@ -81,36 +81,36 @@ function refuse(cause: unknown, m: Messages) {
 
 export const actions: Actions = {
 	/** Transfers, never duplicates — one owner per household (→ DECISIONS #11). */
-	makeOwner: async (event) => {
+	makeOwner: formAction(async (event) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
 
 		try {
-			transferOwnership(householdId, member.id, String(form.get('memberId') ?? ''));
+			transferOwnership(householdId, member.id, readId(form, 'memberId'));
 		} catch (cause) {
 			return refuse(cause, catalog(event.locals.locale));
 		}
 
 		return { transferred: true };
-	},
+	}),
 
 	/**
 	 * Their membership goes; their completions keep the name snapshot and their
 	 * tasks become Anyone (→ DECISIONS #12). The next request they make finds no
 	 * membership and lands in onboarding.
 	 */
-	remove: async (event) => {
+	remove: formAction(async (event) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
 
 		try {
-			removeMember(householdId, member.id, String(form.get('memberId') ?? ''));
+			removeMember(householdId, member.id, readId(form, 'memberId'));
 		} catch (cause) {
 			return refuse(cause, catalog(event.locals.locale));
 		}
 
 		return { removed: true };
-	},
+	}),
 
 	revokeInvite: async (event) => {
 		const { householdId, member } = requireMember(event);

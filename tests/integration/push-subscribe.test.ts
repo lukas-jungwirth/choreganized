@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, it, vi } from 'vitest';
-import { DEVICES_MAX } from '$lib/server/push-services';
+import { DEVICES_MAX } from '$lib/server/services/push-devices';
 import { POST } from '../../src/routes/api/push/subscribe/+server';
 import { db, insertUser, tables } from '../helpers/db';
 import { outcomeOf, requestAs } from '../helpers/request';

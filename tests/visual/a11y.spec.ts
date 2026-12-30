@@ -1,6 +1,6 @@
 /**
  * Every screen against WCAG 2.2 A and AA, with axe-core (→ docs/TESTING.md
- * "Accessibility", DECISIONS #442). Walks the table of `screens.ts`, so a new
+ * "Accessibility", DECISIONS #395). Walks the table of `screens.ts`, so a new
  * screen is covered the moment it has a row there. No pixels, so it runs on any OS:
  * `npx playwright test --project=visual visual/a11y`.
  *

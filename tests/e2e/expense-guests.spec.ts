@@ -106,7 +106,7 @@ test('add a guest from the split sheet and the payer picker, see them on the car
 
 	for (const name of [JONAS, ANNA]) {
 		await page.getByRole('button', { name: 'More' }).click();
-		await page.getByRole('menuitem', { name: 'Expense settings' }).click();
+		await page.getByRole('button', { name: 'Expense settings' }).click();
 		const settings = page.getByRole('dialog', { name: 'Expenses' });
 		await settings.getByRole('button', { name: new RegExp(`^${name}`) }).click();
 		const one = page.getByRole('dialog', { name });
@@ -244,7 +244,7 @@ test('the link is asked for when the sheet opens, and shared inside the tap', as
 
 	await page.goto('/expenses');
 	await page.getByRole('button', { name: 'More' }).click();
-	await page.getByRole('menuitem', { name: 'Expense settings' }).click();
+	await page.getByRole('button', { name: 'Expense settings' }).click();
 	const settings = page.getByRole('dialog', { name: 'Expenses' });
 	await settings.getByRole('button', { name: 'Add a guest' }).click();
 	const add = page.getByRole('dialog', { name: 'Add a guest' });

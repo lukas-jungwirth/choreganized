@@ -92,6 +92,7 @@
 		max-width: 428px; /* 480 shell − the design's 26px side margins */
 		max-height: 88dvh;
 		overflow-y: auto;
+		scroll-padding-block: 16px;
 		margin: 0 26px;
 		padding: 32px 26px 24px;
 		border-radius: var(--r-sheet);
@@ -103,8 +104,11 @@
 		--input-surface: var(--field);
 	}
 
+	/* The 4px are the focus ring's: what is in it reaches its edges. */
 	.panel.bare {
-		padding: 0;
+		max-width: 436px;
+		margin: 0 22px;
+		padding: 4px;
 		border-radius: 0;
 		background: none;
 		box-shadow: none;
