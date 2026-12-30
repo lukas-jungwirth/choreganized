@@ -216,7 +216,7 @@ export function editorShots(
 	const open = (page: Page, heading: string) => openLasagneEditor(page, words.name, heading);
 	const ingredient = async (page: Page) => {
 		await open(page, words.ingredients);
-		await page.getByRole('button', { name: /^500 g Faschiertes/ }).click();
+		await page.getByRole('button', { name: /^Faschiertes 500 g/ }).click();
 		await page.getByRole('dialog').getByText(words.part, { exact: true }).waitFor();
 	};
 	return [
@@ -564,7 +564,7 @@ export const SCREENS: Screen[] = [
 		navigate: async (page) => {
 			await page.goto('/shopping');
 			await page.getByPlaceholder(/^Add to /).fill('Toothpaste');
-			await page.getByRole('button', { name: /^Keep on / }).waitFor();
+			await page.getByRole('button', { name: /^Keep here, on / }).waitFor();
 		}
 	},
 	// The add field reading an amount at the end of the line (plan 37): the chip.
@@ -741,7 +741,7 @@ export const SCREENS: Screen[] = [
 		path: '',
 		navigate: async (page) => {
 			await page.goto('/tasks');
-			await page.getByRole('button', { name: 'Open Clean the fridge' }).click();
+			await page.getByRole('button', { name: /^Clean the fridge/ }).click();
 			await page.getByRole('button', { name: 'Edit task' }).click();
 			const sheet = page.getByRole('dialog', { name: 'Edit task' });
 			await sheet.getByText(/^Coming up: /).scrollIntoViewIfNeeded();
@@ -754,7 +754,7 @@ export const SCREENS: Screen[] = [
 		account: 'guests',
 		navigate: async (page) => {
 			await page.goto('/expenses');
-			await page.getByRole('button', { name: 'Jonas, guest: open their page' }).click();
+			await page.getByRole('button', { name: /^Jonas Guest: open/ }).click();
 			// The link is asked for as the sheet opens; until then its buttons are off.
 			await page.getByRole('button', { name: 'Share link', disabled: false }).waitFor();
 		}
@@ -791,6 +791,19 @@ export const SCREENS: Screen[] = [
 		route: '/g/[token]',
 		path: `/g/${'0'.repeat(43)}`,
 		signedOut: true
+	},
+	// An address that leads nowhere (→ DECISIONS #441), inside the app and outside it.
+	{
+		name: 'not-found',
+		route: '/(app)/cooking/recipes/[id]',
+		path: '/cooking/recipes/nope'
+	},
+	{
+		name: 'not-found-signed-out',
+		route: '/legal/[page=legal]',
+		path: '/legal/nope',
+		signedOut: true,
+		fullPage: true
 	},
 	{ name: 'settings', route: '/(app)/settings', path: '/settings', bottom: true },
 	{

@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- When not even `+error.svelte` can be drawn, so nothing here may depend on the
+	 app: no catalog, no tokens, no files. Both languages, because nobody is left to
+	 ask which (→ DECISIONS #441). -->
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Something went wrong · Haushaltsheld</title>
+		<style>
+			:root {
+				color-scheme: light dark;
+			}
+
+			body {
+				max-width: 26rem;
+				margin: 0 auto;
+				padding: 4rem 1.75rem;
+				font-family: system-ui, sans-serif;
+				line-height: 1.5;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<h1>Something went wrong</h1>
+			<p>It wasn’t you. Try again in a moment.</p>
+			<p><a href="/">Back to home</a></p>
+			<section lang="de">
+				<h2>Da ist etwas schiefgegangen</h2>
+				<p>Das lag nicht an dir. Versuch es gleich noch einmal.</p>
+				<p><a href="/">Zurück zur Startseite</a></p>
+			</section>
+		</main>
+	</body>
+</html>
