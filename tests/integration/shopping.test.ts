@@ -265,7 +265,6 @@ describe('lists (plan 36)', () => {
 		assert.deepEqual(result, {
 			itemId: milk.id,
 			effect: 'restored',
-			restored: true,
 			name: 'Milk',
 			quantity: 1,
 			unit: 'L'
@@ -282,7 +281,7 @@ describe('lists (plan 36)', () => {
 			name: 'Milk',
 			storeId: drugstore.id
 		});
-		assert.equal(elsewhere.restored, false);
+		assert.equal(elsewhere.effect, 'added');
 		assert.equal(getShoppingList(householdId).length, 2);
 
 		// A typed amount travels with the row it puts back.
@@ -500,7 +499,7 @@ describe('checklists (plan 36 step 2)', () => {
 
 		const again = quickAddItem(householdId, owner.id, { name: 'Towels', storeId: list.id });
 
-		assert.equal(again.restored, false);
+		assert.equal(again.effect, 'added');
 		assert.equal(getShoppingList(householdId).length, 2);
 		assert.ok(!listItemNames(householdId).some((known) => known.name === 'Towels'));
 	});
@@ -931,7 +930,6 @@ describe('review of the Lists rebuild (DECISIONS #279)', () => {
 		assert.deepEqual(result, {
 			itemId: flour.id,
 			effect: 'already',
-			restored: false,
 			name: 'Mehl',
 			quantity: 1,
 			unit: 'kg'

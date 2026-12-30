@@ -158,7 +158,6 @@ export const shoppingActions = {
 		// already there grew, or was there with nothing to change.
 		return {
 			added: true,
-			restored: result.restored,
 			effect: result.effect,
 			name: result.name,
 			quantity: result.quantity,

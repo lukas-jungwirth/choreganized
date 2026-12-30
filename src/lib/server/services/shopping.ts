@@ -15,13 +15,11 @@ import { alias } from 'drizzle-orm/sqlite-core';
 import { isListIcon, isListKind, type KnownName, type ListKind } from '$lib/utils/lists';
 import {
 	ITEM_NAME_MAX,
-	QUANTITY_MAX,
 	STORE_NAME_MAX,
 	TOTAL_QUANTITY_MAX,
 	addOnto,
 	itemName,
 	planAdds,
-	splitList,
 	suggestionKey,
 	type ItemGroup
 } from '$lib/utils/shopping';
@@ -36,6 +34,7 @@ import {
 } from '../db/schema';
 import { publish, type LiveActor } from '../live';
 import { notifyShoppingAdd } from '../push';
+import type { Transaction } from './household';
 
 /*
  * Items with no store fall under one virtual group, always last (→ SPEC §3.1).
@@ -46,13 +45,6 @@ import { notifyShoppingAdd } from '../push';
 
 /** Anything longer is a paste accident, not a unit ("tbsp" from a recipe is fine). */
 const UNIT_MAX = 12;
-
-/**
- * better-sqlite3 gives Drizzle a single connection, so a plain `db` read inside
- * a `db.transaction` callback runs *in* that transaction and sees its
- * uncommitted writes. Only the helpers that write need the `tx` handle.
- */
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export type ShoppingListItem = {
 	id: string;
@@ -297,7 +289,7 @@ function normalize(householdId: string, input: AddItemInput) {
 	// to another store, or to fix a typo — and the typed ceiling would silently
 	// shave it to 999 on the way past (→ `utils/shopping` `TOTAL_QUANTITY_MAX`).
 	// 999 is still what the stepper *offers*; this is what the column may hold.
-	const quantity = normalizeQuantity(input.quantity, TOTAL_QUANTITY_MAX);
+	const quantity = normalizeQuantity(input.quantity);
 
 	return {
 		name: input.name.trim().slice(0, ITEM_NAME_MAX),
@@ -311,17 +303,12 @@ function normalize(householdId: string, input: AddItemInput) {
 }
 
 /**
- * `max` is what the caller may store. Everything that writes a row passes
- * `TOTAL_QUANTITY_MAX`, because a merged amount legitimately outgrows what a
- * field may be typed with; `QUANTITY_MAX` remains the stepper's own ceiling,
- * enforced where the typing happens (→ `utils/shopping`).
+ * Clamped to `TOTAL_QUANTITY_MAX`, not to the stepper's own `QUANTITY_MAX`: a
+ * merged amount legitimately outgrows what a field may be typed with.
  */
-function normalizeQuantity(
-	quantity: number | null | undefined,
-	max: number = QUANTITY_MAX
-): number | null {
+function normalizeQuantity(quantity: number | null | undefined): number | null {
 	if (quantity === null || quantity === undefined || !Number.isFinite(quantity)) return null;
-	const clamped = Math.min(Math.max(quantity, 0), max);
+	const clamped = Math.min(Math.max(quantity, 0), TOTAL_QUANTITY_MAX);
 	// Recipes bring fractions ("0.5 kg"); the stepper only ever sends integers.
 	const rounded = Math.round(clamped * 100) / 100;
 	return rounded > 0 ? rounded : null;
@@ -486,8 +473,6 @@ export type QuickAddEffect = 'added' | 'restored' | 'toppedUp' | 'already';
 export type QuickAddResult = {
 	itemId: string;
 	effect: QuickAddEffect;
-	/** True for `restored`; kept for the callers that only ask that. */
-	restored: boolean;
 	/** The row as it stands now: its name and amount, for the line under the field. */
 	name: string;
 	quantity: number | null;
@@ -521,7 +506,6 @@ export function quickAddItem(
 	const added = (item: ShoppingItem): QuickAddResult => ({
 		itemId: item.id,
 		effect: 'added',
-		restored: false,
 		...amountOf(item)
 	});
 
@@ -559,7 +543,7 @@ export function quickAddItem(
 			const onto = addOnto(open, values, true);
 			if (onto.effect === 'have') {
 				rememberName(tx, householdId, open.name, values.storeId);
-				return { itemId: open.id, effect: 'already', restored: false, ...amountOf(open) };
+				return { itemId: open.id, effect: 'already', ...amountOf(open) };
 			}
 			if (onto.effect === 'merge' || onto.effect === 'set') {
 				tx.update(shoppingItems)
@@ -570,7 +554,6 @@ export function quickAddItem(
 				return {
 					itemId: open.id,
 					effect: 'toppedUp',
-					restored: false,
 					name: open.name,
 					quantity: onto.quantity,
 					unit: onto.unit
@@ -610,7 +593,6 @@ export function quickAddItem(
 		return {
 			itemId: bought.id,
 			effect: 'restored',
-			restored: true,
 			...amountOf({ ...bought, ...amount })
 		};
 	});
@@ -787,7 +769,7 @@ export function addIngredients(
 			listOpenItems(householdId),
 			ingredients.map((ingredient) => ({
 				name: itemName(ingredient.name),
-				quantity: normalizeQuantity(ingredient.quantity, TOTAL_QUANTITY_MAX),
+				quantity: normalizeQuantity(ingredient.quantity),
 				unit: normalizeUnit(ingredient.unit)
 			}))
 		);
@@ -1199,13 +1181,7 @@ export function undoReset(householdId: string, storeId: string, ticks: ResetTick
 /** One step up or down the walking order; a no-op at either end. */
 export function moveStore(householdId: string, storeId: string, direction: 'up' | 'down'): boolean {
 	return db.transaction((tx) => {
-		const ordered = tx
-			.select({ id: stores.id })
-			.from(stores)
-			.where(eq(stores.householdId, householdId))
-			.orderBy(asc(stores.sortOrder), asc(stores.createdAt), asc(stores.id))
-			.all()
-			.map((row) => row.id);
+		const ordered = orderedStoreIds(tx, householdId);
 
 		const from = ordered.indexOf(storeId);
 		const to = direction === 'up' ? from - 1 : from + 1;
@@ -1217,7 +1193,7 @@ export function moveStore(householdId: string, storeId: string, direction: 'up' 
 	});
 }
 
-/** Writes 0…n−1 in the given order. Only the rows that actually move are touched. */
+/** Writes 0…n−1 in the given order. */
 function writeOrder(tx: Transaction, householdId: string, orderedIds: string[]): void {
 	orderedIds.forEach((id, sortOrder) => {
 		tx.update(stores)
@@ -1229,13 +1205,15 @@ function writeOrder(tx: Transaction, householdId: string, orderedIds: string[]):
 
 /** Closes the gap a deleted store leaves behind (`sortOrder` stays contiguous). */
 function renumber(tx: Transaction, householdId: string): void {
-	const ordered = tx
+	writeOrder(tx, householdId, orderedStoreIds(tx, householdId));
+}
+
+function orderedStoreIds(tx: Transaction, householdId: string): string[] {
+	return tx
 		.select({ id: stores.id })
 		.from(stores)
 		.where(eq(stores.householdId, householdId))
 		.orderBy(asc(stores.sortOrder), asc(stores.createdAt), asc(stores.id))
 		.all()
 		.map((row) => row.id);
-
-	writeOrder(tx, householdId, ordered);
 }

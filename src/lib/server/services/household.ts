@@ -72,6 +72,11 @@ export class HouseholdError extends Error {
 	}
 }
 
+/**
+ * better-sqlite3 gives Drizzle a single connection, so a plain `db` read inside
+ * a `db.transaction` callback runs *in* that transaction and sees its
+ * uncommitted writes. Only the helpers that write need the `tx` handle.
+ */
 export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** The invite code is globally unique, so retry the (vanishingly rare) clash. */

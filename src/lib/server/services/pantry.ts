@@ -21,12 +21,7 @@ import { INGREDIENT_NAME_MAX } from '$lib/utils/recipes';
 import { STAPLES_TYPED_MAX, suggestionKey } from '$lib/utils/shopping';
 import { db } from '../db';
 import { pantryStaples, recipeIngredients, recipes } from '../db/schema';
-
-/**
- * better-sqlite3 gives Drizzle a single connection, so a plain `db` read inside
- * a `db.transaction` callback runs *in* that transaction (→ services/shopping).
- */
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+import type { Transaction } from './household';
 
 /** How many times something has to be left off before the picker assumes it. */
 export const STAPLE_AFTER = 2;
