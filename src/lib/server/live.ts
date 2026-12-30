@@ -130,7 +130,7 @@ type StreamsGlobal = typeof globalThis & { [STREAMS]?: Map<string, Set<() => voi
 /**
  * Count a stream as its member's. One more than `LIMITS.liveStreams` closes
  * the oldest: a stream somebody forgot is worth less than the one just opened
- * (→ DECISIONS #420). The returned teardown is idempotent, like `subscribe`'s.
+ * (→ DECISIONS #385). The returned teardown is idempotent, like `subscribe`'s.
  */
 export function holdStream(memberId: string, close: () => void): () => void {
 	const scope = globalThis as StreamsGlobal;

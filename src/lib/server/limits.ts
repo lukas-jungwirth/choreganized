@@ -1,5 +1,5 @@
 /**
- * How many rows one household (or one member) may make (→ DECISIONS #420).
+ * How many rows one household (or one member) may make (→ DECISIONS #385).
  *
  * The server is shared: its disk, its backups and the public repository the
  * feedback ends up in. The numbers are far past what any household reaches, so

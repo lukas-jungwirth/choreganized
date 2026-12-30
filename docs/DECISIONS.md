@@ -5678,7 +5678,7 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      A refused host is logged by name only: that is how a browser with a new service shows up.
      A row from before the list is dropped, not called, the next time something would be sent to
      it. At most 20 devices a person, the oldest goes.
-384. **A household has room for a lot, not for everything** (security audit 2026-12-30). One account
+385. **A household has room for a lot, not for everything** (security audit 2026-12-30). One account
      could write tasks, items or expenses until the disk was full, and each feedback report became
      a public issue. `server/limits.ts` holds one table of numbers no household reaches by living
      with the app, and every insert a member can cause asks it first.

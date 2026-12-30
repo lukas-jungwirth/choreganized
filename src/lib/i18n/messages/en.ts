@@ -3351,7 +3351,7 @@ export const en = {
 	errors: {
 		/** Shared by every length-capped field. */
 		keepUnder: (max: number) => `Keep it under ${max} characters.`,
-		/** One sentence for every table in `server/limits.ts` (→ DECISIONS #420). */
+		/** One sentence for every table in `server/limits.ts` (→ DECISIONS #385). */
 		limitReached: (max: number) => `You’ve reached the limit of ${max}. Nothing was saved.`,
 
 		/** The API guards (→ `server/guards.ts`) and the uploads endpoint. */

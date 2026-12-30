@@ -1,6 +1,6 @@
 /**
  * No household fills the shared server without end (→ server/limits.ts,
- * DECISIONS #420). Each add is refused with one row too many and works again
+ * DECISIONS #385). Each add is refused with one row too many and works again
  * with one row less; a household already over a number keeps what it has.
  */
 import assert from 'node:assert/strict';
