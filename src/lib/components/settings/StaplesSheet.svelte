@@ -10,12 +10,10 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { announce } from '$lib/announce.svelte';
-	import SuggestionList from '$lib/components/shopping/SuggestionList.svelte';
+	import SuggestField from '$lib/components/shopping/SuggestField.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
-	import TextField from '$lib/components/ui/TextField.svelte';
 	import { messages } from '$lib/i18n';
-	import { itemSuggest } from '$lib/item-suggest.svelte';
 	import type { Staple } from '$lib/server/services/pantry';
 	import { STAPLES_TYPED_MAX, suggestionKey } from '$lib/utils/shopping';
 	import X from '@lucide/svelte/icons/x';
@@ -32,8 +30,6 @@
 
 	const m = messages();
 	const t = m.settings.staples;
-	const uid = $props.id();
-	const listId = `${uid}-suggestions`;
 
 	let name = $state('');
 	let error = $state<string | undefined>();
@@ -46,10 +42,6 @@
 	});
 	/** Only the name being typed: in "Salt, Oli" that is "Oli". */
 	const typing = $derived(name.slice(name.lastIndexOf(',') + 1).trim());
-	const suggest = itemSuggest(
-		() => typing,
-		() => offered
-	);
 	const anyLearned = $derived(staples.some((staple) => !staple.pinned));
 
 	const removing =
@@ -60,9 +52,9 @@
 			if (result.type === 'success') announce(m.said.removed(word));
 		};
 
-	function take(picked: string) {
+	function fill(picked: string) {
 		const before = name.slice(0, name.lastIndexOf(',') + 1);
-		name = (before ? `${before} ` : '') + suggest.pick(picked);
+		return (before ? `${before} ` : '') + picked;
 	}
 </script>
 
@@ -89,38 +81,18 @@
 				};
 			}}
 		>
-			<!-- Relative, so the names float under the field and don't shove the list down. -->
-			<div class="named">
-				<TextField
-					label={t.field}
-					name="name"
-					bind:value={name}
-					{error}
-					placeholder={t.placeholder}
-					maxlength={STAPLES_TYPED_MAX}
-					autocomplete="off"
-					enterkeyhint="done"
-					role="combobox"
-					aria-expanded={suggest.open}
-					aria-controls={suggest.open ? listId : undefined}
-					aria-autocomplete="list"
-					aria-activedescendant={suggest.active >= 0 ? `${listId}-${suggest.active}` : undefined}
-					onfocus={() => (suggest.focused = true)}
-					onblur={() => (suggest.focused = false)}
-					onkeydown={(event) => {
-						const picked = suggest.keydown(event);
-						if (picked) take(picked);
-					}}
-				/>
-				{#if suggest.open}
-					<SuggestionList
-						id={listId}
-						matches={suggest.matches}
-						active={suggest.active}
-						onpick={take}
-					/>
-				{/if}
-			</div>
+			<SuggestField
+				label={t.field}
+				name="name"
+				bind:value={name}
+				pool={offered}
+				{typing}
+				{fill}
+				{error}
+				placeholder={t.placeholder}
+				maxlength={STAPLES_TYPED_MAX}
+				enterkeyhint="done"
+			/>
 			<p class="hint">{t.hint}</p>
 			<Button type="submit" disabled={submitting || !name.trim()}>{t.add}</Button>
 		</form>
@@ -155,10 +127,6 @@
 
 	.add {
 		margin-bottom: 22px;
-	}
-
-	.named {
-		position: relative;
 	}
 
 	.hint {

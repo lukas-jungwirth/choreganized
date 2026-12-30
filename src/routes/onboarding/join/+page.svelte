@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import CodeInput from '$lib/components/onboarding/CodeInput.svelte';
+	import InviteCodeInput from '$lib/components/onboarding/InviteCodeInput.svelte';
 	import InvitePreviewCard from '$lib/components/onboarding/InvitePreviewCard.svelte';
 	import StepHeader from '$lib/components/onboarding/StepHeader.svelte';
 	import Screen from '$lib/components/shell/Screen.svelte';
@@ -117,7 +117,7 @@
 
 		<form method="POST" action="?/verify" use:enhance={trackSubmit}>
 			<p class="micro-label label centered">{m.onboarding.join.code}</p>
-			<CodeInput bind:value={code} autofocus errorId={error ? 'code-error' : undefined} />
+			<InviteCodeInput bind:value={code} autofocus errorId={error ? 'code-error' : undefined} />
 
 			{#if error}<p class="error centered" id="code-error" role="alert">{error}</p>{/if}
 

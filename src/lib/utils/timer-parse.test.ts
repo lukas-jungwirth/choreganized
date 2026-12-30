@@ -8,7 +8,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import {
+	DEFAULT_TIMER_MINUTES,
 	MAX_TIMER_SECONDS,
+	openingMinutes,
 	formatDuration,
 	formatOvertime,
 	parseStepDuration,
@@ -213,5 +215,14 @@ describe('formatOvertime', () => {
 
 	it('never goes the wrong way when the clocks disagree', () => {
 		assert.equal(formatOvertime(-500), '−0:00');
+	});
+});
+
+describe('openingMinutes', () => {
+	it('counts whole minutes, never none, and falls back when nothing names a time', () => {
+		assert.equal(openingMinutes(20 * 60), 20);
+		assert.equal(openingMinutes(90), 2);
+		assert.equal(openingMinutes(10), 1);
+		assert.equal(openingMinutes(null), DEFAULT_TIMER_MINUTES);
 	});
 });

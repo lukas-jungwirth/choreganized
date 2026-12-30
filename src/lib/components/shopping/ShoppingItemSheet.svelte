@@ -8,17 +8,15 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import SuggestionList from '$lib/components/shopping/SuggestionList.svelte';
+	import SuggestField from '$lib/components/shopping/SuggestField.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import MoveRow from '$lib/components/ui/MoveRow.svelte';
 	import Chip from '$lib/components/ui/Chip.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import Stepper from '$lib/components/ui/Stepper.svelte';
-	import TextField from '$lib/components/ui/TextField.svelte';
 	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
-	import { itemSuggest } from '$lib/item-suggest.svelte';
 	import type { ShoppingListItem } from '$lib/server/services/shopping';
 	import {
 		DEFAULT_UNIT,
@@ -98,20 +96,6 @@
 		}
 	});
 
-	/**
-	 * The same completions the quick field offers, with one difference: here a
-	 * pick fills the field and stops. This sheet exists to say *how much* and
-	 * *which shop*, so it would be rude to submit the moment the name is right.
-	 */
-	const suggest = itemSuggest(
-		() => name,
-		() => suggestions
-	);
-
-	function take(picked: string) {
-		name = suggest.pick(picked);
-	}
-
 	/** Plan 07 can put "tbsp" on an item; opening this sheet mustn't rewrite it. */
 	const unitOptions = $derived(
 		(unit && !isUnit(unit) ? [...UNITS, unit] : UNITS).map((value) => ({
@@ -122,11 +106,8 @@
 		}))
 	);
 
-	// One id per component instance is all Svelte hands out, so the two things
-	// in here that need one derive theirs from it.
 	const uid = $props.id();
 	const storeLabelId = `${uid}-store`;
-	const listId = `${uid}-suggestions`;
 
 	const storeName = $derived(stores.find((store) => store.id === storeId)?.name);
 	const cta = $derived(
@@ -142,40 +123,19 @@
 	<form method="POST" action={item ? '?/update' : '?/add'} use:enhance={submit.enhance}>
 		{#if item}<input type="hidden" name="id" value={item.id} />{/if}
 
-		<!-- Relative, so the list floats under the field rather than shoving the
-			 quantity, the store chips and the CTA down the sheet as you type. -->
-		<div class="named">
-			<TextField
-				label={m.shopping.sheet.name}
-				name="name"
-				bind:value={name}
-				error={submit.error}
-				placeholder={m.shopping.sheet.namePlaceholder}
-				maxlength={ITEM_NAME_MAX}
-				autocomplete="off"
-				role="combobox"
-				aria-expanded={suggest.open}
-				aria-controls={suggest.open ? listId : undefined}
-				aria-autocomplete="list"
-				aria-activedescendant={suggest.active >= 0 ? `${listId}-${suggest.active}` : undefined}
-				onfocus={() => (suggest.focused = true)}
-				onblur={() => (suggest.focused = false)}
-				onkeydown={(event) => {
-					const picked = suggest.keydown(event);
-					if (picked) take(picked);
-				}}
-				required
-			/>
-
-			{#if suggest.open}
-				<SuggestionList
-					id={listId}
-					matches={suggest.matches}
-					active={suggest.active}
-					onpick={take}
-				/>
-			{/if}
-		</div>
+		<!-- The quick field's completions, but a pick fills the field and stops: this
+			 sheet exists to say how much and which shop, so it would be rude to
+			 submit the moment the name is right. -->
+		<SuggestField
+			label={m.shopping.sheet.name}
+			name="name"
+			bind:value={name}
+			pool={suggestions}
+			error={submit.error}
+			placeholder={m.shopping.sheet.namePlaceholder}
+			maxlength={ITEM_NAME_MAX}
+			required
+		/>
 
 		<!-- Who put it on the list: the rows don't say any more (→ DECISIONS #265).
 			 Nothing when that member has left the household. -->
@@ -243,10 +203,6 @@
 </BottomSheet>
 
 <style>
-	.named {
-		position: relative;
-	}
-
 	.added {
 		margin: 8px 4px 0;
 		font-size: var(--fs-15);

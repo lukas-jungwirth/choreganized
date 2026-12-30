@@ -9,6 +9,7 @@ import { netBalances, settlePayments } from '$lib/utils/money';
 import {
 	draftFromDefault,
 	draftRows,
+	involvedIn,
 	pickablePeople,
 	previewSplit,
 	switchDraftMode,
@@ -205,6 +206,16 @@ describe('guests and the people a new expense starts with', () => {
 		assert.deepEqual(
 			pickablePeople(roster, { anna: -100, marco: 100 }).map((row) => row.id),
 			['lukas', 'jonas', 'anna', 'marco']
+		);
+	});
+
+	it('whoever the expense names already is pickable too, in the roster’s order', () => {
+		const roster = [person('lukas'), guest('jonas'), person('marco', { memberId: null })];
+		const old = { paidById: 'marco', shares: [{ personId: 'lukas' }, { personId: 'nobody' }] };
+		assert.deepEqual(involvedIn(old), ['marco', 'lukas', 'nobody']);
+		assert.deepEqual(
+			pickablePeople(roster, {}, involvedIn(old)).map((row) => row.id),
+			['lukas', 'jonas', 'marco']
 		);
 	});
 });

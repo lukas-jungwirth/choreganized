@@ -19,7 +19,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import { messages } from '$lib/i18n';
 	import type { StepTimer } from '$lib/utils/recipes';
-	import { MAX_TIMER_SECONDS } from '$lib/utils/timer-parse';
+	import { DEFAULT_TIMER_MINUTES, MAX_TIMER_MINUTES, openingMinutes } from '$lib/utils/timer-parse';
 	import { untrack } from 'svelte';
 
 	type Props = {
@@ -41,19 +41,16 @@
 	const m = messages();
 	const t = m.cooking.form.timerSheet;
 
-	/** A round default that is long enough to be worth walking away from. */
-	const FALLBACK_MINUTES = 5;
-
 	// Mounted per opening, so these initialisers are the reset.
 	const seedSeconds = untrack(() => timer?.seconds ?? suggestedSeconds);
-	const seedMinutes = seedSeconds ? Math.max(1, Math.round(seedSeconds / 60)) : FALLBACK_MINUTES;
+	const seedMinutes = openingMinutes(seedSeconds);
 
 	let open = $state(true);
 	let minutes = $state<number | null>(seedMinutes);
 	let name = $state(untrack(() => timer?.label ?? ''));
 
 	function save() {
-		const whole = Math.min(minutes ?? FALLBACK_MINUTES, Math.floor(MAX_TIMER_SECONDS / 60));
+		const whole = Math.min(minutes ?? DEFAULT_TIMER_MINUTES, MAX_TIMER_MINUTES);
 		// Untouched, the exact seconds it was opened on stand; moved, it's minutes.
 		const seconds = seedSeconds && minutes === seedMinutes ? seedSeconds : whole * 60;
 		onsave({ seconds, label: name.trim() || null });

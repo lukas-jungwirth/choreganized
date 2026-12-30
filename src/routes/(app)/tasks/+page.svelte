@@ -26,7 +26,7 @@
 	import SwipeViews from '$lib/components/ui/SwipeViews.svelte';
 	import { messages } from '$lib/i18n';
 	import type { CompletionResult, TaskListItem } from '$lib/server/services/tasks';
-	import { STARTERS } from '$lib/utils/tasks';
+	import { STARTERS, taskViews } from '$lib/utils/tasks';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -61,10 +61,7 @@
 		data.members.filter((member) => member.awayUntil !== null && member.awayUntil >= data.today)
 	);
 
-	const view = $derived([
-		{ value: 'todo', label: m.tasks.view.todo, href: '/tasks' },
-		{ value: 'history', label: m.tasks.view.history, href: '/tasks/history' }
-	]);
+	const view = $derived(taskViews(m.tasks.view));
 
 	/** The summary link's line: how much got done this week, and the way through. */
 	const summaryLabel = $derived(

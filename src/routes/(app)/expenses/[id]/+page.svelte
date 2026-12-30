@@ -14,7 +14,7 @@
 	import ExpenseSheet from '$lib/components/expenses/ExpenseSheet.svelte';
 	import GuestTag from '$lib/components/expenses/GuestTag.svelte';
 	import SettleSheet from '$lib/components/expenses/SettleSheet.svelte';
-	import { pickablePeople } from '$lib/components/expenses/split-draft';
+	import { involvedIn, pickablePeople } from '$lib/components/expenses/split-draft';
 	import Avatar from '$lib/components/ui/Avatar.svelte';
 	import { messages } from '$lib/i18n';
 	import { formatTimeIn, toCalendarDate } from '$lib/utils/dates';
@@ -33,19 +33,13 @@
 	const nameOf = (id: string) => byId.get(id)?.name ?? '?';
 	const who = (id: string) => (id === data.me ? null : nameOf(id));
 	const payer = $derived(byId.get(item.paidById));
-	const pickable = $derived.by(() => {
-		const people = pickablePeople(data.people, data.balances.byPerson);
-		// Someone who has left still has to show up in an old expense's pickers.
-		// The series, too: "Edit series" may name people this occurrence doesn't.
-		const involved = new Set([
-			item.paidById,
-			...item.shares.map((share) => share.personId),
-			...(data.series
-				? [data.series.paidById, ...data.series.shares.map((share) => share.personId)]
-				: [])
-		]);
-		return data.people.filter((person) => people.includes(person) || involved.has(person.id));
-	});
+	const pickable = $derived(
+		pickablePeople(data.people, data.balances.byPerson, [
+			...involvedIn(item),
+			// The series, too: "Edit series" may name people this occurrence doesn't.
+			...(data.series ? involvedIn(data.series) : [])
+		])
+	);
 
 	const title = $derived(
 		item.kind === 'payment'

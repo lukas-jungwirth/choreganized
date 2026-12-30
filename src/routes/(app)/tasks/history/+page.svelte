@@ -11,6 +11,7 @@
 	import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
 	import SwipeViews from '$lib/components/ui/SwipeViews.svelte';
 	import { messages } from '$lib/i18n';
+	import { taskViews } from '$lib/utils/tasks';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import type { PageProps } from './$types';
 
@@ -18,10 +19,7 @@
 
 	const m = messages();
 
-	const view = $derived([
-		{ value: 'todo', label: m.tasks.view.todo, href: '/tasks' },
-		{ value: 'history', label: m.tasks.view.history, href: '/tasks/history' }
-	]);
+	const view = $derived(taskViews(m.tasks.view));
 </script>
 
 <svelte:head>

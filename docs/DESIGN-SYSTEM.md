@@ -199,6 +199,7 @@ click event; out of the tab order, since the field keeps focus and drives them t
 `--card` with a `--border-soft` hairline and `--shadow-card`. The behaviour behind both fields —
 what to offer, what the keyboard is on, when the list is up — is `lib/item-suggest.svelte.ts`,
 a closure rather than a class because everything in it derives from the caller's two values.
+In a sheet, `shopping/SuggestField` is a TextField with all of it wired up.
 
 The recipe editor was rebuilt by plan 46 to `design/sketches/recipe-rebuild.html` (E1–E3b),
 again without a `ui/` primitive: its parts are feature components in `components/cooking/`
@@ -249,7 +250,8 @@ amount in `--gold-deep` (new, light and dark), its switch a `--gold-tint` pill (
   Pair it with a 52px Avatar preview [5c].
 - **RowGroup** — the white block a settings-style list sits in: `--r-card`, `--shadow-card`, a
   `--divider` hairline between every direct child, corners clipped. Settings' sections [6a] and
-  the members list [6b] are that shape; `surface="sunken"` is the same block _inside_ a white
+  the members list [6b] are that shape, their rows `settings/SettingsRow` (leads somewhere, or
+  states a fact) and `settings/SettingsAction` (does something); `surface="sunken"` is the same block _inside_ a white
   sheet — `--field`, `--r-block`, no shadow — which is what the ••• menus [7c] and the day
   picker are. Padding stays on the row, as with Card; a row that is a component draws its own
   internal dividers. `list` renders a `<ul>` instead of the `<div>` — for the groups whose rows

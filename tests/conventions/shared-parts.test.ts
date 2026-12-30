@@ -78,6 +78,34 @@ const RULES: Rule[] = [
 		allow: { 'src/lib/components/cooking/unit-word.svelte.ts': 'the home' }
 	},
 	{
+		what: "keeping an import's draft in this tab",
+		copy: /sessionStorage\.(?:get|set|remove)Item/,
+		use: '`keepDraft`, `readDraft` and `dropDraft` (→ lib/import-draft.ts)',
+		allow: { 'src/lib/import-draft.ts': 'the home' }
+	},
+	{
+		what: 'a field that finishes a name, wired to its list by hand',
+		copy: /\bsuggest\.keydown\(/,
+		use: '`shopping/SuggestField`',
+		allow: {
+			'src/lib/components/shopping/SuggestField.svelte': 'the home',
+			'src/lib/components/shopping/QuickAdd.svelte':
+				'a pick adds the item, and its list is beside it',
+			'src/lib/components/expenses/ExpenseSheet.svelte': 'its suggestions carry a category'
+		}
+	},
+	{
+		what: "opening a step's links or its timer from a recipe being edited",
+		copy: /<Step(?:Link|Timer)Sheet\b/,
+		use: '`cooking/RecipeRowSheets`',
+		allow: { 'src/lib/components/cooking/RecipeRowSheets.svelte': 'the home' }
+	},
+	{
+		what: 'the To do / History switch',
+		copy: /label: m\.tasks\.view\./,
+		use: '`taskViews` (→ utils/tasks.ts)'
+	},
+	{
 		what: 'copy in the service worker, which has the catalogs',
 		copy: /^\s*(body: '|<title>)[A-Za-z]/,
 		use: '`workerCopy` (→ messages/en.ts)'

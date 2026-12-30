@@ -11,6 +11,14 @@
  */
 import type { CalendarDate, IntervalUnit, ScheduleBy } from '$lib/utils/dates';
 
+/** The To do / History switch: the same two on both screens, which a swipe moves between. */
+export function taskViews(words: { todo: string; history: string }) {
+	return [
+		{ value: 'todo', label: words.todo, href: '/tasks' },
+		{ value: 'history', label: words.history, href: '/tasks/history' }
+	];
+}
+
 /** `tasks.recurUnit`; mirrors the enum in `server/db/schema.ts`. */
 export const RECUR_UNITS = ['none', 'day', 'week', 'month'] as const;
 
