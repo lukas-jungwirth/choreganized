@@ -16,6 +16,7 @@ import { building } from '$app/environment';
 import { getRequestEvent } from '$app/server';
 import { env } from '$env/dynamic/private';
 import { DEFAULT_LOCALE, type Locale } from '$lib/i18n';
+import { CLIENT_ADDRESS_HEADER } from './client-address';
 import { db } from './db';
 import { account, session, user, verification } from './db/schema';
 import { e2eMode } from './e2e-mode';
@@ -93,6 +94,9 @@ export const auth = betterAuth({
 	// journey would 429 and report it as bad credentials. Off in E2E mode only;
 	// `undefined` leaves the production default untouched.
 	rateLimit: e2eMode() ? { enabled: false } : undefined,
+	// The address the rest of the app goes by, not a header a client can write
+	// (→ `client-address.ts`). An IPv6 one counts by its /64 here too.
+	advanced: { ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS_HEADER] } },
 	socialProviders: {
 		google: {
 			clientId: requireEnv('GOOGLE_CLIENT_ID'),

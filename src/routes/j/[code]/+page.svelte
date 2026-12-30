@@ -14,7 +14,11 @@
 	const m = messages();
 
 	const heading = $derived(
-		data.preview ? m.onboarding.landing.invited : m.onboarding.landing.notFound
+		data.preview
+			? m.onboarding.landing.invited
+			: data.limited
+				? m.onboarding.landing.limitedTitle
+				: m.onboarding.landing.notFound
 	);
 </script>
 
@@ -37,7 +41,9 @@
 			<Button type="submit">{m.onboarding.landing.accept}</Button>
 		</form>
 	{:else}
-		<p class="copy">{m.onboarding.landing.gone}</p>
+		<p class="copy">
+			{data.limited ? m.onboarding.landing.limited : m.onboarding.landing.gone}
+		</p>
 
 		<div class="cta">
 			<Button href="/login" variant="secondary">{m.onboarding.landing.goToSignIn}</Button>

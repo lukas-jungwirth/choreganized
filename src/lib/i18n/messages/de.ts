@@ -2452,6 +2452,7 @@ export const de: Messages = {
 			code: 'Einladungscode',
 			submit: 'Beitreten',
 			badCode: 'Zu diesem Code gibt es keinen Haushalt. Frag nach, wer dich eingeladen hat.',
+			tooManyTries: 'Zu viele Versuche. Warte ein paar Minuten und versuch es dann nochmal.',
 			nameTooLong: (max: number) => `Dein Name darf höchstens ${max} Zeichen haben.`,
 			full: (max: number) =>
 				`Dieser Haushalt ist voll: Er hat schon ${max} Mitglieder, eins pro Farbe. Frag, wer dich eingeladen hat, ob jemand Platz machen kann.`
@@ -2462,6 +2463,8 @@ export const de: Messages = {
 			notFound: 'Einladung nicht gefunden',
 			copy: 'Ihr teilt dann alles in diesem Haushalt. Melde dich an, um beizutreten.',
 			gone: 'Dieser Einladungslink gilt nicht mehr. Der Code wurde vielleicht ersetzt oder zurückgezogen. Frag nach einem neuen.',
+			limitedTitle: 'Zu viele Versuche',
+			limited: 'Warte ein paar Minuten und öffne den Link dann nochmal.',
 			accept: 'Einladung annehmen',
 			goToSignIn: 'Zur Anmeldung',
 			invitedBy: 'lädt dich ein zu',

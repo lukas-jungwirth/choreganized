@@ -57,6 +57,8 @@ src/
       version.ts               # appVersion(): package.json's version + the commit [plan 16]
       uploads.ts               # recipe photos: sharp → WebP, store/copy/read  [plan 07]
       recipe-import.ts         # SSRF-guarded fetch of a recipe page + its photo [plan 12]
+      client-address.ts        # who a request is from, for every limit (#394)
+      invite-limit.ts          # lookUpInvite: the only way to an invite code (#394)
       public-address.ts        # which addresses that fetch may open (#109, #393)
       security-headers.ts      # on every answer (#391)
       ai/                      # provider adapters (plain fetch), run.ts (primary → backup),
@@ -365,6 +367,13 @@ remembers a "no" on this device. **The notifications there are** stand in one li
   provider at `scripts/fake-ai.ts` and is honoured only under `E2E_MODE`. **Build-time**: Coolify's `SOURCE_COMMIT`, baked by the
   Dockerfile into `APP_COMMIT` so a report can name its build; the version is `package.json`'s,
   bundled by the build (→ [DECISIONS #137, #209](DECISIONS.md)). No build variable to set.
+- **Who a request is from** (→ `server/client-address.ts`, [DECISIONS #394](DECISIONS.md)): the
+  limits on sign-in and invite codes count per address, read from the last entry of
+  `X-Forwarded-For`. The image sets `ADDRESS_HEADER=x-forwarded-for` and `XFF_DEPTH=1`, which is
+  right behind Coolify's Traefik as it comes. Two setups need a hand: a **second proxy** in front
+  (Cloudflare's orange cloud) needs its ranges in Traefik's `forwardedHeaders.trustedIPs` and
+  `XFF_DEPTH=2`, or everybody shares its address; a container whose port is **open to the internet
+  without a proxy** needs `ADDRESS_HEADER` set to nothing, or a client can write its own address.
 - **`BODY_SIZE_LIMIT` is not optional once recipe photos exist.** adapter-node caps a request
   body at **512K** by default and answers 413 before the form action runs; a phone photo is
   several MB. The Vite dev server applies no limit at all, so this is invisible until the

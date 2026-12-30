@@ -107,6 +107,8 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
 
 ### 1.5 Join [5e]
 
+- **Wrong codes run out**: ten in ten minutes per address, then "Too many tries. Wait a few
+  minutes, then try again.", on the link's page too. Right ones never count (DECISIONS #394).
 - Via link `/j/{code}`: public landing shows inviter avatar + "**Lukas** invited you to
   **Sonnengasse 12**", then sign-in, then join.
 - Via code: 6-box code input (letters/digits, dash ignored, case-insensitive).

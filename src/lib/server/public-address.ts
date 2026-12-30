@@ -80,7 +80,7 @@ function embeddedV4(groups: number[]): string | null {
  * A validated IPv6 string to its eight 16-bit groups, `::` expanded — and a
  * dotted IPv4 tail (`::ffff:1.2.3.4`) read as the two groups it stands for.
  */
-function expandV6(ip: string): number[] | null {
+export function expandV6(ip: string): number[] | null {
 	let text = ip.split('%')[0];
 
 	const dotted = /^(.*:)([^:]*\.[^:]*)$/.exec(text);

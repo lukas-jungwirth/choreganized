@@ -15,6 +15,7 @@ import {
 	type Locale
 } from '$lib/i18n/locale';
 import { auth } from '$lib/server/auth';
+import { stampClientAddress } from '$lib/server/client-address';
 import { registerCronJobs, stopCronJobs } from '$lib/server/cron';
 import { db, runMigrations } from '$lib/server/db';
 import { members } from '$lib/server/db/schema';
@@ -80,6 +81,8 @@ const respond: Handle = async ({ event, resolve }) => {
 	// cookie, so nothing the session lookup turns up could change it
 	// (→ `$lib/theme`).
 	event.locals.theme = resolveTheme(event);
+
+	stampClientAddress(event);
 
 	// Better Auth owns /api/auth/** end-to-end; no locals needed there.
 	if (isAuthPath(event.url.toString(), auth.options)) {

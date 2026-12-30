@@ -37,12 +37,19 @@ WORKDIR /app
 # Docker's 10 s before SIGKILL. The 10 s are shared: 3 s for connections, up to 2 s for a
 # running cron job (→ hooks.server.ts), up to 4 s for Litestream's last upload
 # (→ litestream.yml, DECISIONS #160).
+#
+# ADDRESS_HEADER, XFF_DEPTH: who a request is from, for the limits on sign-in and invite
+# codes. The proxy in front (Coolify's Traefik) writes the last address of X-Forwarded-For
+# itself; anything before it a client may have made up (→ DECISIONS #394). With a second
+# proxy in front of that one (Cloudflare), set XFF_DEPTH=2.
 ENV NODE_ENV=production \
     PORT=3000 \
     DATABASE_PATH=/data/choreganized.db \
     UPLOADS_DIR=/data/uploads \
     BODY_SIZE_LIMIT=20M \
     SHUTDOWN_TIMEOUT=3 \
+    ADDRESS_HEADER=x-forwarded-for \
+    XFF_DEPTH=1 \
     APP_COMMIT=${SOURCE_COMMIT}
 
 COPY --from=build /app/build ./build

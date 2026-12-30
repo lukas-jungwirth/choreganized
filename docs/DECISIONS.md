@@ -2620,7 +2620,7 @@ units | null, name}`, written back as editor lines in the reader's unit spelling
        (Cloudflare, say) ever adds a second address, Better Auth logs "Rate limiting could not
        determine a client IP" and every client shares one bucket. That fails safe against
        guessing, but anyone could use up the bucket for everyone. The fix then is
-       `advanced.ipAddress.trustedProxies` in `auth.ts`.
+       `advanced.ipAddress.trustedProxies` in `auth.ts`. (Changed since: → #394.)
      - **The sixth digit signs in**, with no button press, so iOS's code autofill is one tap. A new
        account has no name yet; onboarding says "Welcome" and asks for one.
 179. **Mail goes out over SMTP through nodemailer, as plain text** (`lib/server/mail.ts`, new
@@ -5605,3 +5605,27 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        download that unpacks into a huge one. Seven live recipe sites answered byte for byte as before.
      - **Every connection is its own** (`agent: false`): a kept one may have been opened by other
        code, without the check.
+
+394. **Ten wrong invite codes in ten minutes, and one answer to "who is asking"** (2026-12-30;
+     `server/invite-limit.ts`, `server/client-address.ts`). Finding a code opens a household, and
+     nothing stopped anybody from trying them all: 31^6 is 887 million codes, and our server
+     answers about 500 a second, so with 100 households one was found in about five hours.
+     - **Per address, and only failures count.** Every door asks through `lookUpInvite`: the link
+       `/j/<code>`, its button, and the join screen's address, form and submit. A household
+       joining from one Wi-Fi never gets near the limit. One address now needs 17 years for the same.
+     - **An IPv6 address counts by its /64**, which is what one home or one rented server has to
+       itself, and its /48 has 30 tries.
+     - **After 300 wrong codes from everybody within the window, an address has 3 tries instead of
+       10** and the log says that somebody may be guessing. That slows a thousand addresses down to
+       weeks. It never reaches zero, because then anybody could stop everybody from joining.
+     - **Codes keep their six characters and don't expire.** The design has six boxes, and people
+       read codes out to each other. A code can be replaced or revoked in Settings.
+     - **The address is the last one in `X-Forwarded-For`** (`ADDRESS_HEADER` and `XFF_DEPTH=1` in
+       the Dockerfile), because the proxy writes that one itself. A client can put anything before
+       it. Without the header it is the connection's own address, so a missing header is neither a
+       500 nor a shared limit.
+     - **Better Auth reads the same address**, from a header `hooks.server.ts` sets on every request
+       and drops when a client sent it. Before, it read `X-Forwarded-For` itself and put everybody
+       into one bucket as soon as that held two addresses (→ #178).
+     - **In memory**, for the reasons in #183. All addresses share one window that is thrown away
+       whole, so there is nothing to clean up.
