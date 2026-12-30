@@ -29,20 +29,33 @@ export async function canGetPush(
 			});
 		};
 
-		let current: PushSubscription | null = null;
-		PushManager.prototype.getSubscription = async () => current;
-		PushManager.prototype.subscribe = async (options) => {
-			const endpoint = `https://push.test/${crypto.randomUUID()}`;
-			current = {
+		// Kept from page load to page load, as a browser does: a subscription is
+		// the device's, whoever signs in on it.
+		type Kept = { endpoint: string; key: number[] };
+		const KEPT = 'e2e-push-subscription';
+		const subscription = ({ endpoint, key }: Kept) =>
+			({
 				endpoint,
-				options: { applicationServerKey: (options!.applicationServerKey as Uint8Array).buffer },
+				options: { applicationServerKey: new Uint8Array(key).buffer },
 				toJSON: () => ({ endpoint, keys: { p256dh: 'test', auth: 'test' } }),
 				unsubscribe: async () => {
-					current = null;
+					localStorage.removeItem(KEPT);
 					return true;
 				}
-			} as unknown as PushSubscription;
-			return current;
+			}) as unknown as PushSubscription;
+		if (localStorage.getItem(KEPT)) permission = 'granted';
+
+		PushManager.prototype.getSubscription = async () => {
+			const kept = localStorage.getItem(KEPT);
+			return kept ? subscription(JSON.parse(kept)) : null;
+		};
+		PushManager.prototype.subscribe = async (options) => {
+			const kept: Kept = {
+				endpoint: `https://fcm.googleapis.com/fcm/send/${crypto.randomUUID()}`,
+				key: [...(options!.applicationServerKey as Uint8Array)]
+			};
+			localStorage.setItem(KEPT, JSON.stringify(kept));
+			return subscription(kept);
 		};
 	}, answer);
 }
@@ -53,3 +66,10 @@ export const answerPush = (page: Page, answer: NotificationPermission) =>
 
 /** How often this document opened the permission dialog. */
 export const pushAsked = (page: Page) => page.evaluate(() => (window as Asked).pushAsked ?? 0);
+
+/** What the browser holds, whatever the server thinks of it. */
+export const pushEndpoint = (page: Page): Promise<string | null> =>
+	page.evaluate(() => {
+		const kept = localStorage.getItem('e2e-push-subscription');
+		return kept ? JSON.parse(kept).endpoint : null;
+	});

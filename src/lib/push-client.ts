@@ -49,11 +49,7 @@ export async function readPushState(vapidKey: string): Promise<PushState> {
 	if (!pushSupported()) return 'unsupported';
 	if (Notification.permission === 'denied') return 'denied';
 
-	// `getRegistration()` rather than `.ready`, which never resolves when no
-	// worker is registered and would hang the row on "loading" forever.
-	const registration = await navigator.serviceWorker.getRegistration();
-	const subscription = await registration?.pushManager.getSubscription();
-
+	const subscription = await currentSubscription();
 	return subscription && matchesKey(subscription, vapidKey) ? 'subscribed' : 'prompt';
 }
 
@@ -87,13 +83,7 @@ export async function enablePush(vapidKey: string): Promise<PushState> {
 	});
 
 	try {
-		const response = await fetch(ENDPOINT, {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify(subscription.toJSON())
-		});
-
-		if (!response.ok) throw new Error(`Could not register this device (${response.status})`);
+		await register(subscription);
 	} catch (failure) {
 		// Undo the browser half. A subscription the server never stored is worse
 		// than none at all: `readPushState` would find it, call this device
@@ -115,24 +105,101 @@ export async function enablePush(vapidKey: string): Promise<PushState> {
 export async function disablePush(): Promise<PushState> {
 	if (!pushSupported()) return 'unsupported';
 
-	const registration = await navigator.serviceWorker.getRegistration();
-	const subscription = await registration?.pushManager.getSubscription();
-
+	const subscription = await currentSubscription();
 	if (subscription) {
-		try {
-			await fetch(ENDPOINT, {
-				method: 'DELETE',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ endpoint: subscription.endpoint })
-			});
-		} catch (error) {
-			console.warn('[push] could not remove the subscription server-side:', error);
-		}
-
+		await forget(subscription);
 		await subscription.unsubscribe();
 	}
 
 	return Notification.permission === 'denied' ? 'denied' : 'prompt';
+}
+
+/* ── Whose device this is (→ DECISIONS #374) ──────────────────────────────── */
+
+/** Who this device was last registered for since the app was opened. */
+let claimedFor: string | null = null;
+
+/**
+ * A device that gets notifications gets them for whoever is signed in on it.
+ * Posting the subscription again hands the row over, for when the last person's
+ * session ran out instead of being ended. Once per app start and member; never
+ * asks for anything, and a failure waits for the next start.
+ */
+export async function claimDevice(vapidKey: string, memberId: string): Promise<void> {
+	if (claimedFor === memberId || !vapidKey || !pushSupported()) return;
+	claimedFor = memberId;
+
+	try {
+		const subscription = await currentSubscription();
+		if (subscription && matchesKey(subscription, vapidKey)) await register(subscription);
+	} catch {
+		claimedFor = null;
+	}
+}
+
+/** How long signing out waits for each half of letting go of the device. */
+const LET_GO_MS = 2000;
+
+/**
+ * Sign out, and take this device's notifications along: otherwise it goes on
+ * showing the household's on its lock screen. The row goes first, because
+ * deleting it needs the session, and the browser's half only once there is no
+ * session: a sign-out that failed leaves notifications as they were. Neither
+ * half can hold up signing out, or fail it.
+ *
+ * Throws what `signOut` does when it fails.
+ */
+export async function withoutThisDevice(signOut: () => Promise<void>): Promise<void> {
+	const subscription = pushSupported() ? await patiently(currentSubscription()) : undefined;
+	if (subscription) await patiently(forget(subscription, AbortSignal.timeout(LET_GO_MS)));
+	claimedFor = null;
+
+	try {
+		await signOut();
+	} catch (failure) {
+		if (subscription) void register(subscription).catch(() => {});
+		throw failure;
+	}
+
+	if (subscription) await patiently(subscription.unsubscribe());
+}
+
+async function patiently<T>(half: Promise<T>): Promise<T | undefined> {
+	const late = new Promise<undefined>((resolve) => setTimeout(resolve, LET_GO_MS));
+	return Promise.race([half.catch(() => undefined), late]);
+}
+
+/* ── The two halves ───────────────────────────────────────────────────────── */
+
+async function currentSubscription(): Promise<PushSubscription | null> {
+	// `getRegistration()` rather than `.ready`, which never resolves when no
+	// worker is registered and would hang the row on "loading" forever.
+	const registration = await navigator.serviceWorker.getRegistration();
+	return (await registration?.pushManager.getSubscription()) ?? null;
+}
+
+async function register(subscription: PushSubscription): Promise<void> {
+	const response = await fetch(ENDPOINT, {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify(subscription.toJSON())
+	});
+
+	if (!response.ok) throw new Error(`Could not register this device (${response.status})`);
+}
+
+/** Never throws: a row the server kept prunes itself on the next send. */
+async function forget(subscription: PushSubscription, signal?: AbortSignal): Promise<void> {
+	try {
+		await fetch(ENDPOINT, {
+			method: 'DELETE',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ endpoint: subscription.endpoint }),
+			signal
+		});
+	} catch (error) {
+		console.warn('[push] could not remove the subscription server-side:', error);
+	}
 }
 
 /* ── Key plumbing ─────────────────────────────────────────────────────────── */

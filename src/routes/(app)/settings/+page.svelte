@@ -15,7 +15,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
-	import { signOut } from '$lib/auth-client';
 	import { forgetCopies } from '$lib/offline-copies';
 	import { cookTimers } from '$lib/cook-timer.svelte';
 	import AwayControl from '$lib/components/AwayControl.svelte';
@@ -46,6 +45,7 @@
 	import { LOCALE_NAMES, isLocale, messages } from '$lib/i18n';
 	import { install } from '$lib/install.svelte';
 	import { preloadData } from '$lib/preload';
+	import { endSession } from '$lib/sign-out';
 	import { legalHref } from '$lib/utils/legal';
 	import { notificationsFor } from '$lib/utils/notifications';
 	import { TAB_KEYS } from '$lib/utils/tabs';
@@ -182,13 +182,12 @@
 	 * `/login` would bounce a signed-in user straight back — so say what happened
 	 * and give the button back rather than navigating into a loop.
 	 */
-	async function endSession() {
+	async function leaveSession() {
 		signingOut = true;
 		signOutFailed = false;
 
 		try {
-			const { error } = await signOut();
-			if (error) throw new Error(error.message);
+			await endSession();
 		} catch {
 			signOutFailed = true;
 			signingOut = false;
@@ -604,7 +603,7 @@
 		<Mascot name="move-out" height={104} class="perched" />
 	</div>
 	<RowGroup>
-		<button type="button" class="row action quiet" onclick={endSession} disabled={signingOut}>
+		<button type="button" class="row action quiet" onclick={leaveSession} disabled={signingOut}>
 			<LogOut size={17} strokeWidth={1.9} />
 			{signingOut ? m.settings.signingOut : m.settings.signOut}
 		</button>
