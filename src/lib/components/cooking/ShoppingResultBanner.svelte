@@ -7,6 +7,7 @@
 	which reads exactly like the toggle having been ignored.
 -->
 <script lang="ts">
+	import { announceWhen } from '$lib/announce.svelte';
 	import BasketIcon from '$lib/components/icons/BasketIcon.svelte';
 	import Banner from '$lib/components/ui/Banner.svelte';
 	import { messages } from '$lib/i18n';
@@ -52,6 +53,8 @@
 
 		return parts.length ? parts.join(' · ') : undefined;
 	});
+
+	announceWhen(() => result && [title, detail].filter(Boolean).join('. '));
 </script>
 
 {#if result}

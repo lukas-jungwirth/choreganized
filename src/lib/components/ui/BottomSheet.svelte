@@ -20,6 +20,7 @@
 	import { messages } from '$lib/i18n';
 	import type { Snippet } from 'svelte';
 	import { ModalDialog } from './dialog.svelte';
+	import LiveRegion from './LiveRegion.svelte';
 
 	type Props = {
 		/** Bind it to close the sheet from outside; a sheet that is mounted to be open needs neither. */
@@ -253,6 +254,7 @@
 			</div>
 			{@render children()}
 			{#if footer}<div class="footer">{@render footer()}</div>{/if}
+			<LiveRegion />
 		</div>
 	{/if}
 </dialog>

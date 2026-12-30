@@ -76,13 +76,9 @@
 			{/if}
 		</button>
 	{:else}
-		<button
-			type="button"
-			class="row"
-			onclick={onadd}
-			aria-label={m.cooking.week.planDay(weekday, day.dayOfMonth)}
-		>
+		<button type="button" class="row" onclick={onadd}>
 			<span class="weekday" aria-hidden="true">{day.weekday}</span>
+			<span class="sr-only">{m.cooking.week.planDay(weekday, day.dayOfMonth)}.</span>
 			<span class="nothing">{m.cooking.week.nothingPlanned}</span>
 			<span class="plus" aria-hidden="true"><Plus size={16} strokeWidth={2.2} /></span>
 		</button>

@@ -34,6 +34,7 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { announce } from '$lib/announce.svelte';
 	import ListIcon from '$lib/components/shopping/ListIcon.svelte';
 	import SuggestionList from '$lib/components/shopping/SuggestionList.svelte';
 	import FormError from '$lib/components/ui/FormError.svelte';
@@ -314,6 +315,7 @@
 			error = undefined;
 			note = null;
 			const landed = target.storeId;
+			const sent = quickAddName(value, knownKeys);
 			onadding?.(landed);
 			return async ({ result, update }) => {
 				sending = false;
@@ -323,6 +325,8 @@
 				if (result.type === 'success') {
 					value = '';
 					note = noteFrom(result.data);
+					// Already there, or added up: the line under the field says that one.
+					if (!note) announce(m.said.added(sent));
 					onadded?.(landed);
 				} else if (result.type === 'failure') {
 					error = failureMessage(result);
@@ -380,6 +384,8 @@
 			name="name"
 			{placeholder}
 			aria-label={placeholder}
+			aria-invalid={error ? 'true' : undefined}
+			aria-describedby={error ? `${listId}-error` : undefined}
 			maxlength={ITEM_NAME_MAX}
 			autocomplete="off"
 			role="combobox"
@@ -526,7 +532,7 @@
 	{/if}
 </div>
 
-<FormError message={error} margin="-8px 0 16px" />
+<FormError message={error} id="{listId}-error" margin="-8px 0 16px" />
 
 <style>
 	.field {

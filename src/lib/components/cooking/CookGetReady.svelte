@@ -40,7 +40,7 @@
 </script>
 
 <p class="eyebrow">{m.cooking.cook.readyEyebrow}</p>
-<h1 class="title">{m.cooking.cook.readyTitle}</h1>
+<h2 class="title">{m.cooking.cook.readyTitle}</h2>
 
 {#if writtenFor !== null}
 	<div class="count">
@@ -49,7 +49,7 @@
 {/if}
 
 {#each parts as part, at (at)}
-	{#if named && part.section}<h2 class="part">{part.section}</h2>{/if}
+	{#if named && part.section}<h3 class="part">{part.section}</h3>{/if}
 	<ul class="list">
 		{#each part.rows as ingredient (ingredient.id)}
 			{@const on = ticked.has(tickKey(ingredient))}

@@ -28,7 +28,7 @@ test('add an item, tick it off, undo, tick again', async ({ page }) => {
 	await expect(page.getByText(name)).toBeVisible();
 
 	await page.getByRole('button', { name: `Check off ${name}` }).click();
-	const undo = page.getByRole('status').getByRole('button', { name: 'Undo' });
+	const undo = page.getByRole('button', { name: 'Undo' });
 	await expect(undo).toBeVisible();
 	await undo.click();
 	await expect(page.getByRole('button', { name: `Check off ${name}` })).toBeVisible();
@@ -170,7 +170,7 @@ test('a row says nothing about who added it; its edit sheet does', async ({ page
 	await expect(row.getByRole('button', { name: 'Check off Baby spinach' })).toBeVisible();
 	await expect(row.locator('.avatar')).toHaveCount(0);
 
-	await row.getByRole('button', { name: 'Edit Baby spinach' }).click();
+	await row.getByRole('button', { name: /^Baby spinach.*Edit$/ }).click();
 	const sheet = page.getByRole('dialog', { name: 'Edit item' });
 	await expect(sheet.getByText(`Added by ${SEED.housemate}`)).toBeVisible();
 });
@@ -241,21 +241,19 @@ test('a new checklist opens, ticks stay in place, Start over and its undo', asyn
 	await page.getByRole('button', { name: 'Check off Tent pegs' }).click();
 	await page.getByRole('button', { name: 'Check off Headlamp' }).click();
 	await expect(page.getByText('2 of 3 done')).toBeVisible();
-	await expect(page.getByRole('status')).toBeHidden();
+	await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden();
 	await expect(page.getByRole('listitem')).toHaveText([/Tent pegs/, /Sleeping bags/, /Headlamp/]);
 	await expect(page.getByRole('button', { name: /\d+ bought/ })).toBeHidden();
 	// Who ticked it is an avatar for the eye and a name for a screen reader.
-	await expect(
-		page.getByRole('button', { name: /^Edit Tent pegs, ticked by Lukas/ })
-	).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Edit Sleeping bags', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Tent pegs ticked by Lukas/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Sleeping bags Edit', exact: true })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Start over' }).click();
 	await expect(page.getByText('0 of 3 done')).toBeVisible();
 	// Start over leaves the screen with the press; focus goes to the first row, not nowhere.
 	await expect(page.getByRole('button', { name: 'Check off Tent pegs' })).toBeFocused();
-	const undo = page.getByRole('status').getByRole('button', { name: 'Undo' });
-	await expect(page.getByRole('status')).toContainText(`${name} started over`);
+	const undo = page.getByRole('button', { name: 'Undo' });
+	await expect(page.getByTestId('said')).toContainText(`${name} started over`);
 	await undo.click();
 	await expect(page.getByText('2 of 3 done')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Put Tent pegs back on the list' })).toBeVisible();
@@ -324,7 +322,7 @@ test('a checklist changes kind both ways, and the confirm says what moves', asyn
 /** Manage lists → tap the list → Delete list, after a confirm that says what goes with it. */
 async function deleteList(page: Page, name: string, says: string) {
 	await page.goto('/shopping/stores');
-	await page.getByRole('button', { name: `Edit ${name}` }).click();
+	await page.getByRole('button', { name: new RegExp(`^${name}.*Edit$`) }).click();
 	await page
 		.getByRole('dialog', { name: 'Edit list' })
 		.getByRole('button', { name: 'Delete list' })
@@ -332,7 +330,7 @@ async function deleteList(page: Page, name: string, says: string) {
 	const confirm = page.getByRole('dialog', { name: 'Delete list' });
 	await expect(confirm).toContainText(says);
 	await confirm.getByRole('button', { name: 'Delete list' }).click();
-	await expect(page.getByRole('button', { name: `Edit ${name}` })).toBeHidden();
+	await expect(page.getByRole('button', { name: new RegExp(`^${name}.*Edit$`) })).toBeHidden();
 }
 
 /* ── The amount anywhere in the line (plan 37) ───────────────────────────── */
@@ -486,7 +484,7 @@ test('"Keep here" keeps a known name on the list the field was on, and it is rem
 	// Typed again, the field moves to the drugstore and says so.
 	await field.fill(name);
 	await expect(page.getByText(`Goes on ${DRUGSTORE}, like last time.`)).toBeVisible();
-	await page.getByRole('button', { name: `Keep on ${GROCERY}` }).click();
+	await page.getByRole('button', { name: `Keep here, on ${GROCERY}` }).click();
 	await expect(page.getByText('like last time')).toBeHidden();
 	await expect(page.getByPlaceholder(`Add to ${GROCERY}…`)).toBeFocused();
 	await page.getByPlaceholder(`Add to ${GROCERY}…`).press('Enter');
@@ -507,7 +505,7 @@ test('Manage lists: tap a list, change its name and icon, and both show', async 
 	const name = fresh('Garden');
 	await page.getByRole('dialog', { name: 'New list' }).getByLabel('Name').fill(name);
 	await page.getByRole('button', { name: 'Create list' }).click();
-	const row = page.getByRole('button', { name: `Edit ${name}` });
+	const row = page.getByRole('button', { name: new RegExp(`^${name}.*Edit$`) });
 	await expect(row).toBeVisible();
 
 	await row.click();
@@ -517,7 +515,7 @@ test('Manage lists: tap a list, change its name and icon, and both show', async 
 	await sheet.getByRole('radio', { name: 'Tent' }).click();
 	await sheet.getByRole('button', { name: 'Save changes' }).click();
 	await expect(sheet).toBeHidden();
-	const edited = page.getByRole('button', { name: `Edit ${renamed}` });
+	const edited = page.getByRole('button', { name: new RegExp(`^${renamed}.*Edit$`) });
 	await expect(edited).toBeVisible();
 	// Focus is back on the row the sheet came from.
 	await expect(edited).toBeFocused();
@@ -562,7 +560,7 @@ test('delete from an opened list goes back to the overview', async ({ page }) =>
 	await expect(card(page, 'Other').getByText(item)).toBeVisible();
 	// Tidy up: the item goes, so "Other" looks as the seed left it.
 	await card(page, 'Other')
-		.getByRole('button', { name: `Edit ${item}` })
+		.getByRole('button', { name: new RegExp(`^${item}.*Edit$`) })
 		.click();
 	await page
 		.getByRole('dialog', { name: 'Edit item' })

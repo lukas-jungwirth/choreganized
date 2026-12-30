@@ -6,6 +6,7 @@
  * a perfectly good sheet.
  */
 import type { ActionResult, SubmitFunction } from '@sveltejs/kit';
+import { announce } from './announce.svelte';
 
 /** The sentence a refusal came with; `fallback` when it brought none. */
 export function failureMessage(result: ActionResult, fallback: string): string;
@@ -16,6 +17,13 @@ export function failureMessage(result: ActionResult, fallback?: string): string 
 }
 
 type Options = {
+	/**
+	 * What a screen reader hears once it worked: the sheet closes, and nothing
+	 * else says so (→ `announce`). `null` where the answer is heard anyway, a new
+	 * page or a line of its own. A function is asked as the form is sent, while
+	 * the thing still has its name; `action` tells two buttons of one form apart.
+	 */
+	said: string | null | ((action: URL) => string | null);
 	/** Said when the action refused without a sentence. */
 	fallback?: string;
 	/** What the action returned. The page is up to date by now. */
@@ -28,15 +36,16 @@ type Options = {
  * keep what was typed, so a refused name can be corrected rather than retyped.
  * A flow with an answer of its own takes `failureMessage` alone.
  */
-export function sheetSubmit({ fallback, onsuccess }: Options = {}) {
+export function sheetSubmit({ said, fallback, onsuccess }: Options) {
 	let busy = $state(false);
 	let error = $state<string | undefined>();
 	let field = $state<string | undefined>();
 
-	const enhance: SubmitFunction = () => {
+	const enhance: SubmitFunction = ({ action }) => {
 		busy = true;
 		error = undefined;
 		field = undefined;
+		const words = typeof said === 'function' ? said(action) : said;
 		return async ({ result, update }) => {
 			await update({ reset: false });
 			busy = false;
@@ -44,6 +53,7 @@ export function sheetSubmit({ fallback, onsuccess }: Options = {}) {
 				error = failureMessage(result, fallback);
 				field = typeof result.data?.field === 'string' ? result.data.field : undefined;
 			} else if (result.type === 'success') {
+				if (words) announce(words);
 				onsuccess?.(result.data ?? {});
 			}
 		};

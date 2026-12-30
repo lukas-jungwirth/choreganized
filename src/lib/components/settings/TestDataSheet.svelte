@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { announceWhen } from '$lib/announce.svelte';
 	import { TAB_ICONS } from '$lib/components/shell/tab-icons';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import { messages } from '$lib/i18n';
@@ -27,6 +28,8 @@
 	let busy = $state(false);
 	let note = $state('');
 	let failed = $state(false);
+
+	announceWhen(() => note);
 
 	const nameOf = (tab: unknown) => (isTabKey(tab) ? m.nav[tab] : t.everything);
 </script>
@@ -94,7 +97,7 @@
 			</li>
 		</ul>
 	</form>
-	<p class="note" class:failed role="status">{note}</p>
+	<p class="note" class:failed>{note}</p>
 </BottomSheet>
 
 <style>

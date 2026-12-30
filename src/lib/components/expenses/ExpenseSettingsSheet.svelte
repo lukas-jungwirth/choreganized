@@ -58,7 +58,7 @@
 	let addingGuest = $state(false);
 	/** The guest whose sheet [G5] is open, by id: their row may change under it. */
 	let guestId = $state<string | null>(null);
-	const submit = sheetSubmit();
+	const submit = sheetSubmit({ said: m.said.saved });
 	let form: HTMLFormElement | undefined = $state();
 
 	const members = $derived(people.filter((person) => person.memberId !== null));

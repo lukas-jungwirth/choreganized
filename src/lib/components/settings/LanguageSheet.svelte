@@ -78,6 +78,7 @@
 					name="locale"
 					value={option}
 					label={LOCALE_NAMES[option]}
+					lang={option}
 					selected={chosen === option}
 					disabled={switching}
 				/>

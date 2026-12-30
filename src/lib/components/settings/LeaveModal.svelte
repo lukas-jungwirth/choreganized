@@ -31,7 +31,7 @@
 	const m = messages();
 
 	// A success is a redirect to onboarding, which the submit follows.
-	const submit = sheetSubmit({ fallback: m.settings.leave.failed });
+	const submit = sheetSubmit({ said: null, fallback: m.settings.leave.failed });
 </script>
 
 {#if mode === 'blocked'}

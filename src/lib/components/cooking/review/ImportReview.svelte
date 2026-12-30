@@ -424,7 +424,7 @@
 		<button
 			type="button"
 			class="name"
-			aria-label={t.editBasics}
+			aria-label="{review.name}. {t.editBasics}"
 			aria-describedby={meta ? 'review-meta' : undefined}
 			onclick={() => (basics = true)}
 		>
@@ -489,7 +489,6 @@
 							name={row.name}
 							note={row.note}
 							amount={m.units.amount(row.quantity, row.unit)}
-							label={t.editIngredient(row.name)}
 							onclick={() => (editing = row.id)}
 						>
 							{#each itemsOn( review, { ingredient: row.id } ).filter((item) => item.level === 'check') as item (item.id)}

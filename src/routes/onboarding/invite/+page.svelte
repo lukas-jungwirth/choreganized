@@ -1,5 +1,6 @@
 <!-- Invite your housemates [5d] — code, link, share, who's in so far. -->
 <script lang="ts">
+	import { announceWhen } from '$lib/announce.svelte';
 	import StepHeader from '$lib/components/onboarding/StepHeader.svelte';
 	import Screen from '$lib/components/shell/Screen.svelte';
 	import Avatar from '$lib/components/ui/Avatar.svelte';
@@ -17,6 +18,7 @@
 
 	// Where the clipboard is blocked, the link is on screen to copy by hand.
 	const clipboard = copier();
+	announceWhen(() => (clipboard.copied ? m.onboarding.invite.copied : null));
 
 	/**
 	 * Web Share opens the OS share sheet (WhatsApp, Signal, AirDrop…) — worth its

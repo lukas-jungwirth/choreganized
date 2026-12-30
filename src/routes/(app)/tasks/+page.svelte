@@ -191,7 +191,7 @@
 						<span>{label}</span>
 					{/if}
 				</h2>
-				<ul class="rows">
+				<ul class="rows" role="list">
 					{#each section.tasks as task (task.id)}
 						<TaskRow
 							{task}

@@ -29,6 +29,7 @@
 	the words turned down. Mounted per opening.
 -->
 <script lang="ts">
+	import { announceWhen } from '$lib/announce.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { messages } from '$lib/i18n';
@@ -118,6 +119,7 @@
 	);
 	/** What a tap on an amount that cannot follow says, until the next tap. */
 	let notice = $state<string | null>(null);
+	announceWhen(() => notice);
 
 	const toks = $derived(tokens(text, known));
 	const byKey = $derived(new Map(targets.map((row) => [row.key, row])));
@@ -171,6 +173,9 @@
 		if (cursor < text.length) out.push({ kind: 'plain', text: text.slice(cursor) });
 		return out;
 	});
+
+	/** What the colour of a word says, in words. */
+	const linkedTo = (link: number) => t.linkedTo(byKey.get(links[link].ingredient)?.name ?? '');
 
 	/** A linked amount as the text shows it for the factor picked. */
 	function shown(written: string): string {
@@ -375,24 +380,31 @@
 					type="button"
 					class="w"
 					class:sel={selected === run.token.start}
+					aria-pressed={selected === run.token.start}
 					onclick={() => tapWord(run.token.start, run.token.end)}>{run.token.text}</button
 				>{:else if run.kind === 'amount'}<button
 					type="button"
 					class="w num"
 					class:sel={selected === run.token.start}
+					aria-pressed={selected === run.token.start}
 					onclick={() => tapAmount(run.token)}>{run.token.text}</button
 				>{:else if run.kind === 'linked'}<button
 					type="button"
 					class="w linked"
 					class:sel={selected === run.start}
+					aria-pressed={selected === run.start}
+					aria-label="{text.slice(run.start, run.end)}, {linkedTo(run.link)}"
 					onclick={() => tapWord(run.start, run.end)}>{text.slice(run.start, run.end)}</button
-				>{:else}<button type="button" class="w amt" onclick={() => toggleAmount(run.link)}
-					>{shown(run.token.text)}</button
+				>{:else}<button
+					type="button"
+					class="w amt"
+					aria-label="{shown(run.token.text)}, {linkedTo(run.link)}"
+					onclick={() => toggleAmount(run.link)}>{shown(run.token.text)}</button
 				>{/if}
 		{/each}
 	</p>
 
-	{#if notice}<p class="notice" role="status">{notice}</p>{/if}
+	{#if notice}<p class="notice">{notice}</p>{/if}
 
 	{#if picking}
 		<div class="picker">

@@ -78,6 +78,12 @@
 	let unit = $state(untrack(() => item?.unit ?? DEFAULT_UNIT));
 	let storeId = $state(untrack(() => (item ? item.storeId : defaultStoreId)));
 	const submit = sheetSubmit({
+		said: (action) =>
+			action.search.endsWith('delete')
+				? m.said.deleted(name.trim())
+				: item
+					? m.said.saved
+					: m.said.added(name.trim()),
 		onsuccess: () => {
 			// Adding is the only path that consumed the quick field's text.
 			if (!item) onadded?.();

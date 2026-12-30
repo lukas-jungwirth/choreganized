@@ -103,7 +103,14 @@
 	let cookId = $state<string | null>(untrack(() => meal?.cook?.id ?? null));
 	let addToList = $state(true);
 	let search = $state('');
-	const submit = sheetSubmit({ onsuccess: () => (open = false) });
+	const submit = sheetSubmit({
+		said: () => m.said.planned(custom ? title.trim() : (selected?.name ?? '')),
+		onsuccess: () => (open = false)
+	});
+	const remove = sheetSubmit({
+		said: () => (meal ? m.said.removed(meal.name) : null),
+		onsuccess: () => (open = false)
+	});
 
 	const weekday = $derived(m.date.weekdayLong(date));
 	const selected = $derived(recipes.find((recipe) => recipe.id === selectedId) ?? null);
@@ -352,9 +359,10 @@
 	</form>
 
 	{#if meal}
-		<form method="POST" action="?/remove" use:enhance={submit.enhance}>
+		<form method="POST" action="?/remove" use:enhance={remove.enhance}>
 			<input type="hidden" name="mealId" value={meal.id} />
-			<button type="submit" class="remove" disabled={submit.busy}>{m.cooking.plan.remove}</button>
+			<button type="submit" class="remove" disabled={remove.busy}>{m.cooking.plan.remove}</button>
+			<FormError message={remove.error} margin="0 4px 12px" />
 		</form>
 	{/if}
 </BottomSheet>

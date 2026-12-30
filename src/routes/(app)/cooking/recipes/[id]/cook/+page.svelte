@@ -21,6 +21,7 @@
 <script lang="ts">
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
+	import { announceChange, announceWhen } from '$lib/announce.svelte';
 	import CookAllIngredients from '$lib/components/cooking/CookAllIngredients.svelte';
 	import CookGetReady from '$lib/components/cooking/CookGetReady.svelte';
 	import CookStepText from '$lib/components/cooking/CookStepText.svelte';
@@ -392,6 +393,24 @@
 		replaceState(url, page.state);
 	}
 
+	// Next and Prev keep the focus on the button, so the new step is read out here
+	// (→ SPEC §4.6): what cook mode is for, with hands and eyes on the pan.
+	announceChange(() =>
+		step
+			? `${m.cooking.cook.step(position, steps.length)}. ${segments.map((part) => part.text).join('')}`
+			: m.cooking.cook.readyTitle
+	);
+
+	// By the timer and not by the ring: a bar's timer, or another recipe's, is up too.
+	announceWhen(
+		() =>
+			cookTimers.all
+				.filter((timer) => timer.phase === 'rang')
+				.map((timer) => m.cooking.cook.barDone(timer.label))
+				.join('. '),
+		{ urgent: true }
+	);
+
 	/** `name` is what the sheet's field held; the chip path never passes one. */
 	function startTimer(seconds: number, name = '') {
 		const timer = cookTimers.start({
@@ -419,9 +438,9 @@
 <main class="cook">
 	<header>
 		<!-- "Lasagne · for 8" on a step [C2]: the count Get ready settled. -->
-		<span class="recipe"
-			>{step && count !== null ? m.cooking.cook.titleFor(recipe.name, count) : recipe.name}</span
-		>
+		<h1 class="recipe">
+			{step && count !== null ? m.cooking.cook.titleFor(recipe.name, count) : recipe.name}
+		</h1>
 		<div class="tools">
 			<!-- Gated as well as the chip, so two timers can never land on the same
 				 step — the second one's Pause and +1:00 would be unreachable. -->
@@ -504,7 +523,7 @@
 						{#if cookTimers.atCap}
 							<p class="note">{m.cooking.cook.timerCapped(TIMERS_MAX)}</p>
 						{:else if cookTimers.lastError}
-							<p class="error">{cookTimers.lastError}</p>
+							<p class="error" role="alert">{cookTimers.lastError}</p>
 						{/if}
 					{/if}
 				{:else}
@@ -613,6 +632,7 @@
 
 	.recipe {
 		min-width: 0;
+		font: inherit;
 		font-size: var(--fs-16);
 		color: var(--cook-muted);
 		overflow-wrap: anywhere;

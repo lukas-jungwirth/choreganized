@@ -208,6 +208,7 @@
 			method="POST"
 			action="?/extractPhotos"
 			enctype="multipart/form-data"
+			inert={extracting}
 			use:enhance={() => aiEnhance('photo')}
 		>
 			<MultiPhotoField bind:files={photos} max={3} />
@@ -232,7 +233,12 @@
 	/>
 	{#if data.aiEnabled}
 		{#if aiError}{@render banner(aiError)}{/if}
-		<form method="POST" action="?/extractText" use:enhance={() => aiEnhance('text')}>
+		<form
+			method="POST"
+			action="?/extractText"
+			inert={extracting}
+			use:enhance={() => aiEnhance('text')}
+		>
 			<textarea
 				name="text"
 				bind:value={pasteValue}
@@ -267,6 +273,7 @@
 		method="POST"
 		action="?/fetch"
 		bind:this={fetchForm}
+		inert={extracting}
 		use:enhance={() => {
 			fetching = true;
 			// With AI it's a model call, not a page load: the cooking loader says so.
@@ -336,7 +343,7 @@
 {/if}
 
 {#snippet banner(message: string)}
-	<div class="banner">
+	<div class="banner" role="alert">
 		<Banner variant="danger" title={message}>
 			{#snippet icon()}<CircleAlert size={20} strokeWidth={2} />{/snippet}
 		</Banner>

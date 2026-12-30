@@ -24,7 +24,7 @@
 
 	let open = $state(true);
 	let name = $state(untrack(() => householdName));
-	const submit = sheetSubmit({ onsuccess: () => (open = false) });
+	const submit = sheetSubmit({ said: m.said.saved, onsuccess: () => (open = false) });
 </script>
 
 <BottomSheet

@@ -14,6 +14,7 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { announceWhen } from '$lib/announce.svelte';
 	import AwayControl from '$lib/components/AwayControl.svelte';
 	import EnablePush from '$lib/components/EnablePush.svelte';
 	import HomeIcon from '$lib/components/icons/HomeIcon.svelte';
@@ -221,6 +222,12 @@
 			adminForm.requestSubmit();
 		}
 	}
+
+	// `form` first: the same answer to a second test is said again.
+	announceWhen(() => form && testResult);
+	announceWhen(() =>
+		adminEntered ? m.admin.entered : version.copied ? m.settings.version.copied : null
+	);
 </script>
 
 <svelte:head>
@@ -590,7 +597,7 @@
 	</RowGroup>
 
 	{#if signOutFailed}
-		<p class="result error">{m.settings.signOutFailed}</p>
+		<p class="result error" role="alert">{m.settings.signOutFailed}</p>
 	{/if}
 
 	<!-- At the very bottom, under the ways out: leaving admin mode is the one

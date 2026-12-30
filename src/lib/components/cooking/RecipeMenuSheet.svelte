@@ -19,6 +19,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
+	import { announceWhen } from '$lib/announce.svelte';
 	import AiCookingLoader from '$lib/components/cooking/AiCookingLoader.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import ConfirmModal from '$lib/components/ui/ConfirmModal.svelte';
@@ -50,6 +51,7 @@
 	let open = $state(true);
 	let confirming = $state(false);
 	const clipboard = copier();
+	announceWhen(() => (clipboard.copied ? m.cooking.menu.copied : null));
 	let submitting = $state(false);
 	/** The model is reading the recipe: the cooking loader is up. */
 	let tidying = $state(false);

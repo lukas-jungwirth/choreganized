@@ -52,10 +52,10 @@
 	{#if guest.payments.length === 0}
 		<section class="card settled" data-testid="guest-balance">
 			<span class="check" aria-hidden="true"><Check size={20} strokeWidth={2.4} /></span>
-			<span>
+			<div>
 				<h2 class="settled-title">{g.settled}</h2>
 				<span class="settled-detail">{g.settledDetail}</span>
-			</span>
+			</div>
 		</section>
 	{:else}
 		<section class="card answer" data-testid="guest-balance">

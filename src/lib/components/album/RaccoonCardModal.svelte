@@ -6,11 +6,13 @@
 	met shows as its locked card (open, marked as unmet, in admin mode).
 -->
 <script lang="ts">
+	import { announceChange } from '$lib/announce.svelte';
+	import type { AlbumName } from '$lib/assets/mascot/album';
 	import CenterModal from '$lib/components/ui/CenterModal.svelte';
 	import { messages } from '$lib/i18n';
 	import { swipe } from '$lib/swipe';
 	import type { CalendarDate } from '$lib/utils/dates';
-	import { albumNumber, type AlbumEntry } from '$lib/utils/raccoon-album';
+	import { albumNumber, cardView, type AlbumEntry } from '$lib/utils/raccoon-album';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import RaccoonCard from './RaccoonCard.svelte';
@@ -38,6 +40,15 @@
 	const entry = $derived(entries[index]);
 	const previous = $derived(entries[index - 1] ?? null);
 	const next = $derived(entries[index + 1] ?? null);
+	const previousNumber = $derived(previous ? albumNumber(previous.number) : '');
+	const nextNumber = $derived(next ? albumNumber(next.number) : '');
+
+	// The card changes in place, under a button that keeps the focus.
+	announceChange(() =>
+		cardView(sightings.has(entry.name), reveal) === 'locked'
+			? m.album.locked.title
+			: m.raccoons[entry.name as AlbumName].name
+	);
 </script>
 
 <CenterModal bind:open {onclose} label={m.album.title} bare>
@@ -57,20 +68,20 @@
 		<button
 			type="button"
 			disabled={!previous}
-			aria-label={m.album.previous}
+			aria-label={m.album.previous(previousNumber)}
 			onclick={() => onmove(index - 1)}
 		>
 			<ChevronLeft size={16} strokeWidth={2.4} aria-hidden="true" />
-			{previous ? albumNumber(previous.number) : ''}
+			{previousNumber}
 		</button>
 		<button type="button" class="close" onclick={() => (open = false)}>{m.album.close}</button>
 		<button
 			type="button"
 			disabled={!next}
-			aria-label={m.album.next}
+			aria-label={m.album.next(nextNumber)}
 			onclick={() => onmove(index + 1)}
 		>
-			{next ? albumNumber(next.number) : ''}
+			{nextNumber}
 			<ChevronRight size={16} strokeWidth={2.4} aria-hidden="true" />
 		</button>
 	</nav>

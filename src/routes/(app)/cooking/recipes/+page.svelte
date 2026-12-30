@@ -12,6 +12,7 @@
 	Filter sheet needs JavaScript; everything it can set, a URL can say.
 -->
 <script lang="ts">
+	import { announceChange } from '$lib/announce.svelte';
 	import AddRecipeSheet from '$lib/components/cooking/AddRecipeSheet.svelte';
 	import RecipeCard from '$lib/components/cooking/RecipeCard.svelte';
 	import RecipeFilterSheet from '$lib/components/cooking/RecipeFilterSheet.svelte';
@@ -112,6 +113,17 @@
 	function quickIcon(atom: FilterAtom) {
 		return ICONS[atom.group as keyof typeof ICONS];
 	}
+
+	// Typing and tapping a filter change the grid, and the focus stays where it is.
+	announceChange(() =>
+		data.recipes.length === 0 && atoms.length === 0 && data.search
+			? m.cooking.filters.noMatch(data.search)
+			: data.recipes.length === 0 && narrowed
+				? m.cooking.filters.noneTitle
+				: narrowed
+					? m.cooking.filters.count(data.recipes.length, data.total)
+					: m.cooking.recipes.saved(data.total)
+	);
 </script>
 
 <svelte:head>

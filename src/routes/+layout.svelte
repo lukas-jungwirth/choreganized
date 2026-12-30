@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { page } from '$app/state';
+	import LiveRegion from '$lib/components/ui/LiveRegion.svelte';
 	import { messages, setI18nContext } from '$lib/i18n';
 	import { install } from '$lib/install.svelte';
 	import { themeColor } from '$lib/theme';
@@ -48,7 +49,7 @@
 	 * app.html deliberately declare none (→ app.html), where the favicon and
 	 * manifest links live.
 	 */
-	const cookMode = $derived(page.route.id?.endsWith('/cook') ?? false);
+	const cookMode = $derived(!page.error && (page.route.id?.endsWith('/cook') ?? false));
 
 	/**
 	 * Keep `<html data-theme>` in step after the first paint.
@@ -90,4 +91,6 @@
 	<meta name="description" content={m.meta.description} />
 </svelte:head>
 
+<!-- First, so that a sheet the page opens with comes after it and speaks. -->
+<LiveRegion />
 {@render children()}

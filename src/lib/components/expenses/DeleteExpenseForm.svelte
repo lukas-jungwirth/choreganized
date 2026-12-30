@@ -8,19 +8,22 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { announce } from '$lib/announce.svelte';
 	import Trash from '@lucide/svelte/icons/trash-2';
 	import { messages } from '$lib/i18n';
 
 	type Props = {
 		id: string;
 		label: string;
+		/** What is deleted, for the screen reader's "Rent deleted." */
+		name: string;
 		/** The delete went through; the screen moves on. Without it, the page reloads. */
 		ondeleted?: (id: string) => void;
 		/** Close the sheet this sits in. */
 		ondone: () => void;
 	};
 
-	let { id, label, ondeleted, ondone }: Props = $props();
+	let { id, label, name, ondeleted, ondone }: Props = $props();
 
 	const m = messages();
 	let deleting = $state(false);
@@ -40,6 +43,7 @@
 			// Answered, but nothing went: someone else deleted it in the meantime.
 			if (result.type === 'success' && !gone) error = m.expenses.errors.notFound;
 			if (!gone) return;
+			announce(m.said.deleted(name));
 			ondeleted?.(id);
 			ondone();
 		};

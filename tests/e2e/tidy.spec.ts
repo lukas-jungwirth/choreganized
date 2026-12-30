@@ -131,13 +131,13 @@ test.describe('with a provider set up', () => {
 		// The review speaks of a tidy, never of a page.
 		await expect(page.getByText('Tidied up automatically')).toBeVisible();
 		await expect(page.getByText('Tidied with AI. Nothing changes until you save.')).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Edit Hackfleisch' })).toContainText(
+		await expect(page.getByRole('button', { name: /^Hackfleisch.*Edit$/ })).toContainText(
 			'gemischtes'
 		);
 
 		// A reload keeps the tidy.
 		await page.reload();
-		await expect(page.getByRole('button', { name: 'Edit Hackfleisch' })).toBeVisible();
+		await expect(page.getByRole('button', { name: /^Hackfleisch.*Edit$/ })).toBeVisible();
 
 		await page.getByRole('button', { name: 'Save changes', exact: true }).click();
 		await expect(page).toHaveURL(new RegExp(`/cooking/recipes/${id}$`));

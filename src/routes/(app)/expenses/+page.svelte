@@ -167,7 +167,7 @@
 	{#each days as day (day.date)}
 		<section class="day">
 			<h3 class="day-label">{m.date.dayLabel(day.date, data.today)}</h3>
-			<ul class="rows">
+			<ul class="rows" role="list">
 				{#each day.items as item (item.id)}
 					<ExpenseRow
 						{item}

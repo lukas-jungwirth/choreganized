@@ -11,6 +11,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { ModalDialog } from './dialog.svelte';
+	import LiveRegion from './LiveRegion.svelte';
 
 	type Props = {
 		/** As on BottomSheet: bind it, or mount the modal to be open. */
@@ -55,7 +56,10 @@
 	aria-label={label}
 >
 	{#if open}
-		<div class="panel" class:bare>{@render children()}</div>
+		<div class="panel" class:bare>
+			{@render children()}
+			<LiveRegion />
+		</div>
 	{/if}
 </dialog>
 

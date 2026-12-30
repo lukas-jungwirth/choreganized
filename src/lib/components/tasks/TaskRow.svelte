@@ -63,6 +63,10 @@
 		return task.createdByName ? m.tasks.row.addedBy(task.createdByName) : null;
 	});
 
+	const turn = $derived(
+		m.task.turnLabel(task.assignee?.displayName ?? null, task.assignee?.id === currentMemberId)
+	);
+
 	const meta = $derived(detail ? `${repeat} · ${detail}` : repeat);
 
 	/** Whose turn it is, and which mornings they were nudged [4a]. */
@@ -123,12 +127,7 @@
 					</button>
 				</form>
 
-				<button
-					type="button"
-					class="body"
-					onclick={onopen}
-					aria-label={m.tasks.row.open(task.name)}
-				>
+				<button type="button" class="body" onclick={onopen}>
 					<span class="name">{task.name}</span>
 					<span class="meta" class:danger={overdue} class:due={dueToday}>
 						{#if overdue}
@@ -138,6 +137,8 @@
 						{/if}
 						{meta}
 					</span>
+					<!-- The avatar beside it, in words. -->
+					<span class="sr-only">{turn}</span>
 				</button>
 
 				<span class="trailing">

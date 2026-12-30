@@ -54,7 +54,7 @@ test('open a recipe and step through cook mode', async ({ page }) => {
 	await page.getByRole('link', { name: 'Cook', exact: true }).click();
 	await expect(page).toHaveURL(/\/cook$/);
 	// Get ready comes first (→ plan 47); Start cooking is step 1.
-	await expect(page.getByRole('heading', { name: 'Get ready', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Get ready', level: 2 })).toBeVisible();
 	await page.getByRole('button', { name: 'Start cooking' }).click();
 	await expect(page.getByText(/^Step 1 of \d+$/)).toBeVisible();
 	await expect(page).toHaveURL(/\/cook\?step=1$/);
@@ -200,8 +200,8 @@ test('a counting word belongs to the amount, in the list and in the step', async
 	await add.fill('20 dag Butter');
 	await add.press('Enter');
 	// The row shows what the line was read as, before anything is saved.
-	await expect(page.getByRole('button', { name: '2 Zehen Knoblauch, edit' })).toBeVisible();
-	await expect(page.getByRole('button', { name: '200 g Butter, edit' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Knoblauch 2 Zehen Edit' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Butter 200 g Edit' })).toBeVisible();
 	await page.getByLabel('Step 1', { exact: true }).fill('2 Zehen Knoblauch fein hacken.');
 	await page.getByRole('button', { name: 'Save recipe' }).click();
 	await expect(page.getByRole('heading', { name: 'E2E Knoblauchbrot', level: 1 })).toBeVisible();
@@ -218,7 +218,7 @@ test('a counting word belongs to the amount, in the list and in the step', async
 
 	// Editing shows the same row again.
 	await page.goto(page.url().replace(/\?serves=4$/, '/edit'));
-	await expect(page.getByRole('button', { name: '2 Zehen Knoblauch, edit' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Knoblauch 2 Zehen Edit' })).toBeVisible();
 });
 
 test('cooking for more people rewrites the amounts a step names, and nothing else', async ({
@@ -373,7 +373,7 @@ test('a recipe built in the editor: parts, a tapped link, an amount that follows
 	await page.getByLabel('Name of the part').fill('Béchamel');
 	await page.getByRole('button', { name: 'Add', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Béchamel', level: 3 })).toBeVisible();
-	await expect(page.getByRole('button', { name: '1 Zwiebel, edit' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Zwiebel 1 Edit' })).toBeVisible();
 	const bechamel = page.getByRole('textbox', { name: 'Add an ingredient to Béchamel' });
 	await bechamel.fill('30 g Butter');
 	await bechamel.press('Enter');
@@ -408,7 +408,10 @@ test('a recipe built in the editor: parts, a tapped link, an amount that follows
 	await expect(sheet.locator('.words')).toContainText('400 g Karotten');
 	// Tapping the amount in the text keeps it as written; tapped again, it asks
 	// which ingredient it belongs to, the step's own first.
-	await sheet.locator('.words').getByRole('button', { name: '400 g', exact: true }).click();
+	await sheet
+		.locator('.words')
+		.getByRole('button', { name: '400 g, linked to Karotten', exact: true })
+		.click();
 	await expect(sheet).toContainText('200 g stays as written');
 	await expect(sheet.locator('.words')).toContainText('200 g Karotten');
 	await sheet.locator('.words').getByRole('button', { name: '200 g', exact: true }).click();
@@ -484,7 +487,7 @@ test('the editor: parts made and dissolved on purpose, the only step kept, ➕ o
 	await expect(sheet.getByRole('textbox', { name: 'Number' })).toHaveValue('200');
 	await expect(sheet.getByRole('button', { name: 'Remove ingredient' })).toHaveCount(0);
 	await sheet.getByRole('button', { name: 'Add', exact: true }).click();
-	await expect(page.getByRole('button', { name: '200 g Mehl, edit' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Mehl 200 g Edit' })).toBeVisible();
 	await expect(add).toHaveValue('');
 	// Opened empty and closed again, it adds nothing.
 	await page.getByRole('button', { name: 'Add an ingredient in detail' }).click();
@@ -536,7 +539,7 @@ test('the editor: parts made and dissolved on purpose, the only step kept, ➕ o
 	await expect(page.getByRole('button', { name: 'Dissolve part' })).toBeFocused();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { level: 3 })).toHaveCount(0);
-	await expect(page.getByRole('button', { name: '2 Eier, edit' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Eier 2 Edit' })).toBeVisible();
 	await expect(page.getByLabel('Step 2', { exact: true })).toHaveValue('Eier verquirlen.');
 
 	// Deleting down to one step leaves that one without a Delete.
@@ -578,7 +581,7 @@ test('an ingredient dragged by its grip lands in another part, and is saved ther
 	// The list has made room (the gap is a hidden row, so it is counted in the DOM, not by role).
 	await carry(page, from, to, () => expect(part.locator('li')).toHaveCount(2));
 
-	await expect(part.getByRole('button', { name: '1 Prise Muskat, edit' })).toBeVisible();
+	await expect(part.getByRole('button', { name: 'Muskat 1 Prise Edit' })).toBeVisible();
 	await expect(page.getByRole('list', { name: 'Ingredients' }).getByRole('listitem')).toHaveCount(
 		1
 	);
@@ -603,12 +606,12 @@ test('the amount is a number and a unit; your own unit is the household’s (pla
 	await add.press('Enter');
 	await add.fill('1 Karotte, in Scheiben geschnitten');
 	await add.press('Enter');
-	await expect(page.getByRole('button', { name: '2 Kugel Mozzarella, edit' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Kugel Mozzarella 2 Edit' })).toBeVisible();
 	await expect(
-		page.getByRole('button', { name: '1 Karotte in Scheiben geschnitten, edit' })
+		page.getByRole('button', { name: 'Karotte 1 in Scheiben geschnitten Edit' })
 	).toBeVisible();
 
-	await page.getByRole('button', { name: '2 Kugel Mozzarella, edit' }).click();
+	await page.getByRole('button', { name: 'Kugel Mozzarella 2 Edit' }).click();
 	const sheet = page.getByRole('dialog');
 	await sheet.getByLabel(/^Name/).fill('Mozzarella');
 	// Numbers only: letters are refused as they are typed.
@@ -630,7 +633,7 @@ test('the amount is a number and a unit; your own unit is the household’s (pla
 	await expect(panel).toHaveCount(0);
 	await expect(sheet.getByRole('button', { name: 'Unit: Kugel' })).toBeVisible();
 	await sheet.getByRole('button', { name: 'Done' }).click();
-	await expect(page.getByRole('button', { name: '1½ Kugel Mozzarella, edit' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Mozzarella 1½ Kugel Edit' })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Save recipe' }).click();
 	await expect(page.getByRole('heading', { name: 'E2E Caprese', level: 1 })).toBeVisible();
@@ -669,6 +672,7 @@ test('a timer counts on past zero, and is still there after the app was closed (
 	const ring = page.getByRole('timer');
 	await expect(ring).toContainText(/\b0:0\d/);
 	await expect(ring).toContainText(/−0:0\d/, { timeout: 15_000 });
+	await expect(page.getByTestId('said-now').first()).toHaveText('Rice is done');
 	await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
 
 	// Coming back after the alert went out: no machine in memory, and the clock
@@ -682,7 +686,7 @@ test('a timer counts on past zero, and is still there after the app was closed (
 	await page.goto('/cooking/recipes');
 	const dock = page.getByRole('link', { name: /Rice is done/ });
 	await expect(dock).toContainText(/−0:\d\d · Rice is done/);
-	await page.getByRole('button', { name: 'Stop this timer' }).click();
+	await page.getByRole('button', { name: 'Stop Rice' }).click();
 	await expect(dock).toHaveCount(0);
 
 	await page.reload();
@@ -705,7 +709,7 @@ test('tapping a finished timer’s bar goes to look at it, and doesn’t stop it
 	});
 	// On Get ready, which is no step: the timer is a bar, and it leads to its step.
 	await page.reload();
-	await expect(page.getByRole('heading', { name: 'Get ready', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Get ready', level: 2 })).toBeVisible();
 
 	await page.getByRole('button', { name: /Rice is done/ }).click({ timeout: 15_000 });
 
@@ -947,9 +951,9 @@ test('Get ready keeps its ticks, sets the count, and the steps show what they ne
 	await page.getByRole('link', { name: 'Cook', exact: true }).click();
 
 	// Every ingredient under its part, with its note, tickable.
-	await expect(page.getByRole('heading', { name: 'Get ready', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Get ready', level: 2 })).toBeVisible();
 	for (const part of ['Bolognese', 'Béchamel', 'Schichten']) {
-		await expect(page.getByRole('heading', { name: part, level: 2 })).toBeVisible();
+		await expect(page.getByRole('heading', { name: part, level: 3 })).toBeVisible();
 	}
 	const zwiebel = page.getByRole('button', { name: /^Zwiebel/ });
 	const milch = page.getByRole('button', { name: /^Milch/ });
@@ -1037,7 +1041,7 @@ test('Get ready keeps its ticks, sets the count, and the steps show what they ne
 
 	// The Ingredients tab leads back to Get ready, and Get ready back to the step.
 	await page.getByRole('button', { name: 'Back to Get ready' }).click();
-	await expect(page.getByRole('heading', { name: 'Get ready', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Get ready', level: 2 })).toBeVisible();
 	await page.getByRole('button', { name: 'Back to step 5', exact: true }).click();
 	await expect(page.locator('.eyebrow')).toHaveText('Step 5 of 7 · Béchamel');
 
@@ -1062,8 +1066,8 @@ test('a step read by the matcher lists what it names; one part says no part (pla
 		.first()
 		.click();
 	await page.getByRole('link', { name: 'Cook', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'Get ready', level: 1 })).toBeVisible();
-	await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Get ready', level: 2 })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 3 })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Start cooking' }).click();
 	await expect(page.locator('.eyebrow')).toHaveText(/^Step 1 of \d+$/);
 	await page.getByRole('tab', { name: /^Ingredients/ }).click();

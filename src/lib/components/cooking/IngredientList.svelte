@@ -109,15 +109,11 @@
 				{@const amount = m.units.amount(row.quantity, row.unit)}
 				<li class="row" aria-label={row.name}>
 					<DragGrip label={t.reorder(row.name || t.ingredientSheet.eyebrow)} />
-					<button
-						type="button"
-						class="open"
-						aria-label={t.ingredientRow([amount, row.name, row.note].filter(Boolean).join(' '))}
-						onclick={() => onedit(row.id)}
-					>
+					<button type="button" class="open" onclick={() => onedit(row.id)}>
 						<span class="name">{row.name}</span>
 						{#if amount}<span class="amount">{amount}</span>{/if}
 						{#if row.note}<span class="note">{row.note}</span>{/if}
+						<span class="sr-only">{m.common.edit}</span>
 					</button>
 				</li>
 			{/each}

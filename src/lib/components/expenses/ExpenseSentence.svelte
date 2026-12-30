@@ -12,6 +12,8 @@
 	it is only words.
 -->
 <script lang="ts">
+	import FormError from '$lib/components/ui/FormError.svelte';
+	import { parseAmount } from '$lib/utils/money';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { messages } from '$lib/i18n';
@@ -54,6 +56,14 @@
 
 	const m = messages();
 	const id = $props.id();
+
+	/** Said once the field is left: "0" is on the way to "0.50" while typing. */
+	let left = $state(false);
+	const error = $derived(
+		left && amount.trim() !== '' && parseAmount(amount, currency) === null
+			? m.expenses.errors.amount
+			: undefined
+	);
 
 	const parts = $derived(m.expenses.form.sentence(paidById === me));
 </script>
@@ -108,6 +118,10 @@
 						placeholder="0"
 						size={Math.max(amount.length, 3)}
 						aria-label={m.expenses.form.amount}
+						aria-invalid={error ? 'true' : undefined}
+						aria-describedby={error ? `${id}-error` : undefined}
+						onfocus={() => (left = false)}
+						onblur={() => (left = true)}
 						{autofocus}
 						required
 					/>
@@ -130,6 +144,7 @@
 			{/if}
 		{/each}
 	</p>
+	<FormError message={error} id="{id}-error" margin="10px 0 0" />
 </div>
 
 <style>

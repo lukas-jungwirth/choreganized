@@ -146,34 +146,26 @@
 		{/if}
 	</div>
 
-	<button
-		type="button"
-		class="row"
-		aria-label={t.stepRow.ingredientsLabel(number)}
-		aria-describedby="{uid}-uses"
-		onclick={onlinks}
-	>
-		<span class="key">{t.stepRow.ingredients}</span>
+	<button type="button" class="row" onclick={onlinks}>
+		<span class="key"
+			>{t.stepRow.ingredients}<span class="sr-only"> {t.stepRow.forStep(number)}</span></span
+		>
 		{#if linked.length}
-			<span class="value" id="{uid}-uses">{linked.join(', ')}</span>
+			<span class="value">{linked.join(', ')}</span>
 		{:else}
-			<span class="value none" id="{uid}-uses">{t.stepRow.ingredientsNone}</span>
+			<span class="value none">{t.stepRow.ingredientsNone}</span>
 		{/if}
 		<ChevronRight size={16} strokeWidth={2} class="go" aria-hidden="true" />
 	</button>
 
-	<button
-		type="button"
-		class="row"
-		aria-label={t.stepRow.timerLabel(number)}
-		aria-describedby="{uid}-timer"
-		onclick={ontimer}
-	>
-		<span class="key">{t.stepRow.timer}</span>
+	<button type="button" class="row" onclick={ontimer}>
+		<span class="key"
+			>{t.stepRow.timer}<span class="sr-only"> {t.stepRow.forStep(number)}</span></span
+		>
 		{#if timer}
-			<span class="value" id="{uid}-timer">{timer}</span>
+			<span class="value">{timer}</span>
 		{:else}
-			<span class="value none" id="{uid}-timer">{t.stepRow.timerAdd}</span>
+			<span class="value none">{t.stepRow.timerAdd}</span>
 		{/if}
 		<ChevronRight size={16} strokeWidth={2} class="go" aria-hidden="true" />
 	</button>

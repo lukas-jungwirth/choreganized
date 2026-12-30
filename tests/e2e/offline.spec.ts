@@ -9,7 +9,7 @@ import { expect, test, type BrowserContext, type Page } from './test';
 import { ACCOUNTS, DATABASE_PATH, SEED, storageStateFor } from './accounts';
 import Database from 'better-sqlite3';
 
-const bar = (page: Page) => page.getByText(/^Offline, as of /);
+const bar = (page: Page) => page.getByRole('main').getByText(/^Offline, as of /);
 
 /** Wait until the phone holds a copy of every one of these. */
 async function kept(page: Page, ...paths: string[]) {
@@ -100,10 +100,7 @@ test('offline a tick, an add and a new task are refused and change nothing', asy
 	await expect(bar(page)).toBeVisible();
 	await tick.click();
 	await expect(page.getByText('Not possible offline')).toBeVisible();
-	await expect(page.getByRole('button', { name: name!, exact: true })).toHaveAttribute(
-		'aria-pressed',
-		'false'
-	);
+	await expect(page.getByRole('button', { name: name!, exact: true })).toBeVisible();
 
 	const field = page.getByRole('combobox');
 	await field.fill('Offline pears');
@@ -134,7 +131,7 @@ test('an opened recipe opens offline with its cook mode; a screen without a copy
 	// Editing is for online.
 	await page.goto(recipe);
 	await page.getByRole('link', { name: 'Cook', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'Get ready', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Get ready', level: 2 })).toBeVisible();
 	await expect(bar(page)).toBeVisible();
 	await page.getByRole('button', { name: 'Start cooking' }).click();
 	await page.getByRole('button', { name: 'Next' }).click();

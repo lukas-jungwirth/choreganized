@@ -9,6 +9,7 @@
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { announceWhen } from '$lib/announce.svelte';
 	import googleG from '$lib/assets/google-g.svg';
 	import { emailOtp, signIn } from '$lib/auth-client';
 	import LegalLinks from '$lib/components/legal/LegalLinks.svelte';
@@ -59,6 +60,14 @@
 	}
 
 	const errorMessage = $derived(clientError ?? (data.signInFailed ? m.auth.failed : null));
+
+	/** Which field the message under the form is about, if any. */
+	const aboutEmail = $derived(clientError === m.auth.invalidEmail);
+	const aboutCode = $derived(
+		clientError === m.auth.wrongCode ||
+			clientError === m.auth.codeExpired ||
+			clientError === m.auth.tooManyAttempts
+	);
 
 	type AuthError = { code?: string; status: number; retryAfter?: number };
 
@@ -147,6 +156,9 @@
 		await goto('/', { invalidateAll: true });
 	}
 
+	const sent = $derived((resent ? m.auth.codeResent : m.auth.codeSent)(email, data.codeMinutes));
+	announceWhen(() => (step === 'code' ? sent : null));
+
 	function useDifferentEmail() {
 		step = 'email';
 		code = '';
@@ -188,6 +200,8 @@
 						spellcheck="false"
 						placeholder={m.auth.emailPlaceholder}
 						bind:value={email}
+						aria-invalid={aboutEmail ? 'true' : undefined}
+						aria-describedby={aboutEmail ? 'sign-in-error' : undefined}
 						disabled={pending !== null}
 						required
 					/>
@@ -197,18 +211,15 @@
 				</form>
 			{:else}
 				<form class="email-form" onsubmit={verifyCode} novalidate>
-					<p class="sent" role="status">
-						{resent
-							? m.auth.codeResent(email, data.codeMinutes)
-							: m.auth.codeSent(email, data.codeMinutes)}
-					</p>
+					<p class="sent">{sent}</p>
 					<!-- iOS offers the code above the keyboard; the sixth digit is the tap that signs in. -->
 					<CodeInput
 						label={m.auth.code}
 						name="code"
 						length={CODE_LENGTH}
 						bind:value={code}
-						invalid={clientError === m.auth.wrongCode}
+						invalid={aboutCode}
+						aria-describedby={aboutCode ? 'sign-in-error' : undefined}
 						oncomplete={() => void verifyCode()}
 						disabled={pending !== null}
 						required
@@ -243,7 +254,7 @@
 			{/if}
 
 			{#if errorMessage}
-				<p class="error" role="alert">{errorMessage}</p>
+				<p class="error" id="sign-in-error" role="alert">{errorMessage}</p>
 			{/if}
 
 			<div class="or" aria-hidden="true">

@@ -60,6 +60,7 @@
 
 	/** Both actions retire this sheet: the row it belongs to is about to change. */
 	const submit = sheetSubmit({
+		said: () => (asking === 'remove' ? m.said.removed(member.displayName) : m.said.saved),
 		fallback: m.settings.manage.failed,
 		onsuccess: () => {
 			asking = null;

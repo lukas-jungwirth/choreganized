@@ -107,10 +107,11 @@
 	}
 
 	/** Every action but "done" just closes the sheet and lets the list redraw. */
-	const submit = sheetSubmit({ onsuccess: () => (open = false) });
+	const submit = sheetSubmit({ said: m.said.saved, onsuccess: () => (open = false) });
 
 	/** A rejected delete keeps the question on screen rather than closing as if it had worked. */
 	const remove = sheetSubmit({
+		said: () => m.said.deleted(task.name),
 		onsuccess: () => {
 			confirmOpen = false;
 			open = false;
@@ -280,6 +281,8 @@
 		action="?/delete"
 		fields={{ id: task.id }}
 		enhance={remove.enhance}
+		busy={remove.busy}
+		error={remove.error}
 	>
 		{#snippet icon()}<Trash2 size={26} strokeWidth={1.9} />{/snippet}
 	</ConfirmModal>

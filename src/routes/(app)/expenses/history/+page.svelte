@@ -10,6 +10,7 @@
 	A month or less is grouped by day; anything longer by month, paged by rows.
 -->
 <script lang="ts">
+	import { announceChange } from '$lib/announce.svelte';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
 	import Check from '@lucide/svelte/icons/check';
@@ -218,6 +219,9 @@
 		if (start || end) apply({ time: 'custom', start: start || null, end: end || null });
 	}
 
+	// Typing and tapping a filter change the list, and the focus stays where it is.
+	announceChange(() => (data.count === 0 ? h.empty : counted));
+
 	const olderHref = $derived(data.older ? hrefFor({}, { from: data.older }) : null);
 </script>
 
@@ -331,7 +335,7 @@
 				{/if}
 			</h2>
 		{/if}
-		<ul class="rows">
+		<ul class="rows" role="list">
 			{#each group.items as item (item.id)}
 				<ExpenseRow
 					{item}

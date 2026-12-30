@@ -313,7 +313,7 @@
 						</span>
 					</button>
 					{#if showBought}
-						<ul class="rows" id="{bodyId}-bought">
+						<ul class="rows" role="list" id="{bodyId}-bought">
 							{#each group.bought as item (item.id)}
 								<ShoppingRow {item} checked toggle={toggle(item)} onedit={() => onedit(item)} />
 							{/each}

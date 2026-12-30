@@ -14,6 +14,7 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { announce } from '$lib/announce.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import DateField from '$lib/components/ui/DateField.svelte';
 	import RichText from '$lib/components/ui/RichText.svelte';
@@ -36,6 +37,7 @@
 	let { today, awayUntil, surface = 'sheet' }: Props = $props();
 
 	const m = messages();
+	const id = $props.id();
 
 	let away = $state(untrack(() => awayUntil !== null && awayUntil >= today));
 	let returnDate = $state(untrack(() => awayUntil ?? addDays(today, DEFAULT_AWAY_DAYS)));
@@ -82,8 +84,9 @@
 	bind:this={form}
 	use:enhance={() => {
 		pausing = true;
-		return async ({ update }) => {
+		return async ({ result, update }) => {
 			await update({ reset: false });
+			if (result.type === 'success') announce(m.said.saved);
 			pausing = false;
 			// A clamped date (or a refusal) means the switch and the column
 			// disagree; the column wins.
@@ -96,11 +99,16 @@
 		<span class="tile" aria-hidden="true"><Volume2 size={19} strokeWidth={1.8} /></span>
 		<div class="copy">
 			<span class="title">{m.away.title}</span>
-			<span class="detail">
+			<span class="detail" id="{id}-detail">
 				<RichText parts={m.away.detail} />
 			</span>
 		</div>
-		<Toggle bind:checked={away} label={m.away.toggle} onchange={onAwayChange} />
+		<Toggle
+			bind:checked={away}
+			label={m.away.toggle}
+			describedby="{id}-detail"
+			onchange={onAwayChange}
+		/>
 	</div>
 
 	<!-- The value the form posts, whether or not the picker is on screen:

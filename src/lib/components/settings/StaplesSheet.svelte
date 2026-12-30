@@ -9,6 +9,7 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { announce } from '$lib/announce.svelte';
 	import SuggestionList from '$lib/components/shopping/SuggestionList.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
@@ -18,6 +19,7 @@
 	import type { Staple } from '$lib/server/services/pantry';
 	import { STAPLES_TYPED_MAX, suggestionKey } from '$lib/utils/shopping';
 	import X from '@lucide/svelte/icons/x';
+	import type { SubmitFunction } from '@sveltejs/kit';
 
 	type Props = {
 		staples: Staple[];
@@ -50,6 +52,14 @@
 	);
 	const anyLearned = $derived(staples.some((staple) => !staple.pinned));
 
+	const removing =
+		(word: string): SubmitFunction =>
+		() =>
+		async ({ result, update }) => {
+			await update({ reset: false });
+			if (result.type === 'success') announce(m.said.removed(word));
+		};
+
 	function take(picked: string) {
 		const before = name.slice(0, name.lastIndexOf(',') + 1);
 		name = (before ? `${before} ` : '') + suggest.pick(picked);
@@ -71,6 +81,7 @@
 					submitting = false;
 					// What was typed while it was on its way stays.
 					if (result.type === 'success' && name === sent) name = '';
+					if (result.type === 'success') announce(m.said.added(sent.trim()));
 					if (result.type === 'failure') {
 						error =
 							typeof result.data?.stapleError === 'string' ? result.data.stapleError : undefined;
@@ -120,7 +131,7 @@
 					<li>
 						<span class="name">{staple.name}</span>
 						{#if !staple.pinned}<span class="learned">{t.learned}</span>{/if}
-						<form method="POST" action="?/removeStaple" use:enhance>
+						<form method="POST" action="?/removeStaple" use:enhance={removing(staple.name)}>
 							<input type="hidden" name="id" value={staple.id} />
 							<button type="submit" class="remove" aria-label={t.remove(staple.name)}>
 								<X size={18} strokeWidth={2.2} aria-hidden="true" />

@@ -251,6 +251,20 @@ export const en = {
 	},
 
 	/* ── The tab bar [02] ──────────────────────────────────────────────────── */
+	/**
+	 * What `announce()` says to a screen reader once something is done and the
+	 * screen only shows it (→ DECISIONS #440). Whole sentences: two can follow.
+	 */
+	said: {
+		saved: 'Saved.',
+		added: (name: string) => `${name} added.`,
+		removed: (name: string) => `${name} removed.`,
+		deleted: (name: string) => `${name} deleted.`,
+		planned: (meal: string) => `${meal} planned.`,
+		movedTo: (task: string, day: string) => `${task} moved to ${day}.`,
+		/** A recurring expense was stopped. */
+		stopped: (expense: string) => `${expense} no longer repeats.`
+	},
 	nav: {
 		home: 'Home',
 		/** The tab is "Lists" since plan 36; the key keeps its old name. */
@@ -510,7 +524,7 @@ export const en = {
 			],
 			/** After that line: keep the field on the list it was on. */
 			keepHere: 'Keep here',
-			keepOn: (list: string) => `Keep on ${list}`,
+			keepOn: (list: string) => `Keep here, on ${list}`,
 			/**
 			 * The chip that shows the amount read from the line (plan 37). A toggle:
 			 * its pressed state says whether it applies.
@@ -627,9 +641,8 @@ export const en = {
 		row: {
 			check: (item: string) => `Check off ${item}`,
 			uncheck: (item: string) => `Put ${item} back on the list`,
-			edit: (item: string) => `Edit ${item}`,
 			/** A ticked checklist row: the avatar on it, in words. */
-			editTicked: (item: string, by: string) => `Edit ${item}, ticked by ${by}`,
+			tickedBy: (name: string) => `ticked by ${name}`,
 			reorder: (item: string) => `Drag to reorder ${item}`
 		},
 
@@ -705,6 +718,7 @@ export const en = {
 			moveDown: (store: string) => `Move ${store} down`,
 			help: 'The overview follows this order, and the add field starts on the first shopping list.',
 			deleteLabel: 'Delete list',
+			deleteFailed: 'The list couldn’t be deleted. Try again.',
 			deleteConfirm: (store: string) => `Delete ${store}?`,
 			deleteMoves: (count: number) =>
 				count === 1
@@ -906,9 +920,7 @@ export const en = {
 			addedBy: (name: string) => `added by ${name}`,
 			/** The tick's label — it says what it will do, and to whose chore. */
 			markDone: (task: string) => `Mark ${task} done`,
-			markDoneFor: (task: string, assignee: string) => `Mark ${task} done (it's ${assignee}'s)`,
-			/** The rest of the card opens the detail sheet [4b]. */
-			open: (task: string) => `Open ${task}`
+			markDoneFor: (task: string, assignee: string) => `Mark ${task} done (it's ${assignee}'s)`
 		},
 
 		/** The detail sheet [4b]. */
@@ -1358,7 +1370,7 @@ export const en = {
 			/** The multi-photo picker on the photo import mode. */
 			addPhotos: 'Add photos',
 			morePhotos: 'Add more',
-			removePhoto: 'Remove photo'
+			removePhoto: (number: number) => `Remove photo ${number}`
 		},
 
 		/** One recipe [7a]. */
@@ -1438,7 +1450,6 @@ export const en = {
 			sourceUrlPlaceholder: 'https://',
 			ingredients: 'Ingredients',
 			/** A row of the list [E1]: tapping it opens the ingredient sheet. */
-			ingredientRow: (line: string) => `${line}, edit`,
 			/** The drag grip beside a row: it moves the row, also into another part. */
 			reorder: (name: string) => `Move ${name}`,
 			/** The add field at the foot of each part [E1]: a whole line, read as you'd write it. */
@@ -1523,10 +1534,10 @@ export const en = {
 			stepRow: {
 				ingredients: 'Ingredients',
 				ingredientsNone: 'Link the words that name them',
-				ingredientsLabel: (index: number) => `Ingredients for step ${index}`,
 				timer: 'Timer',
 				timerAdd: 'Add a timer',
-				timerLabel: (index: number) => `Timer for step ${index}`
+				/** After "Ingredients" and "Timer", for who can't see the step around them. */
+				forStep: (index: number) => `for step ${index}`
 			},
 
 			/** The ⋯ menu on a step. */
@@ -1561,6 +1572,8 @@ export const en = {
 				linkedWords: (words: string) => `“${words}”`,
 				linked: 'Linked in this step',
 				nothing: 'Nothing linked yet. Tap a word in the text.',
+				/** After a coloured word in the text, for who can't see the colour: "mushrooms, linked to Champignons". */
+				linkedTo: (ingredient: string) => `linked to ${ingredient}`,
 				/** A stored link whose words were edited out of the step. */
 				gone: 'no longer in the text',
 				remove: (words: string) => `Remove the link of ${words}`,
@@ -1768,7 +1781,7 @@ export const en = {
 			more: (count: number) => `+${count}`,
 			/** The same count, spelled out for the row's label. */
 			andMore: (count: number) => (count === 1 ? ' and 1 more timer' : ` and ${count} more timers`),
-			dismiss: 'Stop this timer'
+			dismiss: (label: string) => `Stop ${label}`
 		},
 
 		/** Import a recipe from a link [3c as the preview] (→ SPEC §4.7, plan 12). */
@@ -1816,7 +1829,7 @@ export const en = {
 				/** The household's standing line from Settings, shown so it's no surprise. */
 				instructionsHousehold: (instructions: string) => `Always applied: “${instructions}”`,
 				extracting: 'Extracting…',
-				/** Playful lines that cycle on the cooking loader while the model works. */
+				/** Playful lines that cycle on the cooking loader while the model works. The first is said aloud. */
 				loading: [
 					'Reading the recipe…',
 					'Measuring the ingredients…',
@@ -1878,7 +1891,6 @@ export const en = {
 				also: 'Also',
 				editEverything: 'Edit everything',
 				/** A row's or step's button name: tapping it edits that one thing. */
-				editIngredient: (name: string) => `Edit ${name}`,
 				editStep: (number: number) => `Edit step ${number}`,
 				editBasics: 'Edit name, time and servings',
 				/** Under the name, where the AI cleaned the page's title: the title, one tap away. */
@@ -2393,7 +2405,7 @@ export const en = {
 						? `Guest · is owed ${amount}`
 						: 'Guest · settled up',
 			/** Tapping a guest's name or avatar on the balance card opens their sheet [G3]. */
-			open: (name: string) => `${name}, guest: open their page`,
+			open: 'Guest: open their page',
 			/** In Remind's place on a one-person card about a guest [G3]. */
 			page: (name: string) => `${name}’s page`,
 			saveName: 'Save name',
@@ -3331,6 +3343,15 @@ export const en = {
 		}
 	},
 
+	/** The page for an address that leads nowhere, or one that failed (→ `shell/ErrorPage`). */
+	errorPage: {
+		missingTitle: 'This page isn’t there',
+		missingCopy: 'It may have been deleted, or the link is wrong.',
+		brokenTitle: 'Something went wrong',
+		brokenCopy: 'It wasn’t you. Try again in a moment.',
+		retry: 'Try again'
+	},
+
 	errors: {
 		/** Shared by every length-capped field. */
 		keepUnder: (max: number) => `Keep it under ${max} characters.`,
@@ -3539,8 +3560,8 @@ export const en = {
 		adminNote: 'Admin mode: every raccoon is shown, met or not. Your count stays your own.',
 		/** An unmet card's footer in admin mode, where "First met" would go. */
 		revealed: 'Not met yet · shown in admin mode',
-		previous: 'Previous raccoon',
-		next: 'Next raccoon',
+		previous: (number: string) => `Previous raccoon ${number}`,
+		next: (number: string) => `Next raccoon ${number}`,
 		close: 'Close',
 		/** Home's album card, while raccoons wait to be looked at. */
 		home: {
