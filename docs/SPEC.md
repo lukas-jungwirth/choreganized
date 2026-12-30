@@ -107,6 +107,8 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
 
 ### 1.5 Join [5e]
 
+- **Wrong codes run out**: ten in ten minutes per address, then "Too many tries. Wait a few
+  minutes, then try again.", on the link's page too. Right ones never count (DECISIONS #378).
 - Via link `/j/{code}`: public landing shows inviter avatar + "**Lukas** invited you to
   **Sonnengasse 12**", then sign-in, then join.
 - Via code: 6-box code input (letters/digits, dash ignored, case-insensitive).
@@ -118,6 +120,8 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
   server-side too (`household-full`).
 - Invalid/revoked code → inline error, stay on screen.
 - The landing has the same **Privacy · Imprint** pair at the bottom as sign-in (→ §13).
+- Everybody already in the household gets a push, "👋 Eve joined Sonnengasse 12", which opens
+  Members (§7). It has no switch in Settings (DECISIONS #379).
 - **Join household** leads to notifications (§1.5b), then installing the app (§1.5a).
 
 ### 1.5a Install the app (no design frame → [DECISIONS #366](DECISIONS.md))
@@ -1331,7 +1335,8 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
     ordinary editor, as before.
 - **Fetching is guarded** (the server fetches a user-supplied URL): `http(s)` only,
   loopback / private / link-local hosts refused _before any request_ — including an IPv4 one
-  wrapped in IPv6 (`[::ffff:127.0.0.1]`, NAT64, 6to4) — and re-checked on every redirect hop,
+  wrapped in IPv6 (`[::ffff:127.0.0.1]`, NAT64, 6to4) — checked on every redirect hop, as part
+  of the connection itself so a name can't change its answer in between (DECISIONS #377),
   redirects capped (~5), ~10 s timeout, ~3 MB page cap, `text/html` only. The request says
   what it is (a generic `Mozilla/5.0 (compatible; recipe-importer)`, DECISIONS #322): claiming
   to be Chrome is what Cloudflare challenged. Each failure has its

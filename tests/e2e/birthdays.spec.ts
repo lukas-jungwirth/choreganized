@@ -3,7 +3,7 @@
  * them: two share today, a third has tomorrow. Who is told what, and when, is
  * `integration/birthdays.test.ts`; this is that the cards are really there.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { storageStateFor } from './accounts';
 
 test.use({ storageState: storageStateFor('birthdays') });

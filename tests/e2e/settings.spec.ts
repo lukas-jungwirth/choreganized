@@ -2,7 +2,7 @@
  * Settings (→ SPEC §6, §9): the language switch has to change the document,
  * not just the copy, and feedback has to be a receipt (→ DECISIONS #136).
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { SEED } from './accounts';
 
 test.describe('language', () => {

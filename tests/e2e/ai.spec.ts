@@ -7,7 +7,7 @@
  * The household is the shared e2e one, so the connections are removed again
  * afterwards — the other journeys expect AI to be off.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { FAKE_PANCAKE_TEXT } from '../../scripts/fake-ai';
 
 async function openAiSheet(page: Page) {

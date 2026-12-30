@@ -4,7 +4,7 @@
  * the run's afternoon proves the server, the injected script and this worker
  * all keep the same clock.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 test('every part of a run reads the same fixed afternoon', async ({ page }) => {
 	const fixed = Date.parse(process.env.FIXED_CLOCK ?? '');

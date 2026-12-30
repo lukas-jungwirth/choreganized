@@ -5,7 +5,7 @@
  * `setOffline` cuts the service worker off as well as the page, which is what
  * makes this the real thing: nothing but the copies can answer.
  */
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from './test';
 import { ACCOUNTS, DATABASE_PATH, SEED, storageStateFor } from './accounts';
 import Database from 'better-sqlite3';
 
@@ -76,8 +76,10 @@ test('every tab opens offline, says how old it is, and catches up by itself', as
 	await tabs.getByRole('link', { name: /Tasks/ }).click();
 	await expect(page.getByRole('heading', { name: 'Tasks', level: 1 })).toBeVisible();
 
-	// A cold start, the way opening the installed app is one.
-	await page.goto('/shopping');
+	// A cold start, the way opening the installed app is one. The copy is held to the same
+	// policy as the page it was made from.
+	const copy = await page.goto('/shopping');
+	expect(await copy?.headerValue('content-security-policy')).toContain("script-src 'self' 'nonce-");
 	await expect(page.getByRole('heading', { name: 'Lists', level: 1 })).toBeVisible();
 	await expect(bar(page)).toBeVisible();
 

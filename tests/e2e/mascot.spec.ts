@@ -4,7 +4,7 @@
  * reader to read out before the title — and every one has a line under the
  * title (#212).
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 const TABS = ['/shopping', '/cooking', '/tasks', '/tasks/history', '/expenses'];
 

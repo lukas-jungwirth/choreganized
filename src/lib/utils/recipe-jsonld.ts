@@ -11,7 +11,9 @@
  *
  * **Pure on purpose.** No `$lib`, no server imports, no `node:` built-ins — so
  * `node --test` can load it (→ `recipe-jsonld.test.ts`), and so the same mapping
- * runs identically wherever it's called. The caller (→ `server/recipe-import.ts`)
+ * runs identically wherever it's called. The page is anybody's, so every pattern
+ * here takes time in proportion to its text (→ `recipe-html.ts`,
+ * `server/recipe-hostile.test.ts`). The caller (→ `server/recipe-import.ts`)
  * fetches the page, applies the editor's length caps and resolves the image URL;
  * everything here is string-and-JSON work on already-fetched HTML.
  *
@@ -20,6 +22,8 @@
  * on, an unknown shape yields an empty field rather than an error, and ingredient
  * lines are kept as raw text the editor parses the way it parses what you type.
  */
+
+import { jsonLdScripts, replaceTags, stripTags } from './recipe-html';
 
 /** What one page yields — the shape the editor's prefill wants, uncapped. */
 export type RecipeJsonLd = {
@@ -52,16 +56,6 @@ export type RecipeJsonLd = {
 };
 
 /**
- * `<script type="application/ld+json">…</script>` bodies. A script element's
- * content can't contain `</script>` (the HTML tokenizer ends the element there),
- * so a lenient non-greedy match to the first closing tag is safe — no HTML
- * parser needed. `type` may carry other attributes or a charset around it, hence
- * the loose `[^>]*` on either side, and a minifier may have dropped its quotes.
- */
-const LD_SCRIPT =
-	/<script\b[^>]*\btype\s*=\s*(["']?)application\/ld\+json\1[^>]*>([\s\S]*?)<\/script>/gi;
-
-/**
  * The page's `Recipe`, mapped — or null. When a page describes several (a
  * teaser in the header, the real one in the article; a list of related
  * recipes), the one with the most ingredients and steps wins, the first among
@@ -70,10 +64,10 @@ const LD_SCRIPT =
 export function parseRecipeJsonLd(html: string): RecipeJsonLd | null {
 	let best: RecipeJsonLd | null = null;
 
-	for (const body of jsonLdBlocks(html)) {
+	for (const body of jsonLdScripts(html)) {
 		let data: unknown;
 		try {
-			data = JSON.parse(body);
+			data = JSON.parse(stripCdata(body));
 		} catch {
 			// One block with a stray comma or an unescaped quote must not sink the
 			// rest of the page — the real Recipe is often in the next block.
@@ -112,15 +106,6 @@ export function isBlobCard(card: Pick<RecipeJsonLd, 'ingredientLines' | 'steps'>
 
 /** Longer than any real ingredient line, shorter than any recipe. */
 const BLOB_LINE_CHARS = 200;
-
-function* jsonLdBlocks(html: string): Generator<string> {
-	// A fresh index each call — the regex is a module-level (stateful) `g` regex.
-	LD_SCRIPT.lastIndex = 0;
-	let match: RegExpExecArray | null;
-	while ((match = LD_SCRIPT.exec(html))) {
-		yield stripCdata(match[2]);
-	}
-}
 
 /** Some CMSs wrap the JSON in a CDATA section; JSON.parse chokes on the guard. */
 function stripCdata(body: string): string {
@@ -247,7 +232,7 @@ function wordsDurationToMinutes(value: string | null): number | null {
 	if (!value) return null;
 	let total = 0;
 	let read = false;
-	for (const [, amount, unit] of value.matchAll(DURATION_WORD)) {
+	for (const [, amount, unit] of value.slice(0, DURATION_MAX).matchAll(DURATION_WORD)) {
 		const number = Number(amount.replace(',', '.'));
 		total += /^(?:h|hours?|hrs?|std|stunden?)/i.test(unit) ? number * 60 : number;
 		read = true;
@@ -255,6 +240,9 @@ function wordsDurationToMinutes(value: string | null): number | null {
 	const minutes = Math.round(total);
 	return read && minutes > 0 ? minutes : null;
 }
+
+/** Much longer than a time in words. A number of a million digits is no time. */
+const DURATION_MAX = 200;
 
 const DURATION_WORD =
 	/(\d+(?:[.,]\d+)?)\s*(hours?|hrs?|h|stunden?|std|minutes?|mins?|minuten?|m)\b\.?/gi;
@@ -342,7 +330,7 @@ function isFragment(line: string): boolean {
 }
 
 function collectSteps(value: unknown, into: SectionedText[], section: string | null): void {
-	if (value == null) return;
+	if (value == null || into.length >= MAX_ROWS) return;
 
 	if (typeof value === 'string') {
 		// A single string is often the whole method with the steps on their own
@@ -350,9 +338,10 @@ function collectSteps(value: unknown, into: SectionedText[], section: string | n
 		// isn't one giant step. (A HowToStep's own text, by contrast, has its
 		// newlines collapsed by `cleanText` and stays one step.)
 		let pending = '';
-		for (const part of value.replace(BLOCK_BREAK, '\n').split(/\r?\n+/)) {
+		for (const part of replaceTags(value, BLOCK_BREAK, '\n').split(/\r?\n+/)) {
 			const text = cleanText(part);
 			if (!text) continue;
+			if (into.length >= MAX_ROWS || pending.length > MAX_ROW_CHARS) break;
 			// A step may list its ingredients on lines of their own before the instruction;
 			// those fragments belong to the step that follows, not to steps of their own.
 			pending = pending ? `${pending} ${text}` : text;
@@ -401,7 +390,11 @@ function stepText(value: unknown): string | null {
 		.map((one) => asString(one)?.trim())
 		.filter((one): one is string => Boolean(one));
 	if (pieces.length === 0) return null;
-	return pieces.reduce((text, piece) => `${text}${/[.!?:;]$/.test(text) ? ' ' : ', '}${piece}`);
+	return pieces
+		.map(
+			(piece, at) => (at === 0 ? '' : /[.!?:;]/.test(pieces[at - 1].at(-1)!) ? ' ' : ', ') + piece
+		)
+		.join('');
 }
 
 /**
@@ -417,11 +410,11 @@ export function tidySteps(steps: (string | SectionedText)[]): {
 	steps: string[];
 	sections: (string | null)[];
 } {
-	const rows = steps
-		.map((one) => (typeof one === 'string' ? { text: one, section: null } : one))
-		.map((one) => ({
-			text: stripTemplateLeftovers(one.text.replace(STEP_NUMBER, '')).trim(),
-			section: one.section
+	const given = steps.map((one) => (typeof one === 'string' ? { text: one, section: null } : one));
+	const rows = withinReason(given.map((one) => one.text))
+		.map((text, at) => ({
+			text: stripTemplateLeftovers(text.replace(STEP_NUMBER, '')).trim(),
+			section: given[at].section
 		}))
 		.filter((one) => one.text);
 
@@ -449,6 +442,28 @@ export function tidySteps(steps: (string | SectionedText)[]): {
 		steps: tidy.map((row) => row.text),
 		sections: loneSectionOff(tidy.map((row) => row.section))
 	};
+}
+
+/**
+ * What a card may hold. The import keeps 60 ingredients and 40 steps of 600 characters
+ * (→ `recipes.ts`), and the longest method of our real pages has 5,800 characters. The
+ * checks that follow compare every sentence with every other, so a card can't be endless.
+ */
+const MAX_ROWS = 500;
+const MAX_ROW_CHARS = 5000;
+const MAX_CARD_CHARS = 30_000;
+
+/** The rows from the top, up to those limits. */
+function withinReason(rows: string[]): string[] {
+	const kept: string[] = [];
+	let left = MAX_CARD_CHARS;
+	for (const row of rows.slice(0, MAX_ROWS)) {
+		if (left <= 0) break;
+		const text = row.slice(0, Math.min(MAX_ROW_CHARS, left));
+		left -= text.length;
+		kept.push(text);
+	}
+	return kept;
 }
 
 /** "1. ", "2) ", "Schritt 3:", "Step 4 –" — a list's numbering, not the instruction. */
@@ -481,11 +496,12 @@ const TITLE_MAX_WORDS = 4;
  */
 export function stripTemplateLeftovers(text: string): string {
 	return text
-		.replace(/\{\{\s*\w+\(([^)]*)\)\s*\}\}/g, (_, args: string) => {
+		.replace(/\{\{\s*\w+\(([^){]*)\)\s*\}\}/g, (_, args: string) => {
 			const quoted = [...args.matchAll(/["']([^"']*)["']/g)].map((match) => match[1]);
 			return quoted.at(-1) ?? '';
 		})
-		.replace(/\s*\[[^\]|]*\|[^\]]*\]/g, '')
+		.replace(/\s+/g, ' ')
+		.replace(/ ?\[[^[\]|]*\|[^[\]]*\]/g, '')
 		.replace(/(\p{L})\*+/gu, '$1')
 		.replace(/\s{2,}/g, ' ');
 }
@@ -507,14 +523,20 @@ export function tidyIngredients(lines: string[]): {
 	const tidy: string[] = [];
 	const sections: (string | null)[] = [];
 	let section: string | null = null;
-	const shoutedLines = lines.filter(isShouted).length;
+	const rows = withinReason(lines);
+	const shoutedLines = rows.filter(isShouted).length;
 
-	for (let at = 0; at < lines.length; at++) {
-		let line = lines[at];
+	for (let at = 0; at < rows.length; at++) {
+		let line = rows[at];
 		// Only when the next line closes it: a bracket a site simply never closed
 		// must not swallow the rest of the list.
-		while (unclosed(line) && at + 1 < lines.length && lines[at + 1].includes(')')) {
-			const next = lines[++at];
+		while (
+			line.length < MAX_ROW_CHARS &&
+			unclosed(line) &&
+			at + 1 < rows.length &&
+			rows[at + 1].includes(')')
+		) {
+			const next = rows[++at];
 			// A decimal comma has no space after it; a list comma does.
 			line = /\d$/.test(line) && /^\d/.test(next) ? `${line},${next}` : `${line}, ${next}`;
 		}
@@ -576,7 +598,8 @@ export function tidyIngredientLine(line: string): string {
 			.replace(/\s*\(\s*\)/g, '')
 			.trim();
 	}
-	return text.replace(/\s*\(\s*,\s*(.*)\)$/, ', $1').trim();
+	// Asked first: without the bracket at the end, the pattern would try from every "(,".
+	return text.endsWith(')') ? text.replace(/\s*\(\s*,\s*(.*)\)$/, ', $1').trim() : text;
 }
 
 /**
@@ -588,6 +611,7 @@ export function tidyIngredientLine(line: string): string {
  */
 export function sectionName(raw: string): string | null {
 	let name = cleanText(raw)
+		.slice(0, SECTION_RAW_MAX)
 		.replace(/\s*:\s*$/, '')
 		.replace(/\s*:\s*/g, ' ');
 	const letters = name.replace(/[^\p{L}]/gu, '');
@@ -605,6 +629,8 @@ export function sectionName(raw: string): string | null {
 
 /** As `recipe_ingredients.section` caps it (→ plan 43). */
 const SECTION_MAX = 40;
+/** …and what is read of a longer one, which may still have a remark to drop. */
+const SECTION_RAW_MAX = 400;
 
 const GENERIC_HEADING =
 	/^(?:zutaten|zubereitung|anleitung|so geht'?s|ingredients?|instructions?|method|directions?|steps?|preparation)$/i;
@@ -653,11 +679,6 @@ function cleanText(raw: string): string {
 	return decodeEntities(decodeEntities(stripTags(raw)))
 		.replace(/\s+/g, ' ')
 		.trim();
-}
-
-/** `<br>`, stray `<a>` and the like a site left in an instruction's `text`. */
-function stripTags(raw: string): string {
-	return raw.replace(/<[^>]*>/g, ' ');
 }
 
 /**

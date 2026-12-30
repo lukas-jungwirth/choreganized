@@ -86,6 +86,15 @@ title shows the result before Lukas merges. A merge to `main` whose version alre
 (docs only) tags nothing. The test environment shows the upcoming number (`0.4.0+abc1234`)
 before it is released; the dev server says `0.4.0-dev`.
 
+**The audit** (DECISIONS #374). `npm run check:audit`, in CI's static job, prints a warning for
+every high or critical advisory in what production installs. It never fails the job. To clear one:
+`npm audit fix` (never `--force`), then the whole gate. If it can't reach the app, add it to
+`ACCEPTED` in `scripts/check-audit.ts` with the reason.
+
+**The workflows' actions** (DECISIONS #380) are pinned to a commit with the version as a comment.
+To raise one: `gh api repos/<owner>/<action>/commits/<tag> --jq .sha`, then the same commit in every
+workflow that uses it.
+
 **The agent lane** (→ [plan 18](plans/18-agent-build.md), DECISIONS #143,
 [plan 26](plans/26-agent-reproduce-review.md), DECISIONS #164). Triage runs as three jobs, and
 the agent decides while the workflow acts:
@@ -222,6 +231,9 @@ birthday today and a third's tomorrow (→ SPEC §15); `e2e/birthdays.spec.ts`
 only reads it. No screenshot has a
 running timer: `settle` waits for an idle network and timed out with a ring running. Tests are
 serial (`workers: 1`) because they share a server and, within `e2e`, a household.
+
+Specs import `test` and `expect` from `tests/e2e/test.ts`, not from `@playwright/test`: it also
+fails a test whose pages were refused something by the content security policy (DECISIONS #375).
 
 Find things the way a user does — `getByRole`, `getByLabel`, `getByPlaceholder` — with the
 English copy from `en.ts`. A test that switches language switches it back in a `finally`. The

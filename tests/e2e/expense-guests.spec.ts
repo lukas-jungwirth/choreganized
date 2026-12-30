@@ -10,7 +10,7 @@
  * other journeys read is the one they expect.
  */
 import Database from 'better-sqlite3';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { DATABASE_PATH } from './accounts';
 
 const tag = Date.now().toString(36).slice(-4);

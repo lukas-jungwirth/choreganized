@@ -10,7 +10,7 @@
  * midnight: from 00:00 to 02:00 it might be the midnight raccoon instead.
  */
 import Database from 'better-sqlite3';
-import { expect, request, test, type Browser, type Locator, type Page } from '@playwright/test';
+import { expect, request, test, type Browser, type Locator, type Page } from './test';
 import { DATABASE_PATH } from './accounts';
 
 test.use({ storageState: { cookies: [], origins: [] } });

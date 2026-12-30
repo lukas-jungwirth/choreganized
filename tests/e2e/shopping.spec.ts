@@ -4,7 +4,7 @@
  * folded, an add field that knows which list a thing goes to, and a list you
  * can open by itself.
  */
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Page, type Route } from './test';
 import { SEED, storageStateFor } from './accounts';
 import { at, carry } from './drag';
 

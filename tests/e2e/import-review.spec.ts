@@ -14,7 +14,7 @@
  */
 import Database from 'better-sqlite3';
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { FAKE_PANCAKE_TEXT } from '../../scripts/fake-ai';
 import { ACCOUNTS, DATABASE_PATH } from './accounts';
 

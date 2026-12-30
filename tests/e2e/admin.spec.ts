@@ -5,7 +5,7 @@
  * 404 at /admin, a poke rather than a picker, and a `?raccoon=` the server
  * ignores.
  */
-import { expect, request, test, type Page } from '@playwright/test';
+import { expect, request, test, type Page } from './test';
 
 async function tapVersion(page: Page, times: number) {
 	const version = page.getByRole('button', { name: /^Version/ });

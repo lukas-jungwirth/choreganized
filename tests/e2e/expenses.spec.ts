@@ -8,7 +8,7 @@
  * than assuming one: what is checked is that each step moves it by exactly
  * what that step should.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 /** The balance card's number, in cents, signed: owed is positive. */
 async function balance(page: Page): Promise<number> {
