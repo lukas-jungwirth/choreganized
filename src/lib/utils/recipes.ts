@@ -4,16 +4,14 @@
  * the action's guard are the same number), the plan sheet's payload, and the
  * plain text a shared recipe turns into.
  *
- * `readPlanForm` lives here rather than in either page because **two** routes
- * plan a meal: the week [04] and a recipe's "Add to plan" [7a]. One reader, one
- * set of rules, two thin actions (→ docs/ARCHITECTURE.md "Server patterns").
+ * The two forms themselves are read in `server/recipe-form.ts`.
  */
 import type { Messages } from '$lib/i18n';
-import { clampAmount, parseQuantity, UNIT_WORD_MAX } from './amounts';
-import { isCalendarDate, type CalendarDate } from './dates';
-import { readMealSlot, type MealSlot } from './meals';
-import { readRecipeDiet, readRecipeTags, type RecipeDiet, type RecipeTag } from './recipe-tags';
+import type { CalendarDate } from './dates';
+import type { MealSlot } from './meals';
+import { readRecipeTags, type RecipeDiet, type RecipeTag } from './recipe-tags';
 import type { StepUse } from './step-highlight';
+import { cleanLine } from './text';
 import { MAX_TIMER_SECONDS, MIN_TIMER_SECONDS, TIMER_LABEL_MAX } from './timer-parse';
 
 /* ── Field limits ─────────────────────────────────────────────────────────── */
@@ -51,13 +49,13 @@ export const AMOUNT_PHRASE_MAX = 30;
 export const SOURCE_URL_MAX = 2000;
 
 /**
- * A short free-text field as stored: one line, trimmed, capped, and null when
- * nothing is left. Anything that is not a string is nothing. The form reader
+ * A short free-text field as stored: one clean line (→ `cleanLine`), capped, and
+ * null when nothing is left. Anything that is not a string is nothing. The form reader
  * and the service both run it, the second for callers that are not the form.
  */
 export function cleanText(value: unknown, max: number): string | null {
 	if (typeof value !== 'string') return null;
-	return value.replace(/\s+/g, ' ').trim().slice(0, max).trim() || null;
+	return cleanLine(value).slice(0, max).trim() || null;
 }
 
 /* ── Rendering ────────────────────────────────────────────────────────────── */
@@ -394,81 +392,6 @@ export type RecipeFormField = 'name' | 'photo' | 'sourceUrl';
 export type RecipeFormError = { error: string; field: RecipeFormField };
 
 /**
- * The recipe form's fields, validated. Clamping is the service's business.
- *
- * Takes the catalog because a refusal is copy: the action passes
- * `catalog(event.locals.locale)` so the message comes back in the language the
- * form was filled in (→ `$lib/i18n`).
- */
-export function readRecipeForm(
-	form: FormData,
-	m: Messages
-): { input: RecipeInput } | RecipeFormError {
-	const name = String(form.get('name') ?? '').trim();
-	if (!name) return { error: m.errors.recipes.name, field: 'name' };
-	if (name.length > RECIPE_NAME_MAX) {
-		return { error: m.errors.recipes.nameTooLong(RECIPE_NAME_MAX), field: 'name' };
-	}
-
-	// The link: not posted (a page from before it) leaves it be; empty clears it.
-	const link = form.has('sourceUrl') ? String(form.get('sourceUrl') ?? '').trim() : undefined;
-	const sourceUrl = link ? readSourceUrl(link) : link === undefined ? undefined : null;
-	if (link && !sourceUrl) return { error: m.errors.recipes.sourceUrl, field: 'sourceUrl' };
-
-	// `getAll` preserves DOM order, which is the order the rows were dragged into
-	// — so `sortOrder` is simply the index. Each step renders exactly one text
-	// field, one `stepUses` and one `stepTimer`, so the lists line up position
-	// for position.
-	const uses = form.getAll('stepUses').map(String);
-	const timers = form.getAll('stepTimer').map(String);
-	const stepSections = form.getAll('stepSection');
-	// Plan 43: one note and one part per ingredient row, one part per step, all
-	// hidden and lined up by position like the pins. A form that posts none
-	// (an older page still open) saves none.
-	const notes = form.getAll('ingredientNote');
-	const sections = form.getAll('ingredientSection');
-	// Plan 46: each row as its fields, lined up by position. A page from before
-	// it (still open on a phone) posts typed lines, read as they always were.
-	const names = form.getAll('ingredientName');
-	const quantities = form.getAll('ingredientQuantity');
-	const units = form.getAll('ingredientUnit');
-	const structured = names.length > 0;
-
-	return {
-		input: {
-			name,
-			timeMinutes: readOptionalNumber(form.get('timeMinutes')),
-			servings: readOptionalNumber(form.get('servings')),
-			ingredientLines: structured ? [] : form.getAll('ingredient').map(String),
-			ingredientDetails: structured
-				? undefined
-				: form.getAll('ingredient').map((_, index) => ({
-						note: cleanText(notes[index], INGREDIENT_NOTE_MAX),
-						section: cleanText(sections[index], RECIPE_SECTION_MAX)
-					})),
-			ingredients: structured
-				? names.map((value, index) => ({
-						name: cleanText(value, INGREDIENT_LINE_MAX) ?? '',
-						quantity: readQuantity(quantities[index]),
-						unit: cleanText(units[index], UNIT_WORD_MAX),
-						note: cleanText(notes[index], INGREDIENT_NOTE_MAX),
-						section: cleanText(sections[index], RECIPE_SECTION_MAX)
-					}))
-				: undefined,
-			steps: form.getAll('step').map((text, index) => ({
-				text: String(text),
-				uses: readStepUses(uses[index]),
-				timer: readStepTimer(timers[index]),
-				section: cleanText(stepSections[index], RECIPE_SECTION_MAX)
-			})),
-			tags: readRecipeTags(form.getAll('tag')),
-			diet: readRecipeDiet(form.get('diet')),
-			...(sourceUrl === undefined ? {} : { sourceUrl })
-		}
-	};
-}
-
-/**
  * A step's pinned ingredients, off the hidden field the form keeps beside it:
  * `[{"ingredient":0,"quantity":1.5,"phrase":"Zwiebelwürfel","amountPhrase":null}]`,
  * an empty string for a step that reads its own text.
@@ -478,7 +401,7 @@ export function readRecipeForm(
  * index with an amount is dropped. Clamping the numbers is the service's job,
  * the way it is for every other field here.
  */
-function readStepUses(value: string | undefined): StepInput['uses'] {
+export function readStepUses(value: string | undefined): StepInput['uses'] {
 	if (!value) return null;
 
 	let parsed: unknown;
@@ -540,9 +463,7 @@ export function readStepTimer(value: string | undefined): StepTimer | null {
 		return null;
 	}
 
-	const name =
-		typeof label === 'string' ? label.replace(/\s+/g, ' ').trim().slice(0, TIMER_LABEL_MAX) : '';
-	return { seconds, label: name || null };
+	return { seconds, label: cleanText(label, TIMER_LABEL_MAX) };
 }
 
 /**
@@ -556,23 +477,6 @@ export function readServings(value: unknown): number | null {
 
 	const whole = Math.trunc(Number(value));
 	return Number.isFinite(whole) && whole >= 1 && whole <= RECIPE_SERVINGS_MAX ? whole : null;
-}
-
-/**
- * An ingredient's amount field: a bare amount ("500", "1,5", "½", "1/2"),
- * anything else none. Clamped like every stored amount.
- */
-function readQuantity(value: FormDataEntryValue | undefined): number | null {
-	if (typeof value !== 'string') return null;
-	const read = parseQuantity(value);
-	return read === null ? null : clampAmount(read);
-}
-
-/** Empty means "not stated", which both fields allow; nonsense means the same. */
-function readOptionalNumber(value: FormDataEntryValue | null): number | null {
-	if (typeof value !== 'string' || !value.trim()) return null;
-	const parsed = Number(value);
-	return Number.isFinite(parsed) ? parsed : null;
 }
 
 export type ShareableRecipe = {
@@ -679,40 +583,3 @@ export type PlanMealInput = {
 	/** The sheet's toggle — only meaningful alongside a recipe. */
 	addIngredients: boolean;
 };
-
-/**
- * The sheet posts the chosen recipe's name alongside its id, and this keeps
- * both. It's what makes "a recipe a housemate deleted while the sheet was open
- * becomes the free-text meal it was named after" true rather than aspirational:
- * throwing the title away whenever an id was present left `planMeal` with
- * nothing to write, and it wrote nothing — silently, reported as success.
- */
-
-/**
- * The plan sheet's fields, validated. Ownership of the recipe and the cook is
- * *not* checked here — that's the service's job, because it's the layer that
- * knows the household (→ `services/meals.ts`).
- */
-export function readPlanForm(form: FormData, m: Messages): PlanMealInput | { error: string } {
-	const date = String(form.get('date') ?? '');
-	if (!isCalendarDate(date)) return { error: m.errors.recipes.mealDay };
-
-	const recipeId = String(form.get('recipeId') ?? '') || null;
-	const title = String(form.get('title') ?? '')
-		.trim()
-		.slice(0, MEAL_TITLE_MAX);
-
-	// The sheet offers one or the other; posting neither means nothing was
-	// chosen, which is a question rather than a meal.
-	if (!recipeId && !title) return { error: m.errors.recipes.mealChoice };
-
-	return {
-		date,
-		slot: readMealSlot(form.get('slot')),
-		mealId: String(form.get('mealId') ?? '') || null,
-		recipeId,
-		title: title || null,
-		cookMemberId: String(form.get('cookMemberId') ?? '') || null,
-		addIngredients: form.get('addIngredients') === 'on'
-	};
-}

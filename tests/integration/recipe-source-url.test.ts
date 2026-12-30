@@ -20,7 +20,8 @@ import {
 } from '$lib/server/services/recipes';
 import { keyMaker, postedFields } from '$lib/utils/recipe-editor';
 import { reviewSourceUrl, startReview } from '$lib/utils/recipe-review';
-import { readRecipeForm, type RecipeInput, type RecipePrefill } from '$lib/utils/recipes';
+import { readRecipeForm } from '$lib/server/recipe-form';
+import { type RecipeInput, type RecipePrefill } from '$lib/utils/recipes';
 import { answerFor } from '../../scripts/fake-ai';
 import { makeHousehold } from '../helpers/db';
 

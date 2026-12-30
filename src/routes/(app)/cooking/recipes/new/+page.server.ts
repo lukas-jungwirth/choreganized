@@ -6,6 +6,7 @@
  * time it exists.
  */
 import { redirect } from '@sveltejs/kit';
+import { formAction } from '$lib/server/form';
 import { requireMember } from '$lib/server/guards';
 import { readRecipeSave } from '$lib/server/recipe-actions';
 import { createRecipe } from '$lib/server/services/recipes';
@@ -19,7 +20,7 @@ export const load: PageServerLoad = (event) => {
 };
 
 export const actions: Actions = {
-	save: async (event) => {
+	save: formAction(async (event) => {
 		const { householdId, member } = requireMember(event);
 		const save = await readRecipeSave(event);
 		if (!('input' in save)) return save;
@@ -27,5 +28,5 @@ export const actions: Actions = {
 		const id = createRecipe(householdId, member.id, save.input, save.stored);
 
 		redirect(303, `/cooking/recipes/${id}`);
-	}
+	})
 };

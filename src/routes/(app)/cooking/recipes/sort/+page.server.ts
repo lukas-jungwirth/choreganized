@@ -16,14 +16,15 @@
  */
 import { error, fail, redirect } from '@sveltejs/kit';
 import { catalog } from '$lib/i18n';
+import { formAction, readId, readIds, readNumber, readOneOf } from '$lib/server/form';
 import { requireMember } from '$lib/server/guards';
 import { getAiConnections, isAiEnabled } from '$lib/server/services/ai';
 import { aiImportErrorMessage, suggestRecipeTags } from '$lib/server/services/ai-import';
 import { listUntaggedRecipes, setRecipeTags } from '$lib/server/services/recipes';
 import { guessDiet } from '$lib/utils/diet-guess';
 import {
-	readRecipeDiet,
 	readRecipeTags,
+	RECIPE_DIETS,
 	type RecipeDiet,
 	type RecipeTag
 } from '$lib/utils/recipe-tags';
@@ -73,18 +74,18 @@ export const load: PageServerLoad = (event) => {
 };
 
 export const actions: Actions = {
-	next: async (event) => {
+	next: formAction(async (event) => {
 		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
 		const { total, skip } = readPass(event.url);
 
-		const recipeId = String(form.get('recipeId') ?? '');
+		const recipeId = readId(form, 'recipeId');
 		// The card carries the count it was shown with: the first visit's URL has
 		// none, and starting over from what's left would make the bar jump back.
-		const posted = Number(form.get('total'));
-		const count = Number.isInteger(posted) && posted > 0 ? posted : (total ?? 1);
-		const tags = readRecipeTags(form.getAll('tag'));
-		const diet = readRecipeDiet(form.get('diet'));
+		const posted = readNumber(form, 'total', { min: 1, max: 1_000_000, whole: true });
+		const count = posted ?? total ?? 1;
+		const tags = readRecipeTags(readIds(form, 'tag', { max: 50 }));
+		const diet = readOneOf(form, 'diet', RECIPE_DIETS);
 
 		if (!tags.length && !diet) redirect(303, passUrl(count, [...skip, recipeId]));
 
@@ -95,7 +96,7 @@ export const actions: Actions = {
 		}
 
 		redirect(303, passUrl(count, skip));
-	},
+	}),
 
 	suggest: async (event) => {
 		const { householdId } = requireMember(event);
