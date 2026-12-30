@@ -443,6 +443,10 @@ Tolerance is `maxDiffPixels: 30` — sub-pixel antialiasing, nothing more (a rat
 changed word through). A diff that fails is a screen that changed; the report artifact shows
 expected, actual and the diff.
 
+Each pixel also has a colour tolerance (`threshold: 0.2`), and a brand colour one shade darker fits
+inside it: the comparison passes and a refresh keeps the old picture (46 of 127, → DECISIONS #398).
+After changing a colour token, delete the baselines before refreshing them.
+
 ### Smoke
 
 `scripts/smoke.ts <url> --commit <sha>` polls `/api/health` (public, household-blind: `ok`,
