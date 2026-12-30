@@ -5793,3 +5793,26 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      Lukas's decision; until then each failing pair of colours is written down in
      `tests/visual/known-contrast.ts`, by colour and not by screen, so that a new bad pair fails
      and an old one on a new screen doesn't hold up work.
+396. **A body is measured and read before anything parses it** (second security review,
+     2026-12-30; `server/request-body.ts`, `hooks.server.ts`). Better Auth parses the whole body
+     before its own limits and ours look at the request: enough 19 MB sign-in
+     requests, from nobody with an account, ran the process out of memory.
+     - **16 KB for signing in, 1 MB for a form, 20 MB only under `/cooking/recipes/`**, where the
+       photos go, and 200 MB for everybody together. Past that it is a 413 or a 503.
+     - **The membership is looked up once the body is there.** The guard used to run on what was
+       true when the request began, so somebody removed while their form was still arriving could
+       act in the household for minutes, a new guest link included.
+     - **Better Auth's other endpoints answer 404.** Nobody chose them: `update-user` stored a name
+       of 15 MB, `delete-user` knows nothing of our rules for owners. A new sign-in method needs its
+       path in `AUTH_ENDPOINTS`.
+     - **The three tries at a code are counted before it is compared** (`send-limit.ts`). The plugin
+       counts after, so sixty wrong ones that came together all passed as the first.
+397. **A picture is pixels, in one of five formats, two at a time** (2026-12-30; `uploads.ts`,
+     tightens #72). sharp opens anything libvips can, SVG among it, and 4 KB of SVG filters stopped
+     every request for 49 seconds.
+     - **JPEG, PNG, WebP, GIF and HEIF/AVIF**, the rest blocked in sharp itself. Up to 70 megapixels
+       (a phone's own photo has 50 at most) and ten seconds.
+     - **A household fetches 60 links an hour** (`import-limit.ts`): each leaves a photo on the disk
+       until the nightly sweep.
+     - **The importer opens public addresses only** (`public-address.ts`): for IPv6 that is
+       `2000::/3` without the tunnels, not everything but a list of private ranges.

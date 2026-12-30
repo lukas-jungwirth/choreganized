@@ -1405,7 +1405,8 @@ export const de: Messages = {
 				notHtml:
 					'Dieser Link ist keine Webseite. Füg die Rezeptseite ein, keine Datei und kein Bild.',
 				tooLarge: 'Die Seite ist zu groß zum Einlesen. Versuch einen direkten Link zum Rezept.',
-				noRecipe: 'Auf der Seite wurde kein Rezept gefunden.'
+				noRecipe: 'Auf der Seite wurde kein Rezept gefunden.',
+				tooMany: 'Das sind viele Importe auf einmal. Versuch es in einer Stunde wieder.'
 			},
 
 			ai: {
@@ -2699,7 +2700,8 @@ export const de: Messages = {
 		notSignedIn: 'Nicht angemeldet',
 		notInHousehold: 'In keinem Haushalt',
 		notFound: 'Nicht gefunden',
-		bodyTooLarge: 'Anfrage zu groß',
+		bodyTooLarge: 'Das ist zu groß zum Senden.',
+		busy: 'Gerade wird viel hochgeladen. Versuch es gleich noch einmal.',
 		expectedJson: 'JSON erwartet',
 		noTopic: 'Kein Thema angegeben',
 		unknownTopic: (topics: string) => `Unbekanntes Thema: ${topics}`,

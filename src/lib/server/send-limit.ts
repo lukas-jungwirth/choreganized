@@ -44,11 +44,16 @@ const SWEEP_AT = 1000;
 export function createSendLimiter(limits: SendLimits) {
 	/** Send times per address, oldest first, none older than an hour. */
 	const sends = new Map<string, number[]>();
+	/** Tries at the newest code of an address that `sends` knows. */
+	const tries = new Map<string, number>();
 
 	function recent(address: string, now: number): number[] {
 		const kept = (sends.get(address) ?? []).filter((at) => now - at < HOUR);
 		if (kept.length) sends.set(address, kept);
-		else sends.delete(address);
+		else {
+			sends.delete(address);
+			tries.delete(address);
+		}
 		return kept;
 	}
 
@@ -81,6 +86,21 @@ export function createSendLimiter(limits: SendLimits) {
 		record(email: string, now = Date.now()) {
 			const address = normalise(email);
 			sends.set(address, [...recent(address, now), now]);
+			tries.set(address, 0);
+		},
+
+		/**
+		 * Counts a try at the address's code, and says whether it is still one of the
+		 * first `allowed`. Counted before the code is compared: Better Auth counts
+		 * after, so guesses that arrive together were all let through. An address we
+		 * sent nothing to is left to Better Auth, which has no code for it.
+		 */
+		mayTry(email: string, allowed: number): boolean {
+			const address = normalise(email);
+			const tried = tries.get(address);
+			if (tried === undefined) return true;
+			tries.set(address, tried + 1);
+			return tried < allowed;
 		},
 
 		/** Takes back the newest send — the mail never left, so it shouldn't count. */
@@ -88,7 +108,10 @@ export function createSendLimiter(limits: SendLimits) {
 			const address = normalise(email);
 			const times = sends.get(address);
 			times?.pop();
-			if (times && times.length === 0) sends.delete(address);
+			if (times && times.length === 0) {
+				sends.delete(address);
+				tries.delete(address);
+			}
 		}
 	};
 }

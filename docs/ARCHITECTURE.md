@@ -73,6 +73,8 @@ src/
                                # schema.ts (strict JSON Schema + Gemini dialect)
       recipe-import.ts         # guarded fetch of a recipe page + its photo
       public-address.ts        # which addresses that fetch may open (#109, #377)
+      request-body.ts          # how much of a request is read, by path (#396)
+      import-limit.ts          # links a household may have fetched in an hour (#397)
       uploads.ts               # recipe photos: sharp → WebP, store/copy/read
       github.ts                # the one module that talks to api.github.com
       version.ts               # appVersion(): package.json's version + the commit
@@ -191,6 +193,10 @@ same story in `lib/server/recipe-actions.ts` (new, import, edit, a tidy's review
   `nonce="%sveltekit.nonce%"`; anything loaded from another host needs a directive there. A
   refusal is silent in the app, so `tests/e2e/test.ts` fails any browser test that sees one.
   Files in `static/` and the build's assets come from adapter-node and carry none of this.
+- **Bodies** (→ [DECISIONS #396](DECISIONS.md)). `hooks.server.ts` reads a signed-in request's body,
+  up to the limit of its path (`server/request-body.ts`), and only then looks the member up, so a
+  guard judges by now. Larger than 1 MB needs a path that is listed there; an endpoint of Better
+  Auth the app doesn't list in `AUTH_ENDPOINTS` is a 404.
 - **Tests are part of the change** (→ [TESTING.md](TESTING.md)). Pure functions get a
   `*.test.ts` beside them; a service gets an integration test against a migrated in-memory
   SQLite (`tests/helpers/db.ts`); a house rule gets a convention test; a screen gets a Playwright
