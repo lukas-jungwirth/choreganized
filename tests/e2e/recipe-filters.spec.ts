@@ -244,6 +244,6 @@ test('the plan sheet lists the chosen meal’s recipes first (→ plan 41)', asy
 
 	// A quick chip narrows the list in place.
 	await sheet.getByRole('button', { name: 'Favourites', exact: true }).click();
-	await expect(sheet.getByRole('radio', { name: /Creamy mushroom pasta/ })).toHaveCount(0);
-	await expect(sheet.getByRole('radio', { name: /Lentil curry/ })).toBeVisible();
+	await expect(sheet.getByRole('button', { name: /Creamy mushroom pasta/ })).toHaveCount(0);
+	await expect(sheet.getByRole('button', { name: /Lentil curry/ })).toBeVisible();
 });

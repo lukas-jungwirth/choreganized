@@ -293,7 +293,7 @@ remembers a "no" on this device. **The notifications there are** stand in one li
 ## PWA
 
 - `static/manifest.webmanifest` (linked from `app.html`): name/short_name Haushaltsheld,
-  `display standalone`, portrait, `theme/background_color #F5F3EE`, start_url `/home`, 192/512
+  `display standalone`, no orientation lock, `theme/background_color #F5F3EE`, start_url `/home`, 192/512
   `any` + maskable icons.
 - **Icons and mascots are scripted from one source.** `npm run icons` (`scripts/icons.ts`)
   renders every launcher / tab / lock-screen asset and every raccoon a screen shows from the PNG

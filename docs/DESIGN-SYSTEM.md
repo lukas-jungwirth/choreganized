@@ -306,7 +306,8 @@ amount in `--gold-deep` (new, light and dark), its switch a `--gold-tint` pill (
 - **SegmentedControl** — `--sunken-2` track r13, active segment white r10 + `--shadow-card`;
   `bind:value` over `{value,label}` options. Give the options an `href` and it becomes real
   navigation instead (`<nav>` + `<a aria-current="page">`) — that's the Tasks tab's To do /
-  History switch (→ [DECISIONS #53](DECISIONS.md)).
+  History switch (→ [DECISIONS #53](DECISIONS.md)). Without one it is a group of buttons, one of
+  them `aria-pressed` (→ [DECISIONS #433](DECISIONS.md)).
   `tone="dark"` is cook mode's "Step | Ingredients" switch: `--cook-surface` track r14,
   `--cook-sheet` active segment, 44px tall. An option's `count` adds a round badge after its
   label (amber on the active segment in the dark tone) (→ [DECISIONS #346](DECISIONS.md)).
@@ -335,6 +336,14 @@ none` — the knob's `transform` otherwise paints it over the input and swallows
   `use:dragHandle` may stand, and never a `<button>` (→ [DECISIONS #370](DECISIONS.md)).
 - **MoveArrows** — up and down, 44px each, off at the ends: sorting without dragging, in Manage
   lists and the tab order. `onmove` for plain buttons, else they submit the form around them.
+  When the pressed one goes off at the end, the other takes the focus.
+- **MoveRow** — those arrows in a row's sheet, `--field` at `--r-block`: "Place in the list", "3 of
+  8", up, down. For a list whose rows have room for a grip only (→ [DECISIONS #434](DECISIONS.md)).
+- **`.clips`** (`app.css`) — on every block with `overflow: hidden` that has something to focus at
+  its edge: draws the rings inside, where they aren't cut off
+  (→ [DECISIONS #431](DECISIONS.md), `tests/conventions/focus-ring.test.ts`).
+- **`popMenu`** (`lib/pop-menu.ts`) — the action of a ••• menu: closes on a tap outside, on Escape
+  (back to its button) and when Tab leaves it. Plain buttons and links inside, no `role="menu"`.
 - **EmptyState** — 88px icon well (`--sunken`, r26), Fraunces 21px title, `--text-4` copy,
   free-form `action` snippet ([7f] pairs starters with a button).
 - **ActionBar** — a screen's primary action at the bottom of the column (DECISIONS #351):
