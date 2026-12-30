@@ -755,7 +755,8 @@ export const SCREENS: Screen[] = [
 		navigate: async (page) => {
 			await page.goto('/expenses');
 			await page.getByRole('button', { name: 'Jonas, guest: open their page' }).click();
-			await page.getByRole('dialog', { name: 'Jonas' }).waitFor();
+			// The link is asked for as the sheet opens; until then its buttons are off.
+			await page.getByRole('button', { name: 'Share link', disabled: false }).waitFor();
 		}
 	},
 	{
