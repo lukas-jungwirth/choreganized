@@ -26,27 +26,33 @@ Dark is not an inversion. Three rules decide a value:
   forgot", even on cream.
 - **Depth is elevation.** A surface that comes forward gets _lighter_. Hence the toast, which
   inverts in light mode, instead lifts above `--card` and takes a hairline in dark mode.
-- **Brand hues lift, content hues don't.** `--sage` goes `#5f8d72 → #74a585` because the light
-  green is ~2.6:1 on a near-black — and `--on-sage` flips dark to follow. Member colours are
-  household _content_ and never move, which is why `--on-member` and `--member-shade` exist as
-  theme-independent tokens rather than borrowing `--on-sage` and `--ink`.
+- **Brand hues lift, content hues don't.** `--sage` goes `#47745a → #74a585` because the light
+  green is barely 3:1 on a near-black — and `--on-sage` flips dark to follow. Member colours are
+  household _content_ and never move, which is why `--on-member` exists as a theme-independent
+  token rather than borrowing `--on-sage`.
+
+**Contrast is part of the token** (WCAG AA, → [DECISIONS #398](DECISIONS.md)): words 4.5:1, icons
+and the edges of controls 3:1, in both themes. These values are darker than the design files,
+and `app.css` wins. The light greys are close together because nothing paler passes on the
+paper, so rank text by size and weight. A member's colour as a word is
+`color-mix(in srgb, <colour> 55%, var(--ink))`.
 
 ## Tokens (names → see `src/app.css` for values)
 
 | Group      | Tokens                                                                                                                                                              | Used for                                                                                                                                                                                                                                                                                                                                                                         |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Surfaces   | `--bg` `--card` `--sunken` `--sunken-2` `--field` `--tabbar-bg`                                                                                                     | screen bg / cards / inset chips & wells / segmented track / inputs in sheets / frosted tab bar                                                                                                                                                                                                                                                                                   |
-| Text       | `--ink` `--text-2…5` `--text-disabled`                                                                                                                              | 6-step ramp; `--text-5` for uppercase labels; `--text-disabled` for placeholders & struck items                                                                                                                                                                                                                                                                                  |
-| Sage       | `--sage` `--sage-strong` `--sage-hover` `--sage-tint` `--sage-tint-2` `--sage-row` `--sage-deep` `--on-sage`                                                        | primary buttons, active tab, checked circles, selected chips, highlight rows                                                                                                                                                                                                                                                                                                     |
-| Terracotta | `--terracotta` `--terracotta-tint(-2)` `--terracotta-deep`                                                                                                          | points (`+10`), second member, "due today" meta                                                                                                                                                                                                                                                                                                                                  |
-| Money      | `--owed` `--owed-tint` `--owe` `--owe-tint`                                                                                                                         | the expenses balance [9a]: sage = you are owed, terracotta = you owe — deepened for text in light, lifted in dark, each on a tint of itself                                                                                                                                                                                                                                      |
+| Surfaces   | `--bg` `--card` `--sunken` `--sunken-2` `--field` `--tabbar-bg/-border/-pill/-active`                                                                               | screen bg / cards / inset chips & wells / segmented track / inputs in sheets / the frosted tab bar, its hairline, pill and active label                                                                                                                                                                                                                                          |
+| Text       | `--ink` `--text-2…5` `--text-disabled` `--icon-soft`                                                                                                                | 6-step ramp; `--text-5` for uppercase labels; `--text-disabled` for placeholders & struck items; `--icon-soft` for quiet icons, never words                                                                                                                                                                                                                                      |
+| Sage       | `--sage` `--sage-tint` `--sage-row` `--sage-deep` `--on-sage`                                                                                                       | primary buttons, active tab, checked circles, selected chips, highlight rows                                                                                                                                                                                                                                                                                                     |
+| Terracotta | `--terracotta` `--terracotta-tint` `--terracotta-deep`                                                                                                              | points (`+10`), second member, "due today" meta                                                                                                                                                                                                                                                                                                                                  |
+| Money      | `--owed` `--owed-tint` `--owe`                                                                                                                                      | the expenses balance [9a]: sage = you are owed, terracotta = you owe — deepened for text in light, lifted in dark, each on a tint of itself                                                                                                                                                                                                                                      |
 | Danger     | `--danger` `--danger-tint` `--danger-border` `--danger-deep` `--danger-soft`                                                                                        | overdue, destructive actions, badges; `-soft` = subtitle copy on a danger tint                                                                                                                                                                                                                                                                                                   |
 | Heart      | `--heart`                                                                                                                                                           | a favourite recipe's heart (→ plan 40): warmer than `--danger`, so a loved recipe never reads as an error                                                                                                                                                                                                                                                                        |
 | Info       | `--info-tint` `--info-border` `--info-soft`                                                                                                                         | the holiday banner [4a]; its title uses `--sage-deep`                                                                                                                                                                                                                                                                                                                            |
-| Accents    | `--gold` `--gold-tint`                                                                                                                                              | crown / 1st place                                                                                                                                                                                                                                                                                                                                                                |
-| Members    | `--member-sage/-terracotta/-blue/-amber/-plum/-teal/-indigo/-rose` `--on-member` `--member-shade`                                                                   | avatar palette (onboarding colour picker); the last two are theme-independent — the initial _on_ a member colour, and the deepening at the foot of the winner's plinth [8a]                                                                                                                                                                                                      |
-| Lines      | `--border` `--border-soft` `--divider` `--divider-sheet` `--border-dashed` `--track`                                                                                | input outlines / tab hairline / row dividers / dashed empties / progress track                                                                                                                                                                                                                                                                                                   |
-| Cook mode  | `--cook-bg` `--cook-text(-2)` `--cook-muted` `--cook-faint` `--cook-sheet` `--cook-amber` `--cook-sage` `--cook-sage-text` `--cook-surface`                         | the app's darkest screen in **both** themes (it goes deeper still in dark); `-surface` = the 10% white its chips and buttons fill with                                                                                                                                                                                                                                           |
+| Accents    | `--gold` `--gold-tint` `--gold-deep` `--on-gold`                                                                                                                    | crown / 1st place, and what an import asks about; `-deep` = text on the tint                                                                                                                                                                                                                                                                                                     |
+| Members    | `--member-sage/-terracotta/-blue/-amber/-plum/-teal/-indigo/-rose` `--on-member`                                                                                    | avatar palette (onboarding colour picker) and the initial _on_ a member colour; all theme-independent                                                                                                                                                                                                                                                                            |
+| Lines      | `--border` `--border-soft` `--divider` `--divider-sheet` `--border-dashed` `--control-border` `--focus-ring` `--track`                                              | input outlines / tab hairline / row dividers / dashed empties / a control that is off (tick, switch, radio) / the keyboard's ring / progress track                                                                                                                                                                                                                               |
+| Cook mode  | `--cook-bg` `--cook-text(-2)` `--cook-muted` `--cook-faint` `--cook-placeholder` `--cook-sheet` `--cook-amber` `--cook-sage` `--cook-sage-text` `--cook-surface`    | the app's darkest screen in **both** themes (it goes deeper still in dark); `-surface` = the 10% white its chips and buttons fill with                                                                                                                                                                                                                                           |
 | Toast      | `--toast` `--toast-text` `--toast-muted` `--toast-accent` `--toast-dot` `--toast-border` `--toast-press`                                                            | the undo bar [03]: inverted in light, _elevated_ above `--card` + hairline in dark — never bright at night                                                                                                                                                                                                                                                                       |
 | Album      | `--season-any/-winter/-spring/-summer/-autumn` (+ `-ink` each) `--holo-1…5` `--holo` `--holo-ink` `--new-badge` `--on-new-badge` `--silhouette` `--silhouette-back` | the raccoon album's frames (plan 35): the season picks the hue, the theme only the shade; several seasons blend first → last; spring is pink so it can't pass for sage; `--silhouette` fills an unmet raccoon's outline (a mask, since `light-dark()` can't carry an opacity), `--silhouette-back` the same on Home's deck, lighter at night because a shadow would vanish on it |
 | Buttons    | `--btn-dark` `--btn-dark-text` `--btn-dark-border`                                                                                                                  | `Button variant="dark"`, and the recipe view's "Cook" [7a] — a swatch of the screen it opens, so it stays dark in both themes rather than inverting                                                                                                                                                                                                                              |
@@ -105,6 +111,11 @@ anywhere` in app.css). `tests/visual/text-size.spec.ts` opens every screen at 20
 
 ## Recurring components (build once in `lib/components/ui`, reuse everywhere)
 
+All of `ui/` is listed here. Feature components (`cooking/`, `shopping/`, `expenses/` …) are named
+only where they settle a design question another screen could meet; the rest explain themselves in
+their own header comment. What has one home and must not be written out again, and the home it has,
+is in `tests/conventions/shared-parts.test.ts` (→ DECISIONS #384).
+
 Built so far — plan 01: **Button · TextField · Avatar · ColorPicker** + `shell/Screen` (the
 480px page shell for onboarding/login). Plan 02: **Card · AvatarStack · CheckCircle · Chip ·
 SegmentedControl · Toggle · ProgressBar · Banner · EmptyState · FAB · BottomSheet ·
@@ -115,8 +126,7 @@ Plan 05: **RowGroup**, `Banner` gained an acting/dismissable form, plus the feat
 **`PushPrompt`**, and **`settings/SwitchRow`** is the label, line and switch that `PrefRow` and the
 onboarding step share, → SPEC §1.5b). Plan 07: **SearchField**, and `RowGroup` gained the `surface="sunken"`
 variant the in-sheet menus [7c] are built from. Plan 09 added no primitives of its own — the
-podium and the completed feed are the feature components **`components/tasks/Podium`** and
-**`components/tasks/HistoryRow`**, composed from Card · Avatar · CrownIcon and RowGroup ·
+completed feed is the feature component **`components/tasks/HistoryRow`**, composed from RowGroup ·
 CheckCircle — but `RowGroup` also gained `list`. Plan 10: `BottomSheet` gained `lead` +
 `subtitle`, `StepHeader`'s `step` became optional, and **`components/AwayControl`** joined
 `EnablePush` at the top of `components/` (the holiday pause, shared by [4c] and [6a]). Plan 08
@@ -139,14 +149,14 @@ a tap was refused. Offline every button that would change something is faded to 
 Work after the twelve plans added three more feature components in `components/cooking/`, none of
 them `ui/` primitives, so `/dev/kit` is unchanged. **`TimerDock`** — no props; it reads the
 `cookTimers` singleton and renders one row however many are running, fixed above the tab bar at
-`z-index: 11` with the tab bar's own `left: 50%` / `max-width: 480px` framing, `role="status"`,
+`z-index: 11` with the tab bar's own `left: 50%` / `max-width: 480px` framing,
 sage while running and terracotta with a separate dismiss button once it rings
 (→ [DECISIONS #104](DECISIONS.md)). **`CookTimerBar`** grew a `recipeId` prop and split into a
 wrapper holding a jump control (a `<button>` for this recipe, an `<a>` for another) plus its own
 44px × — a button inside a button is invalid, and which timers get a bar is now the page's call
-rather than the component's. **`IngredientSheet`** — the recipe form's amount chip opens it; it
-carries no `name` on any field and is mounted outside the `<form>`, because the typed line is
-still the only thing that posts (→ [DECISIONS #100](DECISIONS.md)). The store shape it all rests
+rather than the component's. **`IngredientSheet`** — a tap on an ingredient of the recipe
+form or the import's review opens it; it carries no `name` on any field and is mounted outside the
+`<form>`, because the form posts its own hidden fields (→ [DECISIONS #100](DECISIONS.md)). The store shape it all rests
 on — one singleton, N dumb readers — is what any future state that outlives a single screen
 should copy.
 
@@ -172,9 +182,7 @@ Cooking leaves it off because its library below doesn't page. It draws nothing.
 
 Shopping later gained three more feature components in `components/shopping/`, again no `ui/`
 primitives. **`UndoBar`** — "**Tomatoes** checked off · Undo" for five seconds after a tick
-(→ [DECISIONS #107](DECISIONS.md)): `TimerDock`'s framing (the 480px column, the `rise` keyframe),
-sitting above it at `z-index: 12` and reading `--timer-dock-h` the way the FAB does, with
-`role="status"` and its own `?/toggle` form. It is **the app's one inverted surface** — a toast
+(→ [DECISIONS #107](DECISIONS.md)), drawn by `ToastShell`, posting `?/toggle`. It is **the app's one inverted surface** — a toast
 must not read as a row, and in an all-cream UI only inverted ink does that; the `--toast*` tokens
 are `--ink` warmed with cook mode's off-white text and a sage lifted to clear AA on the dark.
 **`ListCard`** (plan 36, [L1] [L5] [L7], → [DECISIONS #264](DECISIONS.md)) replaced the store
@@ -195,6 +203,7 @@ click event; out of the tab order, since the field keeps focus and drives them t
 `--card` with a `--border-soft` hairline and `--shadow-card`. The behaviour behind both fields —
 what to offer, what the keyboard is on, when the list is up — is `lib/item-suggest.svelte.ts`,
 a closure rather than a class because everything in it derives from the caller's two values.
+In a sheet, `shopping/SuggestField` is a TextField with all of it wired up.
 
 The recipe editor was rebuilt by plan 46 to `design/sketches/recipe-rebuild.html` (E1–E3b),
 again without a `ui/` primitive: its parts are feature components in `components/cooking/`
@@ -220,6 +229,19 @@ amount in `--gold-deep` (new, light and dark), its switch a `--gold-tint` pill (
   without moving anything, so keep 3px clear of other controls (→ DECISIONS #281).
 - **TextField** — uppercase micro-label + white field, `--r-input`, sage border on focus,
   `error` prop for the message a failed form action sends back.
+- **FormError** — why a form was refused: `--fs-15` in `--danger-deep`, `role="alert"`, nothing at
+  all without a `message`. `id` ties it to a field's `aria-describedby`, `margin` is the caller's
+  gap, `box` puts it on `--danger-tint`. The state behind it (busy, the sentence, the field it is
+  about) is `sheetSubmit` in `lib/form-submit.svelte.ts`, which every plain sheet form uses.
+- **RichText** — a sentence from the catalog with its strong words in `<strong>` (`parts`). Inline
+  text and nothing else: the caller styles `:global(strong)`.
+- **ToastShell** — the inverted pill above the tab bar and the timer dock, 480px column, `rise`:
+  UndoToast, LiveNotice and OfflineNotice are this with their own icon, button and timing.
+  A `RichText` message stays on one line, a string may wrap; `overSheets` puts it on top of an open
+  sheet.
+- **`.sr-only`, `.micro-label`** (classes in `app.css`) — text for a screen reader alone, and the
+  uppercase label over a field or group. A place adds only its margins. The labels spaced 0.12em,
+  or in another colour, are still their own.
 - **CodeInput** — a one-time code as a row of boxes, one digit each, with TextField's micro-label
   (the sign-in code [5a]). One real input laid invisibly over the boxes, so iOS code autofill,
   pasting "123 456" and screen readers all see one field; digits only; `oncomplete` fires on the
@@ -232,7 +254,8 @@ amount in `--gold-deep` (new, light and dark), its switch a `--gold-tint` pill (
   Pair it with a 52px Avatar preview [5c].
 - **RowGroup** — the white block a settings-style list sits in: `--r-card`, `--shadow-card`, a
   `--divider` hairline between every direct child, corners clipped. Settings' sections [6a] and
-  the members list [6b] are that shape; `surface="sunken"` is the same block _inside_ a white
+  the members list [6b] are that shape, their rows `settings/SettingsRow` (leads somewhere, or
+  states a fact) and `settings/SettingsAction` (does something); `surface="sunken"` is the same block _inside_ a white
   sheet — `--field`, `--r-block`, no shadow — which is what the ••• menus [7c] and the day
   picker are. Padding stays on the row, as with Card; a row that is a component draws its own
   internal dividers. `list` renders a `<ul>` instead of the `<div>` — for the groups whose rows
@@ -259,6 +282,15 @@ amount in `--gold-deep` (new, light and dark), its switch a `--gold-tint` pill (
   springs back with an overshoot; the body never starts a drag (→ [DECISIONS #205](DECISIONS.md)).
 - **CenterModal** — completion celebration & confirms; same mechanics, `--r-sheet`,
   `--shadow-modal`, `dismissible={false}` for confirms.
+- **ConfirmModal** — "really?" before anything that can't be taken back: `title`, `copy`, an `icon`
+  snippet in a 60px round well, the button, and a quiet way back. `tone="calm"` (sage) for a question
+  that destroys nothing. The button posts `action` with `fields`, or calls `onconfirm`, or leads to
+  `href`; `error` says why it was refused under the question, which stays up. Every confirm in the
+  app is this one but the tab switch in Features, drawn larger (64px) and without red.
+- BottomSheet and CenterModal take `onclose`, heard once the dialog is closed, whichever way. A sheet the page mounts
+  only while it is open needs nothing else; `bind:open` is for closing it from the inside, after
+  a save, or for one that stays mounted. How a dialog opens, closes, answers Escape and locks the
+  page behind it is **`ui/dialog.svelte.ts`**, once for both.
 - **Avatar** — circle, member colour bg, white initial, sizes 20/26/32/36/44/52; `ring` +
   `ringColor` for the cut-out ring (`--bg` on screen, `--card` on a card); "empty" variant
   dashed `--border-dashed`, optionally wrapping an icon (the + on "waiting to join" [5d]);
@@ -267,7 +299,7 @@ amount in `--gold-deep` (new, light and dark), its switch a `--gold-tint` pill (
   `hat` puts a `PartyHat` on it, for a birthday (→ SPEC §15); `AvatarStack` has `hats` for everyone.
 - **AvatarStack** — overlapping avatars; overlap and ring width derive from `size`
   (36 → −12px/2.5px, 26 → −9px/2px), so pass the size and nothing else. `max` caps the discs
-  drawn, the last one becoming a sunken "+N" (the standings strip passes 5). Decorative by default;
+  drawn, the last one becoming a sunken "+N" (the standings strip passes 5). Always decorative;
   where the stack is the only place those people are named, screen readers must still hear
   who's in the household: Home's header wraps the stack in a `role="img"` named "Household:
   {names}" from the catalog (→ DECISIONS #266).
@@ -280,7 +312,8 @@ amount in `--gold-deep` (new, light and dark), its switch a `--gold-tint` pill (
 - **SegmentedControl** — `--sunken-2` track r13, active segment white r10 + `--shadow-card`;
   `bind:value` over `{value,label}` options. Give the options an `href` and it becomes real
   navigation instead (`<nav>` + `<a aria-current="page">`) — that's the Tasks tab's To do /
-  History switch (→ [DECISIONS #53](DECISIONS.md)).
+  History switch (→ [DECISIONS #53](DECISIONS.md)). Without one it is a group of buttons, one of
+  them `aria-pressed` (→ [DECISIONS #391](DECISIONS.md)).
   `tone="dark"` is cook mode's "Step | Ingredients" switch: `--cook-surface` track r14,
   `--cook-sheet` active segment, 44px tall. An option's `count` adds a round badge after its
   label (amber on the active segment in the dark tone) (→ [DECISIONS #346](DECISIONS.md)).
@@ -309,6 +342,14 @@ none` — the knob's `transform` otherwise paints it over the input and swallows
   `use:dragHandle` may stand, and never a `<button>` (→ [DECISIONS #370](DECISIONS.md)).
 - **MoveArrows** — up and down, 44px each, off at the ends: sorting without dragging, in Manage
   lists and the tab order. `onmove` for plain buttons, else they submit the form around them.
+  When the pressed one goes off at the end, the other takes the focus.
+- **MoveRow** — those arrows in a row's sheet, `--field` at `--r-block`: "Place in the list", "3 of
+  8", up, down. For a list whose rows have room for a grip only (→ [DECISIONS #392](DECISIONS.md)).
+- **`.clips`** (`app.css`) — on every block with `overflow: hidden` that has something to focus at
+  its edge: draws the rings inside, where they aren't cut off
+  (→ [DECISIONS #389](DECISIONS.md), `tests/conventions/focus-ring.test.ts`).
+- **`popMenu`** (`lib/pop-menu.ts`) — the action of a ••• menu: closes on a tap outside, on Escape
+  (back to its button) and when Tab leaves it. Plain buttons and links inside, no `role="menu"`.
 - **EmptyState** — 88px icon well (`--sunken`, r26), Fraunces 21px title, `--text-4` copy,
   free-form `action` snippet ([7f] pairs starters with a button).
 - **ActionBar** — a screen's primary action at the bottom of the column (DECISIONS #351):
@@ -319,17 +360,18 @@ none` — the knob's `transform` otherwise paints it over the input and swallows
 - **FAB** — 54px sage circle, `--shadow-fab`, above the tab bar and pinned to the 480px
   column's right edge, not the viewport's.
 - **TabBar** — Home plus the tabs it is given (`tabs`, → SPEC §14; icons in `shell/tab-icons.ts`,
-  shared with Settings' Features and Tab order sheets), spaced evenly below four; fixed, 84px, `--tabbar-bg` + `backdrop-filter: blur(16px)`, top hairline
-  `--border-soft`; icon 23px + 11px label; active sage/600, inactive `--text-5`/500;
-  badge: `--danger` pill, white 10px 700, 1.5px white ring. Bottom-centred on the shell, so it
+  shared with Settings' Features and Tab order sheets), spaced evenly below four; fixed, 84px,
+  `--tabbar-bg` + `backdrop-filter: blur(18px)`, top hairline `--tabbar-border`. An idle tab is its
+  23px outline icon in `--text-5`; the active one fills it in sage, shows its label (`--fs-15`/600,
+  `--tabbar-active`) and wears a `--tabbar-pill` that slides from tab to tab.
+  Badge: `--danger` pill, `--fs-12`/700, 1.5px `--card` ring. Bottom-centred on the shell, so it
   lines up with the column on a desktop window.
-- **PageHeader** — the title line a tab opens with: Fraunces 30px + a baseline-aligned `meta`
+- **PageHeader** — the title line a tab opens with: Fraunces `--fs-32` + a baseline-aligned `meta`
   caption ("2 of 9 done") and/or an `actions` snippet, grouped together on the right. With a
   `mascot` (Shopping, Cooking, Tasks + History, Expenses) the tab's raccoon stands 88px tall left
   of the title; the caption moves under the title (one line, ellipsis) and title, caption and
   actions are bottom-aligned on the raccoon's feet.
-- **SubHeader** — one level down [7g] [6b]: back chevron, Fraunces 20px title, 12px subtitle,
-  optional `actions`.
+- **SubHeader** — one level down [7g] [6b]: back chevron, Fraunces `--fs-22` title, `--fs-14` subtitle.
 - **Banner** — tinted card: `danger` (overdue [4e]) or `info` (holiday [4a]); icon tile, title,
   detail, optional action pill. With `href` the whole card is the link; with `onclick` the pill
   is a real button (`disabled` greys it mid-flight) and with `ondismiss` a trailing × appears —
@@ -339,7 +381,7 @@ none` — the knob's `transform` otherwise paints it over the input and swallows
   answer that reads "Remind me tomorrow" was never going to fit a 60px pill (the shop-closure
   notice, → [DECISIONS #131](DECISIONS.md), [SPEC §3.6](SPEC.md)). One shape per banner — pick
   the pill or the row, not both.
-- **ProgressBar** — 9px track `--track`, fill = member colour (points card).
+- **ProgressBar** — 9px track `--track`, fill sage or its `color`: a checklist, the album, sorting recipes.
 - **Copy comes from `$lib/i18n`, never from a literal** — including the labels the kit supplies
   itself (BottomSheet's ×, SearchField's placeholder, Stepper's ± , ColorPicker's palette
   names). A component that takes a label as a prop keeps taking it; the _default_ is a catalog
@@ -348,23 +390,47 @@ none` — the knob's `transform` otherwise paints it over the input and swallows
   em dashes: a full stop, comma or colon, and a short "-" only where nothing else reads right
   (convention test in `i18n.test.ts`, → [DECISIONS #204](DECISIONS.md))
   (→ [DECISIONS #93](DECISIONS.md), [SPEC §9](SPEC.md)).
-- **ProgressRing** — cook timer, 220px, 10px stroke, sage on `rgba(255,255,255,.08)`.
+- **CookTimerRing** — 220px, 10px stroke, `--cook-sage` on `--cook-surface`, `--cook-amber` once it rings.
 
 **No new primitive for the feedback sheet** (plan 16): `components/settings/FeedbackSheet`
 composes `BottomSheet` · `SegmentedControl` · `Button` around a locally styled `<textarea>`,
 borrowing `TextField`'s field/label/error shape so a sheet holding both doesn't read as two
-design systems. There is no `ui/TextArea` — the app's other two textareas are local for the same
+design systems. There is no `ui/TextArea` — the app's other textareas are local for the same
 reason — so `/dev/kit` and this inventory are unchanged. Note `SegmentedControl` posts nothing of
 its own: a form that needs its value needs a hidden input alongside it.
+
+## Said aloud
+
+What a screen reader needs beyond the pixels (→ [DECISIONS #393](DECISIONS.md), SPEC §8).
+
+- **It happened → `announce()`** (`lib/announce.svelte.ts`), in words from the catalog's `said`.
+  `announceWhen` is for a line that appears, `announceChange` for one that was there and changes.
+  `sheetSubmit` won't compile without `said`: the sentence, or `null` when something else says it.
+  The words end up in `ui/LiveRegion`; the root layout has one and so has every open `BottomSheet`
+  and `CenterModal`, because a modal dialog silences the page behind it. No `role="status"` or
+  `aria-live` anywhere else (`tests/conventions/announce.test.ts`).
+- **It was refused → `FormError`**, or `role="alert"` on the line. When it is about one field, the
+  field has `aria-invalid` and `aria-describedby` with the error's id.
+- **A name starts with what is on the screen.** Leave a row's content to speak and add the rest in
+  an `.sr-only` span ("Edit"). An `aria-label` replaces everything inside it, and somebody who
+  says "tap Milk" to their phone is no longer understood when Milk isn't in it.
+- **A colour that means something is also a word**: the turn behind a chore's stripe, the
+  ingredient a word in a step is linked to.
+- **A switch says the line under it**: `Toggle` takes that line's id as `describedby`.
+- **`shell/ErrorPage`** is what both `+error.svelte` show, on the page's own ground: the raccoon's
+  head at 96px, the title as `h1` at `--fs-24`, one line in `--text-3`, the buttons
+  (→ [DECISIONS #394](DECISIONS.md)). `src/error.html` is the last resort: no tokens, no files,
+  both languages.
 
 ## Icons
 
 `@lucide/svelte`, defaults matched to the design: `size 23` in the tab bar (else 16–20),
 `stroke-width 1.9`, round caps/joins.
 
-Five shapes are drawn in the design file rather than by Lucide and live as components in
-`src/lib/components/icons/` — **HomeIcon · BasketIcon · PotIcon · ChecklistIcon** (the tab bar,
-reused by Home's stat tiles) and **CrownIcon** (1st place, filled). They take `size` and
+Seven shapes are drawn in the design files rather than by Lucide and live as components in
+`src/lib/components/icons/` — **HomeIcon · BasketIcon · ChefHatIcon · ChecklistIcon ·
+ReceiptIcon** (the tab bar, reused on the screens; `filled` is the active tab's), **CrownIcon**
+(1st place, filled) and **RepeatIcon** (a recurring expense). They take `size` and
 `strokeWidth` and inherit `currentColor` (→ [DECISIONS #40](DECISIONS.md)).
 
 Static art lives in `src/lib/assets/`: `google-g.svg`, Google's own mark for the sign-in button,

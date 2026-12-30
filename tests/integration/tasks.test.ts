@@ -9,19 +9,21 @@
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { getCompletedFeed } from '$lib/server/services/history';
+import {
+	countDoneSince,
+	getCompletedFeed,
+	pointsByMemberSince
+} from '$lib/server/services/history';
 import {
 	completeTask,
-	countDoneSince,
 	countDue,
 	createTask,
 	deleteTask,
 	DOERS_WINDOW_MS,
 	getTaskList,
 	listOverdueForMember,
-	pointsByMemberSince,
+	parseSnapshot,
 	reassignTask,
-	setAway,
 	setCompletionDoers,
 	skipTask,
 	snoozeTask,
@@ -29,6 +31,7 @@ import {
 	updateTask,
 	type TaskInput
 } from '$lib/server/services/tasks';
+import { setAway } from '$lib/server/services/away';
 import { addDays } from '$lib/utils/dates';
 import { eq } from 'drizzle-orm';
 import { db, makeHousehold, memberRow, tables, type Fixture } from '../helpers/db';
@@ -211,6 +214,69 @@ describe('undoCompletion', () => {
 		undoCompletion(householdId, done.completionId, done.snapshot);
 
 		assert.equal(getTaskList(householdId, context(fixture)).total, 1);
+		assert.ok(rowOf(taskId), 'under its own id');
+	});
+
+	const rowOf = (id: string) => db.select().from(tables.tasks).where(eq(tables.tasks.id, id)).get();
+
+	/** The snapshot as the Undo form posts it, with some of it changed on the way. */
+	const posted = (snapshot: object, forged: object) =>
+		parseSnapshot(JSON.parse(JSON.stringify({ ...snapshot, ...forged })));
+
+	it('never touches, or trips over, another household’s task named in the snapshot', () => {
+		const [ours, theirs] = [makeHousehold(), makeHousehold()];
+		const taken = createTask(theirs.householdId, theirs.owner.id, weekly(), TODAY);
+		const before = rowOf(taken);
+		const { householdId, owner } = ours;
+		const taskId = createTask(householdId, owner.id, weekly({ recurUnit: 'none' }), TODAY);
+		const done = completeTask(householdId, taskId, owner.id, TODAY)!;
+
+		const snapshot = posted(done.snapshot, { id: taken })!;
+		assert.equal(undoCompletion(householdId, done.completionId, snapshot), true);
+
+		assert.deepEqual(rowOf(taken), before);
+		assert.equal(getTaskList(householdId, context(ours)).total, 1, 'back, under a new id');
+	});
+
+	it('reads only a snapshot the app could have written', () => {
+		const { householdId, owner } = makeHousehold();
+		const taskId = createTask(householdId, owner.id, weekly(), TODAY);
+		const { snapshot } = completeTask(householdId, taskId, owner.id, TODAY)!;
+
+		assert.deepEqual(posted(snapshot, {}), snapshot);
+		for (const forged of [
+			{ id: '' },
+			{ id: 'x'.repeat(100) },
+			{ name: '  ' },
+			{ name: 'x'.repeat(81) },
+			{ points: -1 },
+			{ points: 1000 },
+			{ points: 1.5 },
+			{ recurInterval: 0 },
+			{ recurInterval: 100 },
+			{ recurUnit: 'fortnight' },
+			// It repeats, so it has a date; and one from the time of the app.
+			{ dueDate: null },
+			{ dueDate: '2026-02-31' },
+			{ dueDate: '1000-01-01' },
+			{ createdAt: -1 },
+			{ createdAt: Date.now() + 1e9 },
+			// Past what a Date can hold: it would be stored as nothing, or fail to be.
+			{ createdAt: 1e300 },
+			{ dueReminderSentAt: -1e300 }
+		]) {
+			assert.equal(posted(snapshot, forged), null, JSON.stringify(forged).slice(0, 60));
+		}
+	});
+
+	it('takes back a chore that was years overdue', () => {
+		const { householdId, owner } = makeHousehold();
+		const old = addDays(TODAY, -900);
+		const taskId = createTask(householdId, owner.id, weekly({ dueDate: old }), TODAY);
+		const done = completeTask(householdId, taskId, owner.id, TODAY)!;
+
+		undoCompletion(householdId, done.completionId, posted(done.snapshot, {})!);
+		assert.equal(rowOf(taskId)?.dueDate, old);
 	});
 });
 
@@ -233,7 +299,7 @@ describe('done together (setCompletionDoers)', () => {
 	}
 
 	it('splits the points between everyone who did it', () => {
-		const { fixture, householdId, owner, elisabeth, done, points } = shared();
+		const { householdId, owner, elisabeth, done, points } = shared();
 
 		const both = setCompletionDoers(
 			householdId,
@@ -253,7 +319,7 @@ describe('done together (setCompletionDoers)', () => {
 	});
 
 	it('rounds an uneven split to the nearest whole point for each', () => {
-		const { fixture, householdId, owner, elisabeth, jonas, done, points } = shared();
+		const { householdId, owner, elisabeth, jonas, done, points } = shared();
 
 		const all = setCompletionDoers(
 			householdId,
@@ -292,7 +358,7 @@ describe('done together (setCompletionDoers)', () => {
 	});
 
 	it('passes the turn on from the assignee when shared, from the doer when alone', () => {
-		const { fixture, householdId, owner, elisabeth, jonas, done } = shared();
+		const { householdId, owner, elisabeth, jonas, done } = shared();
 		const change = (ids: string[]) =>
 			setCompletionDoers(householdId, done.completionId, ids, done.snapshot);
 
@@ -347,7 +413,7 @@ describe('done together (setCompletionDoers)', () => {
 	});
 
 	it('leaves the completion standing when nobody valid is named', () => {
-		const { fixture, householdId, owner, done, points } = shared();
+		const { householdId, owner, done, points } = shared();
 		const stranger = makeHousehold().owner.id;
 
 		assert.equal(setCompletionDoers(householdId, done.completionId, [], done.snapshot), null);
@@ -359,7 +425,7 @@ describe('done together (setCompletionDoers)', () => {
 	});
 
 	it("cannot touch another household's completion", () => {
-		const { fixture, done, owner, points } = shared();
+		const { done, owner, points } = shared();
 		const other = makeHousehold();
 
 		assert.equal(

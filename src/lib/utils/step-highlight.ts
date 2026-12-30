@@ -34,6 +34,7 @@
 // Written with its extension for the same reason `ingredients.ts` is: `node
 // --test` only strips types, it does not resolve a bare './ingredients'.
 import { scaleQuantity } from './ingredients.ts';
+import { escapeRegExp } from './regexp.ts';
 
 /** What the caller gets back: run these in order and the step reads as typed. */
 export type StepSegment<T> = {
@@ -291,7 +292,7 @@ function pattern(text: string): string {
 	const words = text.split(' ');
 	const last = words.pop() ?? '';
 
-	return [...words.map(escape), numbers(last)].join('\\s+');
+	return [...words.map(escapeRegExp), numbers(last)].join('\\s+');
 }
 
 /**
@@ -317,7 +318,7 @@ function numbers(word: string): string {
 
 	const alternation = [...forms]
 		.sort((a, b) => b.length - a.length)
-		.map(escape)
+		.map(escapeRegExp)
 		.join('|');
 
 	return `(?:${alternation})`;
@@ -358,11 +359,3 @@ const IRREGULAR = new Map([
 ]);
 
 const SINGULAR = new Map([...IRREGULAR].map(([one, many]) => [many, one]));
-
-/**
- * `-` is deliberately not escaped: outside a character class it is an ordinary
- * character, and `\-` is an invalid identity escape under the `u` flag.
- */
-function escape(value: string): string {
-	return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}

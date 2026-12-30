@@ -13,7 +13,7 @@
 	import TimerFields from '$lib/components/cooking/TimerFields.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import { messages } from '$lib/i18n';
-	import { MAX_TIMER_SECONDS } from '$lib/utils/timer-parse';
+	import { DEFAULT_TIMER_MINUTES, MAX_TIMER_MINUTES, openingMinutes } from '$lib/utils/timer-parse';
 	import TimerIcon from '@lucide/svelte/icons/timer';
 	import { untrack } from 'svelte';
 
@@ -32,35 +32,23 @@
 
 	const m = messages();
 
-	const MAX_MINUTES = Math.floor(MAX_TIMER_SECONDS / 60);
-
-	/** A round default that is long enough to be worth walking away from. */
-	const FALLBACK_MINUTES = 5;
-
 	let open = $state(true);
 	// Seeded once from the step it was opened on, then owned by the stepper — the
 	// same `untrack` contract as TaskFormSheet.
-	let minutes = $state<number | null>(
-		untrack(() =>
-			suggestedSeconds ? Math.max(1, Math.round(suggestedSeconds / 60)) : FALLBACK_MINUTES
-		)
-	);
+	let minutes = $state<number | null>(untrack(() => openingMinutes(suggestedSeconds)));
 	let name = $state('');
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 
 	function start() {
 		// The stepper hands back `null` for an emptied field; it isn't `clearable`
 		// here, so this is only a floor for the moment before its blur normalises.
-		onstart(Math.min(minutes ?? FALLBACK_MINUTES, MAX_MINUTES) * 60, name.trim());
+		onstart(Math.min(minutes ?? DEFAULT_TIMER_MINUTES, MAX_TIMER_MINUTES) * 60, name.trim());
 		open = false;
 	}
 </script>
 
 <BottomSheet
 	bind:open
+	{onclose}
 	title={m.cooking.cook.timerTitle}
 	subtitle={m.cooking.cook.timerSubtitle}
 	tone="dark"
@@ -70,7 +58,7 @@
 
 		<button type="button" class="start" onclick={start}>
 			<TimerIcon size={18} strokeWidth={2} aria-hidden="true" />
-			{m.cooking.cook.startMinutes(minutes ?? FALLBACK_MINUTES)}
+			{m.cooking.cook.startMinutes(minutes ?? DEFAULT_TIMER_MINUTES)}
 		</button>
 	</div>
 </BottomSheet>

@@ -12,10 +12,10 @@ import {
 	fetchRecipePage,
 	htmlToReadableText,
 	IMPORT_UA,
-	isBlockedAddress,
 	readFetchedPage,
 	RecipeImportError
 } from './recipe-import';
+import { isBlockedAddress } from './public-address';
 
 const article = `
 	<h1>Linsencurry</h1>
@@ -166,6 +166,19 @@ describe('isBlockedAddress', () => {
 		for (const ip of ['::', '::1', 'fc00::1', 'fd12:3456::1', 'fe80::1', 'ff02::1', 'nonsense']) {
 			assert.equal(isBlockedAddress(ip), true, ip);
 		}
+		// Tunnels, translators and ranges nobody public has.
+		for (const ip of [
+			'64:ff9b:1::7f00:1',
+			'2001:0:4136:e378::1',
+			'2606:4700::5efe:7f00:1',
+			'2606:4700::200:5efe:a00:1',
+			'fec0::1',
+			'100::1',
+			'192.88.99.1'
+		]) {
+			assert.equal(isBlockedAddress(ip), true, ip);
+		}
+		assert.equal(isBlockedAddress('2a00:1450:4001:81b::200e'), false);
 		assert.equal(isBlockedAddress('2606:4700::6810:84e5'), false);
 	});
 });
@@ -225,7 +238,7 @@ describe('cardSuggestion (→ plan 41)', () => {
 	it('suggests what the page’s category, keywords and diet name', () => {
 		assert.deepEqual(
 			cardSuggestion({ labels: ['Suppe', 'vegan, schnell', 'https://schema.org/GlutenFreeDiet'] }),
-			{ tags: ['kind:soup', 'free:gluten'], diet: 'vegan', from: 'page' }
+			{ tags: ['kind:soup', 'free:gluten'], diet: 'vegan' }
 		);
 	});
 

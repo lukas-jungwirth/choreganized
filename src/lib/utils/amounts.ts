@@ -20,6 +20,8 @@
  * Pure, no `$lib`, relative imports with their extension (→ `ingredients.ts`).
  */
 
+import { escapeRegExp } from './regexp.ts';
+
 /** Units a recipe line may name. `L` is capitalised the way the design writes it. */
 export const RECIPE_UNITS = ['g', 'kg', 'ml', 'L', 'pcs', 'pack', 'tbsp', 'tsp'] as const;
 
@@ -108,11 +110,6 @@ const UNIT_ALIASES = new Map<string, RecipeUnit>(
 export function unitFromWord(word: string): RecipeUnit | null {
 	return UNIT_ALIASES.get(word.toLowerCase()) ?? null;
 }
-
-/** Every spelling `unitFromWord` knows, longest first, for building a pattern. */
-export const UNIT_WORDS: readonly string[] = [...UNIT_ALIASES.keys()].sort(
-	(a, b) => b.length - a.length
-);
 
 /** The Austrian deli counter: a Deka is ten grams ("20 dag Extrawurst" → 200 g). */
 const DEKA = new Set(['dag', 'dkg', 'deka']);
@@ -206,10 +203,15 @@ export function isContainerWord(word: string): boolean {
 	return key !== null && CONTAINERS.has(key);
 }
 
-/** Every counting-word spelling, longest first, for building a pattern. */
-export const COUNTING_WORDS: readonly string[] = [...COUNTING.keys()].sort(
-	(a, b) => b.length - a.length
-);
+/**
+ * Every unit and counting-word spelling ("EL", "Zehen"), as pattern source for
+ * the readers that meet an amount inside a sentence: longest first, escaped
+ * ("stk." has a dot).
+ */
+export const UNIT_PATTERN = [...UNIT_ALIASES.keys(), ...COUNTING.keys()]
+	.sort((a, b) => b.length - a.length)
+	.map(escapeRegExp)
+	.join('|');
 
 /** One spelling per counting word, as a list for a person or a prompt: "zehe", "bund", … */
 export const COUNTING_KEYS: readonly string[] = [...new Set(COUNTING.values())];
@@ -288,6 +290,12 @@ export function unitWordKey(word: string): string {
 	return word.trim().toLowerCase();
 }
 
+/** The household's words with one more; a word it already has, however written, once. */
+export function withUnitWord(words: readonly string[], word: string): string[] {
+	const has = words.some((one) => unitWordKey(one) === unitWordKey(word));
+	return has ? [...words] : [...words, word];
+}
+
 /** A unit word without its plural ending: "Ringe" and "Ring" are one word to compare. */
 export function unitStem(word: string): string {
 	return unitWordKey(word).replace(/(?:en|e|n|s)$/, '');
@@ -326,6 +334,22 @@ export function isKnownUnitWord(word: string): boolean {
 export function measureKey(word: string | null | undefined): string | null {
 	if (!word) return null;
 	return unitFromWord(word) ?? countingWord(word);
+}
+
+/**
+ * An amount in its base measure, for comparing two: g, ml, or the unit's own
+ * key, so 1 kg is 1000 g and 2 "Zehen" are 2 "Zehe". A word on no built-in list
+ * (a household's own) goes by its stem. Null without a number or a unit.
+ */
+export function canonical(
+	quantity: number | null,
+	unit: string | null
+): { value: number; key: string } | null {
+	if (quantity === null || unit === null) return null;
+	const key = measureKey(unit) ?? unitStem(unit);
+	if (key === 'kg') return { value: quantity * 1000, key: 'g' };
+	if (key === 'L') return { value: quantity * 1000, key: 'ml' };
+	return { value: quantity, key };
 }
 
 /* ── Numbers ──────────────────────────────────────────────────────────────── */

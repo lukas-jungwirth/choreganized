@@ -19,14 +19,16 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
+	import { announceWhen } from '$lib/announce.svelte';
 	import AiCookingLoader from '$lib/components/cooking/AiCookingLoader.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import CenterModal from '$lib/components/ui/CenterModal.svelte';
+	import ConfirmModal from '$lib/components/ui/ConfirmModal.svelte';
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
+	import { copier } from '$lib/copy.svelte';
 	import { messages } from '$lib/i18n';
+	import { dropDraft, keepDraft } from '$lib/import-draft';
 	import type { RecipeDetail } from '$lib/server/services/recipes';
-	import { draftKey, newDraftId, type StoredImport } from '$lib/utils/recipe-review';
+	import { newDraftId, type StoredImport } from '$lib/utils/recipe-review';
 	import { recipeShareText, type RecipePrefill } from '$lib/utils/recipes';
 	import Check from '@lucide/svelte/icons/check';
 	import ClipboardCopy from '@lucide/svelte/icons/clipboard-copy';
@@ -49,13 +51,13 @@
 
 	let open = $state(true);
 	let confirming = $state(false);
-	let copied = $state(false);
+	const clipboard = copier();
+	announceWhen(() => (clipboard.copied ? m.cooking.menu.copied : null));
 	let submitting = $state(false);
 	/** The model is reading the recipe: the cooking loader is up. */
 	let tidying = $state(false);
 	/** Why a tidy did not come back, said under its row. */
 	let tidyError = $state<string | null>(null);
-	let copyTimer: ReturnType<typeof setTimeout>;
 
 	/** Resolved after mount — the server can't know what this phone can do. */
 	let canShare = $state(false);
@@ -86,20 +88,13 @@
 	);
 
 	async function share() {
+		// Blocked on an insecure page: nothing broke and nothing needs reporting.
+		if (!canShare) return void clipboard.copy(text);
 		try {
-			if (canShare) {
-				await navigator.share({ title: recipe.name, text });
-				open = false;
-				return;
-			}
-
-			await navigator.clipboard.writeText(text);
-			copied = true;
-			clearTimeout(copyTimer);
-			copyTimer = setTimeout(() => (copied = false), 2000);
+			await navigator.share({ title: recipe.name, text });
+			open = false;
 		} catch {
-			// Cancelled, or the clipboard is blocked on an insecure origin —
-			// nothing broke and nothing needs reporting.
+			// Cancelled.
 		}
 	}
 </script>
@@ -135,25 +130,16 @@
 									recipeId: tidy.recipeId
 								}
 							};
-							let kept = false;
-							try {
-								sessionStorage.setItem(draftKey(id), JSON.stringify(value));
-								kept = true;
-							} catch {
+							if (!keepDraft(id, value)) {
 								// Nowhere to keep the draft (a private window): say so plainly.
 								tidyError = m.cooking.tidy.noStorage;
-							}
-							if (kept) {
+							} else {
 								try {
 									await goto(`/cooking/recipes/${tidy.recipeId}/tidy?draft=${id}`);
 								} catch {
 									// The review did not open (the recipe went meanwhile): not a storage problem.
 									tidyError = m.cooking.tidy.failed;
-									try {
-										sessionStorage.removeItem(draftKey(id));
-									} catch {
-										// Nothing to drop.
-									}
+									dropDraft(id);
 								}
 							}
 						} else if (result.type === 'failure') {
@@ -198,7 +184,7 @@
 		</form>
 
 		<button type="button" class="item" onclick={share}>
-			{#if copied}
+			{#if clipboard.copied}
 				<Check size={19} strokeWidth={2.2} aria-hidden="true" />{m.cooking.menu.copied}
 			{:else if canShare}
 				<Share size={19} strokeWidth={1.8} aria-hidden="true" />{m.cooking.menu.share}
@@ -221,17 +207,18 @@
 
 	{#if tidying}<AiCookingLoader />{/if}
 
-	<CenterModal bind:open={confirming} label={m.cooking.menu.delete} dismissible={false}>
-		<div class="well" aria-hidden="true"><Trash2 size={26} strokeWidth={1.9} /></div>
-		<h3>{m.cooking.menu.deleteConfirm(recipe.name)}</h3>
-		<p class="copy">{m.cooking.menu.deleteCopy}</p>
-		<form method="POST" action="?/delete" use:enhance>
-			<Button type="submit" variant="danger">{m.cooking.menu.delete}</Button>
-		</form>
-		<button type="button" class="cancel" onclick={() => (confirming = false)}>
-			{m.cooking.menu.keep}
-		</button>
-	</CenterModal>
+	<ConfirmModal
+		bind:open={confirming}
+		label={m.cooking.menu.delete}
+		title={m.cooking.menu.deleteConfirm(recipe.name)}
+		copy={m.cooking.menu.deleteCopy}
+		confirm={m.cooking.menu.delete}
+		cancel={m.cooking.menu.keep}
+		filledCancel
+		action="?/delete"
+	>
+		{#snippet icon()}<Trash2 size={26} strokeWidth={1.9} />{/snippet}
+	</ConfirmModal>
 </BottomSheet>
 
 <style>
@@ -294,30 +281,5 @@
 		font-size: var(--fs-17);
 		font-weight: 700;
 		color: var(--text-2);
-	}
-
-	.well {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 60px;
-		height: 60px;
-		margin: 0 auto 18px;
-		border-radius: 50%;
-		background: var(--danger-tint);
-		color: var(--danger);
-	}
-
-	h3 {
-		margin-bottom: 10px;
-		font-size: var(--fs-24);
-		overflow-wrap: anywhere;
-	}
-
-	.copy {
-		margin: 0 0 24px;
-		font-size: var(--fs-16);
-		line-height: 1.5;
-		color: var(--text-4);
 	}
 </style>

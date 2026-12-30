@@ -12,6 +12,7 @@
 	import { STATS, type AlbumName } from '$lib/assets/mascot/album';
 	import type { Season } from '$lib/assets/mascot/everyday';
 	import Mascot from '$lib/components/ui/Mascot.svelte';
+	import RichText from '$lib/components/ui/RichText.svelte';
 	import { messages } from '$lib/i18n';
 	import type { CalendarDate } from '$lib/utils/dates';
 	import {
@@ -117,10 +118,12 @@
 				{#each STATS as stat (stat)}
 					{@const value = entry.stats[stat]}
 					<dt>{m.album.stats[stat]}</dt>
-					<dd role="img" aria-label={m.album.statValue(m.album.stats[stat], value)}>
-						{#each [1, 2, 3, 4, 5] as dot (dot)}
-							<i class:on={dot <= value}></i>
-						{/each}
+					<dd>
+						<span role="img" aria-label={m.album.statValue(m.album.stats[stat], value)}>
+							{#each [1, 2, 3, 4, 5] as dot (dot)}
+								<i class:on={dot <= value}></i>
+							{/each}
+						</span>
 					</dd>
 				{/each}
 			</dl>
@@ -128,14 +131,10 @@
 			<footer>
 				{#if sighting}
 					<span>
-						{#each m.album.firstMet(m.date.shortAuto(sighting.firstSeenOn, today)) as part}
-							{#if part.strong}<b>{part.text}</b>{:else}{part.text}{/if}
-						{/each}
+						<RichText parts={m.album.firstMet(m.date.shortAuto(sighting.firstSeenOn, today))} />
 					</span>
 					<span>
-						{#each m.album.seen(sighting.seenCount) as part}
-							{#if part.strong}<b>{part.text}</b>{:else}{part.text}{/if}
-						{/each}
+						<RichText parts={m.album.seen(sighting.seenCount)} />
 					</span>
 				{:else}
 					<span>{m.album.revealed}</span>
@@ -325,9 +324,12 @@
 	}
 
 	dd {
+		margin: 0;
+	}
+
+	dd span {
 		display: flex;
 		gap: 4px;
-		margin: 0;
 	}
 
 	dd i {
@@ -357,7 +359,7 @@
 		justify-content: center;
 	}
 
-	footer b {
+	footer :global(strong) {
 		font-weight: 700;
 		color: var(--ink);
 	}

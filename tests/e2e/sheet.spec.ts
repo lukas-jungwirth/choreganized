@@ -4,7 +4,7 @@
  * upwards springs back. Driven with the mouse, which sends the same pointer
  * events a finger does.
  */
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 
 async function openSheet(page: Page): Promise<Locator> {
 	await page.goto('/expenses');

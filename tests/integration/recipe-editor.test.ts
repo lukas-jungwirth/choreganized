@@ -16,7 +16,8 @@ import {
 import { addUnit, existingUnit, removeUnit, unitSpellings } from '$lib/server/services/units';
 import { unitWordKey } from '$lib/utils/amounts';
 import { fromRecipe, keyMaker, postedFields } from '$lib/utils/recipe-editor';
-import { readRecipeForm, type RecipeInput } from '$lib/utils/recipes';
+import { readRecipeForm } from '$lib/server/recipe-form';
+import type { RecipeInput } from '$lib/utils/recipes';
 import { ruleRow } from '$lib/utils/rule-draft';
 import { makeHousehold } from '../helpers/db';
 

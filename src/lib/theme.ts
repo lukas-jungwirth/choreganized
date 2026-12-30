@@ -52,9 +52,9 @@ export const CHROME = {
 	cookBg: ['#22201C', '#12100D'], // --cook-bg
 	ink: ['#22201C', '#EFE9DE'], // --ink
 	sunken: ['#EFEBE2', '#15110C'], // --sunken
-	muted: ['#8A867E', '#A5A096'], // --text-4
-	faint: ['#B7B2A9', '#6E675E'], // --text-disabled
-	sage: ['#5F8D72', '#74A585'], // --sage
+	muted: ['#6B6760', '#A5A096'], // --text-4
+	faint: ['#736F66', '#8C847B'], // --text-disabled
+	sage: ['#47745A', '#74A585'], // --sage
 	onSage: ['#FFFFFF', '#12100D'] // --on-sage
 } as const satisfies Record<string, readonly [light: string, dark: string]>;
 

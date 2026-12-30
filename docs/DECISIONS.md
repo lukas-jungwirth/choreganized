@@ -865,7 +865,7 @@ reload`) so it can't silently regress.
      (DNS rebinding) is not defended against — a real hardening for a public multi-tenant service,
      but disproportionate for a two-person household app fetching recipe blogs, and it would mean
      a custom `undici` dispatcher. The address is resolved and checked immediately before the
-     fetch, and the residual TOCTOU window is accepted.
+     fetch, and the residual TOCTOU window is accepted. (Closed since: → #377.)
 
 110. **An imported photo is downloaded before Save, previewed as a data URL, and attached only if
      it's an unclaimed temp file.** The plan wanted the editor to show the _real_ photo it would
@@ -2620,7 +2620,7 @@ units | null, name}`, written back as editor lines in the reader's unit spelling
        (Cloudflare, say) ever adds a second address, Better Auth logs "Rate limiting could not
        determine a client IP" and every client shares one bucket. That fails safe against
        guessing, but anyone could use up the bucket for everyone. The fix then is
-       `advanced.ipAddress.trustedProxies` in `auth.ts`.
+       `advanced.ipAddress.trustedProxies` in `auth.ts`. (Changed since: → #378.)
      - **The sixth digit signs in**, with no button press, so iOS's code autofill is one tap. A new
        account has no name yet; onboarding says "Welcome" and asks for one.
 179. **Mail goes out over SMTP through nodemailer, as plain text** (`lib/server/mail.ts`, new
@@ -5541,3 +5541,294 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - The budget stays 120 s, because the wait was the model's thinking, not a budget that was too
        short. The Settings connection test (1 024 tokens) benefits too: a high-thinking model could
        spend all of it before answering.
+373. **An input is measured before it is read** (2026-12-30, from the input audit). The app is one
+     process on one thread, so a post that takes ten seconds to refuse stops every household for
+     ten seconds, and anyone can sign up. `maxlength` in the markup is no limit: a post needs no
+     form. So the server checks a text's length, and a list's, before a pattern, a loop or a
+     query sees it. The first three: an expense's amount (40 characters; 60,000 took 1.7 s in a
+     pattern whose time grows with the square), a split's people (100), "Always at home" (the 200
+     its field allows; one post had written 200,000 rows).
+
+374. **`npm audit fix`, and a check that warns** (2026-12-30, the security audit). The production
+     advisories that attacker-controlled bytes could reach are cleared without a major version:
+     sharp (every photo), Kit (the `Accept` header, unauthenticated), node-html-parser and its
+     selector libraries (every imported page), zod, nanoid, devalue. Better Auth went to 1.7 with
+     them; its tables are unchanged, so there is no migration.
+     - **What stays open** needs Kit 3 or a downgrade, and none of it reaches the app: remote
+       functions (a flag we don't set), prerendered pages (none), a catch-all page with a form
+       (none), cookie names from user input (ours are constants), and an old esbuild inside
+       drizzle-kit, which only runs on a developer's machine.
+     - **`npm run check:audit` in CI warns about new high and critical ones and never fails.** An
+       advisory appears on a random day, and a red gate would then hold back an unrelated fix. Not
+       Dependabot: its security PRs always target the default branch, `main`, and no agent or bot
+       opens a PR there (#161).
+375. **Every answer carries security headers, and a page runs only its own scripts** (2026-12-30).
+     There were none: the app could be framed by another site, and an injected script would have
+     run. One function wraps every answer of `handle`; the page's policy is Kit's own.
+     - **A nonce for `app.html`'s install script, not its hash.** Kit fills in
+       `%sveltekit.nonce%`, so editing the script can't silently stop the app from being
+       installable, which a forgotten hash would do. The tests' clock script borrows it.
+     - **`style-src` keeps `'unsafe-inline'`**: Svelte writes `style="…"` attributes, and a nonce
+       can't cover those. Injected style can't read or send the household's data here, since
+       pictures and requests only go to ourselves.
+     - **Pages are `no-store`.** The offline copies are untouched by it: the service worker fetches
+       and stores them itself. A copy now keeps the policy it was sent with, nonce included.
+     - **HSTS without `includeSubDomains` or preload**: other things live on that domain, and
+       preload is close to irreversible.
+     - **`Referrer-Policy: same-origin`**, because an address can hold an invite code. A guest's
+       page stays at `no-referrer` (#289). The whole app can't: a form's `Origin` would be `null`,
+       and Kit's cross-site check refuses that.
+     - The browser tests watch for refusals in every context they open, because a refused script or
+       picture says nothing in the app.
+
+376. **An imported page can't hold the server up** (2026-12-30; adds to #109). The server reads a
+     page somebody else wrote, in the one process that answers everybody. A 3 MB page made for it
+     kept that process busy for minutes: 27 of 103 hostile pages took over ten seconds, the rest up
+     to five. Now the slowest of 153 takes a third of a second, and all 22 fixture pages read
+     exactly as before.
+     - **No pattern may start over at every `<`.** The JSON-LD is found by a plain scan, tags are
+       only looked for up to the last `>`, and the patterns for a site's leftovers stop at the next
+       opening bracket.
+     - **The page is parsed once instead of up to four times, and only its content.** Scripts,
+       styles, drawings and comments go first, in a linear scan. What is left ends after 1 MB,
+       30,000 elements or 200 levels; real recipe pages have at most 250 KB, 2,300 and 32. It ends
+       there rather than being refused, because the recipe comes before the comments.
+     - **A card is at most 500 rows and 30,000 characters.** The import keeps 60 ingredients and 40
+       steps, and the longest real method has 5,800 characters.
+     - **The download cap stays at 3 MB.** Real pages reach 2 MB, nearly all of it script.
+     - **No worker thread with a time limit.** It would stop anything, but it needs a second bundle
+       that works in the dev server, the tests and the container, and the goal is met without.
+
+377. **The import connects to the address it checked** (2026-12-30; ends #109's exception for DNS
+     rebinding). #109 was written for two people. Sign-up is open now, so anybody could point a
+     name at a public address for the check and at `169.254.169.254` or the database next door a
+     moment later, for the connection. The check now sits in the connection's own name lookup
+     (`publicLookup`), on every hop, for pages and photos: one lookup, one answer, used for both.
+     - **`node:http` instead of `fetch`.** `fetch` can only be told how to look a name up through
+       `undici`, which would be a new dependency for one callback. The answer is still handed on as
+       a `Response`, unpacked and counted while it arrives, so the size cap holds for a small
+       download that unpacks into a huge one. Seven live recipe sites answered byte for byte as before.
+     - **Every connection is its own** (`agent: false`): a kept one may have been opened by other
+       code, without the check.
+
+378. **Ten wrong invite codes in ten minutes, and one answer to "who is asking"** (2026-12-30;
+     `server/invite-limit.ts`, `server/client-address.ts`). Finding a code opens a household, and
+     nothing stopped anybody from trying them all: 31^6 is 887 million codes, and our server
+     answers about 500 a second, so with 100 households one was found in about five hours.
+     - **Per address, and only failures count.** Every door asks through `lookUpInvite`: the link
+       `/j/<code>`, its button, and the join screen's address, form and submit. A household
+       joining from one Wi-Fi never gets near the limit. One address now needs 17 years for the same.
+     - **An IPv6 address counts by its /64**, which is what one home or one rented server has to
+       itself, and its /48 has 30 tries.
+     - **After 300 wrong codes from everybody within the window, an address has 3 tries instead of
+       10** and the log says that somebody may be guessing. That slows a thousand addresses down to
+       weeks. It never reaches zero, because then anybody could stop everybody from joining.
+     - **Codes keep their six characters and don't expire.** The design has six boxes, and people
+       read codes out to each other. A code can be replaced or revoked in Settings.
+     - **The address is the last one in `X-Forwarded-For`** (`ADDRESS_HEADER` and `XFF_DEPTH=1` in
+       the Dockerfile), because the proxy writes that one itself. A client can put anything before
+       it. Without the header it is the connection's own address, so a missing header is neither a
+       500 nor a shared limit.
+     - **Better Auth reads the same address**, from a header `hooks.server.ts` sets on every request
+       and drops when a client sent it. Before, it read `X-Forwarded-For` itself and put everybody
+       into one bucket as soon as that held two addresses (→ #178).
+     - **In memory**, for the reasons in #183. All addresses share one window that is thrown away
+       whole, so there is nothing to clean up.
+
+379. **A push when somebody joins, without a switch** (2026-12-30; `joinHousehold`, SPEC §1.5).
+     Whoever has the code is in, so the people already there should notice if it isn't who they
+     expected; the push opens Members, where the owner can remove them. No switch: it comes a
+     few times in a household's life, and one that is off would be off on the day it matters. It
+     also waits a week for a phone that is switched off, where a nudge waits twelve hours (→ #58).
+
+380. **GitHub Actions run at a fixed commit** (2026-12-30; all eight workflows). `@v6` is a tag its
+     owner, or whoever takes their account, can move to other code, and that code would run with
+     our tokens and the key for the agents. Each `uses:` names the commit now, with the version
+     beside it for people; `tests/conventions/ci.test.ts` refuses anything else. The price is that
+     updates no longer come by themselves: raising one is looking up the commit of its tag
+     (→ TESTING.md "The audit"). Nothing is built for that, a stale action still runs.
+
+381. **Removing someone closes what they knew** (security audit 2026-12-30). Losing the membership
+     was enough for every page, and not for what works without one: the invite code, a guest's
+     link, a stream already open, a timer already set.
+     - **The invite code is replaced on every departure**, leaving included: whoever has gone knew
+       it, and could walk back in as a new member. A revoked code stays revoked.
+     - **Guest links are cleared only on a removal.** Somebody who leaves by choice is no reason to
+       break the links a household has sent to its friends. The confirm names the guests whose link
+       stops, since somebody has to share it again.
+     - **Guest links are no longer part of any page's data** (supersedes the last sentence of #288):
+       the token was in every load that lists people. The sheet asks for the one it shows.
+     - **The live stream checks at its one door**, before every write, that the session and the
+       membership it was opened with still exist. The alternative, closing streams from the code
+       that removes a member, would need the same call in every way out there is or will be
+       (leaving, starting over, signing out). An idle stream notices at its next heartbeat, 25 s.
+     - Running cook timers of the one who left are deleted; they would have gone on ringing.
+382. **A device's notifications belong to whoever is signed in on it** (2026-12-30). Signing out left
+     the subscription alive, so a handed-on phone kept showing the household on its lock screen.
+     - **Signing out lets go in two halves**: the server's row first, because deleting it needs the
+       session, and the browser's own subscription only after the sign-out worked, so one that
+       failed doesn't cost anybody their notifications. Two seconds for each, then it goes on.
+     - **Every app start posts an existing subscription once**, and the upsert moves the row. This
+       is for sessions that ran out, where nothing signed out. It never asks for permission.
+     - Leaving a household changes nothing here: pushes go to a household's members.
+383. **Push goes only to the push services browsers use** (2026-12-30). The endpoint comes from the
+     browser and the server later posts to it, so any address would do as a way to make the
+     server call hosts of somebody's choosing. `server/push-services.ts` lists Google, Mozilla,
+     Apple and Microsoft, from their own documentation; https, the default port, no credentials.
+     A refused host is logged by name only: that is how a browser with a new service shows up.
+     A row from before the list is dropped, not called, the next time something would be sent to
+     it. At most 20 devices a person, the oldest goes.
+
+384. **One copy of every shared part, and the podium is gone** (the code review of 2026-12-29; adds
+     to #75 and #296). Forty-three sheets each told their page they had closed, thirty wrote out the
+     same submit callback, sixteen files hid text from the eye under four names. A fix to any of
+     them had to be found and made as often.
+     - **The homes:** `ui/dialog.svelte.ts`, `ui/ConfirmModal`, `ui/FormError`, `ui/RichText`,
+       `ui/ToastShell`, `cooking/WordField`, `lib/form-submit.svelte.ts`, `lib/copy.svelte.ts`,
+       `lib/remembered.ts`, and the classes `.sr-only` and `.micro-label` in `app.css`.
+       `tests/conventions/shared-parts.test.ts` refuses a second copy.
+     - **A refused form is always announced** (`role="alert"` in FormError). Half of them were and
+       half were silent, and one part can't do both.
+     - **Features keeps a confirm of its own**: it is drawn larger and without red.
+     - **The podium is deleted**, component, types and copy. The points board replaced it in the
+       app long ago, and only the design gallery still drew it. #75 stays as the record of how it
+       ranked, in case it is wanted again.
+
+385. **A household has room for a lot, not for everything** (security audit 2026-12-30). One account
+     could write tasks, items or expenses until the disk was full, and each feedback report became
+     a public issue. `server/limits.ts` holds one table of numbers no household reaches by living
+     with the app, and every insert a member can cause asks it first.
+     - **Only adding is refused**, with one sentence. A household already over a number keeps every
+       row and can edit and delete; an undo and the next expense of a running series never ask.
+     - Bought items, and deleted expenses until their purge, count: they take the same space.
+     - **A full "Always at home" learns nothing new** but refuses only names typed in by hand, so
+       putting a recipe on the list never fails over it.
+     - **Live streams make room instead**: the eleventh of a member closes their oldest and tells
+       that browser to wait ten minutes, or its reconnect would close the next one in a circle.
+     - **Still open**: finished tasks and the names the add field remembers have no number.
+       Somebody who adds and deletes in a loop can grow them, slowly and for themselves only;
+       cutting them would cost points or suggestions.
+
+386. **A form is read by one small set of readers, and a wrong value is refused** (2026-12-30; adds
+     to #373). Every action had its own way to read a field and its own idea of what a wrong one
+     means: an impossible return date ended a holiday, "1,5" points became 10, a repeat with an
+     impossible interval was saved without repeating. Now `lib/server/form.ts` has a reader per
+     kind of field: not posted is the default, posted and unreadable is a 400 with a sentence.
+     `tests/conventions/form-readers.test.ts` keeps `form.get` out of the actions, and
+     `tests/integration/input-fuzz.test.ts` posts some forty odd values into every field.
+     - **`BadField` is thrown, not returned**, and `formAction` turns it into the answer. Forty
+       actions would otherwise each check forty results. An action still starts with its guard.
+     - **`readId` answers '' for none**, not null: every caller wrote `?? ''`, and '' finds no row.
+     - **A name is cleaned of what nobody can see** (`utils/text.ts`): control characters,
+       zero-width spaces, marks that turn text round. The zero-width joiner stays between two
+       characters, since family emoji are made of it. What the AI's instructions had, for all.
+     - **Every name's length is counted like the field's `maxlength`**, in UTF-16 units. Guest
+       names counted whole characters in the action, so 20 emoji fitted a guest and not a member.
+     - **A recipe's rows are still cut to fit**, not refused: a form has dozens, and no place to
+       say which one. The editor's own fields stop at the same lengths.
+     - Not merged: Members' own words for the household's refusals, since they say more there.
+387. **A task's date is within a year back and ten years ahead** (2026-12-30). Any year up to 9999
+     was taken, and the schedule then ran off the calendar: "due 10000-01-05", and nearly three
+     seconds of looking for the next date. Snooze keeps the same range; a holiday ends within a
+     year, a meal is a year away at most. The date a task already has always stays, or a chore
+     that is years overdue couldn't be renamed. `nextOnSchedule` stops at 9999-12-31 by itself,
+     for rows from before.
+
+388. **The focus is kept in one place** (2026-12-30; `lib/focus-keeper.ts`, in the root layout).
+     Around twenty actions take away or switch off what was just pressed: ticking an item, deleting
+     a row, Next turning into Finish, a switch that saves. The browser then drops the focus to the
+     top of the page. A keeper watches the page and hands it on: to the same control once it is
+     back, else the same control in the row that took its place, else the nearest one.
+     - **Only after a key.** After a finger or a mouse it does nothing, so no ring appears and no
+       phone keyboard opens.
+     - The alternative, a line in every screen, is what the code had in four places and forgot in
+       the others. Where the next step is known better than by nearness (the code field after the
+       address), the screen says so itself.
+389. **The focus ring shows whole, and under no bar** (2026-12-30). A block that cuts its corners off
+     (`overflow: hidden`) cut the ring too, on nearly every card: it wears `.clips`, which draws the
+     rings 2px inside, and `tests/conventions/focus-ring.test.ts` asks for it. The tab bar, the
+     timer dock and a screen's button are `scroll-padding` of the page, so what is tabbed to stops
+     above them. `tests/e2e/keyboard.spec.ts` tabs through the screens and looks.
+390. **Low and narrow windows** (2026-12-30). 400% zoom on a laptop is a window of 320 × 256, where the
+     bars left nothing to read.
+     - **Up to 320px high** the tab bar and a screen's button aren't fixed: they stand at the end of
+       the page. No phone is that low, lying down included.
+     - **Cook mode up to 450px high** scrolls as one page; that does include a phone on its side.
+     - **The manifest no longer asks for portrait.** It was there from the first plan with no reason
+       given, and it kept a phone fixed to a wheelchair or a stand from turning the installed app.
+391. **Plain buttons where a widget was promised** (2026-12-30). `tab`, `radio` and `menuitem` tell a
+     screen reader that the arrow keys work, and none did. The switches and the pickers are groups
+     of buttons with `aria-pressed`, the ••• menus a button with `aria-expanded` and what it opens
+     (`lib/pop-menu.ts`). Building the arrow keys instead would have been more code for a list of
+     two to eight. The expense description is the exception: it truly is a field with suggestions,
+     so it got the arrows Lists already had (`lib/item-suggest.svelte.ts`).
+392. **Sorting without dragging, in the row's sheet** (2026-12-30; adds to #370). Manage lists and the
+     tab order have arrows in the row. A list's items and a recipe's ingredients don't: two 44px
+     arrows would take a quarter of a phone's width from the names, on the screens used most. Their
+     sheet has a row "Place in the list" with the arrows, two taps away for whoever needs them.
+     - Moving is saved at once, as a drag is; the sheet's Save is for its fields.
+     - Dragging with the keyboard on the grip stays. What `svelte-dnd-action` says about it was
+       English only and is replaced by our own words (`lib/drag-list.svelte.ts`).
+
+393. **One place says what happened** (accessibility audit 2026-12-30; `lib/announce.svelte.ts`,
+     DESIGN-SYSTEM "Said aloud"). Fifteen components had a `role="status"` of their own and most
+     saves had nothing.
+     - **A region has to be there before its words.** One that arrives together with them is often
+       read by nobody, and nearly all of ours did. So there is one, and it is filled.
+     - **Every open sheet has its own**, and the innermost speaks: a modal dialog makes the page
+       behind it inert, its live region included. The words wait 150 ms, so what a closing sheet
+       has to say comes from the page.
+     - **`sheetSubmit` asks for the sentence** (`said`), so a new form can't forget it. `null` is
+       an answer, for a form whose result is heard some other way.
+     - **Rows lose their `aria-label`.** "Edit Milk" hid the amount and the note from a reader, and
+       from voice control what is on the screen. The content speaks, "Edit" follows it.
+394. **Error pages of our own, and none of them says why** (2026-12-30; `shell/ErrorPage`). An
+     unknown address was SvelteKit's bare "404 Not Found": no title, no way back, in English.
+     There are two texts, gone and broken, since that is all a reader can act on; the error's own
+     message is for the log. One `+error.svelte` in `(app)` keeps the tab bar, one at the root
+     serves the rest, and `src/error.html` has both languages because it can't know which.
+395. **axe-core on every screen, with the known contrast listed** (2026-12-30; a development
+     dependency, nothing of it ships). It runs in the visual project because that has the table of
+     screens. The design's greys, sage and terracotta miss AA in many places, and changing them is
+     Lukas's decision; until then each failing pair of colours is written down in
+     `tests/visual/known-contrast.ts`, by colour and not by screen, so that a new bad pair fails
+     and an old one on a new screen doesn't hold up work.
+396. **A body is measured and read before anything parses it** (second security review,
+     2026-12-30; `server/request-body.ts`, `hooks.server.ts`). Better Auth parses the whole body
+     before its own limits and ours look at the request: enough 19 MB sign-in
+     requests, from nobody with an account, ran the process out of memory.
+     - **16 KB for signing in, 1 MB for a form, 20 MB only under `/cooking/recipes/`**, where the
+       photos go, and 200 MB for everybody together. Past that it is a 413 or a 503.
+     - **The membership is looked up once the body is there.** The guard used to run on what was
+       true when the request began, so somebody removed while their form was still arriving could
+       act in the household for minutes, a new guest link included.
+     - **Better Auth's other endpoints answer 404.** Nobody chose them: `update-user` stored a name
+       of 15 MB, `delete-user` knows nothing of our rules for owners. A new sign-in method needs its
+       path in `AUTH_ENDPOINTS`.
+     - **The three tries at a code are counted before it is compared** (`send-limit.ts`). The plugin
+       counts after, so sixty wrong ones that came together all passed as the first.
+397. **A picture is pixels, in one of five formats, two at a time** (2026-12-30; `uploads.ts`,
+     tightens #72). sharp opens anything libvips can, SVG among it, and 4 KB of SVG filters stopped
+     every request for 49 seconds.
+     - **JPEG, PNG, WebP, GIF and HEIF/AVIF**, the rest blocked in sharp itself. Up to 70 megapixels
+       (a phone's own photo has 50 at most) and ten seconds.
+     - **A household fetches 60 links an hour** (`import-limit.ts`): each leaves a photo on the disk
+       until the nightly sweep.
+     - **The importer opens public addresses only** (`public-address.ts`): for IPv6 that is
+       `2000::/3` without the tunnels, not everything but a list of private ranges.
+398. **The palette is dark enough to read** (2026-12-30, decided by Lukas from before/after
+     pictures; supersedes the waiting list of #395 and the member hexes of #30 and #296). Most
+     small text in the light theme was between 2:1 and 3.8:1, where WCAG AA asks for 4.5:1. The
+     same hues, only darker: the greys, sage, terracotta and a touch of the reds, so
+     `design/*.dc.html` is no longer the truth for these values, `app.css` is.
+     - **The three light greys nearly meet.** Nothing paler passes on the paper, so a label and a
+       detail differ by size and weight. Icons need only 3:1 and keep a paler `--icon-soft`.
+     - **Member colours moved too**, for the white initial: amber from mustard to ochre, terracotta
+       to rust, indigo not at all. The hex is stored, so migration 0037 moves every member, guest
+       and departed housemate. Words in a member's colour are mixed towards the ink, as `Chip` does.
+     - **`--control-border`** is the edge of what is there and off: an open tick, a switch, a radio.
+       Text fields keep theirs invisible: a label names them, and an outline round every one is a
+       look Lukas hasn't been shown.
+     - **`--focus-ring`** is sage, and light where the surface is dark in both themes.
+     - axe has no exceptions any more, and `colour-copies.test.ts` holds the hexes that live
+       outside `app.css` to their tokens.

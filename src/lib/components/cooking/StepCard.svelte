@@ -13,6 +13,7 @@
 -->
 <script lang="ts">
 	import { messages } from '$lib/i18n';
+	import { popMenu } from '$lib/pop-menu';
 	import { STEP_TEXT_MAX } from '$lib/utils/recipes';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
@@ -68,7 +69,7 @@
 	let menu = $state(false);
 	/** Whether the ⋯ menu would hold anything: the only step of a recipe without parts has none. */
 	const hasMenu = $derived(!first || !last || showParts || !only);
-	let root: HTMLElement | undefined = $state();
+	let more: HTMLButtonElement | undefined = $state();
 
 	/** The textarea grows with its step instead of scrolling inside two lines. */
 	function autogrow(node: HTMLTextAreaElement) {
@@ -87,16 +88,7 @@
 	}
 </script>
 
-<svelte:window
-	onclick={(event) => {
-		if (menu && root && !root.contains(event.target as Node)) menu = false;
-	}}
-	onkeydown={(event) => {
-		if (menu && event.key === 'Escape') menu = false;
-	}}
-/>
-
-<li class="card" data-step={id} bind:this={root}>
+<li class="card" data-step={id}>
 	<div class="top">
 		<span class="number" aria-hidden="true">{number}</span>
 		<textarea
@@ -112,32 +104,32 @@
 			<button
 				type="button"
 				class="more"
+				bind:this={more}
 				aria-label={t.stepMenu.label(number)}
-				aria-haspopup="menu"
 				aria-expanded={menu}
 				onclick={() => (menu = !menu)}
 			>
 				<Ellipsis size={20} strokeWidth={2.2} aria-hidden="true" />
 			</button>
 			{#if menu}
-				<div class="menu" role="menu" aria-label={t.stepMenu.label(number)}>
+				<div class="clips menu" use:popMenu={{ button: () => more, close: () => (menu = false) }}>
 					{#if !first}
-						<button type="button" role="menuitem" onclick={() => act(() => onmove(-1))}>
+						<button type="button" onclick={() => act(() => onmove(-1))}>
 							<ArrowUp size={17} strokeWidth={2} aria-hidden="true" />{t.stepMenu.up}
 						</button>
 					{/if}
 					{#if !last}
-						<button type="button" role="menuitem" onclick={() => act(() => onmove(1))}>
+						<button type="button" onclick={() => act(() => onmove(1))}>
 							<ArrowDown size={17} strokeWidth={2} aria-hidden="true" />{t.stepMenu.down}
 						</button>
 					{/if}
 					{#if showParts}
-						<button type="button" role="menuitem" onclick={() => act(onmovepart)}>
+						<button type="button" onclick={() => act(onmovepart)}>
 							<ArrowLeftRight size={17} strokeWidth={2} aria-hidden="true" />{t.stepMenu.toPart}
 						</button>
 					{/if}
 					{#if !only}
-						<button type="button" role="menuitem" class="delete" onclick={() => act(onremove)}>
+						<button type="button" class="delete" onclick={() => act(onremove)}>
 							<Trash2 size={17} strokeWidth={2} aria-hidden="true" />{t.stepMenu.remove}
 						</button>
 					{/if}
@@ -146,34 +138,26 @@
 		{/if}
 	</div>
 
-	<button
-		type="button"
-		class="row"
-		aria-label={t.stepRow.ingredientsLabel(number)}
-		aria-describedby="{uid}-uses"
-		onclick={onlinks}
-	>
-		<span class="key">{t.stepRow.ingredients}</span>
+	<button type="button" class="row" onclick={onlinks}>
+		<span class="key"
+			>{t.stepRow.ingredients}<span class="sr-only"> {t.stepRow.forStep(number)}</span></span
+		>
 		{#if linked.length}
-			<span class="value" id="{uid}-uses">{linked.join(', ')}</span>
+			<span class="value">{linked.join(', ')}</span>
 		{:else}
-			<span class="value none" id="{uid}-uses">{t.stepRow.ingredientsNone}</span>
+			<span class="value none">{t.stepRow.ingredientsNone}</span>
 		{/if}
 		<ChevronRight size={16} strokeWidth={2} class="go" aria-hidden="true" />
 	</button>
 
-	<button
-		type="button"
-		class="row"
-		aria-label={t.stepRow.timerLabel(number)}
-		aria-describedby="{uid}-timer"
-		onclick={ontimer}
-	>
-		<span class="key">{t.stepRow.timer}</span>
+	<button type="button" class="row" onclick={ontimer}>
+		<span class="key"
+			>{t.stepRow.timer}<span class="sr-only"> {t.stepRow.forStep(number)}</span></span
+		>
 		{#if timer}
-			<span class="value" id="{uid}-timer">{timer}</span>
+			<span class="value">{timer}</span>
 		{:else}
-			<span class="value none" id="{uid}-timer">{t.stepRow.timerAdd}</span>
+			<span class="value none">{t.stepRow.timerAdd}</span>
 		{/if}
 		<ChevronRight size={16} strokeWidth={2} class="go" aria-hidden="true" />
 	</button>
@@ -310,6 +294,6 @@
 	}
 
 	.row :global(.go) {
-		color: var(--text-5);
+		color: var(--icon-soft);
 	}
 </style>

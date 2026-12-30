@@ -1,4 +1,4 @@
-<!-- 1st place: standings strip [8b] and the leaderboard podium [8a]. Filled, not stroked. -->
+<!-- 1st place on the standings strip [8b], the owner in "Make owner" [6c] and "Leave" [6d]. Filled, not stroked. -->
 <script lang="ts">
 	let { size = 20 }: { size?: number } = $props();
 </script>

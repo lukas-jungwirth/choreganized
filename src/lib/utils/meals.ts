@@ -22,15 +22,6 @@ export function isMealSlot(value: unknown): value is MealSlot {
 	return typeof value === 'string' && (MEAL_SLOTS as readonly string[]).includes(value);
 }
 
-/**
- * A slot off a form or a URL. Anything the app didn't put there — a hand-typed
- * "brunch", a stale bookmark — is dinner rather than an error, the same shape
- * `readServings` and `getPlan`'s `?week=` use for a value that arrived wrong.
- */
-export function readMealSlot(value: unknown): MealSlot {
-	return isMealSlot(value) ? value : DEFAULT_MEAL_SLOT;
-}
-
 /** Day order — how a day's meals are listed, and how the picker offers them. */
 export function mealSlotOrder(slot: MealSlot): number {
 	return MEAL_SLOTS.indexOf(slot);

@@ -12,7 +12,7 @@
  */
 import { error } from '@sveltejs/kit';
 import { legalLinks } from '$lib/server/legal';
-import { guestPage } from '$lib/server/services/expenses';
+import { guestPage } from '$lib/server/services/expense-guests';
 import { todayIn } from '$lib/utils/dates';
 import { guestFrom } from '$lib/utils/legal';
 import type { PageServerLoad } from './$types';

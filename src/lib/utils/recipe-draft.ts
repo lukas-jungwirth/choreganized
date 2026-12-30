@@ -33,7 +33,7 @@
  * Save then checks everything again (`readRecipeForm`, the service's clamps).
  * Pure, so the whole policy is unit-tested (→ `recipe-draft.test.ts`).
  */
-import { householdUnitKey, leadingAmount, measureKey, rangeLength, unitStem } from './amounts';
+import { canonical, householdUnitKey, leadingAmount, measureKey, rangeLength } from './amounts';
 import { formatIngredient, RECIPE_QUANTITY_MAX, RECIPE_UNITS } from './ingredients';
 import {
 	clampCount,
@@ -59,6 +59,7 @@ import {
 import { readRecipeDiet, readRecipeTags, type RecipeDiet, type RecipeTag } from './recipe-tags';
 import { recipeChecks, ruleRow, splitLongStep, type SourceRecipe } from './rule-draft';
 import type { UnitLabels } from './shopping';
+import { amountFits } from './step-link-editor';
 import { locateAmounts, occurrences } from './step-links';
 import {
 	MAX_TIMER_SECONDS,
@@ -166,6 +167,7 @@ export function validateRecipeDraft(raw: unknown, context: DraftContext): DraftC
 	const fromCard: number[] = [];
 	let cursor = 0;
 	let reworded = 0;
+	let page: PageSentence[] | null = null;
 
 	const steps: StepInput[] = [];
 	const stepChecks: ImportCheck[] = [];
@@ -199,7 +201,7 @@ export function validateRecipeDraft(raw: unknown, context: DraftContext): DraftC
 					kind: 'reworded',
 					level: 'check',
 					at: { step: at },
-					page: closestRun(text, method)
+					page: closestRun(text, (page ??= pageSentences(method)))
 				});
 			}
 		}
@@ -294,7 +296,7 @@ export function validateRecipeDraft(raw: unknown, context: DraftContext): DraftC
 			),
 			ingredientDetails: rows.map((row) => ({ note: row.note, section: row.section })),
 			steps,
-			suggested: tags.length || diet ? { tags, diet, from: 'ai' } : null,
+			suggested: tags.length || diet ? { tags, diet } : null,
 			checks,
 			leftOut: omitted
 		}
@@ -506,18 +508,6 @@ function sameAmount(
 	return a !== null && b !== null && a.key === b.key && Math.abs(a.value - b.value) < 0.011;
 }
 
-/** An amount in its base measure: g, ml, or the unit's own key. */
-function canonical(
-	quantity: number | null,
-	unit: string | null
-): { value: number; key: string } | null {
-	if (quantity === null || unit === null) return null;
-	const key = measureKey(unit) ?? unitStem(unit);
-	if (key === 'kg') return { value: quantity * 1000, key: 'g' };
-	if (key === 'L') return { value: quantity * 1000, key: 'ml' };
-	return { value: quantity, key };
-}
-
 function isKnownWord(word: string, known: ReadonlySet<string>): boolean {
 	return measureKey(word) !== null || householdUnitKey(word, known) !== null;
 }
@@ -559,12 +549,22 @@ function sentences(method: readonly string[]): string[] {
 	);
 }
 
+type PageSentence = { sentence: string; words: string[] };
+
+/** The page's different sentences with their words: read once, compared with every reworded step. */
+function pageSentences(method: readonly string[]): PageSentence[] {
+	return [...new Set(sentences(method))]
+		.map((sentence) => ({ sentence, words: words(sentence.toLowerCase()) }))
+		.filter((one) => one.words.length);
+}
+
 /** The page sentence a reworded step most likely was: the most words in common. */
-function closestSentence(text: string, method: readonly string[]): string | undefined {
+function closestSentence(text: string, page: readonly PageSentence[]): string | undefined {
 	const mine = new Set(words(text.toLowerCase()));
+	if (!mine.size) return undefined;
 	let best: { sentence: string; score: number } | null = null;
-	for (const sentence of sentences(method)) {
-		const score = words(sentence.toLowerCase()).filter((word) => mine.has(word)).length;
+	for (const { sentence, words: theirs } of page) {
+		const score = theirs.filter((word) => mine.has(word)).length;
 		if (score > 0 && (!best || score > best.score)) best = { sentence, score };
 	}
 	return best?.sentence;
@@ -575,8 +575,8 @@ function closestSentence(text: string, method: readonly string[]): string | unde
  * offers them in its place (→ plan 45), so a step of two sentences must not
  * come back as one.
  */
-function closestRun(text: string, method: readonly string[]): string | undefined {
-	const found = sentences([text]).flatMap((one) => closestSentence(one, method) ?? []);
+function closestRun(text: string, page: readonly PageSentence[]): string | undefined {
+	const found = [...new Set(sentences([text]))].flatMap((one) => closestSentence(one, page) ?? []);
 	return found.length ? [...new Set(found)].join(' ').slice(0, STEP_TEXT_MAX) : undefined;
 }
 
@@ -722,7 +722,8 @@ function readLinks(
 		const asked = cleanText(use.amountPhrase, AMOUNT_PHRASE_MAX) || null;
 		const amountPhrase =
 			asked && phrase
-				? (spansIn(text, asked).find((span) => amountFits(text, phrase!, span, row, known)) ?? null)
+				? (spansIn(text, asked).find((span) => amountBelongs(text, phrase!, span, row, known)) ??
+					null)
 				: null;
 
 		const key = `${at}\u0000${phrase ?? ''}`;
@@ -751,8 +752,12 @@ function readLinks(
 	return links.sort((a, b) => a.ingredient - b.ingredient);
 }
 
-/** Whether an amount phrase stands beside its phrase and fits the row it measures. */
-function amountFits(
+/**
+ * Whether an amount phrase stands beside its phrase and fits the row it
+ * measures, by the link sheet's own rule (`amountFits`). A bare number also
+ * goes with a row counted in a word ("2" beside a row of "4 Zehen").
+ */
+function amountBelongs(
 	text: string,
 	phrase: string,
 	amountPhrase: string,
@@ -762,12 +767,9 @@ function amountFits(
 	if (!locateAmounts(text, phrase, amountPhrase).length) return false;
 	const read = readAmount(amountPhrase, known);
 	if (!read) return false;
-	if (read.unit === null) return row.unit === null || row.quantity === null || isCounting(row.unit);
-	const mine = canonical(read.value, read.unit);
-	const total = canonical(row.quantity, row.unit);
-	return (
-		mine !== null && total !== null && mine.key === total.key && mine.value <= total.value + 0.011
-	);
+	if (read.unit === null && (row.unit === null || row.quantity === null || isCounting(row.unit)))
+		return true;
+	return amountFits(amountPhrase, row).fits;
 }
 
 function isCounting(unit: string): boolean {

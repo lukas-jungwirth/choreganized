@@ -36,7 +36,9 @@
 	<span class="number" aria-hidden="true">{number}</span>
 	<div class="body">
 		{#if onclick}
-			<button type="button" class="text" aria-label={label} {onclick}>{@render text()}</button>
+			<button type="button" class="text" {onclick}
+				><span class="sr-only">{label}: </span>{@render text()}</button
+			>
 		{:else}
 			{@render text()}
 		{/if}
@@ -55,7 +57,7 @@
 {#snippet text()}
 	<span class="step-text"
 		>{#each runs as run, at (at)}{#if run.scaledFrom}<span class="scaled"
-					>{run.text}<span class="said">{m.cooking.cook.scaledFrom(run.scaledFrom)}</span></span
+					>{run.text}<span class="sr-only">{m.cooking.cook.scaledFrom(run.scaledFrom)}</span></span
 				>{:else if run.linked}<span class="linked">{run.text}</span
 				>{:else}{run.text}{/if}{/each}</span
 	>
@@ -115,16 +117,6 @@
 	.scaled {
 		font-weight: 600;
 		color: var(--sage-deep);
-	}
-
-	/* What the recipe itself says there, for a screen reader. */
-	.said {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	.timer {

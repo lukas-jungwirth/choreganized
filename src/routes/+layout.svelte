@@ -1,6 +1,9 @@
 <script lang="ts">
 	import '../app.css';
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
+	import { keepFocus } from '$lib/focus-keeper';
+	import LiveRegion from '$lib/components/ui/LiveRegion.svelte';
 	import { messages, setI18nContext } from '$lib/i18n';
 	import { install } from '$lib/install.svelte';
 	import { themeColor } from '$lib/theme';
@@ -35,6 +38,19 @@
 	// on any of them, and comes once (→ `$lib/install.svelte.ts`).
 	$effect(() => install.listen());
 
+	// Nobody using the keyboard loses their place (→ `$lib/focus-keeper.ts`). A new
+	// screen has no place yet; the same one with another filter keeps it.
+	let keeper: ReturnType<typeof keepFocus> | undefined;
+
+	$effect(() => {
+		keeper = keepFocus();
+		return keeper.stop;
+	});
+
+	afterNavigate(({ from, to }) => {
+		if (from?.url.pathname !== to?.url.pathname) keeper?.forget();
+	});
+
 	/**
 	 * Cook mode is the app's darkest screen in *either* theme, so it gets its own
 	 * browser chrome (→ SPEC §4.6). Swapped here rather than declared on the
@@ -48,7 +64,7 @@
 	 * app.html deliberately declare none (→ app.html), where the favicon and
 	 * manifest links live.
 	 */
-	const cookMode = $derived(page.route.id?.endsWith('/cook') ?? false);
+	const cookMode = $derived(!page.error && (page.route.id?.endsWith('/cook') ?? false));
 
 	/**
 	 * Keep `<html data-theme>` in step after the first paint.
@@ -90,4 +106,6 @@
 	<meta name="description" content={m.meta.description} />
 </svelte:head>
 
+<!-- First, so that a sheet the page opens with comes after it and speaks. -->
+<LiveRegion />
 {@render children()}

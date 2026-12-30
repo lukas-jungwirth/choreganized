@@ -10,6 +10,7 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { announceWhen } from '$lib/announce.svelte';
 	import AlertCircle from '@lucide/svelte/icons/circle-alert';
 	import Check from '@lucide/svelte/icons/check';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -17,6 +18,7 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
+	import { failureMessage } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { ExpensePerson } from '$lib/server/services/expenses';
 	import {
@@ -79,10 +81,6 @@
 	 */
 	let saved = $state<{ label: string; key: string } | null>(null);
 	let error = $state<string | undefined>();
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 
 	const forDefault = $derived(purpose === 'default');
 	const comma = m.expenses.decimalComma;
@@ -184,6 +182,8 @@
 		}
 	);
 
+	announceWhen(() => status?.text);
+
 	/** "30 / 70" for the confirm line; "1 · 2" for shares. */
 	function partsLabel(): string {
 		const values = inIds.map((id) => (inputs[id] ?? '').trim() || '1');
@@ -217,6 +217,7 @@
 
 <BottomSheet
 	bind:open
+	{onclose}
 	title={forDefault ? m.expenses.split.defaultTitle : m.expenses.split.title}
 	{subtitle}
 >
@@ -286,7 +287,7 @@
 	{/if}
 
 	{#if status}
-		<p class="status {status.tone}" role="status">
+		<p class="status {status.tone}">
 			{#if status.tone === 'ok'}<Check size={16} strokeWidth={2.4} aria-hidden="true" />{/if}
 			{#if status.tone === 'error'}<AlertCircle size={16} strokeWidth={2} aria-hidden="true" />{/if}
 			<span class="status-text">{status.text}</span>
@@ -305,7 +306,7 @@
 				return async ({ result, update }) => {
 					await update({ reset: false });
 					if (result.type === 'failure') {
-						error = typeof result.data?.error === 'string' ? result.data.error : undefined;
+						error = failureMessage(result);
 						return;
 					}
 					if (result.type === 'success') done();
@@ -319,7 +320,7 @@
 	{:else}
 		{#if mode !== 'amounts' && defaultable}
 			{#if savedDefault}
-				<p class="saved" role="status">{savedDefault}</p>
+				<p class="saved">{savedDefault}</p>
 			{:else}
 				<form
 					method="POST"
@@ -334,7 +335,7 @@
 						return async ({ result, update }) => {
 							await update({ reset: false, invalidateAll: true });
 							if (result.type === 'failure') {
-								error = typeof result.data?.error === 'string' ? result.data.error : undefined;
+								error = failureMessage(result);
 								return;
 							}
 							if (result.type === 'success') saved = { label, key };

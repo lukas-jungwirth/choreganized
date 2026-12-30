@@ -16,6 +16,7 @@
 	the ring.
 -->
 <script lang="ts">
+	import { announceWhen } from '$lib/announce.svelte';
 	import { cookTimers } from '$lib/cook-timer.svelte';
 	import { messages } from '$lib/i18n';
 	import { formatDuration, formatOvertime } from '$lib/utils/timer-parse';
@@ -28,7 +29,11 @@
 	const timer = $derived(cookTimers.next);
 	const rang = $derived(timer?.phase === 'rang');
 	/** The ones this row isn't showing — "+2". */
-	const others = $derived(Math.max(0, cookTimers.all.length - 1));
+	const others = $derived(Math.max(0, cookTimers.unpaused.length - 1));
+
+	// Only the ring is said, and over anything else: the row as a live region would
+	// read "19:58 · Oven", "19:57 · Oven" once a second for twenty minutes.
+	announceWhen(() => (timer && rang ? m.cooking.dock.done(timer.label) : null), { urgent: true });
 
 	/**
 	 * Spelled out rather than left to the contents: read aloud, "2:41 · Mushrooms
@@ -46,13 +51,6 @@
 </script>
 
 {#if timer}
-	<!-- The live region is this one node, and it is **empty until a timer rings**.
-		 Wrapping the row itself would make the countdown a live region: a screen
-		 reader would announce "19:58 · Oven", "19:57 · Oven" once a second for
-		 twenty minutes, queued ahead of everything else on the page. The ring has
-		 the same shape for the same reason (`role="timer"`, not a live region). -->
-	<p class="sr-only" role="status">{rang ? m.cooking.dock.done(timer.label) : ''}</p>
-
 	<div class="dock">
 		<a class="row" class:rang href={timer.href} aria-label={spoken}>
 			<TimerIcon size={17} strokeWidth={2} aria-hidden="true" />
@@ -75,7 +73,7 @@
 			<button
 				type="button"
 				class="dismiss"
-				aria-label={m.cooking.dock.dismiss}
+				aria-label={m.cooking.dock.dismiss(timer.label)}
 				onclick={() => timer.dismiss()}
 			>
 				<X size={17} strokeWidth={2.2} />
@@ -90,16 +88,6 @@
 	   window. `z-index: 11` and not 9: the dock sits *above* the tab bar
 	   geometrically so it can never cover the tabs, and 11 keeps
 	   `--shadow-tabbar`'s upward throw off its bottom edge. */
-	/* The same shape WeekStrip and TaskFormSheet use. */
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
-
 	.dock {
 		position: fixed;
 		bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));

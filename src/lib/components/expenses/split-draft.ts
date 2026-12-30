@@ -67,20 +67,28 @@ export function switchDraftMode(
 	return { draft: { ...draft, mode: next, inputs: filled }, typed: kept };
 }
 
+/** Everyone an expense or a series names: who paid, and who has a share. */
+export function involvedIn(one: { paidById: string; shares: { personId: string }[] }): string[] {
+	return [one.paidById, ...one.shares.map((share) => share.personId)];
+}
+
 /**
  * People a new expense can name: current members and active guests, plus
  * anyone still owed or owing — a former member, or a removed guest whose old
- * expense was edited since.
+ * expense was edited since. `involved` are the ids the expense or series being
+ * edited names already: someone who has left still has to show up in it.
  */
 export function pickablePeople(
 	people: ExpensePerson[],
-	balances: Record<string, number>
+	balances: Record<string, number>,
+	involved: readonly string[] = []
 ): ExpensePerson[] {
 	return people.filter(
 		(person) =>
 			person.memberId !== null ||
 			(person.guest && !person.removed) ||
-			(balances[person.id] ?? 0) !== 0
+			(balances[person.id] ?? 0) !== 0 ||
+			involved.includes(person.id)
 	);
 }
 

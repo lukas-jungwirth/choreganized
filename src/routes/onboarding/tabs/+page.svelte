@@ -5,6 +5,7 @@
 	import Screen from '$lib/components/shell/Screen.svelte';
 	import TabSwitches from '$lib/components/shell/TabSwitches.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import { messages } from '$lib/i18n';
 	import { untrack } from 'svelte';
 	import type { PageProps } from './$types';
@@ -48,7 +49,7 @@
 		}}
 	>
 		<TabSwitches bind:on name="tab" onPage />
-		{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
+		<FormError message={form?.error} margin="12px 4px 0" />
 
 		<div class="cta">
 			<Button type="submit" disabled={submitting}>{m.onboarding.start.continue}</Button>
@@ -77,12 +78,6 @@
 		display: flex;
 		flex-direction: column;
 		flex: 1;
-	}
-
-	.error {
-		margin: 12px 4px 0;
-		font-size: var(--fs-15);
-		color: var(--danger-deep);
 	}
 
 	.cta {

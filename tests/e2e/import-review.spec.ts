@@ -14,7 +14,7 @@
  */
 import Database from 'better-sqlite3';
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { FAKE_PANCAKE_TEXT } from '../../scripts/fake-ai';
 import { ACCOUNTS, DATABASE_PATH } from './accounts';
 
@@ -109,7 +109,9 @@ test.describe('a pasted recipe, through the fake AI', () => {
 		// A reload, or the app coming back from the background, keeps the answer.
 		await page.reload();
 		await expect(page.getByText('Nothing left to check')).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Edit cherries' })).toContainText('or berries');
+		await expect(page.getByRole('button', { name: /^cherries.*Edit$/ })).toContainText(
+			'or berries'
+		);
 
 		await page.getByRole('button', SAVE).click();
 		await expect(page.getByRole('heading', { name: 'Gemini pancakes', level: 1 })).toBeVisible();
@@ -203,8 +205,8 @@ test('every kind of question is settled with one tap', async ({ page, baseURL })
 	await check(page, 'Which do you use?').getByRole('button', { name: 'Rotwein' }).click();
 
 	await expect(page.getByText('Nothing left to check')).toBeVisible();
-	await expect(page.getByRole('button', { name: /^Edit Thymian/ })).toHaveCount(0);
-	await expect(page.getByRole('button', { name: /^Edit Mozzarella/ })).toContainText('2 Kugeln');
+	await expect(page.getByRole('button', { name: /^Thymian.*Edit$/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /^Mozzarella.*Edit$/ })).toContainText('2 Kugeln');
 
 	await page.getByRole('button', SAVE).click();
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Lasagne');
@@ -273,11 +275,11 @@ test('tapping a row edits that one row; "Edit everything" keeps the draft', asyn
 	// Save is the bar at the bottom, not a button in the header.
 	await expect(page.locator('header').getByRole('button', { name: /save/i })).toHaveCount(0);
 
-	await page.getByRole('button', { name: /^Edit Speck/ }).click();
+	await page.getByRole('button', { name: /^Speck.*Edit$/ }).click();
 	const sheet = page.getByRole('dialog');
 	await sheet.getByRole('textbox', { name: 'Number' }).fill('150');
 	await sheet.getByRole('button', { name: 'Done' }).click();
-	await expect(page.getByRole('button', { name: /^Edit Speck/ })).toContainText('150 g');
+	await expect(page.getByRole('button', { name: /^Speck.*Edit$/ })).toContainText('150 g');
 
 	// A step opens as the editor's does: its text, then its ingredients and its
 	// timer, each one tap further and back to the step (DECISIONS #356).
@@ -308,7 +310,7 @@ test('tapping a row edits that one row; "Edit everything" keeps the draft', asyn
 
 	await page.getByRole('button', { name: 'Edit everything' }).click();
 	await expect(page).toHaveURL(new RegExp(`\\?draft=${id}&edit=1$`));
-	await expect(page.getByRole('button', { name: /^150 g Speck/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Speck 150 g/ })).toBeVisible();
 	await page.getByRole('textbox', { name: 'Recipe name' }).fill('Lasagne vom Sonntag');
 
 	// A reload in the editor keeps it too, and Cancel goes back to the review.

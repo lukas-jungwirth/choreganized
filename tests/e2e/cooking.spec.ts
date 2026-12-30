@@ -2,9 +2,9 @@
  * Library → recipe → cook mode (→ SPEC §4.3, §4.5, §4.6): the deep-linkable
  * routes, stepped through the way a phone on the counter does.
  */
-import Database from 'better-sqlite3';
-import { expect, test, type Page } from '@playwright/test';
-import { ACCOUNTS, DATABASE_PATH, SEED, storageStateFor } from './accounts';
+import { expect, test, type Page } from './test';
+import { SEED, storageStateFor } from './accounts';
+import { runningTimers } from './helpers';
 import { at, carry } from './drag';
 import { finger } from './touch';
 
@@ -13,21 +13,6 @@ function withStep(address: string, n: number): string {
 	const url = new URL(address);
 	url.searchParams.set('step', String(n));
 	return url.href;
-}
-
-/** The timers still running for the e2e account, straight from the database. */
-function runningTimers(): { id: string }[] {
-	const db = new Database(DATABASE_PATH, { readonly: true });
-	try {
-		return db
-			.prepare(
-				`select cook_timers.id from cook_timers join user on user.id = cook_timers.user_id
-				 where user.email = ? and cook_timers.canceled_at is null`
-			)
-			.all(ACCOUNTS[0].email) as { id: string }[];
-	} finally {
-		db.close();
-	}
 }
 
 /**
@@ -54,7 +39,7 @@ test('open a recipe and step through cook mode', async ({ page }) => {
 	await page.getByRole('link', { name: 'Cook', exact: true }).click();
 	await expect(page).toHaveURL(/\/cook$/);
 	// Get ready comes first (→ plan 47); Start cooking is step 1.
-	await expect(page.getByRole('heading', { name: 'Get ready', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Get ready', level: 2 })).toBeVisible();
 	await page.getByRole('button', { name: 'Start cooking' }).click();
 	await expect(page.getByText(/^Step 1 of \d+$/)).toBeVisible();
 	await expect(page).toHaveURL(/\/cook\?step=1$/);
@@ -200,8 +185,8 @@ test('a counting word belongs to the amount, in the list and in the step', async
 	await add.fill('20 dag Butter');
 	await add.press('Enter');
 	// The row shows what the line was read as, before anything is saved.
-	await expect(page.getByRole('button', { name: '2 Zehen Knoblauch, edit' })).toBeVisible();
-	await expect(page.getByRole('button', { name: '200 g Butter, edit' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Knoblauch 2 Zehen Edit' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Butter 200 g Edit' })).toBeVisible();
 	await page.getByLabel('Step 1', { exact: true }).fill('2 Zehen Knoblauch fein hacken.');
 	await page.getByRole('button', { name: 'Save recipe' }).click();
 	await expect(page.getByRole('heading', { name: 'E2E Knoblauchbrot', level: 1 })).toBeVisible();
@@ -218,7 +203,7 @@ test('a counting word belongs to the amount, in the list and in the step', async
 
 	// Editing shows the same row again.
 	await page.goto(page.url().replace(/\?serves=4$/, '/edit'));
-	await expect(page.getByRole('button', { name: '2 Zehen Knoblauch, edit' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Knoblauch 2 Zehen Edit' })).toBeVisible();
 });
 
 test('cooking for more people rewrites the amounts a step names, and nothing else', async ({
@@ -365,7 +350,7 @@ test('a recipe built in the editor: parts, a tapped link, an amount that follows
 	// Without parts the word never shows: no heading, no "Move to part…".
 	await expect(page.getByRole('button', { name: /^Rename/ })).toHaveCount(0);
 	await page.getByRole('button', { name: 'More for step 2' }).click();
-	await expect(page.getByRole('menuitem', { name: 'Move to part…' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Move to part…' })).toHaveCount(0);
 	await page.keyboard.press('Escape');
 
 	// "Add part" under the ingredients: a heading below, the rows above unchanged.
@@ -373,17 +358,17 @@ test('a recipe built in the editor: parts, a tapped link, an amount that follows
 	await page.getByLabel('Name of the part').fill('Béchamel');
 	await page.getByRole('button', { name: 'Add', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Béchamel', level: 3 })).toBeVisible();
-	await expect(page.getByRole('button', { name: '1 Zwiebel, edit' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Zwiebel 1 Edit' })).toBeVisible();
 	const bechamel = page.getByRole('textbox', { name: 'Add an ingredient to Béchamel' });
 	await bechamel.fill('30 g Butter');
 	await bechamel.press('Enter');
 
 	// Now a step can be moved there, from its ⋯ menu.
 	await page.getByRole('button', { name: 'More for step 2' }).click();
-	await page.getByRole('menuitem', { name: 'Move to part…' }).click();
+	await page.getByRole('button', { name: 'Move to part…' }).click();
 	await page
 		.getByRole('dialog')
-		.getByRole('radio', { name: /Béchamel/ })
+		.getByRole('button', { name: /Béchamel/ })
 		.click();
 	await expect(page.getByRole('heading', { name: 'Béchamel', level: 3 })).toHaveCount(2);
 
@@ -408,7 +393,10 @@ test('a recipe built in the editor: parts, a tapped link, an amount that follows
 	await expect(sheet.locator('.words')).toContainText('400 g Karotten');
 	// Tapping the amount in the text keeps it as written; tapped again, it asks
 	// which ingredient it belongs to, the step's own first.
-	await sheet.locator('.words').getByRole('button', { name: '400 g', exact: true }).click();
+	await sheet
+		.locator('.words')
+		.getByRole('button', { name: '400 g, linked to Karotten', exact: true })
+		.click();
 	await expect(sheet).toContainText('200 g stays as written');
 	await expect(sheet.locator('.words')).toContainText('200 g Karotten');
 	await sheet.locator('.words').getByRole('button', { name: '200 g', exact: true }).click();
@@ -484,7 +472,7 @@ test('the editor: parts made and dissolved on purpose, the only step kept, ➕ o
 	await expect(sheet.getByRole('textbox', { name: 'Number' })).toHaveValue('200');
 	await expect(sheet.getByRole('button', { name: 'Remove ingredient' })).toHaveCount(0);
 	await sheet.getByRole('button', { name: 'Add', exact: true }).click();
-	await expect(page.getByRole('button', { name: '200 g Mehl, edit' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Mehl 200 g Edit' })).toBeVisible();
 	await expect(add).toHaveValue('');
 	// Opened empty and closed again, it adds nothing.
 	await page.getByRole('button', { name: 'Add an ingredient in detail' }).click();
@@ -516,13 +504,13 @@ test('the editor: parts made and dissolved on purpose, the only step kept, ➕ o
 
 	// "No part" comes first in the picker and says where the step goes.
 	await page.getByRole('button', { name: 'More for step 2' }).click();
-	await expect(page.getByRole('menuitem', { name: 'Delete step' })).toBeVisible();
-	await page.getByRole('menuitem', { name: 'Move to part…' }).click();
+	await expect(page.getByRole('button', { name: 'Delete step' })).toBeVisible();
+	await page.getByRole('button', { name: 'Move to part…' }).click();
 	sheet = page.getByRole('dialog');
-	await expect(sheet.getByRole('radio').first()).toContainText(
+	await expect(sheet.locator('[aria-pressed]').first()).toContainText(
 		/No part\s*at the top, above the parts/
 	);
-	await sheet.getByRole('radio', { name: /Teig/ }).click();
+	await sheet.getByRole('button', { name: /Teig/ }).click();
 	await expect(page.getByRole('heading', { name: 'Teig', level: 3 })).toHaveCount(2);
 
 	// An emptied name puts the old one back: removing is a button of its own.
@@ -536,12 +524,12 @@ test('the editor: parts made and dissolved on purpose, the only step kept, ➕ o
 	await expect(page.getByRole('button', { name: 'Dissolve part' })).toBeFocused();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { level: 3 })).toHaveCount(0);
-	await expect(page.getByRole('button', { name: '2 Eier, edit' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Eier 2 Edit' })).toBeVisible();
 	await expect(page.getByLabel('Step 2', { exact: true })).toHaveValue('Eier verquirlen.');
 
 	// Deleting down to one step leaves that one without a Delete.
 	await page.getByRole('button', { name: 'More for step 2' }).click();
-	await page.getByRole('menuitem', { name: 'Delete step' }).click();
+	await page.getByRole('button', { name: 'Delete step' }).click();
 	await expect(page.getByLabel('Step 2', { exact: true })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'More for step 1' })).toHaveCount(0);
 
@@ -578,7 +566,7 @@ test('an ingredient dragged by its grip lands in another part, and is saved ther
 	// The list has made room (the gap is a hidden row, so it is counted in the DOM, not by role).
 	await carry(page, from, to, () => expect(part.locator('li')).toHaveCount(2));
 
-	await expect(part.getByRole('button', { name: '1 Prise Muskat, edit' })).toBeVisible();
+	await expect(part.getByRole('button', { name: 'Muskat 1 Prise Edit' })).toBeVisible();
 	await expect(page.getByRole('list', { name: 'Ingredients' }).getByRole('listitem')).toHaveCount(
 		1
 	);
@@ -603,12 +591,12 @@ test('the amount is a number and a unit; your own unit is the household’s (pla
 	await add.press('Enter');
 	await add.fill('1 Karotte, in Scheiben geschnitten');
 	await add.press('Enter');
-	await expect(page.getByRole('button', { name: '2 Kugel Mozzarella, edit' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Kugel Mozzarella 2 Edit' })).toBeVisible();
 	await expect(
-		page.getByRole('button', { name: '1 Karotte in Scheiben geschnitten, edit' })
+		page.getByRole('button', { name: 'Karotte 1 in Scheiben geschnitten Edit' })
 	).toBeVisible();
 
-	await page.getByRole('button', { name: '2 Kugel Mozzarella, edit' }).click();
+	await page.getByRole('button', { name: 'Kugel Mozzarella 2 Edit' }).click();
 	const sheet = page.getByRole('dialog');
 	await sheet.getByLabel(/^Name/).fill('Mozzarella');
 	// Numbers only: letters are refused as they are typed.
@@ -630,7 +618,7 @@ test('the amount is a number and a unit; your own unit is the household’s (pla
 	await expect(panel).toHaveCount(0);
 	await expect(sheet.getByRole('button', { name: 'Unit: Kugel' })).toBeVisible();
 	await sheet.getByRole('button', { name: 'Done' }).click();
-	await expect(page.getByRole('button', { name: '1½ Kugel Mozzarella, edit' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Mozzarella 1½ Kugel Edit' })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Save recipe' }).click();
 	await expect(page.getByRole('heading', { name: 'E2E Caprese', level: 1 })).toBeVisible();
@@ -669,6 +657,7 @@ test('a timer counts on past zero, and is still there after the app was closed (
 	const ring = page.getByRole('timer');
 	await expect(ring).toContainText(/\b0:0\d/);
 	await expect(ring).toContainText(/−0:0\d/, { timeout: 15_000 });
+	await expect(page.getByTestId('said-now').first()).toHaveText('Rice is done');
 	await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
 
 	// Coming back after the alert went out: no machine in memory, and the clock
@@ -682,7 +671,7 @@ test('a timer counts on past zero, and is still there after the app was closed (
 	await page.goto('/cooking/recipes');
 	const dock = page.getByRole('link', { name: /Rice is done/ });
 	await expect(dock).toContainText(/−0:\d\d · Rice is done/);
-	await page.getByRole('button', { name: 'Stop this timer' }).click();
+	await page.getByRole('button', { name: 'Stop Rice' }).click();
 	await expect(dock).toHaveCount(0);
 
 	await page.reload();
@@ -705,7 +694,7 @@ test('tapping a finished timer’s bar goes to look at it, and doesn’t stop it
 	});
 	// On Get ready, which is no step: the timer is a bar, and it leads to its step.
 	await page.reload();
-	await expect(page.getByRole('heading', { name: 'Get ready', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Get ready', level: 2 })).toBeVisible();
 
 	await page.getByRole('button', { name: /Rice is done/ }).click({ timeout: 15_000 });
 
@@ -714,6 +703,37 @@ test('tapping a finished timer’s bar goes to look at it, and doesn’t stop it
 
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	await expect(page.getByRole('timer')).toHaveCount(0);
+});
+
+test('the timer bar counts only the timers it speaks for: a paused one is not "+1"', async ({
+	page
+}) => {
+	await page.goto('/cooking/recipes');
+	await page
+		.getByRole('link', { name: new RegExp(SEED.recipes.curry) })
+		.first()
+		.click();
+	await page.getByRole('link', { name: 'Cook', exact: true }).click();
+	await page.getByRole('button', { name: 'Start cooking' }).click();
+	const gotIt = page.getByRole('button', { name: 'Got it' });
+
+	await page.getByRole('button', { name: 'Start 2:00 timer' }).click();
+	await gotIt.click();
+	await page.getByRole('button', { name: 'Pause' }).click();
+	await page.getByRole('button', { name: /^Next/ }).click();
+	await page.getByRole('button', { name: 'Set a timer', exact: true }).click();
+	await page.getByRole('button', { name: /^Start \d+-minute timer$/ }).click();
+	await gotIt.click();
+
+	// Out by the button, not a reload: the paused one lives in this page.
+	await page.getByRole('link', { name: 'Close cook mode' }).click();
+	const dock = page.getByRole('link', { name: /back to cooking$/ });
+	await expect(dock).toBeVisible();
+	await expect(dock).not.toContainText('+1');
+	await expect(dock).not.toHaveAccessibleName(/more timer/);
+
+	await dock.click();
+	await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 });
 
 /** The warning over a timer just started (→ DECISIONS #360). */
@@ -916,9 +936,9 @@ test('Get ready keeps its ticks, sets the count, and the steps show what they ne
 	await page.getByRole('link', { name: 'Cook', exact: true }).click();
 
 	// Every ingredient under its part, with its note, tickable.
-	await expect(page.getByRole('heading', { name: 'Get ready', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Get ready', level: 2 })).toBeVisible();
 	for (const part of ['Bolognese', 'Béchamel', 'Schichten']) {
-		await expect(page.getByRole('heading', { name: part, level: 2 })).toBeVisible();
+		await expect(page.getByRole('heading', { name: part, level: 3 })).toBeVisible();
 	}
 	const zwiebel = page.getByRole('button', { name: /^Zwiebel/ });
 	const milch = page.getByRole('button', { name: /^Milch/ });
@@ -981,7 +1001,7 @@ test('Get ready keeps its ticks, sets the count, and the steps show what they ne
 	await expect(page.locator('.bubble')).toContainText('Salz');
 	await page.keyboard.press('Escape');
 
-	const tab = page.getByRole('tab', { name: /^Ingredients/ });
+	const tab = page.getByRole('button', { name: /^Ingredients/ });
 	await expect(tab).toContainText('3');
 	await tab.click();
 	const mine = page.getByRole('list', { name: 'For this step' });
@@ -990,7 +1010,7 @@ test('Get ready keeps its ticks, sets the count, and the steps show what they ne
 		/^Muskatnuss ?frisch gerieben ?2 Msp\.$/,
 		/^Salz ?$/
 	]);
-	await page.getByRole('tab', { name: 'Step', exact: true }).click();
+	await page.getByRole('button', { name: 'Step', exact: true }).click();
 
 	// A running timer keeps its ring on both tabs.
 	const recipeId = new URL(page.url()).pathname.split('/')[3];
@@ -1006,7 +1026,7 @@ test('Get ready keeps its ticks, sets the count, and the steps show what they ne
 
 	// The Ingredients tab leads back to Get ready, and Get ready back to the step.
 	await page.getByRole('button', { name: 'Back to Get ready' }).click();
-	await expect(page.getByRole('heading', { name: 'Get ready', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Get ready', level: 2 })).toBeVisible();
 	await page.getByRole('button', { name: 'Back to step 5', exact: true }).click();
 	await expect(page.locator('.eyebrow')).toHaveText('Step 5 of 7 · Béchamel');
 
@@ -1015,7 +1035,7 @@ test('Get ready keeps its ticks, sets the count, and the steps show what they ne
 	await page.getByRole('button', { name: 'Next' }).click();
 	await page.getByRole('button', { name: 'Next' }).click();
 	await page.getByRole('link', { name: 'Finish' }).click();
-	await page.getByRole('heading', { name: SEED.recipes.lasagne, level: 1 }).waitFor();
+	await page.waitForURL((url) => !url.pathname.endsWith('/cook'));
 	await expect(page.getByRole('timer')).toHaveCount(0);
 	await expect.poll(() => runningTimers().length).toBe(0);
 	await page.getByRole('link', { name: 'Cook', exact: true }).click();
@@ -1031,11 +1051,11 @@ test('a step read by the matcher lists what it names; one part says no part (pla
 		.first()
 		.click();
 	await page.getByRole('link', { name: 'Cook', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'Get ready', level: 1 })).toBeVisible();
-	await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Get ready', level: 2 })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 3 })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Start cooking' }).click();
 	await expect(page.locator('.eyebrow')).toHaveText(/^Step 1 of \d+$/);
-	await page.getByRole('tab', { name: /^Ingredients/ }).click();
+	await page.getByRole('button', { name: /^Ingredients/ }).click();
 	await expect(page.getByRole('list', { name: 'For this step' }).getByRole('listitem')).toHaveText([
 		/^Curry paste ?2 tbsp$/
 	]);
@@ -1074,10 +1094,10 @@ test.describe('a 400-character step', () => {
 		await expect(page.getByRole('button', { name: /^Start .*timer$/ })).toBeInViewport();
 
 		// The Ingredients tab: the step's five on top, the rest below.
-		const tab = page.getByRole('tab', { name: /^Ingredients/ });
+		const tab = page.getByRole('button', { name: /^Ingredients/ });
 		await expect(tab).toContainText('5');
 		await tab.click();
-		await expect(tab).toHaveAttribute('aria-selected', 'true');
+		await expect(tab).toHaveAttribute('aria-pressed', 'true');
 		const mine = page.getByRole('list', { name: 'For this step' });
 		await expect(mine.getByRole('listitem')).toHaveCount(5);
 		// The Butter goes in twice, half each time.
@@ -1089,8 +1109,8 @@ test.describe('a 400-character step', () => {
 
 		// The next step opens on its text.
 		await page.getByRole('button', { name: 'Next' }).click();
-		await expect(page.getByRole('tab', { name: 'Step', exact: true })).toHaveAttribute(
-			'aria-selected',
+		await expect(page.getByRole('button', { name: 'Step', exact: true })).toHaveAttribute(
+			'aria-pressed',
 			'true'
 		);
 		await expect(page.getByRole('list', { name: 'For this step' })).toHaveCount(0);

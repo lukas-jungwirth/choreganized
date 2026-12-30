@@ -9,7 +9,7 @@
  * a recipe imported before the rebuild looks: the note still in the name.
  */
 import Database from 'better-sqlite3';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { DATABASE_PATH } from './accounts';
 
 const NAME = 'Chili vom Blech';
@@ -66,7 +66,7 @@ async function oldRecipe(page: Page, baseURL: string, steps = STEPS): Promise<st
 	});
 	expect(hearted.ok()).toBe(true);
 	const planned = await page.request.post(`/cooking/recipes/${id}?/plan`, {
-		form: { date: '2030-01-07', slot: 'dinner', recipeId: id },
+		form: { date: '2036-07-07', slot: 'dinner', recipeId: id },
 		headers: action(baseURL)
 	});
 	expect(planned.ok()).toBe(true);
@@ -92,7 +92,7 @@ function plannedRecipe(id: string): string | null {
 	const db = new Database(DATABASE_PATH, { readonly: true });
 	try {
 		const row = db
-			.prepare("select recipe_id from meals where date = '2030-01-07' and recipe_id = ?")
+			.prepare("select recipe_id from meals where date = '2036-07-07' and recipe_id = ?")
 			.get(id) as { recipe_id: string } | undefined;
 		return row?.recipe_id ?? null;
 	} finally {
@@ -131,13 +131,13 @@ test.describe('with a provider set up', () => {
 		// The review speaks of a tidy, never of a page.
 		await expect(page.getByText('Tidied up automatically')).toBeVisible();
 		await expect(page.getByText('Tidied with AI. Nothing changes until you save.')).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Edit Hackfleisch' })).toContainText(
+		await expect(page.getByRole('button', { name: /^Hackfleisch.*Edit$/ })).toContainText(
 			'gemischtes'
 		);
 
 		// A reload keeps the tidy.
 		await page.reload();
-		await expect(page.getByRole('button', { name: 'Edit Hackfleisch' })).toBeVisible();
+		await expect(page.getByRole('button', { name: /^Hackfleisch.*Edit$/ })).toBeVisible();
 
 		await page.getByRole('button', { name: 'Save changes', exact: true }).click();
 		await expect(page).toHaveURL(new RegExp(`/cooking/recipes/${id}$`));

@@ -9,7 +9,7 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import { messages } from '$lib/i18n';
 	import { RECIPE_SECTION_MAX } from '$lib/utils/recipes';
-	import { tick } from 'svelte';
+	import WordField from './WordField.svelte';
 
 	type Props = {
 		eyebrow: string;
@@ -30,21 +30,10 @@
 	let open = $state(true);
 	let naming = $state(false);
 	let name = $state('');
-	let field: HTMLInputElement | undefined = $state();
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 
 	function pick(part: string | null) {
 		onpick(part);
 		open = false;
-	}
-
-	async function startNaming() {
-		naming = true;
-		await tick();
-		field?.focus();
 	}
 
 	function confirm(event: SubmitEvent) {
@@ -54,21 +43,16 @@
 	}
 </script>
 
-<BottomSheet bind:open {eyebrow} title={t.title}>
-	<div class="list" role="radiogroup" aria-label={t.title}>
+<BottomSheet bind:open {onclose} {eyebrow} title={t.title}>
+	<div class="list" role="group" aria-label={t.title}>
 		<!-- First, where such steps stand: above every part's heading. -->
-		<button type="button" role="radio" aria-checked={current === null} onclick={() => pick(null)}>
+		<button type="button" aria-pressed={current === null} onclick={() => pick(null)}>
 			<span class="radio" aria-hidden="true"></span>
 			<span class="name">{t.none}</span>
 			<small>{t.noneWhere}</small>
 		</button>
 		{#each parts as part (part.name)}
-			<button
-				type="button"
-				role="radio"
-				aria-checked={current === part.name}
-				onclick={() => pick(part.name)}
-			>
+			<button type="button" aria-pressed={current === part.name} onclick={() => pick(part.name)}>
 				<span class="radio" aria-hidden="true"></span>
 				<span class="name">{part.name}</span>
 				{#if part.holds}<small>{part.holds}</small>{/if}
@@ -78,23 +62,17 @@
 
 	{#if naming}
 		<form class="new-form" onsubmit={confirm}>
-			<label class="label" for="{uid}-name">{m.cooking.form.part.name}</label>
-			<div class="row">
-				<input
-					bind:this={field}
-					id="{uid}-name"
-					bind:value={name}
-					placeholder={m.cooking.form.part.namePlaceholder}
-					maxlength={RECIPE_SECTION_MAX}
-					autocomplete="off"
-				/>
-				<button type="submit" class="confirm" disabled={!name.trim()}>
-					{m.cooking.form.part.confirm}
-				</button>
-			</div>
+			<label class="micro-label label" for="{uid}-name">{m.cooking.form.part.name}</label>
+			<WordField
+				id="{uid}-name"
+				bind:value={name}
+				placeholder={m.cooking.form.part.namePlaceholder}
+				maxlength={RECIPE_SECTION_MAX}
+				confirm={m.cooking.form.part.confirm}
+			/>
 		</form>
 	{:else}
-		<button type="button" class="new" onclick={startNaming}>+ {t.add}</button>
+		<button type="button" class="new" onclick={() => (naming = true)}>+ {t.add}</button>
 	{/if}
 </BottomSheet>
 
@@ -140,15 +118,15 @@
 		flex: none;
 		width: 22px;
 		height: 22px;
-		border: 1.7px solid var(--border-dashed);
+		border: 1.7px solid var(--control-border);
 		border-radius: 50%;
 	}
 
-	[aria-checked='true'] .radio {
+	[aria-pressed='true'] .radio {
 		border-color: var(--sage);
 	}
 
-	[aria-checked='true'] .radio::after {
+	[aria-pressed='true'] .radio::after {
 		content: '';
 		width: 12px;
 		height: 12px;
@@ -168,47 +146,5 @@
 	.label {
 		display: block;
 		margin: 0 2px 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
-	}
-
-	.row {
-		display: flex;
-		gap: 8px;
-	}
-
-	.row input {
-		flex: 1;
-		min-width: 0;
-		min-height: 48px;
-		padding: 0 14px;
-		border: 1.5px solid transparent;
-		border-radius: var(--r-input);
-		background: var(--field);
-		font-size: var(--fs-17);
-		color: var(--ink);
-	}
-
-	.row input:focus {
-		outline: none;
-		border-color: var(--sage);
-	}
-
-	.confirm {
-		flex: none;
-		min-height: 48px;
-		padding: 0 18px;
-		border-radius: var(--r-button);
-		background: var(--sage);
-		font-size: var(--fs-16);
-		font-weight: 700;
-		color: var(--on-sage);
-	}
-
-	.confirm:disabled {
-		opacity: 0.45;
 	}
 </style>

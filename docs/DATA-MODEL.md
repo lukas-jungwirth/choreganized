@@ -8,10 +8,12 @@ schema changes). This doc explains the _shape_ and the _lifecycle algorithms_ th
 user ─┬─ session / account / verification        (Better Auth)
       ├─ push_subscriptions                      (per device)
       └─ members ─┬─→ households
-                  │      ├─ stores ──→ shopping_items
+                  │      ├─ stores ──→ shopping_items / shopping_suggestions
+                  │      ├─ pantry_staples           (what it doesn't need to buy)
                   │      ├─ recipes ──→ recipe_ingredients / recipe_steps / recipe_tags
                   │      │                     └─ recipe_step_ingredients ─┘
-                  │      ├─ meals (→ recipes, one per date × slot)
+                  │      ├─ household_units          (its own words to count in)
+                  │      ├─ meals (→ recipes, one row per dish, several per date × slot)
                   │      ├─ tasks ──→ task_completions (snapshots)
                   │      ├─ cook_timers
                   │      ├─ ai_connections          (primary + backup provider keys)
@@ -30,9 +32,9 @@ user ─┬─ session / account / verification        (Better Auth)
 1. **Everything is household-scoped.** All app tables carry `householdId`; every query filters
    by it (enforced via the `requireMember` guard — see ARCHITECTURE.md). SQLite has no RLS; the
    service layer is the boundary.
-2. **Identity vs. profile.** `user` is the Better Auth identity (Google). `members` is the
-   household profile (display name of up to 20 characters, colour, role, notification prefs,
-   away state). UI always shows member data, never user data. v1 enforces one household per
+2. **Identity vs. profile.** `user` is the Better Auth identity (Google or an email code).
+   `members` is the household profile (display name of up to 20 characters, colour, role,
+   notification prefs, away state). UI always shows member data, never user data. v1 enforces one household per
    user (`members_user_unique` index) — drop that index to unlock multi-household later;
    nothing else assumes it.
 3. **Calendar dates are TEXT `YYYY-MM-DD`** in the household's timezone (`households.timezone`,
@@ -52,6 +54,7 @@ user ─┬─ session / account / verification        (Better Auth)
 - `inviteCode`: the single active invite (`NULL` = revoked). Generated from a non-ambiguous
   alphabet (`ABCDEFGHJKMNPQRSTUVWXYZ23456789`, 6 chars, `crypto.getRandomValues`). Displayed
   with a dash (`7K4-P2`), stored/compared without, case-insensitive (store uppercase).
+  Replaced, unless `NULL`, in the transaction of every departure (→ [DECISIONS #381](DECISIONS.md)).
 - `timezone`: IANA name; drives "today", reminder mornings, and the leaderboard month.
 - `aiInstructions` (migration 0015, → plan 22): the household's standing instructions for every
   AI import, ≤ 300 chars, whitespace collapsed and control/bidi characters stripped on write
@@ -88,7 +91,7 @@ user ─┬─ session / account / verification        (Better Auth)
   nudge stays unclaimed), Home banner.
 - `awaySince`: the household-local day the current pause began, stamped by `setAway` when the
   pause goes from off to on and kept while the return date changes; NULL whenever `awayUntil`
-  is. **The return shift** (`settleReturns` / `returnHome` in `services/tasks.ts`,
+  is. **The return shift** (`settleReturns` / `returnHome` in `services/away.ts`,
   → [DECISIONS #293](DECISIONS.md), SPEC §5.5): on the first day home R (`awayUntil + 1`, or
   today when the pause is ended early) the member's own tasks with
   `awaySince <= dueDate < R` get `dueDate = R + min(dueDate − awaySince, 7)` and both reminder
@@ -420,7 +423,11 @@ household (or the household going) takes the album with it.
 ### `push_subscriptions`
 
 - One row per browser/device (`endpoint` unique, upsert on re-subscribe). Send failures with
-  status 404/410 delete the row (pruning). A user may have several (phone + laptop).
+  status 404/410 delete the row (pruning), and so does an address that is no push service's (→ #383). A user may have several (phone + laptop), at most 20;
+  one more drops the oldest. `endpoint` is an address the server calls, so only those of the
+  known push services are taken (`server/push-services.ts`, → [DECISIONS #383](DECISIONS.md)).
+- The row follows the person signed in on the device: signing out deletes it, and the first
+  app start of somebody else moves it to them by the upsert (→ [DECISIONS #382](DECISIONS.md)).
 - `locale`: the language _this device_ was reading in when it subscribed. A push goes to a
   device, so this is what makes "follow the system language" true for notifications and not
   just for pages; an explicit `members.locale` outranks it, and `deliver` encodes one payload
@@ -435,6 +442,7 @@ household (or the household going) takes the album with it.
   `canceledAt` is a rung timer still on screen, counting past zero, listed for 3 hours
   (→ [DECISIONS #251](DECISIONS.md)). Precision: in-process `setTimeout` scheduled at creation + the minute cron as
   catch-up after restarts (→ ARCHITECTURE.md).
+- Deleted with the membership: whoever leaves a household keeps no timer in it.
 - Up to `TIMERS_MAX` (3) live rows per `(household_id, user_id)`, counted inside `startTimer`'s
   transaction; a start may name **one** row it replaces, cancelled in the same transaction
   (that is what "+1:00" and resume are). Nothing at the SQL level enforces the cap, because a
@@ -489,10 +497,11 @@ household (or the household going) takes the album with it.
   `removedAt` marks a guest removed once settled: they leave the pickers and stay named in
   history, and no write but an edit of a row that already names them may name them again.
   `shareToken` (unique, NULL) is the guest's read-only link, `/g/<token>`: 32 random bytes as
-  base64url, made on the first Share or Copy (`guestShareToken`), replaced by "Make a new link"
-  (`renewGuestShareToken`), cleared on removal. Stored readable, not hashed, so the link can be
+  base64url, made when the guest's sheet first opens (`guestShareToken`), replaced by "Make a new
+  link" (`renewGuestShareToken`), cleared on removal and whenever a member is removed. No load
+  carries it: the sheet asks for the one it shows (→ DECISIONS #381). Stored readable, not hashed, so the link can be
   shown again (→ DECISIONS #288); `guestPage(token)` looks it up by the unique index alone. **Former members and guests are both `memberId IS NULL`**: read `kind` (and `removedAt`)
-  to tell them apart. The service (`services/expenses.ts` `addGuest` · `renameGuest` ·
+  to tell them apart. The service (`services/expense-guests.ts` `addGuest` · `renameGuest` ·
   `setGuestIncludeInNew` · `removeGuest`) checks the name, the cap of 10 and the balance inside
   the transaction.
 - **An expense and a payment are the same row** (→ #167): `kind = 'payment'` is paid by the
@@ -539,12 +548,12 @@ where personId = p`. Always derived on read, never stored; there is no reset.
   even deleting a series would leave the expenses it logged.
 - `members.notifyExpenses` (default on) silences the expense notices for one member (→ #176).
 
-(`user`, `session`, `account`, `verification`)
+### `user` / `session` / `account` / `verification` (Better Auth)
 
-Hand-written to Better Auth 1.6 core schema (drizzle adapter maps on property names) and
-verified field-by-field against 1.6.23's generated reference in plan 00 — all timestamps are
-`timestamp_ms`, `verification.created_at/updated_at` are NOT NULL and `identifier` is indexed
-(migration 0001). `verification` also holds the OAuth state during the Google round-trip, so
+Hand-written to Better Auth's core schema (the drizzle adapter maps on property names) and
+verified field by field against 1.6.23's generated reference; 1.7 changed nothing in it (→ #374).
+All timestamps are `timestamp_ms`, `verification.created_at/updated_at` are NOT NULL and
+`identifier` is indexed (migration 0001). `verification` also holds the OAuth state during the Google round-trip, so
 it's live from the first sign-in. Since plan 31 it also holds the email sign-in codes
 (identifier `sign-in-otp-<email>`, value the **hashed** code plus its attempt count, 10-minute
 expiry → DECISIONS #178). No table of its own. On the test environment it also holds the AI keys
@@ -556,11 +565,13 @@ imports, and compare its output to `schema.ts`.
 
 ## Reminder time-sweep (cron, every minute)
 
-For each household (timezone-aware, ~6 h lookback so restarts/redeploys can't lose a send —
-idempotent via the flags):
+For each household, on its own clock (→ `lib/server/cron.ts`). The flags make every send happen
+once, and a restart or a redeploy can't lose one:
 
 ```
 localNow, localToday = now in household.timezone
+if localNow >= today 06:00:
+  recurring expenses: series whose nextDate has come → log each occurrence, move nextDate on
 if localNow >= today 08:00:
   settleReturns: holidays that ended before localToday move their tasks first (→ members)
   due today:   tasks where dueDate == localToday and dueReminderSentAt IS NULL  → push, set flag
@@ -575,7 +586,9 @@ if localNow >= today 08:00:
 timers: cook_timers where endsAt <= now and notifiedAt/canceledAt IS NULL → push, set notifiedAt
 feedback: rows with issue_number IS NULL and next_attempt_at <= now → create the issue, store
           the number (household-blind: "GitHub was down" is not a time of day)
-cleanup (03:30 local): checked shopping items older than 12h
+cleanup (03:30 local): shopping items checked more than 12 h ago, expenses deleted more than a day ago
+once a day, on the server's clock: the database backup (03:00), and photos no recipe has that are
+          older than a day (04:00)
 ```
 
 The "lookback" is implicit in the `IS NULL` flags + the `>= 08:00` condition: whether the tick

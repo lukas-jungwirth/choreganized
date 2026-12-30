@@ -149,7 +149,7 @@
 	.repeats {
 		flex: none;
 		display: flex;
-		color: var(--text-5);
+		color: var(--icon-soft);
 	}
 
 	.meta {

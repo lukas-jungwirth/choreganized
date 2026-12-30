@@ -22,7 +22,7 @@
  * step. A saved recipe sent to be tidied (→ plan 48) is a card too, and the
  * fake also does what a tidy is for: what follows a comma in a line is the
  * note ("Hackfleisch, gemischtes" → Hackfleisch, note "gemischtes"). Given
- * text or photos, it answers `FAKE_PANCAKES`: two parts, a note,
+ * text or photos, it answers `fakePancakes`: two parts, a note,
  * an either/or and links with their words, for the paste the journeys type in
  * (`FAKE_PANCAKE_TEXT`).
  *
@@ -250,9 +250,8 @@ function cardOf(body: unknown): { card: Card; saved: boolean } | null {
 }
 
 /**
- * The answer to a recipe request, in whatever shape the request's schema asks
- * for: the probe's `{ ok }`, plan 13's flat recipe, plan 22's enriched draft,
- * or plan 44's checked import.
+ * The answer to a request, by the schema it carries: the connection test's
+ * `{ ok }`, the sorting pass, or a recipe (→ plan 44).
  */
 export function answerFor(
 	provider: Provider,
@@ -267,57 +266,13 @@ export function answerFor(
 		return { recipes: [{ index: 0, tags: ['meal:dinner', 'kind:main'], diet: 'vegetarian' }] };
 	}
 
-	const name = `${NAMES[provider]} pancakes`;
-	const stepItems = properties.steps?.items as Record<string, unknown> | undefined;
-	const structured = String(stepItems?.type ?? '').toLowerCase() === 'object';
-
-	if (!structured) {
-		return {
-			name,
-			timeMinutes: 20,
-			servings: 4,
-			ingredients: ['200 g flour', '2 eggs', '300 ml milk'],
-			steps: ['Whisk the flour, eggs and milk.', 'Fry each pancake for 2 minutes per side.']
-		};
-	}
-
-	// Plan 44's contract: rows know their source line.
-	const rowItems = (properties.ingredients?.items ?? {}) as Record<string, unknown>;
-	if ('source' in ((rowItems.properties ?? {}) as Record<string, unknown>)) {
-		const card = cardOf(body);
-		const tags = { tags: ['meal:breakfast', 'kind:dessert'], diet: 'vegetarian' };
-		return card ? echoCard(card.card, card.saved) : { ...tags, ...fakePancakes(name) };
-	}
-
-	// Plan 41's schema asks what the dish is as well.
-	const tagged = 'tags' in properties ? { tags: ['meal:breakfast', 'kind:dessert'], diet: 'vegetarian' } : {}; // prettier-ignore
+	const card = cardOf(body);
+	if (card) return echoCard(card.card, card.saved);
 
 	return {
-		...tagged,
-		name,
-		timeMinutes: 20,
-		servings: 4,
-		ingredients: [
-			{ quantity: 200, unit: 'g', name: 'flour' },
-			{ quantity: 2, unit: null, name: 'eggs' },
-			{ quantity: 300, unit: 'ml', name: 'milk' }
-		],
-		steps: [
-			{
-				text: 'Whisk 200 g flour, 2 eggs and 300 ml milk.',
-				timer: null,
-				uses: [
-					{ ingredient: 0, quantity: null },
-					{ ingredient: 1, quantity: null },
-					{ ingredient: 2, quantity: null }
-				]
-			},
-			{
-				text: 'Fry each pancake for 2 minutes per side.',
-				timer: { seconds: 120, label: 'Pancake' },
-				uses: []
-			}
-		]
+		tags: ['meal:breakfast', 'kind:dessert'],
+		diet: 'vegetarian',
+		...fakePancakes(`${NAMES[provider]} pancakes`)
 	};
 }
 

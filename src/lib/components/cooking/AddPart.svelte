@@ -14,6 +14,7 @@
 	import { RECIPE_SECTION_MAX } from '$lib/utils/recipes';
 	import X from '@lucide/svelte/icons/x';
 	import { tick } from 'svelte';
+	import WordField from './WordField.svelte';
 
 	type Props = { onadd: (name: string) => void };
 
@@ -25,14 +26,7 @@
 
 	let naming = $state(false);
 	let name = $state('');
-	let field: HTMLInputElement | undefined = $state();
 	let opener: HTMLButtonElement | undefined = $state();
-
-	async function start() {
-		naming = true;
-		await tick();
-		field?.focus();
-	}
 
 	/** Backed out: the button comes back, and a keyboard keeps its place on it. */
 	async function cancel(refocus = true) {
@@ -62,27 +56,18 @@
 
 {#if naming}
 	<div class="naming" onfocusout={left}>
-		<label class="label" for="{uid}-name">{t.name}</label>
-		<div class="row">
-			<input
-				bind:this={field}
-				id="{uid}-name"
-				bind:value={name}
-				placeholder={t.namePlaceholder}
-				maxlength={RECIPE_SECTION_MAX}
-				enterkeyhint="done"
-				autocomplete="off"
-				onkeydown={(event) => {
-					if (event.key === 'Escape') void cancel();
-					if (event.key !== 'Enter') return;
-					// Enter in a single-line field would submit the recipe.
-					event.preventDefault();
-					confirm();
-				}}
-			/>
-			<button type="button" class="confirm" disabled={!name.trim()} onclick={confirm}>
-				{t.confirm}
-			</button>
+		<label class="micro-label label" for="{uid}-name">{t.name}</label>
+		<WordField
+			id="{uid}-name"
+			bind:value={name}
+			placeholder={t.namePlaceholder}
+			maxlength={RECIPE_SECTION_MAX}
+			enterkeyhint="done"
+			confirm={t.confirm}
+			onconfirm={confirm}
+			onescape={() => cancel()}
+			onpage
+		>
 			<!-- Pointer-down keeps the focus in the field: its blur must not close
 				 the row under a tap that was going to close it anyway. -->
 			<button
@@ -94,10 +79,12 @@
 			>
 				<X size={20} strokeWidth={2.2} aria-hidden="true" />
 			</button>
-		</div>
+		</WordField>
 	</div>
 {:else}
-	<button type="button" class="dashed" bind:this={opener} onclick={start}>+ {t.add}</button>
+	<button type="button" class="dashed" bind:this={opener} onclick={() => (naming = true)}
+		>+ {t.add}</button
+	>
 {/if}
 
 <style>
@@ -122,48 +109,6 @@
 	.label {
 		display: block;
 		margin: 0 4px 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
-	}
-
-	.row {
-		display: flex;
-		gap: 8px;
-	}
-
-	.row input {
-		flex: 1;
-		min-width: 0;
-		min-height: 48px;
-		padding: 0 14px;
-		border: 1.5px solid transparent;
-		border-radius: var(--r-input);
-		background: var(--card);
-		font-size: var(--fs-17);
-		color: var(--ink);
-	}
-
-	.row input:focus {
-		outline: none;
-		border-color: var(--sage);
-	}
-
-	.confirm {
-		flex: none;
-		min-height: 48px;
-		padding: 0 18px;
-		border-radius: var(--r-button);
-		background: var(--sage);
-		font-size: var(--fs-16);
-		font-weight: 700;
-		color: var(--on-sage);
-	}
-
-	.confirm:disabled {
-		opacity: 0.45;
 	}
 
 	.cancel {

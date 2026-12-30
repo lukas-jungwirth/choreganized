@@ -16,17 +16,18 @@ npm run test:visual # the screenshots, in Docker — only when a screen changed 
 
 | Layer           | Where                         | Runner                       | What it catches                                                                                                | Command                                    |
 | --------------- | ----------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Static          | —                             | prettier · svelte-check      | formatting, types, a `de.ts` key missing against `en.ts`, `$props()` misuse                                    | `npm run lint` · `check`                   |
+| Static          | —                             | prettier · svelte-check      | formatting, types, unused names, a `de.ts` key missing against `en.ts`, `$props()` misuse                      | `npm run lint` · `check`                   |
 | Migration drift | `scripts/check-migrations.ts` | drizzle-kit, run by Vitest   | `schema.ts` edited without `npm run db:generate` — compiles, passes every test, fails in production            | `npm test` (or `npm run check:migrations`) |
 | Unit            | `src/**/*.test.ts`            | Vitest                       | the pure functions beside the module they pin: parsers, calendar maths, amounts, the i18n negotiation          | `npm test`                                 |
-| Unit (tooling)  | `scripts/**/*.test.ts`        | Vitest                       | the repo's own scripts: the agent run summary, the import probe's report                                       | `npm test`                                 |
+| Unit (tooling)  | `scripts/**/*.test.ts`        | Vitest                       | the repo's own scripts: run summary, version check, release PR, import probe …                                 | `npm test`                                 |
 | Integration     | `tests/integration/`          | Vitest + in-memory SQLite    | services against a migrated database: the household boundary, points and undo, invite codes, feedback receipts | `npm test`                                 |
-| Conventions     | `tests/conventions/`          | Vitest + `fs`                | the house rules from CLAUDE.md as tests: tokens only, type scale, runes, guards, workflow drift                | `npm test`                                 |
+| Conventions     | `tests/conventions/`          | Vitest + `fs`                | the house rules from CLAUDE.md as tests: tokens only, type scale, runes, guards, form readers, workflow drift  | `npm test`                                 |
 | End-to-end      | `tests/e2e/`                  | Playwright, production build | user journeys on a 390px phone: sign-in doors, onboarding, shopping, chores, cook mode, language, feedback     | `npm run test:e2e`                         |
 | Visual          | `tests/visual/`               | Playwright, Linux container  | a screen that changed when it shouldn't have — light and dark, every tab, the component kit                    | `npm run test:visual`                      |
+| Accessibility   | `tests/visual/a11y.spec.ts`   | Playwright, axe-core         | WCAG 2.2 A and AA on every screen: names, roles, labels, target size, contrast in light and dark               | `npm run test:visual`                      |
 | Smoke           | `scripts/smoke.ts`            | plain `fetch`                | the deploy that came up: right commit, sign-in page, guards, manifest, `E2E_MODE` off                          | `npm run smoke -- <url>`                   |
 
-The first five are what `npm test` and the `static` / `unit` CI jobs run; they take seconds.
+The first six are what `npm test` and the `static` / `unit` CI jobs run; they take seconds.
 The two Playwright layers run against **the production build** — `node build/index.js`, the
 server Coolify runs — on a throwaway database under `data/e2e/`, so adapter-node's body limit,
 the baked env and the real migration path are all in the loop.
@@ -85,6 +86,15 @@ version exactly one step above it. Patch or minor is the author's judgement; the
 title shows the result before Lukas merges. A merge to `main` whose version already has a tag
 (docs only) tags nothing. The test environment shows the upcoming number (`0.4.0+abc1234`)
 before it is released; the dev server says `0.4.0-dev`.
+
+**The audit** (DECISIONS #374). `npm run check:audit`, in CI's static job, prints a warning for
+every high or critical advisory in what production installs. It never fails the job. To clear one:
+`npm audit fix` (never `--force`), then the whole gate. If it can't reach the app, add it to
+`ACCEPTED` in `scripts/check-audit.ts` with the reason.
+
+**The workflows' actions** (DECISIONS #380) are pinned to a commit with the version as a comment.
+To raise one: `gh api repos/<owner>/<action>/commits/<tag> --jq .sha`, then the same commit in every
+workflow that uses it.
 
 **The agent lane** (→ [plan 18](plans/18-agent-build.md), DECISIONS #143,
 [plan 26](plans/26-agent-reproduce-review.md), DECISIONS #164). Triage runs as three jobs, and
@@ -189,6 +199,27 @@ const item = addItem(householdId, owner.id, { name: 'Tomatoes' });
 assert.equal(setChecked(otherHousehold.householdId, item.id, …), false);
 ```
 
+**Three files hold the whole app to the household boundary**, and find new code by themselves:
+
+- `signed-out.test.ts` calls every load, action and endpoint signed out and as an account
+  without a household. There is nothing to add for a new one; it passes once the guard is there.
+- `tenancy-services.test.ts` and `tenancy-routes.test.ts` build two full households and call every
+  service function, action, page and endpoint that takes an id as one of them with the other's
+  ids. Nothing of the other may change, nothing of it may turn up in the answer or in the
+  caller's rows, and the outcome has to be the one there would be if the other household didn't
+  exist. Every table is compared, found through the schema. A function or action the files don't
+  know fails with the line to add; an exception gets its reason beside it. The machinery is
+  `tests/helpers/tenants.ts` (the households) and `tests/helpers/crossing.ts` (the comparison).
+
+**`input-fuzz.test.ts` posts nonsense into every field of every action** (→ DECISIONS #386): some
+forty values each, from an invisible name to 40,000 rows of JSON. A refusal is fine; a 500, more
+than 200 ms, a changed row next door, or a screen that no longer opens is not. A new action fails
+until it has a good form in `GOOD`, or a reason there why it can't be posted. It takes about 12
+seconds. To see what each field does with each value:
+`FUZZ_REPORT=1 npx vitest run --silent=false --reporter=verbose tests/integration/input-fuzz.test.ts`.
+
+`tests/helpers/request.ts` is how a test calls a load, an action or an endpoint without a server.
+
 Push and the GitHub mirror are off (`TEST_ENV` in `vite.config.ts` blanks the keys and the
 token) and the tests for those paths assert exactly that.
 
@@ -198,10 +229,12 @@ token) and the tests for those paths assert exactly that.
 offenders as `path:line  <the line>`; an exception is an allow-list entry **with a reason** in
 the test file (see `PROPORTIONAL_TYPE` in `design-tokens.test.ts`, `PUBLIC_ENDPOINTS` in
 `guards.test.ts`). A new house rule in CLAUDE.md gets a test here in the same commit.
+`docs-paths.test.ts` holds the docs to the repo: a path, a `ui/` component or an `npm run` they name
+has to exist (not DECISIONS.md and the plans, which are history).
 
 ### End-to-end
 
-`playwright.config.ts` runs three projects: `setup` signs up two accounts through Better
+`playwright.config.ts` runs three projects: `setup` signs up the test accounts through Better
 Auth's own `/api/auth/sign-up/email` and seeds each with `scripts/seed.ts` (the same demo
 household a developer looks at); `e2e` runs the journeys as the `owner` household and may
 mutate it; `visual` screenshots the `visual` household, which nothing mutates. A third
@@ -222,6 +255,9 @@ birthday today and a third's tomorrow (→ SPEC §15); `e2e/birthdays.spec.ts`
 only reads it. No screenshot has a
 running timer: `settle` waits for an idle network and timed out with a ring running. Tests are
 serial (`workers: 1`) because they share a server and, within `e2e`, a household.
+
+Specs import `test` and `expect` from `tests/e2e/test.ts`, not from `@playwright/test`: it also
+fails a test whose pages were refused something by the content security policy (DECISIONS #375).
 
 Find things the way a user does — `getByRole`, `getByLabel`, `getByPlaceholder` — with the
 English copy from `en.ts`. A test that switches language switches it back in a `finally`. The
@@ -328,8 +364,8 @@ whenever the flag is on, and `scripts/smoke.ts` asserts it is **off** on every d
 `screens.spec.ts` takes one screenshot per row at 390px, light and dark where the theme matters.
 Add a screen by adding a row, with the `route` it shows: **every page must be in the table or excused** — `tests/conventions/visual-coverage.test.ts`
 fails `npm test` for a page in `src/routes` that is neither, and an excuse there carries its
-reason (→ DECISIONS #156). The onboarding screens sign up a fresh account per test, since both
-seeded accounts already own a household. The calendar is part of the picture, since every run
+reason (→ DECISIONS #156). The onboarding screens sign up a fresh account per test, since every
+seeded account already owns a household. The calendar is part of the picture, since every run
 happens on the same afternoon (next section). Masks are only for what is **random** (an invite
 code) or stamped at **the minute the seed ran**, and **a mask must cover a box that doesn't
 follow the text**: a box as wide as a weekday diffs on every other day (→ DECISIONS #144).
@@ -343,6 +379,27 @@ words are the longest. Each screen must double its body text (17 → 34px), not
 scroll sideways, and not cut one-line text off without an ellipsis (visually hidden text is
 skipped). A failure names the screen and the clipped element; the fix is a layout that wraps,
 or — for a box that genuinely can't grow — a capped step (DESIGN-SYSTEM "Type scale").
+
+#### Accessibility
+
+`tests/visual/a11y.spec.ts` walks the same table with axe-core (→ DECISIONS #395): every rule for
+WCAG 2.2 A and AA, on each screen as it stands, open sheets included. A new row in `screens.ts`
+is covered without doing anything. Each screen is opened once: all rules in light, then the
+theme is switched in place and only the colours are measured again, so a `-dark` or a language
+twin of another row is skipped. That is about a second a screen, a minute and a half for all of
+them on the one worker. No pixels, so it runs on a Mac:
+
+```bash
+npx playwright test --project=visual visual/a11y
+```
+
+- A failure names the theme, the rule, the element and what is wrong with it.
+- **Contrast has no exceptions** (→ DECISIONS #398): a word that fails gets another token, not a
+  place on a list. axe measures text only; for the edge of a control and for icons it is 3:1, and
+  `--control-border` and `--icon-soft` are made for that.
+- axe can't hear. That something is said when it happens, that an error belongs to its field and
+  that a wrong address has a page are in `tests/e2e/reader.spec.ts`, and the rules for the code
+  in `tests/conventions/announce.test.ts`.
 
 #### The fixed clock
 
@@ -385,6 +442,10 @@ that claim gets reviewed.
 Tolerance is `maxDiffPixels: 30` — sub-pixel antialiasing, nothing more (a ratio would let a
 changed word through). A diff that fails is a screen that changed; the report artifact shows
 expected, actual and the diff.
+
+Each pixel also has a colour tolerance (`threshold: 0.2`), and a brand colour one shade darker fits
+inside it: the comparison passes and a refresh keeps the old picture (46 of 127, → DECISIONS #398).
+After changing a colour token, delete the baselines before refreshing them.
 
 ### Smoke
 

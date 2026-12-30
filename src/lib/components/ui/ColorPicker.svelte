@@ -13,16 +13,9 @@
 		value?: string;
 		/** Colours already worn in the household, with the wearer's initial. */
 		taken?: { color: string; initial: string }[];
-		name?: string;
-		label?: string;
 	};
 
-	let {
-		value = $bindable(MEMBER_COLORS[0].value),
-		taken = [],
-		name = 'color',
-		label
-	}: Props = $props();
+	let { value = $bindable(MEMBER_COLORS[0].value), taken = [] }: Props = $props();
 
 	const m = messages();
 
@@ -34,12 +27,7 @@
 	const COLUMNS = 6;
 </script>
 
-<div
-	class="swatches"
-	style:--columns={COLUMNS}
-	role="radiogroup"
-	aria-label={label ?? m.ui.yourColour}
->
+<div class="swatches" style:--columns={COLUMNS} role="radiogroup" aria-label={m.ui.yourColour}>
 	{#each MEMBER_COLORS as color (color.value)}
 		{@const wearer = taken.find((member) => member.color === color.value)}
 		{@const unavailable = wearer !== undefined}
@@ -47,7 +35,7 @@
 		<label class="swatch" class:unavailable style:--swatch={color.value}>
 			<input
 				type="radio"
-				{name}
+				name="color"
 				value={color.value}
 				bind:group={value}
 				disabled={unavailable}
@@ -73,6 +61,13 @@
 		flex: 1;
 		max-width: calc(var(--columns) * 38px + (var(--columns) - 1) * 16px);
 		min-width: 0;
+	}
+
+	/* Six no longer fit beside the preview: 4 and 4 (→ DECISIONS #390). */
+	@media (max-width: 351px) {
+		.swatches {
+			--columns: 4 !important;
+		}
 	}
 
 	.swatch {

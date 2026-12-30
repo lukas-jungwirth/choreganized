@@ -28,6 +28,7 @@
 	import ListIcon from '$lib/components/shopping/ListIcon.svelte';
 	import ShoppingRow from '$lib/components/shopping/ShoppingRow.svelte';
 	import { connection } from '$lib/connection.svelte';
+	import { DRAG_LIST, DragVoice } from '$lib/drag-list.svelte';
 	import { messages } from '$lib/i18n';
 	import type { ShoppingGroup, ShoppingListItem } from '$lib/server/services/shopping';
 	import { OTHER_ICON } from '$lib/utils/lists';
@@ -36,7 +37,7 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import OpenPill from '$lib/components/shopping/OpenPill.svelte';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-	import { tick, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import { dragHandleZone, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
 
 	type Props = {
@@ -76,6 +77,7 @@
 
 	const m = messages();
 	const bodyId = $props.id();
+	const voice = new DragVoice(m.ui.sort);
 
 	const name = $derived(group.name ?? m.shopping.other);
 	const checklist = $derived(group.kind === 'checklist');
@@ -135,12 +137,31 @@
 		// Putting a row down from the keyboard says so here, and never finalizes.
 		dragging = event.detail.info.trigger !== TRIGGERS.DRAG_STOPPED;
 		items = event.detail.items;
+		voice.heard(event, (item) => item.name);
 		if (!dragging && again) save();
 	}
 
 	function handleFinalize(event: CustomEvent<DndEvent<ShoppingListItem>>) {
 		items = event.detail.items;
+		voice.heard(event, (item) => item.name);
 		dragging = false;
+		save();
+	}
+
+	/** For the item's sheet, which has the arrows (→ `ui/MoveRow`): where it stands now. */
+	export function placeOf(itemId: string): { at: number; count: number } | null {
+		const at = items.findIndex((item) => item.id === itemId);
+		return at < 0 ? null : { at, count: items.length };
+	}
+
+	/** One place up or down. */
+	export function move(itemId: string, delta: -1 | 1) {
+		const at = items.findIndex((item) => item.id === itemId);
+		const to = at + delta;
+		if (at < 0 || to < 0 || to >= items.length) return;
+		const next = [...items];
+		[next[at], next[to]] = [next[to], next[at]];
+		items = next;
 		save();
 	}
 
@@ -161,25 +182,6 @@
 		formEl?.requestSubmit();
 	}
 
-	let rowsEl: HTMLUListElement | undefined = $state();
-
-	/**
-	 * Start over unticks every row at once, which takes its own button off the
-	 * screen with the focus still on it. Focus goes to the first row's circle
-	 * instead of falling to the page (a keyboard or a screen reader would start
-	 * again from the top).
-	 */
-	const startOver: SubmitFunction = (input) => {
-		const answered = reset?.(input);
-		if (document.activeElement === input.submitter) {
-			void tick().then(() => {
-				if (document.activeElement && document.activeElement !== document.body) return;
-				rowsEl?.querySelector<HTMLButtonElement>('button')?.focus();
-			});
-		}
-		return answered;
-	};
-
 	/** Our order stops being the newer one once the server has answered. */
 	const saved: SubmitFunction =
 		() =>
@@ -193,7 +195,7 @@
 
 {#key flash}
 	<section
-		class="card"
+		class="clips card"
 		class:flash={flash > 0}
 		class:bare={!header}
 		aria-label={header ? undefined : name}
@@ -224,7 +226,7 @@
 						{#if left.length > 0}
 							<span class="count">
 								<span aria-hidden="true">{left.length}</span>
-								<span class="hidden-label">{m.shopping.lists.toGet(left.length)}</span>
+								<span class="sr-only">{m.shopping.lists.toGet(left.length)}</span>
 							</span>
 						{:else}
 							<span class="count done" aria-hidden="true"
@@ -257,17 +259,16 @@
 			{#if !folded}
 				{#if items.length > 0}
 					<ul
-						bind:this={rowsEl}
+						role="list"
+						aria-label={name}
 						class="rows"
 						use:dragHandleZone={{
+							...DRAG_LIST,
 							items,
 							// A type per list (real id, or a token for "Other") is what keeps a
 							// drag inside its own list — no row changes list by being dropped.
 							type: group.storeId ?? '__other__',
-							flipDurationMs: 0,
-							dropFromOthersDisabled: true,
-							dropTargetStyle: {},
-							zoneItemTabIndex: -1
+							dropFromOthersDisabled: true
 						}}
 						onconsider={handleConsider}
 						onfinalize={handleFinalize}
@@ -289,7 +290,7 @@
 				{/if}
 
 				{#if checklist && done > 0 && reset}
-					<form class="foot" method="POST" action="?/resetList" use:enhance={startOver}>
+					<form class="foot" method="POST" action="?/resetList" use:enhance={reset}>
 						<input type="hidden" name="id" value={group.storeId ?? ''} />
 						<button type="submit" class="reset" class:loud={done === group.items.length}>
 							<RotateCcw size={15} strokeWidth={2.1} aria-hidden="true" />
@@ -313,7 +314,7 @@
 						</span>
 					</button>
 					{#if showBought}
-						<ul class="rows" id="{bodyId}-bought">
+						<ul class="rows" role="list" id="{bodyId}-bought">
 							{#each group.bought as item (item.id)}
 								<ShoppingRow {item} checked toggle={toggle(item)} onedit={() => onedit(item)} />
 							{/each}
@@ -420,7 +421,7 @@
 	.chevron {
 		display: flex;
 		flex: none;
-		color: var(--text-5);
+		color: var(--icon-soft);
 		transition: transform 140ms ease-out;
 	}
 
@@ -436,16 +437,6 @@
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
 		color: var(--text-3);
-	}
-
-	/* Read out as "3 to get"; the eye has the bare number. */
-	.hidden-label {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	.count.done {

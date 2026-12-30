@@ -20,6 +20,7 @@
 -->
 <script lang="ts">
 	import DragGrip from '$lib/components/ui/DragGrip.svelte';
+	import { DRAG_LIST, DragVoice } from '$lib/drag-list.svelte';
 	import { messages } from '$lib/i18n';
 	import type { EditorIngredient, EditorPart } from '$lib/utils/recipe-editor';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -64,15 +65,18 @@
 	const m = messages();
 	const t = m.cooking.form;
 
+	const voice = new DragVoice(m.ui.sort);
+
 	/** Each part's add field, by part id: what is typed, not yet added. */
 	let lines = $state<Record<string, string>>({});
 
 	/** A part with no rows and no name has nothing to show, unless it is all there is. */
 	const shown = $derived(
-		parts.filter((part, at) => part.name !== null || part.rows.length > 0 || parts.length === 1)
+		parts.filter((part) => part.name !== null || part.rows.length > 0 || parts.length === 1)
 	);
 
 	function consider(partId: string, event: CustomEvent<DndEvent<EditorIngredient>>) {
+		voice.heard(event, (row) => row.name || t.ingredientSheet.eyebrow);
 		onrows(partId, event.detail.items);
 	}
 
@@ -91,16 +95,15 @@
 	{#if part.name && showParts}
 		<PartName name={part.name} {onrename} {ondissolve} />
 	{/if}
-	<div class="card">
+	<div class="clips card">
 		<ul
+			role="list"
 			class="rows"
 			aria-label={part.name ?? t.ingredients}
 			use:dragHandleZone={{
+				...DRAG_LIST,
 				items: part.rows,
-				type: 'ingredients',
-				flipDurationMs: 0,
-				dropTargetStyle: {},
-				zoneItemTabIndex: -1
+				type: 'ingredients'
 			}}
 			onconsider={(event) => consider(part.id, event)}
 			onfinalize={(event) => consider(part.id, event)}
@@ -109,15 +112,11 @@
 				{@const amount = m.units.amount(row.quantity, row.unit)}
 				<li class="row" aria-label={row.name}>
 					<DragGrip label={t.reorder(row.name || t.ingredientSheet.eyebrow)} />
-					<button
-						type="button"
-						class="open"
-						aria-label={t.ingredientRow([amount, row.name, row.note].filter(Boolean).join(' '))}
-						onclick={() => onedit(row.id)}
-					>
+					<button type="button" class="open" onclick={() => onedit(row.id)}>
 						<span class="name">{row.name}</span>
 						{#if amount}<span class="amount">{amount}</span>{/if}
 						{#if row.note}<span class="note">{row.note}</span>{/if}
+						<span class="sr-only">{m.common.edit}</span>
 					</button>
 				</li>
 			{/each}
@@ -263,7 +262,7 @@
 	}
 
 	.plus:focus-visible {
-		outline: 2px solid var(--sage);
+		outline: 2px solid var(--focus-ring);
 		outline-offset: -4px;
 		border-radius: 50%;
 	}

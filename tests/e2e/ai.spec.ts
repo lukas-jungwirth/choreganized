@@ -7,7 +7,7 @@
  * The household is the shared e2e one, so the connections are removed again
  * afterwards — the other journeys expect AI to be off.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { FAKE_PANCAKE_TEXT } from '../../scripts/fake-ai';
 
 async function openAiSheet(page: Page) {
@@ -102,7 +102,7 @@ test('test connection checks the saved model for real', async ({ page }) => {
 	await sheet.getByRole('button', { name: 'Save' }).click();
 
 	await sheet.getByRole('button', { name: 'Test connection' }).click();
-	await expect(sheet.getByRole('status')).toHaveText('Connection works.');
+	await expect(sheet.getByTestId('said')).toContainText('Connection works.');
 });
 
 test('editing reloads the saved provider’s list with the stored key, even after looking elsewhere', async ({
@@ -265,7 +265,7 @@ test('standing instructions are the owner’s, and every import shows them', asy
 	const sheet = await openAiSheet(page);
 	await sheet.getByLabel('Household instructions').fill('Wir essen vegetarisch.');
 	await sheet.getByRole('button', { name: 'Save instructions' }).click();
-	await expect(sheet.getByRole('status')).toHaveText('Saved.');
+	await expect(sheet.getByTestId('said')).toContainText('Saved.');
 
 	await page.goto('/cooking/recipes/import?mode=text');
 	await expect(page.getByText('Always applied: “Wir essen vegetarisch.”')).toBeVisible();

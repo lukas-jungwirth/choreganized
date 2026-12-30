@@ -27,9 +27,11 @@
 		detail?: string;
 		selected: boolean;
 		disabled?: boolean;
+		/** The language `label` is written in, where it isn't the page's. */
+		lang?: string;
 	};
 
-	let { name, value, onclick, label, detail, selected, disabled = false }: Props = $props();
+	let { name, value, onclick, label, detail, selected, disabled = false, lang }: Props = $props();
 </script>
 
 <button
@@ -37,7 +39,8 @@
 	class="option"
 	name={onclick ? undefined : name}
 	value={onclick ? undefined : value}
-	aria-pressed={onclick ? selected : undefined}
+	aria-pressed={selected}
+	{lang}
 	{onclick}
 	{disabled}
 >

@@ -21,13 +21,12 @@
  */
 import { matchNames } from './utils/shopping';
 
-export type ItemSuggest = ReturnType<typeof itemSuggest>;
-
 /**
  * @param query what has been typed so far
  * @param pool the household's names, most recently used first
+ * @param limit how many to offer, when a field has room for fewer than usual
  */
-export function itemSuggest(query: () => string, pool: () => string[]) {
+export function itemSuggest(query: () => string, pool: () => string[], limit?: number) {
 	/** A list under a field nobody is typing in is clutter, so: only on focus. */
 	let focused = $state(false);
 
@@ -46,7 +45,7 @@ export function itemSuggest(query: () => string, pool: () => string[]) {
 	 */
 	let highlighted = $state<string | null>(null);
 
-	const matches = $derived(matchNames(query(), pool()));
+	const matches = $derived(matchNames(query(), pool(), limit));
 	const open = $derived(focused && matches.length > 0 && dismissedFor !== query());
 	/**
 	 * The highlighted row, or −1 for "none of them" — which is a real state and

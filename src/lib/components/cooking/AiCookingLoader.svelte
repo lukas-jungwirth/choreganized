@@ -1,11 +1,13 @@
 <!--
 	The wait while the model reads a recipe [plan 14] can be several seconds, so it
 	gets a cozy overlay rather than a bare spinner: a steaming pot that gently bobs,
-	and a line of playful copy that cycles as it works. `role="status"` +
-	`aria-live` announces the copy to a screen reader; the animation bows out under
-	`prefers-reduced-motion` (the message still cycles).
+	and a line of playful copy that cycles as it works. A screen reader hears the
+	first line once, not a joke every two seconds; the animation bows out under
+	`prefers-reduced-motion` (the message still cycles). It covers the screen, so a
+	page that shows it makes what is underneath `inert`.
 -->
 <script lang="ts">
+	import { announce } from '$lib/announce.svelte';
 	import { messages } from '$lib/i18n';
 	import CookingPot from '@lucide/svelte/icons/cooking-pot';
 	import { onMount } from 'svelte';
@@ -16,6 +18,7 @@
 	let index = $state(0);
 
 	onMount(() => {
+		announce(phrases[0]);
 		const timer = setInterval(() => {
 			index = (index + 1) % phrases.length;
 		}, 1800);
@@ -23,12 +26,12 @@
 	});
 </script>
 
-<div class="overlay" role="status" aria-live="polite">
+<div class="overlay" aria-hidden="true">
 	<div class="card">
 		<div class="pot">
-			<span class="steam a" aria-hidden="true"></span>
-			<span class="steam b" aria-hidden="true"></span>
-			<span class="steam c" aria-hidden="true"></span>
+			<span class="steam a"></span>
+			<span class="steam b"></span>
+			<span class="steam c"></span>
 			<CookingPot size={46} strokeWidth={1.5} />
 		</div>
 		{#key index}

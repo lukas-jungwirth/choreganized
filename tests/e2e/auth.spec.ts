@@ -2,7 +2,7 @@
  * The doors (→ SPEC §1.6, DECISIONS #20, #89). Signed out on purpose: what a
  * stranger gets is the one thing no seeded session can show.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 

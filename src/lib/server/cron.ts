@@ -6,9 +6,10 @@
  * and asks each household what time it is there (→ docs/ARCHITECTURE.md
  * "Notifications", docs/DATA-MODEL.md "Reminder time-sweep").
  *
- * Two jobs don't ask, and say so where they're defined: the cook-timer sweep,
- * whose `endsAt` is an instant rather than a time of day, and the feedback
- * mirror, because "GitHub was down" isn't one either. Both run household-blind.
+ * Four jobs don't ask, and say so where they're defined: the cook-timer sweep,
+ * whose `endsAt` is an instant rather than a time of day; the feedback mirror,
+ * because "GitHub was down" isn't one either; and the backup and the photo
+ * sweep, which go by the server's clock. All four run household-blind.
  */
 import { schedule, shutdown } from 'node-cron';
 import { clockIn, todayIn, type CalendarDate } from '$lib/utils/dates';
@@ -217,6 +218,29 @@ function cleanUpCheckedShoppingItems(now: Date = new Date()): void {
 	for (const id of lastCleanup.keys()) if (!live.has(id)) lastCleanup.delete(id);
 }
 
+type HouseholdClock = ReturnType<typeof listHouseholdClocks>[number];
+
+/**
+ * Run a sweep for every household whose own clock has reached `fromMinute`, one
+ * after the other. Guarded from the first line, clock read included: a household
+ * with an unusable timezone must not cost the next one its morning.
+ */
+async function eachHousehold(
+	name: string,
+	fromMinute: number,
+	now: Date,
+	run: (household: HouseholdClock, today: CalendarDate) => void | Promise<void>
+): Promise<void> {
+	for (const household of listHouseholdClocks()) {
+		await guard(`${name} ${household.id}`, () => {
+			const { hour, minute } = clockIn(household.timezone, now);
+			if (hour * 60 + minute < fromMinute) return;
+
+			return run(household, todayIn(household.timezone, now));
+		});
+	}
+}
+
 /**
  * The two task nudges, from 08:00 on the household's own clock (→ SPEC §5.6,
  * `services/reminders.ts`).
@@ -227,21 +251,14 @@ function cleanUpCheckedShoppingItems(now: Date = new Date()): void {
  * all morning catches up on its first tick instead of skipping the day.
  */
 async function sweepTaskReminders(now: Date = new Date()): Promise<void> {
-	for (const household of listHouseholdClocks()) {
-		// Guarded from the first line, clock read included: a household with an
-		// unusable timezone must not cost the next household its morning.
-		await guard(`task-reminders ${household.id}`, async () => {
-			const { hour, minute } = clockIn(household.timezone, now);
-			if (hour * 60 + minute < REMINDER_MINUTE_OF_DAY) return;
-
-			const sent = await sendTaskReminders(household.id, todayIn(household.timezone, now), now);
-			if (sent.nudges > 0) {
-				console.log(
-					`[cron] ${sent.nudges} task reminder(s) in household ${household.id} → ${sent.devices} device(s)`
-				);
-			}
-		});
-	}
+	await eachHousehold('task-reminders', REMINDER_MINUTE_OF_DAY, now, async ({ id }, today) => {
+		const sent = await sendTaskReminders(id, today, now);
+		if (sent.nudges > 0) {
+			console.log(
+				`[cron] ${sent.nudges} task reminder(s) in household ${id} → ${sent.devices} device(s)`
+			);
+		}
+	});
 }
 
 /**
@@ -255,24 +272,15 @@ async function sweepTaskReminders(now: Date = new Date()): Promise<void> {
  * touching the database.
  */
 async function sweepShopClosures(now: Date = new Date()): Promise<void> {
-	for (const household of listHouseholdClocks()) {
-		await guard(`shop-closures ${household.id}`, async () => {
-			const { hour, minute } = clockIn(household.timezone, now);
-			if (hour * 60 + minute < REMINDER_MINUTE_OF_DAY) return;
-
-			const sent = await sendClosureReminders(
-				household.id,
-				household.timezone,
-				todayIn(household.timezone, now),
-				now
+	await eachHousehold('shop-closures', REMINDER_MINUTE_OF_DAY, now, async (household, today) => {
+		const { id, timezone } = household;
+		const sent = await sendClosureReminders(id, timezone, today, now);
+		if (sent.notices > 0) {
+			console.log(
+				`[cron] told ${sent.notices} member(s) in household ${id} the shops are closing → ${sent.devices} device(s)`
 			);
-			if (sent.notices > 0) {
-				console.log(
-					`[cron] told ${sent.notices} member(s) in household ${household.id} the shops are closing → ${sent.devices} device(s)`
-				);
-			}
-		});
-	}
+		}
+	});
 }
 
 /**
@@ -281,24 +289,15 @@ async function sweepShopClosures(now: Date = new Date()): Promise<void> {
  * idempotency: who has been told is a row in `birthday_notices`.
  */
 async function sweepBirthdays(now: Date = new Date()): Promise<void> {
-	for (const household of listHouseholdClocks()) {
-		await guard(`birthdays ${household.id}`, async () => {
-			const { hour, minute } = clockIn(household.timezone, now);
-			if (hour * 60 + minute < REMINDER_MINUTE_OF_DAY) return;
-
-			const sent = await sendBirthdayReminders(
-				household.id,
-				household.timezone,
-				todayIn(household.timezone, now),
-				now
+	await eachHousehold('birthdays', REMINDER_MINUTE_OF_DAY, now, async (household, today) => {
+		const { id, timezone } = household;
+		const sent = await sendBirthdayReminders(id, timezone, today, now);
+		if (sent.notices > 0) {
+			console.log(
+				`[cron] ${sent.notices} birthday reminder(s) in household ${id} → ${sent.devices} device(s)`
 			);
-			if (sent.notices > 0) {
-				console.log(
-					`[cron] ${sent.notices} birthday reminder(s) in household ${household.id} → ${sent.devices} device(s)`
-				);
-			}
-		});
-	}
+		}
+	});
 }
 
 /**
@@ -310,20 +309,18 @@ async function sweepBirthdays(now: Date = new Date()): Promise<void> {
  * midnight and still log each occurrence once — and a server that was down for
  * days logs every one it missed on its first tick back.
  */
-function logRecurringExpenses(now: Date = new Date()): void {
-	for (const household of listHouseholdClocks()) {
-		guard(`recurring-expenses ${household.id}`, () => {
-			const { hour, minute } = clockIn(household.timezone, now);
-			if (hour * 60 + minute < RECURRING_EXPENSE_MINUTE_OF_DAY) return;
-
-			const logged = materializeDue(household.id, todayIn(household.timezone, now));
+async function logRecurringExpenses(now: Date = new Date()): Promise<void> {
+	await eachHousehold(
+		'recurring-expenses',
+		RECURRING_EXPENSE_MINUTE_OF_DAY,
+		now,
+		({ id }, today) => {
+			const logged = materializeDue(id, today);
 			if (logged.length > 0) {
-				console.log(
-					`[cron] logged ${logged.length} recurring expense(s) in household ${household.id}`
-				);
+				console.log(`[cron] logged ${logged.length} recurring expense(s) in household ${id}`);
 			}
-		});
-	}
+		}
+	);
 }
 
 /**

@@ -7,19 +7,13 @@ import { describe, it } from 'vitest';
 import { scaleIngredients } from './ingredients';
 import type { StepUse } from './step-highlight';
 import {
-	amountFits,
 	hasStoredLinks,
-	linkWord,
 	locateAmounts,
-	offeredLinks,
-	ownsAmount,
 	placeAmounts,
 	renderStep,
 	scaleAmountPhrase,
 	stepShare,
-	suggestLinks,
-	tokens,
-	type LinkTarget
+	tokens
 } from './step-links';
 
 type Row = { id: string; name: string; quantity: number | null; unit: string | null };
@@ -329,11 +323,6 @@ describe('the fallback for steps without stored words', () => {
 	});
 });
 
-/* ── The editor's side (→ plan 46) ─────────────────────────────────────────── */
-
-const targets: LinkTarget[] = rows.map((row) => ({ ...row, key: row.id }));
-const target = (id: string) => targets.find((row) => row.key === id)!;
-
 describe('tokens', () => {
 	const kinds = (text: string) => tokens(text).map((token) => `${token.kind}:${token.text}`);
 
@@ -371,161 +360,6 @@ describe('tokens', () => {
 	it('gives every token its place in the text', () => {
 		const text = 'Mit ½ TL Zimt bestreuen.';
 		for (const token of tokens(text)) assert.equal(text.slice(token.start, token.end), token.text);
-	});
-});
-
-describe('linkWord', () => {
-	const linkAt = (text: string, word: string, id: string) => {
-		const start = text.indexOf(word);
-		return linkWord(text, tokens(text), start, start + word.length, target(id));
-	};
-
-	it('links the amount in front of the word with it, as the step’s share', () => {
-		assert.deepEqual(linkAt('200 g Karotten schälen.', 'Karotten', 'karotten'), {
-			ingredient: 'karotten',
-			phrase: 'Karotten',
-			amountPhrase: '200 g',
-			quantity: 200
-		});
-	});
-
-	it('takes the whole row as no share, and a range as no share either', () => {
-		assert.equal(linkAt('400 g Karotten schälen.', 'Karotten', 'karotten').quantity, null);
-		assert.equal(linkAt('400 g Karotten schälen.', 'Karotten', 'karotten').amountPhrase, '400 g');
-		const oil = linkAt('1 - 2 EL Olivenöl erhitzen.', 'Olivenöl', 'oel');
-		assert.equal(oil.amountPhrase, '1 - 2 EL');
-		assert.equal(oil.quantity, null);
-	});
-
-	it('leaves an amount above the row’s total, or in another unit, unlinked', () => {
-		assert.equal(linkAt('600 g Karotten schälen.', 'Karotten', 'karotten').amountPhrase, null);
-		assert.equal(linkAt('2 EL Karotten schälen.', 'Karotten', 'karotten').amountPhrase, null);
-	});
-
-	it('finds the amount after the word in brackets, and none in another sentence', () => {
-		assert.equal(linkAt('Karotten (200 g) schälen.', 'Karotten', 'karotten').amountPhrase, '200 g');
-		assert.equal(
-			linkAt('Nimm 200 g. Karotten schälen.', 'Karotten', 'karotten').amountPhrase,
-			null
-		);
-	});
-
-	it('links a word that is not the ingredient’s name, with its amount', () => {
-		assert.deepEqual(linkAt('1 Zwiebelwürfel anbraten.', 'Zwiebelwürfel', 'zwiebel'), {
-			ingredient: 'zwiebel',
-			phrase: 'Zwiebelwürfel',
-			amountPhrase: '1',
-			quantity: null
-		});
-	});
-
-	it('stores an amount cook mode then rewrites for twice as many', () => {
-		const text = '200 g Karotten schälen.';
-		const made = linkAt(text, 'Karotten', 'karotten');
-		const use = link('karotten', made.phrase, made.amountPhrase, made.quantity);
-		assert.equal(show(text, [use], 2), '{400 g|200 g} [Karotten→karotten] schälen.');
-	});
-});
-
-describe('amountFits', () => {
-	it('compares a unit by what it measures', () => {
-		assert.deepEqual(amountFits('1 Esslöffel', target('oel')), { fits: true, share: 1 });
-		assert.deepEqual(amountFits('2', target('eier')), { fits: true, share: null });
-		assert.equal(amountFits('2 Stk.', target('eier')).fits, true);
-	});
-});
-
-describe('suggestLinks', () => {
-	it('suggests an exact name, and nothing for a compound', () => {
-		assert.deepEqual(
-			suggestLinks('Die Zwiebel und die Zwiebelwürfel.', targets, []).map((one) => one.phrase),
-			['Zwiebel']
-		);
-		assert.deepEqual(suggestLinks('Die Zwiebelwürfel anbraten.', targets, []), []);
-	});
-
-	it('never suggests a row the step already links', () => {
-		const linked = [{ ingredient: 'zwiebel', phrase: 'Zwiebelwürfel' }];
-		assert.deepEqual(suggestLinks('Zwiebelwürfel und Zwiebel.', targets, linked), []);
-	});
-
-	it('never suggests a word inside a linked phrase, nor a dismissed one', () => {
-		const linked = [{ ingredient: 'hack', phrase: 'Butter und Mehl' }];
-		assert.deepEqual(suggestLinks('Butter und Mehl verrühren.', targets, linked), []);
-		assert.deepEqual(suggestLinks('Butter schmelzen.', targets, [], ['butter']), []);
-	});
-
-	it('says where the suggested word stands', () => {
-		const [one] = suggestLinks('Das Mehl sieben.', targets, []);
-		assert.deepEqual(one, { ingredient: 'mehl', phrase: 'Mehl', start: 4, end: 8 });
-	});
-});
-
-describe('a household’s own word in a step (plan 46 review)', () => {
-	it('reads its plural as the amount’s unit, and as the row’s', () => {
-		const known = new Set(['ring']);
-		assert.deepEqual(
-			tokens('2 Ringe Fleischwurst würfeln.', known).map((token) => token.text),
-			['2 Ringe', 'Fleischwurst', 'würfeln']
-		);
-		assert.deepEqual(amountFits('2 Ringe', { quantity: 2, unit: 'Ring' }), {
-			fits: true,
-			share: null
-		});
-	});
-});
-
-describe('an amount has one owner (DECISIONS #355)', () => {
-	const rowsHere: LinkTarget[] = [
-		...targets,
-		{ key: 'senf', name: 'Senf', quantity: 2, unit: 'tsp' },
-		{ key: 'schmand', name: 'Schmand', quantity: 200, unit: 'g' },
-		{ key: 'kaese', name: 'Käse', quantity: 150, unit: 'g' }
-	];
-	const offered = (text: string) =>
-		Object.fromEntries(
-			offeredLinks(text, tokens(text), rowsHere, []).map((one) => [one.phrase, one.amountPhrase])
-		);
-
-	it('gives an amount to the word it stands before, not to the next one too', () => {
-		assert.deepEqual(offered('2 TL Senf, Schmand und 150 g Käse verrühren.'), {
-			Senf: '2 TL',
-			Schmand: null,
-			Käse: '150 g'
-		});
-	});
-
-	it('across a line break the amount still goes to its own word', () => {
-		assert.deepEqual(offered('Schmand mit 2 TL Senf und 150 g\nKäse verrühren.'), {
-			Schmand: null,
-			Senf: '2 TL',
-			Käse: '150 g'
-		});
-	});
-
-	it('standing before beats standing after; brackets after a word are that word’s', () => {
-		// "Butter 100 g Zucker": before Zucker, after Butter: the Zucker's.
-		assert.deepEqual(offered('Butter 100 g Zucker verrühren.'), {
-			Butter: null,
-			Zucker: '100 g'
-		});
-		assert.deepEqual(offered('Butter (100 g) und Zucker verrühren.'), {
-			Butter: '100 g',
-			Zucker: null
-		});
-	});
-
-	it('never takes an amount another link already holds', () => {
-		const text = '100 g Butter und Zucker verrühren.';
-		const all = tokens(text);
-		const amount = all.find((token) => token.kind === 'amount')!;
-		const start = text.indexOf('Zucker');
-		assert.equal(
-			ownsAmount(text, all, amount, start, start + 6, [
-				{ phrase: 'Butter', amountPhrase: '100 g' }
-			]),
-			false
-		);
 	});
 });
 

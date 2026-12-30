@@ -34,8 +34,14 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { announce } from '$lib/announce.svelte';
 	import ListIcon from '$lib/components/shopping/ListIcon.svelte';
+	import ListMenu from '$lib/components/shopping/ListMenu.svelte';
+	import ListWell from '$lib/components/shopping/ListWell.svelte';
 	import SuggestionList from '$lib/components/shopping/SuggestionList.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
+	import RichText from '$lib/components/ui/RichText.svelte';
+	import { failureMessage } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import { itemSuggest } from '$lib/item-suggest.svelte';
 	import {
@@ -48,7 +54,6 @@
 		type ListKind
 	} from '$lib/utils/lists';
 	import { ITEM_NAME_MAX, suggestionKey } from '$lib/utils/shopping';
-	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { tick } from 'svelte';
@@ -142,7 +147,6 @@
 	});
 
 	let menuOpen = $state(false);
-	let menu: HTMLDivElement | undefined = $state();
 
 	/**
 	 * Before hydration the icon can't follow what is typed, so the field posts
@@ -267,30 +271,6 @@
 		menuOpen = false;
 		input?.focus();
 	}
-
-	/** Escape or a tap outside closes the menu without choosing. */
-	$effect(() => {
-		if (!menuOpen) return;
-
-		function onpointer(event: PointerEvent) {
-			const target = event.target as Node | null;
-			if (target && (menuButton?.parentElement?.parentElement?.contains(target) ?? false)) return;
-			menuOpen = false;
-		}
-		function onkey(event: KeyboardEvent) {
-			if (event.key !== 'Escape') return;
-			event.preventDefault();
-			menuOpen = false;
-			menuButton?.focus();
-		}
-
-		document.addEventListener('pointerdown', onpointer);
-		document.addEventListener('keydown', onkey);
-		return () => {
-			document.removeEventListener('pointerdown', onpointer);
-			document.removeEventListener('keydown', onkey);
-		};
-	});
 </script>
 
 <!-- The wrapper, not the form, carries the popovers: `position: absolute`
@@ -311,6 +291,7 @@
 			error = undefined;
 			note = null;
 			const landed = target.storeId;
+			const sent = quickAddName(value, knownKeys);
 			onadding?.(landed);
 			return async ({ result, update }) => {
 				sending = false;
@@ -320,9 +301,11 @@
 				if (result.type === 'success') {
 					value = '';
 					note = noteFrom(result.data);
+					// Already there, or added up: the line under the field says that one.
+					if (!note) announce(m.said.added(sent));
 					onadded?.(landed);
 				} else if (result.type === 'failure') {
-					error = typeof result.data?.error === 'string' ? result.data.error : undefined;
+					error = failureMessage(result);
 				}
 				input?.focus();
 			};
@@ -336,9 +319,7 @@
 		{/if}
 
 		{#if fixed}
-			<span class="well" class:check={fixed.kind === 'checklist'} aria-hidden="true"
-				><ListIcon icon={fixed.icon} size={17} /></span
-			>
+			<ListWell icon={fixed.icon} kind={fixed.kind} />
 		{:else if lists.length > 0}
 			<button
 				bind:this={menuButton}
@@ -347,22 +328,9 @@
 				aria-expanded={menuOpen}
 				aria-controls={menuOpen ? `${listId}-menu` : undefined}
 				aria-label={m.shopping.quickAdd.choose(targetList?.name ?? m.shopping.other)}
-				onclick={async () => {
-					menuOpen = !menuOpen;
-					if (!menuOpen) return;
-					// Into the menu, on the list it is on now: Tab from the icon would
-					// otherwise land in the field first, which closes the menu. Two
-					// lookups: one selector list would answer with the first row.
-					await tick();
-					(
-						menu?.querySelector<HTMLButtonElement>('.mrow.on') ??
-						menu?.querySelector<HTMLButtonElement>('.mrow')
-					)?.focus();
-				}}
+				onclick={() => (menuOpen = !menuOpen)}
 			>
-				<span class="well" class:check={targetList?.kind === 'checklist'}
-					><ListIcon icon={targetList?.icon} size={17} /></span
-				>
+				<ListWell icon={targetList?.icon} kind={targetList?.kind} />
 				<span class="caret" class:open={menuOpen}><ChevronDown size={13} strokeWidth={2.4} /></span>
 			</button>
 		{:else}
@@ -377,6 +345,8 @@
 			name="name"
 			{placeholder}
 			aria-label={placeholder}
+			aria-invalid={error ? 'true' : undefined}
+			aria-describedby={error ? `${listId}-error` : undefined}
 			maxlength={ITEM_NAME_MAX}
 			autocomplete="off"
 			role="combobox"
@@ -419,66 +389,15 @@
 	</form>
 
 	{#if menuOpen && !fixed}
-		<div
-			bind:this={menu}
-			class="menu"
+		<ListMenu
 			id="{listId}-menu"
-			role="group"
-			aria-label={m.shopping.quickAdd.menu}
-			onfocusout={(event) => {
-				// Tabbing out of the menu, anywhere but back into the field, closes it.
-				const next = event.relatedTarget as Node | null;
-				if (!next || !menu?.parentElement?.contains(next)) menuOpen = false;
-			}}
-		>
-			{#each lists as list (list.id)}
-				{@const on = list.id === target.storeId}
-				<button
-					type="button"
-					class="mrow"
-					class:on
-					aria-pressed={on}
-					onclick={() => choose(list.id)}
-				>
-					<span class="well" class:check={list.kind === 'checklist'} aria-hidden="true"
-						><ListIcon icon={list.icon} size={17} /></span
-					>
-					<span class="mname">{list.name}</span>
-					<small>{list.status}</small>
-					{#if on}<span class="tick" aria-hidden="true"><Check size={17} strokeWidth={2.6} /></span
-						>{/if}
-				</button>
-			{/each}
-			{#if other}
-				{@const on = target.storeId === null}
-				<button
-					type="button"
-					class="mrow"
-					class:on
-					aria-pressed={on}
-					onclick={() => choose(OTHER_LIST_KEY)}
-				>
-					<span class="well" aria-hidden="true"><ListIcon icon={OTHER_ICON} size={17} /></span>
-					<span class="mname">{m.shopping.other}</span>
-					<small>{other.status}</small>
-					{#if on}<span class="tick" aria-hidden="true"><Check size={17} strokeWidth={2.6} /></span
-						>{/if}
-				</button>
-			{/if}
-			{#if onnewlist}
-				<button
-					type="button"
-					class="mrow new"
-					onclick={() => {
-						menuOpen = false;
-						onnewlist();
-					}}
-				>
-					<span class="well dashed" aria-hidden="true"><Plus size={16} strokeWidth={2.2} /></span>
-					<span class="mname">{m.shopping.lists.newList}</span>
-				</button>
-			{/if}
-		</div>
+			rows={other ? [...lists, { ...otherList, status: other.status }] : lists}
+			current={target.storeId ?? OTHER_LIST_KEY}
+			opener={menuButton}
+			onpick={choose}
+			{onnewlist}
+			onclose={() => (menuOpen = false)}
+		/>
 	{:else if suggest.open}
 		<SuggestionList
 			id={listId}
@@ -495,11 +414,7 @@
 	{#if target.remembered && targetList && !fixed}
 		<p class="why">
 			<ListIcon icon={targetList.icon} size={14} />
-			<span
-				>{#each m.shopping.quickAdd.remembered(targetList.name) as part, index (index)}{#if part.strong}<strong
-							>{part.text}</strong
-						>{:else}{part.text}{/if}{/each}</span
-			>
+			<span><RichText parts={m.shopping.quickAdd.remembered(targetList.name)} /></span>
 			{#if fallbackList}
 				<button
 					type="button"
@@ -516,18 +431,18 @@
 		</p>
 	{:else if note}
 		<p class="why" data-testid="quick-add-note">
-			<span
-				>{#each note.amount === null ? m.shopping.quickAdd.already(note.name) : m.shopping.quickAdd.toppedUp(note.name, note.amount) as part, index (index)}{#if part.strong}<strong
-							>{part.text}</strong
-						>{:else}{part.text}{/if}{/each}</span
-			>
+			<span>
+				<RichText
+					parts={note.amount === null
+						? m.shopping.quickAdd.already(note.name)
+						: m.shopping.quickAdd.toppedUp(note.name, note.amount)}
+				/>
+			</span>
 		</p>
 	{/if}
 </div>
 
-{#if error}
-	<p class="error">{error}</p>
-{/if}
+<FormError message={error} id="{listId}-error" margin="-8px 0 16px" />
 
 <style>
 	.field {
@@ -552,28 +467,11 @@
 			var(--shadow-card);
 	}
 
-	.error {
-		margin: -8px 0 16px;
-		font-size: var(--fs-15);
-		color: var(--danger-deep);
-	}
-
 	.lead {
 		display: flex;
 		flex: none;
 		padding-left: 5px;
-		color: var(--text-5);
-	}
-
-	.well {
-		display: grid;
-		flex: none;
-		place-items: center;
-		width: 32px;
-		height: 32px;
-		border-radius: 11px;
-		background: var(--sage-tint);
-		color: var(--sage-deep);
+		color: var(--icon-soft);
 	}
 
 	.pick {
@@ -594,7 +492,7 @@
 
 	.caret {
 		display: flex;
-		color: var(--text-5);
+		color: var(--icon-soft);
 		transition: transform 160ms ease-out;
 	}
 
@@ -683,80 +581,6 @@
 
 	.submit:active {
 		transform: scale(0.92);
-	}
-
-	.menu {
-		position: absolute;
-		z-index: 5;
-		top: calc(100% + 6px);
-		right: 0;
-		left: 0;
-		overflow: hidden;
-		border-radius: var(--r-block);
-		background: var(--card);
-		box-shadow: var(--shadow-modal);
-	}
-
-	.mrow {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		width: 100%;
-		min-height: 50px;
-		padding: 7px 14px 7px 10px;
-		font-size: var(--fs-17);
-		font-weight: 500;
-		color: var(--ink);
-		text-align: left;
-	}
-
-	.mrow + .mrow {
-		border-top: 1px solid var(--divider);
-	}
-
-	.mrow:active {
-		background: var(--sage-row);
-	}
-
-	.mname {
-		flex: 1;
-		min-width: 0;
-		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
-	}
-
-	.mrow.on .mname {
-		font-weight: 700;
-	}
-
-	.mrow small {
-		flex: none;
-		font-size: var(--fs-14);
-		font-weight: 600;
-		font-variant-numeric: tabular-nums;
-		color: var(--text-4);
-	}
-
-	.tick {
-		display: flex;
-		color: var(--sage);
-	}
-
-	.mrow.new {
-		color: var(--text-3);
-	}
-
-	/* A checklist's well is terracotta, as on the overview (plan 36). */
-	.well.check {
-		background: var(--terracotta-tint);
-		color: var(--terracotta-deep);
-	}
-
-	.well.dashed {
-		background: none;
-		box-shadow: inset 0 0 0 1.5px var(--border-dashed);
-		color: var(--text-4);
 	}
 
 	/* The sentence and "Keep here" run as one line of text, so the button

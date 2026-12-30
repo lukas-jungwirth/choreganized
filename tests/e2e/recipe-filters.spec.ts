@@ -6,7 +6,7 @@
  * writes — a heart, tags typed into the form — runs on the `owner` household,
  * which the e2e journeys are allowed to change, and puts it back.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { storageStateFor } from './accounts';
 
 const results = (page: Page) => page.locator('ul.grid > li');
@@ -244,6 +244,6 @@ test('the plan sheet lists the chosen meal’s recipes first (→ plan 41)', asy
 
 	// A quick chip narrows the list in place.
 	await sheet.getByRole('button', { name: 'Favourites', exact: true }).click();
-	await expect(sheet.getByRole('radio', { name: /Creamy mushroom pasta/ })).toHaveCount(0);
-	await expect(sheet.getByRole('radio', { name: /Lentil curry/ })).toBeVisible();
+	await expect(sheet.getByRole('button', { name: /Creamy mushroom pasta/ })).toHaveCount(0);
+	await expect(sheet.getByRole('button', { name: /Lentil curry/ })).toBeVisible();
 });

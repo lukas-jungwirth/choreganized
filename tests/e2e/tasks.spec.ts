@@ -2,7 +2,7 @@
  * Completing a chore and taking it back (→ SPEC §5.4, DECISIONS #16–#19): the
  * modal names the doer, the points, and offers the undo that restores the row.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { finger } from './touch';
 
 test('mark a chore done, then undo it from the modal', async ({ page }) => {
@@ -104,7 +104,9 @@ test('Done closes the pop-up and keeps the tick; it shows the points, not the st
 		.getByRole('navigation', { name: 'Task view' })
 		.getByRole('link', { name: 'History' })
 		.click();
-	await expect(page.getByText(name).first()).toBeVisible();
+	await page.getByRole('link', { name: 'All completed chores' }).click();
+	await expect(page).toHaveURL(/\/tasks\/history\/all$/);
+	await expect(page.getByRole('main').getByText(name).first()).toBeVisible();
 
 	// The other journeys expect the seed's tasks where they were.
 	const undone = await page.request.post('/tasks?/undo', { headers: { origin: baseURL! }, form });
@@ -146,7 +148,7 @@ test('the "Who takes it?" list takes the focus with it, and gives it back (#280)
 }) => {
 	await page.goto('/tasks');
 	// Nobody's task in a household of two: two people it could go to, so a list.
-	await page.getByRole('button', { name: 'Open Take out the bins' }).click();
+	await page.getByRole('button', { name: /^Take out the bins/ }).click();
 	const sheet = page.getByRole('dialog');
 
 	await sheet.getByRole('button', { name: 'Assign', exact: true }).click();
@@ -254,8 +256,8 @@ test('a monthly chore keeps to the first Sunday, and says so (plan 39)', async (
 
 	await modal.getByRole('button', { name: 'Undo' }).click();
 	await expect(modal).toBeHidden();
-	await page.getByRole('button', { name: `Open ${name}` }).click();
+	await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Delete task' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Delete task' }).last().click();
-	await expect(page.getByRole('button', { name: `Open ${name}` })).toBeHidden();
+	await expect(page.getByRole('button', { name: new RegExp(`^${name}`) })).toBeHidden();
 });

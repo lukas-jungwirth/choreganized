@@ -9,7 +9,6 @@
 	with `?deleted=` for exactly that.
 -->
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -33,6 +32,7 @@
 	import RoundButton from '$lib/components/ui/RoundButton.svelte';
 	import UndoToast from '$lib/components/ui/UndoToast.svelte';
 	import { messages } from '$lib/i18n';
+	import { popMenu } from '$lib/pop-menu';
 	import { formatTimeIn, toCalendarDate } from '$lib/utils/dates';
 	import type { Payment } from '$lib/utils/money';
 	import type { PageProps } from './$types';
@@ -49,6 +49,7 @@
 
 	let sheet = $state<Sheet | null>(null);
 	let menuOpen = $state(false);
+	let menuWrap: HTMLElement | undefined = $state();
 	/** The expense just deleted, while its undo is on offer. */
 	let deleted = $state<{ id: string; label: string } | null>(null);
 
@@ -88,17 +89,11 @@
 			? formatTimeIn(item.createdAt, tz)
 			: null;
 	}
-
-	function closeMenu(event: MouseEvent) {
-		if (!(event.target as HTMLElement).closest('.menu-wrap')) menuOpen = false;
-	}
 </script>
 
 <svelte:head>
 	<title>{m.common.pageTitle(m.expenses.title)}</title>
 </svelte:head>
-
-<svelte:window onclick={menuOpen ? closeMenu : undefined} />
 
 <PageHeader
 	mascot="expenses"
@@ -106,28 +101,32 @@
 	meta={m.expenses.thisMonth(data.spentThisMonth, data.currency)}
 >
 	{#snippet actions()}
-		<div class="menu-wrap">
+		<div class="menu-wrap" bind:this={menuWrap}>
 			<RoundButton
 				aria-label={m.expenses.menu.label}
 				aria-expanded={menuOpen}
-				aria-haspopup="menu"
 				onclick={() => (menuOpen = !menuOpen)}
 			>
 				<Ellipsis size={17} strokeWidth={2.6} />
 			</RoundButton>
 			{#if menuOpen}
-				<div class="menu" role="menu">
-					<a role="menuitem" href="/expenses/recurring" onclick={() => (menuOpen = false)}>
+				<div
+					class="menu"
+					use:popMenu={{
+						button: () => menuWrap?.querySelector('button'),
+						close: () => (menuOpen = false)
+					}}
+				>
+					<a href="/expenses/recurring" onclick={() => (menuOpen = false)}>
 						<RepeatIcon size={20} />
 						{m.expenses.menu.recurring(data.seriesCount)}
 					</a>
-					<a role="menuitem" href="/expenses/history" onclick={() => (menuOpen = false)}>
+					<a href="/expenses/history" onclick={() => (menuOpen = false)}>
 						<Search size={20} strokeWidth={2} aria-hidden="true" />
 						{m.expenses.menu.allActivity}
 					</a>
 					<button
 						type="button"
-						role="menuitem"
 						onclick={() => {
 							menuOpen = false;
 							sheet = { kind: 'settings' };
@@ -168,7 +167,7 @@
 	{#each days as day (day.date)}
 		<section class="day">
 			<h3 class="day-label">{m.date.dayLabel(day.date, data.today)}</h3>
-			<ul class="rows">
+			<ul class="clips rows" role="list">
 				{#each day.items as item (item.id)}
 					<ExpenseRow
 						{item}
@@ -247,6 +246,7 @@
 		fields={{ id: current.id }}
 		label={m.expenses.undo.action}
 		key={current.id}
+		seconds={10}
 		undo={() =>
 			async ({ update }) => {
 				await update({ reset: false });

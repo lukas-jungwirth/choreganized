@@ -23,6 +23,7 @@
  * Pure, no `$lib`, relative imports with their extension (→ `recipe-editor.ts`).
  */
 import {
+	findRow,
 	flatten,
 	keyMaker,
 	moveToPart,
@@ -43,7 +44,9 @@ import type {
 	RecipePrefill,
 	StepTimer
 } from './recipes.ts';
-import { occurrences, type EditorLink } from './step-links.ts';
+import { escapeRegExp } from './regexp.ts';
+import type { EditorLink } from './step-link-editor.ts';
+import { occurrences } from './step-links.ts';
 
 /** What an import hands the review: the gate's draft, the line above it, the page's site. */
 export type ImportDraft = {
@@ -269,11 +272,8 @@ export function findIngredient(
 	review: Review,
 	id: string | undefined
 ): { row: EditorIngredient; part: string | null } | null {
-	for (const part of review.editor.ingredients) {
-		const row = part.rows.find((one) => one.id === id);
-		if (row) return { row, part: part.name };
-	}
-	return null;
+	const found = findRow(review.editor.ingredients, id);
+	return found && { row: found.row, part: found.part.name };
 }
 
 /** A step by key, with its number (counted straight through) and its part's name. */
@@ -281,14 +281,8 @@ export function findStep(
 	review: Review,
 	id: string | undefined
 ): { step: EditorStep; number: number; part: string | null } | null {
-	let number = 0;
-	for (const part of review.editor.steps) {
-		for (const step of part.rows) {
-			number += 1;
-			if (step.id === id) return { step, number, part: part.name };
-		}
-	}
-	return null;
+	const found = findRow(review.editor.steps, id);
+	return found && { step: found.row, number: found.number, part: found.part.name };
 }
 
 /** Whether the row or step an item is about is still there. */
@@ -440,7 +434,7 @@ export function chooseOther(review: Review, itemId: string): Review {
 	if (!found?.ingredient || !found.alternative) return review;
 	const alternative = found.alternative;
 	const next = withRow(review, found.ingredient, (row) => {
-		const escaped = alternative.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		const escaped = escapeRegExp(alternative);
 		const said = new RegExp(`^(\\S+)\\s+${escaped}(?:,\\s*)?`, 'iu').exec(row.note ?? '');
 		const joiner = said?.[1] ?? 'oder';
 		const rest = said ? (row.note ?? '').slice(said[0].length).trim() : (row.note ?? '');
@@ -554,7 +548,7 @@ export function addUnitWord(review: Review, itemId: string, added: string): Revi
 		const word = one.word ?? '';
 		const id = one.ingredient!;
 		next = withRow(next, id, (row) => {
-			const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+			const escaped = escapeRegExp(word);
 			const note = (row.note ?? '').replace(new RegExp(`^${escaped}(?:,\\s*)?`, 'iu'), '').trim();
 			return {
 				...row,

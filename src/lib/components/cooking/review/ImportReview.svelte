@@ -31,23 +31,21 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
 	import { messages } from '$lib/i18n';
+	import { dropDraft, keepDraft, readDraft } from '$lib/import-draft';
 	import type { RecipeDetail } from '$lib/server/services/recipes';
-	import { unitWordKey } from '$lib/utils/amounts';
+	import { unitWordKey, withUnitWord } from '$lib/utils/amounts';
 	import {
 		flatten,
 		hasParts,
 		linkTargets,
-		partNames,
 		postedFields,
 		linkedNames,
 		savedLinks,
-		suggesting,
 		type EditorStep
 	} from '$lib/utils/recipe-editor';
 	import {
 		addUnitWord,
 		chooseOther,
-		draftKey,
 		editBasics,
 		editIngredient,
 		editStepText,
@@ -60,10 +58,8 @@
 		leaveOut,
 		notes,
 		openCount,
-		openChecks,
 		pageName,
 		putBack,
-		readStored,
 		removeAdded,
 		removeIngredient,
 		removeStep,
@@ -83,17 +79,14 @@
 		type StoredImport
 	} from '$lib/utils/recipe-review';
 	import { readSourceUrl, uploadUrl, type RecipeFormField } from '$lib/utils/recipes';
-	import { plainName } from '$lib/utils/step-highlight';
 	import { viewRuns } from '$lib/utils/step-links';
-	import { formatDuration, parseStepDuration } from '$lib/utils/timer-parse';
+	import { formatDuration } from '$lib/utils/timer-parse';
 	import { onMount } from 'svelte';
-	import IngredientSheet from '../IngredientSheet.svelte';
 	import RecipeForm from '../RecipeForm.svelte';
 	import RecipeIngredientRow from '../RecipeIngredientRow.svelte';
+	import RecipeRowSheets from '../RecipeRowSheets.svelte';
 	import RecipeStepRow from '../RecipeStepRow.svelte';
 	import SourceLink from '../SourceLink.svelte';
-	import StepLinkSheet from '../StepLinkSheet.svelte';
-	import StepTimerSheet from '../StepTimerSheet.svelte';
 	import BasicsSheet from './BasicsSheet.svelte';
 	import CheckBanner from './CheckBanner.svelte';
 	import CheckRow from './CheckRow.svelte';
@@ -131,14 +124,8 @@
 
 	onMount(() => {
 		own = [...units];
-		let raw: string | null = null;
-		try {
-			raw = sessionStorage.getItem(draftKey(id));
-		} catch {
-			// Storage refused (a private window): nothing to open.
-		}
 		// A tidy opens only under its own recipe's address (→ plan 48).
-		const found = readStored(raw);
+		const found = readDraft(id);
 		const mine = found && (found.draft.recipeId ?? null) === (recipe?.id ?? null);
 		stored = mine ? found : null;
 		if (found && mine) review = found.review ?? startReview(found.draft, key, known);
@@ -148,23 +135,12 @@
 	$effect(() => {
 		if (!stored || !review) return;
 		const value: StoredImport = { v: 1, draft: stored.draft, review: $state.snapshot(review) };
-		try {
-			sessionStorage.setItem(draftKey(id), JSON.stringify(value));
-		} catch {
-			// Full or refused: the review still works, it just won't survive a reload.
-		}
+		// Full or refused: the review still works, it just won't survive a reload.
+		keepDraft(id, value);
 	});
 
-	function drop() {
-		try {
-			sessionStorage.removeItem(draftKey(id));
-		} catch {
-			// Nothing to drop.
-		}
-	}
-
 	function discard() {
-		drop();
+		dropDraft(id);
 		stored = null;
 		void goto(home, { replaceState: true });
 	}
@@ -183,7 +159,6 @@
 				: null
 			: (prefill?.photo?.preview ?? null)
 	);
-	const open = $derived(review ? openChecks(review) : []);
 	/** What the banner counts: for a tidy, a sentence left out too (→ `openLeftOut`). */
 	const count = $derived(review ? openCount(review, from) : 0);
 	const asked = $derived(review ? askedAny(review, from) : false);
@@ -262,7 +237,8 @@
 
 	function showFirst() {
 		const first = document.querySelector<HTMLElement>('[data-open-check]');
-		first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		first?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
 		first?.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
 	}
 
@@ -282,7 +258,7 @@
 			onpage: () => answer((r) => usePageText(r, item.id)),
 			onedit: () => (editing = item.ingredient ?? null),
 			onunit: (word: string) => {
-				if (!own.some((one) => unitWordKey(one) === unitWordKey(word))) own = [...own, word];
+				own = withUnitWord(own, word);
 				answer((r) => addUnitWord(r, item.id, word));
 			},
 			onservings: (servings: number) => answer((r) => setServings(r, servings)),
@@ -359,7 +335,7 @@
 		onchange={(state) => {
 			if (review) review = { ...review, ...state, editor: withoutEmptySteps(state.editor) };
 		}}
-		onsaved={drop}
+		onsaved={() => dropDraft(id)}
 	/>
 {:else if review && prefill}
 	<form
@@ -376,7 +352,7 @@
 			}
 			submitting = true;
 			return async ({ result, update }) => {
-				if (result.type === 'redirect') drop();
+				if (result.type === 'redirect') dropDraft(id);
 				await update({ reset: false });
 				submitting = false;
 			};
@@ -406,7 +382,7 @@
 	</form>
 
 	<!-- Discard and the title; Save is the bar at the bottom (Lukas, 2026-12-08). -->
-	<header>
+	<header class="sticky-top">
 		<button type="button" class="quiet" onclick={discard}>{t.discard}</button>
 		<h1>{t.title}</h1>
 	</header>
@@ -426,7 +402,7 @@
 		<button
 			type="button"
 			class="name"
-			aria-label={t.editBasics}
+			aria-label="{review.name}. {t.editBasics}"
 			aria-describedby={meta ? 'review-meta' : undefined}
 			onclick={() => (basics = true)}
 		>
@@ -470,7 +446,7 @@
 	<CheckBanner open={count} {asked} title={t.auto(from)} {line} onshow={showFirst} />
 
 	{#if recipeItems.some((item) => item.kind === 'servings')}
-		<h2 class="label">{t.recipe}</h2>
+		<h2 class="micro-label label">{t.recipe}</h2>
 		<Card radius="md">
 			<div class="recipe-items">
 				{#each recipeItems.filter((item) => item.kind === 'servings') as item (item.id)}
@@ -481,7 +457,7 @@
 	{/if}
 
 	{#if review.editor.ingredients.some((part) => part.rows.length)}
-		<h2 class="label">{t.ingredients}</h2>
+		<h2 class="micro-label label">{t.ingredients}</h2>
 		{#each review.editor.ingredients.filter((part) => part.rows.length) as part (part.id)}
 			{#if part.name}<h3 class="part">{part.name}</h3>{/if}
 			<Card radius="md">
@@ -491,7 +467,6 @@
 							name={row.name}
 							note={row.note}
 							amount={m.units.amount(row.quantity, row.unit)}
-							label={t.editIngredient(row.name)}
 							onclick={() => (editing = row.id)}
 						>
 							{#each itemsOn( review, { ingredient: row.id } ).filter((item) => item.level === 'check') as item (item.id)}
@@ -506,7 +481,7 @@
 
 	{#if stepParts.length || recipeItems.some((item) => item.kind === 'no-steps')}
 		<div class="steps-head">
-			<h2 class="label">{t.steps}</h2>
+			<h2 class="micro-label label">{t.steps}</h2>
 			{#if order.length > 1}
 				<button type="button" class="walk" aria-label={t.walkLabel} onclick={walk}>{t.walk}</button>
 			{/if}
@@ -540,7 +515,7 @@
 	{@const quiet = notes(review)}
 	<!-- A tidy's left-out sentences are the household's own: open, and asked about. -->
 	{#if from === 'recipe' && left.length}
-		<h2 class="label">{t.leftOut}</h2>
+		<h2 class="micro-label label">{t.leftOut}</h2>
 		<LeftOutChecks
 			entries={left}
 			onback={(one) => answer((r) => putBack(r, one, key))}
@@ -548,7 +523,7 @@
 		/>
 	{/if}
 	{#if (from !== 'recipe' && left.length) || quiet.length}
-		<h2 class="label">{t.also}</h2>
+		<h2 class="micro-label label">{t.also}</h2>
 		{#if from !== 'recipe' && left.length}
 			<FoldList
 				title={t.leftOut}
@@ -594,26 +569,6 @@
 	</div>
 {/if}
 
-{#if review && editing}
-	{@const found = findIngredient(review, editing)}
-	{#if found}
-		{@const rowId = found.row.id}
-		<IngredientSheet
-			ingredient={found.row}
-			part={found.part}
-			parts={withParts ? partNames(review.editor) : []}
-			{own}
-			onsave={(fields, part) =>
-				answer((r) => editIngredient(r, rowId, fields, part, key, withParts))}
-			onremove={() => answer((r) => removeIngredient(r, rowId))}
-			onadded={(word) => {
-				if (!own.some((one) => unitWordKey(one) === unitWordKey(word))) own = [...own, word];
-			}}
-			onclose={() => (editing = null)}
-		/>
-	{/if}
-{/if}
-
 {#if review && stepping}
 	{@const found = findStep(review, stepping)}
 	{#if found}
@@ -644,46 +599,22 @@
 	{/if}
 {/if}
 
-{#if review && linking}
-	{@const found = findStep(review, linking)}
-	{#if found}
-		{@const stepId = found.step.id}
-		<StepLinkSheet
-			index={found.number}
-			text={found.step.text}
-			links={found.step.links}
-			dismissed={found.step.dismissed}
-			suggesting={suggesting(found.step)}
-			{targets}
-			servings={review.servings}
-			{known}
-			onsave={(links, dismissed) => answer((r) => setStepLinks(r, stepId, links, dismissed))}
-			onclose={() => {
-				// Back to the step it was opened from (`stepId` is read again once `linking` moves).
-				stepping = stepId;
-				linking = null;
-			}}
-		/>
-	{/if}
-{/if}
-
-{#if review && timing}
-	{@const found = findStep(review, timing)}
-	{#if found}
-		{@const stepId = found.step.id}
-		<StepTimerSheet
-			index={found.number}
-			timer={found.step.timer}
-			suggestedSeconds={parseStepDuration(found.step.text)}
-			names={[...new Set(linkedNames(found.step, targets, known).map(plainName))]}
-			onsave={(timer) => answer((r) => setStepTimer(r, stepId, timer))}
-			onremove={() => answer((r) => setStepTimer(r, stepId, null))}
-			onclose={() => {
-				stepping = stepId;
-				timing = null;
-			}}
-		/>
-	{/if}
+{#if review}
+	<RecipeRowSheets
+		editor={review.editor}
+		bind:own
+		{known}
+		servings={review.servings}
+		bind:editing
+		bind:linking
+		bind:timing
+		oningredient={(id, fields, part) =>
+			answer((r) => editIngredient(r, id, fields, part, key, withParts))}
+		onremove={(id) => answer((r) => removeIngredient(r, id))}
+		onlinks={(id, links, dismissed) => answer((r) => setStepLinks(r, id, links, dismissed))}
+		ontimer={(id, timer) => answer((r) => setStepTimer(r, id, timer))}
+		onstepclose={(id) => (stepping = id)}
+	/>
 {/if}
 
 {#if review && basics}
@@ -805,12 +736,6 @@
 	.label {
 		display: flex;
 		margin: 24px 4px 8px;
-		font-family: var(--font-body);
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	/* A part of the dish over its ingredients and its steps, as the recipe shows it. */

@@ -72,13 +72,20 @@
 			<form method="POST" action="?/complete" use:enhance={complete}>
 				<input type="hidden" name="id" value={chore.id} />
 				<Button type="submit" disabled={pending}>
-					<Check size={20} strokeWidth={2.6} aria-hidden="true" />{m.home.nextChore.markDone}
+					<Check size={20} strokeWidth={2.6} aria-hidden="true" />{m.home.nextChore.markDone}<span
+						class="sr-only">: {chore.name}</span
+					>
 				</Button>
 			</form>
 
 			<!-- Snooze opens the same sheet the detail view does [4c]; the clock is
 				 the icon that row wears, and the stopwatch belongs to cook timers. -->
-			<button type="button" class="snooze" onclick={onsnooze} aria-label={m.tasks.detail.snooze}>
+			<button
+				type="button"
+				class="snooze"
+				onclick={onsnooze}
+				aria-label="{m.tasks.detail.snooze}: {chore.name}"
+			>
 				<Clock size={22} strokeWidth={1.9} />
 			</button>
 		</div>
@@ -122,16 +129,6 @@
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 		color: var(--text-5);
-	}
-
-	/* The same shape TimerDock and WeekStrip use. */
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	h2 {

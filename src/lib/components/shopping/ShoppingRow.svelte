@@ -84,10 +84,11 @@
 	<form method="POST" action="?/toggle" use:enhance={toggle}>
 		<input type="hidden" name="id" value={item.id} />
 		<input type="hidden" name="checked" value={ticked ? 'false' : 'true'} />
+		<!-- The name says what a tap does, so it flips; `aria-pressed` on top of that
+			 would read "Put milk back on the list, pressed". -->
 		<button
 			type="submit"
 			class="tick"
-			aria-pressed={ticked}
 			aria-label={ticked ? m.shopping.row.uncheck(item.name) : m.shopping.row.check(item.name)}
 		>
 			<CheckCircle
@@ -98,16 +99,7 @@
 		</button>
 	</form>
 
-	<!-- The label replaces the button's content, the ticker's avatar included,
-		 so a ticked checklist row names its ticker in words. -->
-	<button
-		type="button"
-		class="body"
-		onclick={onedit}
-		aria-label={checked && ticker
-			? m.shopping.row.editTicked(item.name, ticker.displayName)
-			: m.shopping.row.edit(item.name)}
-	>
+	<button type="button" class="body" onclick={onedit}>
 		<!-- Struck, but by a line that draws itself: `text-decoration` can't be
 			 animated, so the settle borrows a hairline of its own and the static
 			 rule takes over once the row lands under "{n} bought". -->
@@ -120,7 +112,9 @@
 		{#if checked && ticker}
 			<span class="ticker"><Avatar name={ticker.displayName} color={ticker.color} size={20} /></span
 			>
+			<span class="sr-only">{m.shopping.row.tickedBy(ticker.displayName)}</span>
 		{/if}
+		<span class="sr-only">{m.common.edit}</span>
 	</button>
 
 	{#if reorderable}

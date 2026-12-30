@@ -32,13 +32,7 @@
 </script>
 
 <li class="row">
-	<button
-		type="button"
-		class="open"
-		data-edit={store.id}
-		aria-label={m.shopping.lists.edit(store.name)}
-		onclick={onedit}
-	>
+	<button type="button" class="open" data-edit={store.id} onclick={onedit}>
 		<span
 			class="tile"
 			class:default={isDefault}
@@ -51,6 +45,7 @@
 			<span class="name">{store.name}</span>
 			<span class="count">{m.shopping.stores.items(store.itemCount)}</span>
 		</span>
+		<span class="sr-only">{m.common.edit}</span>
 		<span class="go" aria-hidden="true"><ChevronRight size={17} strokeWidth={2.2} /></span>
 	</button>
 
@@ -138,7 +133,7 @@
 	.go {
 		display: flex;
 		flex: none;
-		color: var(--text-5);
+		color: var(--icon-soft);
 	}
 
 	/* A hairline between "open" and "move": three chevrons side by side would

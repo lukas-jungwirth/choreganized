@@ -29,7 +29,7 @@ import {
 	writeFileSync
 } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { dirname, extname, isAbsolute, join, normalize, resolve, sep } from 'node:path';
+import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { env } from '$env/dynamic/private';
 import sharp from 'sharp';
 import type { Messages } from '$lib/i18n';
@@ -44,6 +44,44 @@ const IMAGE_MAX_PX = 1200;
  * (→ docs/ARCHITECTURE.md "Deployment").
  */
 const UPLOAD_MAX_BYTES = 15 * 1024 * 1024;
+
+/** Past any photo a phone takes by itself (50 megapixels), short of a decompression bomb. */
+const MAX_PIXELS = 70_000_000;
+/** The slowest honest photo takes a second or two. */
+const MAX_SECONDS = 10;
+
+/**
+ * Only formats that are pixels. An SVG is a program: 4 KB of filters took 12 seconds to
+ * draw, on the threads every other request reads its files with (→ DECISIONS #397).
+ */
+sharp.block({ operation: ['VipsForeignLoad'] });
+sharp.unblock({
+	operation: [
+		'VipsForeignLoadJpeg',
+		'VipsForeignLoadPng',
+		'VipsForeignLoadWebp',
+		'VipsForeignLoadNsgif',
+		'VipsForeignLoadHeif'
+	]
+});
+
+/** Two at a time leaves half of Node's four worker threads to everybody else. */
+const AT_ONCE = 2;
+let working = 0;
+const waiting: (() => void)[] = [];
+
+async function inTurn<T>(work: () => Promise<T>): Promise<T> {
+	if (working >= AT_ONCE) await new Promise<void>((next) => waiting.push(next));
+	else working++;
+	try {
+		return await work();
+	} finally {
+		// The place goes to the next in line, or is free.
+		const next = waiting.shift();
+		if (next) next();
+		else working--;
+	}
+}
 
 /** Everything under here is a recipe photo; the subfolder keeps room for more. */
 const RECIPES_DIR = 'recipes';
@@ -88,17 +126,17 @@ function uploadsRoot(): string {
 
 /**
  * The absolute path of a stored file, or `null` if the relative path tries to
- * leave the uploads directory. Belt and braces next to the database lookup: no
- * caller should ever hand this an unvetted string, and if one does, `..` and
- * absolute paths still find nothing.
+ * leave the uploads directory or isn't in its one normal form. Who owns a photo
+ * is an exact match on `imagePath`, so `recipes//x.webp` must not reach the file
+ * that `recipes/x.webp` names (→ DECISIONS #110).
  */
 function resolveUpload(relativePath: string): string | null {
-	if (!relativePath || isAbsolute(relativePath) || relativePath.includes('\0')) return null;
+	if (!relativePath || relativePath.includes('\0')) return null;
 
 	const root = uploadsRoot();
-	const target = resolve(root, normalize(relativePath));
+	const target = resolve(root, relativePath);
 
-	return target.startsWith(root + sep) ? target : null;
+	return target.startsWith(root + sep) && relative(root, target) === relativePath ? target : null;
 }
 
 /**
@@ -106,8 +144,10 @@ function resolveUpload(relativePath: string): string | null {
  * from storing it so an action can reject a bad file **before** it writes
  * anything else: everything that can go wrong with the picture goes wrong here,
  * where the answer is still "try another photo" rather than a half-saved recipe.
+ * The AI photo import (→ SPEC §4.7) sends up to three to the model this way and
+ * keeps at most one.
  */
-async function processImage(file: File): Promise<Buffer> {
+export async function reencodeUpload(file: File): Promise<Buffer> {
 	if (file.size > UPLOAD_MAX_BYTES) {
 		throw new UploadError('too-large');
 	}
@@ -127,7 +167,16 @@ async function processImage(file: File): Promise<Buffer> {
  */
 async function reencode(input: Buffer): Promise<Buffer> {
 	try {
-		return await sharp(input)
+		return await inTurn(() => shrink(input));
+	} catch {
+		throw new UploadError('unreadable');
+	}
+}
+
+function shrink(input: Buffer): Promise<Buffer> {
+	return (
+		sharp(input, { limitInputPixels: MAX_PIXELS })
+			.timeout({ seconds: MAX_SECONDS })
 			// Phone cameras store the orientation in EXIF rather than in the
 			// pixels; without this a portrait photo arrives on its side.
 			.rotate()
@@ -138,14 +187,12 @@ async function reencode(input: Buffer): Promise<Buffer> {
 				withoutEnlargement: true
 			})
 			.webp({ quality: 80 })
-			.toBuffer();
-	} catch {
-		throw new UploadError('unreadable');
-	}
+			.toBuffer()
+	);
 }
 
-/** Write processed bytes and hand back the path to store in `imagePath`. */
-function storeImage(data: Buffer): string {
+/** Write processed WebP bytes and hand back the path to store in `imagePath`. */
+export function storeRecipePhoto(data: Buffer): string {
 	return writeUpload(newImagePath(), data);
 }
 
@@ -154,16 +201,15 @@ function storeImage(data: Buffer): string {
  * and on disk — or `null` when no file was picked. Throws `UploadError` for
  * everything the person choosing the file can do something about.
  *
- * One function rather than an exported `processImage`/`storeImage` pair because
- * both callers compose them identically, and the order matters: nothing is
- * written until the image has been read, so a rejected photo leaves no litter.
+ * The order matters: nothing is written until the image has been read, so a
+ * rejected photo leaves no litter.
  */
 export async function storePhotoFromForm(form: FormData, field = 'photo'): Promise<string | null> {
 	const photo = form.get(field);
 	// An empty file input still posts a File — with no bytes in it.
 	if (!(photo instanceof File) || photo.size === 0) return null;
 
-	return storeImage(await processImage(photo));
+	return storeRecipePhoto(await reencodeUpload(photo));
 }
 
 /**
@@ -182,26 +228,7 @@ export async function storePhotoFromBytes(
 	if (input.byteLength > UPLOAD_MAX_BYTES) throw new UploadError('too-large');
 
 	const webp = await reencode(input);
-	return { imagePath: storeImage(webp), webp };
-}
-
-/**
- * Validate and re-encode a picked file to WebP **without** storing it — the AI
- * photo import (→ plan 13, SPEC §4.7) sends up to three photos to the model but
- * keeps at most one, so re-encoding (the size + type check, EXIF stripped, ≤1200
- * px) is split from writing. Throws `UploadError` exactly as a stored pick does.
- */
-export function reencodeUpload(file: File): Promise<Buffer> {
-	return processImage(file);
-}
-
-/**
- * Write already-processed WebP bytes and hand back the path — the AI photo path's
- * "keep this one as the recipe photo" step, where the bytes were re-encoded by
- * `reencodeUpload` a moment earlier and mustn't be run through sharp twice.
- */
-export function storeRecipePhoto(webp: Buffer): string {
-	return storeImage(webp);
+	return { imagePath: storeRecipePhoto(webp), webp };
 }
 
 /**
@@ -275,6 +302,14 @@ export function uploadContentType(relativePath: string): string {
  */
 function newImagePath(): string {
 	return join(RECIPES_DIR, `${crypto.randomUUID()}.webp`);
+}
+
+/**
+ * Whether this is a name `newImagePath` could have written: what a path from a
+ * form has to be before it is taken for a photo. Rows may hold older names.
+ */
+export function isStoredPhotoPath(path: string): boolean {
+	return /^recipes\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.webp$/.test(path);
 }
 
 function writeUpload(relativePath: string, data: Buffer): string {

@@ -89,12 +89,30 @@ describe('the CI workflows', () => {
 		}
 	});
 
+	it('runs every action at a fixed commit, with its version beside it', () => {
+		// A tag can be moved to other code, and these run with our secrets (→ DECISIONS #380).
+		const uses = sourceFiles('.github/workflows', ['.yml']).flatMap((file) =>
+			Array.from(file.text.matchAll(/^\s*(?:- )?uses: (.+)$/gm), (m) => `${file.path} → ${m[1]}`)
+		);
+		assert.ok(uses.length > 0);
+		const loose = uses.filter((one) => !/@[0-9a-f]{40} # v\d+\.\d+\.\d+$/.test(one));
+		assert.deepEqual(loose, []);
+
+		const commits = new Map<string, Set<string>>();
+		for (const one of uses) {
+			const [action, commit] = one.split(' → ')[1].split('@');
+			commits.set(action, (commits.get(action) ?? new Set()).add(commit));
+		}
+		for (const [action, found] of commits) assert.equal(found.size, 1, `${action} at two versions`);
+	});
+
 	it('the gate runs every layer', () => {
 		const ci = workflow('ci.yml');
 		for (const step of [
 			'npm run lint',
 			'npm run check',
 			'npm run check:version',
+			'npm run check:audit',
 			'npm test',
 			'npx playwright test'
 		]) {
@@ -212,7 +230,7 @@ describe('the agent lane (→ docs/plans/25-agent-evidence.md)', () => {
 			const yml = workflow(name);
 			assert.match(
 				yml,
-				/uses: anthropics\/claude-code-action@v1\n\s+id: claude\n/,
+				/uses: anthropics\/claude-code-action@.+\n\s+id: claude\n/,
 				`${name}: the action has id: claude`
 			);
 			const step = yml.slice(yml.indexOf('- name: Run summary'));

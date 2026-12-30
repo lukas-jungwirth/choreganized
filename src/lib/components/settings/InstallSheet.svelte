@@ -9,14 +9,8 @@
 	let { way, onclose }: Props = $props();
 
 	const m = messages();
-
-	let open = $state(true);
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 </script>
 
-<BottomSheet bind:open eyebrow={m.settings.thisDevice} title={m.install.heading}>
+<BottomSheet {onclose} eyebrow={m.settings.thisDevice} title={m.install.heading}>
 	<InstallSteps {way} />
 </BottomSheet>

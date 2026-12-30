@@ -21,33 +21,11 @@
  */
 import { formatIngredient } from './ingredients';
 import { linkChecks, runAt, tokens, type DraftRow } from './recipe-draft';
-import type { RecipePrefill, StepInput, StepLinkInput, StepTimer } from './recipes';
+import type { RecipePrefill, SavedRecipe, StepInput, StepLinkInput, StepTimer } from './recipes';
 import type { SourceRecipe } from './rule-draft';
 import type { UnitLabels } from './shopping';
-import type { StepUse } from './step-highlight';
 import { occurrences } from './step-links';
 import { stepDurations } from './timer-parse';
-
-/** What a tidy reads of a saved recipe: the recipe view's own shape (`RecipeDetail`). */
-export type SavedRecipe = {
-	name: string;
-	timeMinutes: number | null;
-	servings: number | null;
-	ingredients: {
-		id: string;
-		name: string;
-		quantity: number | null;
-		unit: string | null;
-		note: string | null;
-		section: string | null;
-	}[];
-	steps: {
-		text: string;
-		section: string | null;
-		uses: StepUse[] | null;
-		timer: StepTimer | null;
-	}[];
-};
 
 /**
  * A saved recipe as a recipe card: each row as the line it reads as ("500 g
@@ -86,7 +64,7 @@ export function stepCovers(draft: readonly StepInput[], saved: readonly string[]
 		starts.push(hay.length);
 		hay.push(...tokens(text).map((token) => token.word));
 	}
-	const ends = starts.map((start, at) => starts[at + 1] ?? hay.length);
+	const ends = [...starts.slice(1), hay.length];
 	let cursor = 0;
 	return draft.map((step) => {
 		const words = tokens(step.text).map((token) => token.word);
@@ -95,11 +73,6 @@ export function stepCovers(draft: readonly StepInput[], saved: readonly string[]
 		cursor = found + words.length;
 		return starts.flatMap((start, at) => (start < cursor && ends[at] > found ? [at] : []));
 	});
-}
-
-/** The first saved step each draft step was found in, or -1 (→ `stepCovers`). */
-export function stepOrigins(draft: readonly StepInput[], saved: readonly string[]): number[] {
-	return stepCovers(draft, saved).map((covers) => covers[0] ?? -1);
 }
 
 /**

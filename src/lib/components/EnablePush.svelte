@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
 	import { env } from '$env/dynamic/public';
+	import { announce } from '$lib/announce.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
 	import { connection } from '$lib/connection.svelte';
 	import { messages } from '$lib/i18n';
@@ -69,6 +70,7 @@
 			// Whatever the browser and the server actually agreed on wins over the
 			// position the thumb left the switch in.
 			checked = pushState === 'subscribed';
+			if (note) announce(note, { urgent: error !== null });
 		}
 	}
 

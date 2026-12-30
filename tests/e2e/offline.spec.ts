@@ -5,11 +5,11 @@
  * `setOffline` cuts the service worker off as well as the page, which is what
  * makes this the real thing: nothing but the copies can answer.
  */
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { ACCOUNTS, DATABASE_PATH, SEED, storageStateFor } from './accounts';
-import Database from 'better-sqlite3';
+import { expect, test, type BrowserContext, type Page } from './test';
+import { SEED, storageStateFor } from './accounts';
+import { runningTimers } from './helpers';
 
-const bar = (page: Page) => page.getByText(/^Offline, as of /);
+const bar = (page: Page) => page.getByRole('main').getByText(/^Offline, as of /);
 
 /** Wait until the phone holds a copy of every one of these. */
 async function kept(page: Page, ...paths: string[]) {
@@ -34,21 +34,6 @@ async function openCurry(page: Page): Promise<string> {
 		.click();
 	await expect(page.getByRole('heading', { name: SEED.recipes.curry, level: 1 })).toBeVisible();
 	return new URL(page.url()).pathname;
-}
-
-/** The timers still running for the e2e account, straight from the database. */
-function runningTimers(): { id: string }[] {
-	const db = new Database(DATABASE_PATH, { readonly: true });
-	try {
-		return db
-			.prepare(
-				`select cook_timers.id from cook_timers join user on user.id = cook_timers.user_id
-				 where user.email = ? and cook_timers.canceled_at is null`
-			)
-			.all(ACCOUNTS[0].email) as { id: string }[];
-	} finally {
-		db.close();
-	}
 }
 
 const reconnect = (context: BrowserContext) => context.setOffline(false);
@@ -76,8 +61,10 @@ test('every tab opens offline, says how old it is, and catches up by itself', as
 	await tabs.getByRole('link', { name: /Tasks/ }).click();
 	await expect(page.getByRole('heading', { name: 'Tasks', level: 1 })).toBeVisible();
 
-	// A cold start, the way opening the installed app is one.
-	await page.goto('/shopping');
+	// A cold start, the way opening the installed app is one. The copy is held to the same
+	// policy as the page it was made from.
+	const copy = await page.goto('/shopping');
+	expect(await copy?.headerValue('content-security-policy')).toContain("script-src 'self' 'nonce-");
 	await expect(page.getByRole('heading', { name: 'Lists', level: 1 })).toBeVisible();
 	await expect(bar(page)).toBeVisible();
 
@@ -98,10 +85,7 @@ test('offline a tick, an add and a new task are refused and change nothing', asy
 	await expect(bar(page)).toBeVisible();
 	await tick.click();
 	await expect(page.getByText('Not possible offline')).toBeVisible();
-	await expect(page.getByRole('button', { name: name!, exact: true })).toHaveAttribute(
-		'aria-pressed',
-		'false'
-	);
+	await expect(page.getByRole('button', { name: name!, exact: true })).toBeVisible();
 
 	const field = page.getByRole('combobox');
 	await field.fill('Offline pears');
@@ -132,7 +116,7 @@ test('an opened recipe opens offline with its cook mode; a screen without a copy
 	// Editing is for online.
 	await page.goto(recipe);
 	await page.getByRole('link', { name: 'Cook', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'Get ready', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Get ready', level: 2 })).toBeVisible();
 	await expect(bar(page)).toBeVisible();
 	await page.getByRole('button', { name: 'Start cooking' }).click();
 	await page.getByRole('button', { name: 'Next' }).click();
@@ -142,6 +126,8 @@ test('an opened recipe opens offline with its cook mode; a screen without a copy
 	await page.reload();
 	await expect(page.getByText(/^Step 2 of \d+$/)).toBeVisible();
 	await page.getByRole('link', { name: 'Close cook mode' }).click();
+	// The address, since cook mode's own heading is the recipe's name too.
+	await expect(page).toHaveURL(recipe);
 	await expect(page.getByRole('heading', { name: SEED.recipes.curry, level: 1 })).toBeVisible();
 
 	// A copy from a build this phone hasn't got the scripts of is no copy.

@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import CodeInput from '$lib/components/onboarding/CodeInput.svelte';
+	import InviteCodeInput from '$lib/components/onboarding/InviteCodeInput.svelte';
 	import InvitePreviewCard from '$lib/components/onboarding/InvitePreviewCard.svelte';
 	import StepHeader from '$lib/components/onboarding/StepHeader.svelte';
 	import Screen from '$lib/components/shell/Screen.svelte';
@@ -90,7 +90,7 @@
 				/>
 
 				<div class="colour">
-					<p class="label">{m.ui.yourColour}</p>
+					<p class="micro-label label">{m.ui.yourColour}</p>
 					<div class="row">
 						<Avatar name={displayName} {color} size={52} />
 						<ColorPicker
@@ -116,10 +116,10 @@
 		</header>
 
 		<form method="POST" action="?/verify" use:enhance={trackSubmit}>
-			<p class="label centered">{m.onboarding.join.code}</p>
-			<CodeInput bind:value={code} autofocus />
+			<p class="micro-label label centered">{m.onboarding.join.code}</p>
+			<InviteCodeInput bind:value={code} autofocus errorId={error ? 'code-error' : undefined} />
 
-			{#if error}<p class="error centered" role="alert">{error}</p>{/if}
+			{#if error}<p class="error centered" id="code-error" role="alert">{error}</p>{/if}
 
 			<div class="cta">
 				<Button type="submit" disabled={submitting || code.length < INVITE_CODE_LENGTH}>
@@ -162,11 +162,6 @@
 
 	.label {
 		margin: 0 0 10px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.colour .row {

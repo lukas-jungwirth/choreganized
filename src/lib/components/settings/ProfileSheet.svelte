@@ -14,8 +14,10 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import ColorPicker from '$lib/components/ui/ColorPicker.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import { daysInBirthdayMonth } from '$lib/utils/birthday';
 	import { DISPLAY_NAME_MAX } from '$lib/utils/household';
@@ -43,10 +45,14 @@
 	// The selects hold plain numbers as strings ("3", "14"); '' is "no birthday".
 	let month = $state(untrack(() => (birthday ? String(Number(birthday.slice(0, 2))) : '')));
 	let day = $state(untrack(() => (birthday ? String(Number(birthday.slice(3))) : '')));
-	let submitting = $state(false);
-	/** This form's own rejection, not `$page.form` (as in TaskFormSheet). */
-	let error = $state<string | undefined>();
-	let birthdayError = $state<string | undefined>();
+	const submit = sheetSubmit({ said: m.said.saved, onsuccess: () => (open = false) });
+	const aboutBirthday = $derived(submit.field === 'birthday');
+	const uid = $props.id();
+	const invalidBirthday = $derived(
+		aboutBirthday
+			? ({ 'aria-invalid': 'true', 'aria-describedby': `${uid}-birthday-error` } as const)
+			: {}
+	);
 
 	const none = { value: '', label: m.settings.profile.birthdayNone };
 	const months = [
@@ -74,57 +80,40 @@
 		const max = daysInBirthdayMonth(Number(event.currentTarget.value) || 1);
 		if (Number(day) > max) day = String(max);
 	}
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 </script>
 
-<BottomSheet bind:open title={m.settings.profile.title} eyebrow={m.settings.profile.eyebrow}>
-	<form
-		method="POST"
-		action="?/profile"
-		use:enhance={() => {
-			submitting = true;
-			error = undefined;
-			birthdayError = undefined;
-			return async ({ result, update }) => {
-				await update({ reset: false });
-				submitting = false;
-				// A taken colour keeps the sheet open with the reason on it.
-				if (result.type === 'failure') {
-					const reason = typeof result.data?.error === 'string' ? result.data.error : undefined;
-					if (result.data?.field === 'birthday') birthdayError = reason;
-					else error = reason;
-					return;
-				}
-				if (result.type === 'success') open = false;
-			};
-		}}
-	>
+<BottomSheet
+	bind:open
+	{onclose}
+	title={m.settings.profile.title}
+	eyebrow={m.settings.profile.eyebrow}
+>
+	<form method="POST" action="?/profile" use:enhance={submit.enhance}>
 		<TextField
 			label={m.settings.displayName}
 			name="displayName"
 			bind:value={name}
-			{error}
+			error={aboutBirthday ? undefined : submit.error}
 			maxlength={DISPLAY_NAME_MAX}
 			autocomplete="given-name"
 			required
 		/>
 
-		<p class="label">{m.ui.yourColour}</p>
+		<p class="micro-label label">{m.ui.yourColour}</p>
 		<div class="colour">
 			<Avatar {name} color={picked} size={52} />
 			<ColorPicker bind:value={picked} taken={takenColors} />
 		</div>
 
-		<p class="label">{m.settings.birthday}</p>
-		<div class="birthday">
+		<p class="micro-label label" id="{uid}-birthday">{m.settings.birthday}</p>
+		<div class="birthday" role="group" aria-labelledby="{uid}-birthday">
 			<Select
 				label={m.settings.profile.birthdayDay}
 				name="birthdayDay"
 				options={days}
 				bind:value={day}
+				autocomplete="bday-day"
+				{...invalidBirthday}
 			/>
 			<Select
 				label={m.settings.profile.birthdayMonth}
@@ -132,24 +121,23 @@
 				options={months}
 				bind:value={month}
 				onchange={clampDay}
+				autocomplete="bday-month"
+				{...invalidBirthday}
 			/>
 		</div>
-		{#if birthdayError}
-			<p class="error" role="alert">{birthdayError}</p>
-		{/if}
+		<FormError
+			message={aboutBirthday ? submit.error : undefined}
+			id="{uid}-birthday-error"
+			margin="8px 0 0"
+		/>
 
-		<Button type="submit" disabled={submitting || !name.trim()}>{m.common.saveChanges}</Button>
+		<Button type="submit" disabled={submit.busy || !name.trim()}>{m.common.saveChanges}</Button>
 	</form>
 </BottomSheet>
 
 <style>
 	.label {
 		margin: 22px 0 12px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.colour {
@@ -163,13 +151,6 @@
 		display: grid;
 		grid-template-columns: 1fr 2fr;
 		gap: 12px;
-	}
-
-	.error {
-		margin: 8px 0 0;
-		font-size: var(--fs-13);
-		line-height: 1.4;
-		color: var(--danger);
 	}
 
 	form :global(.button) {

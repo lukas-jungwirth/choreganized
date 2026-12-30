@@ -6,7 +6,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { DATABASE_PATH } from './accounts';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -103,7 +103,7 @@ test('the code shows one digit per box, and a pasted code fills them all', async
 	// a new code is coming and the old one is dead.
 	await expect(page.getByRole('button', { name: /^Send again in 0:0\d$/ })).toBeDisabled();
 	await page.getByRole('button', { name: 'Send again', exact: true }).click();
-	await expect(page.getByRole('status')).toHaveText(/We sent a new code/);
+	await expect(page.getByTestId('said')).toHaveText(/We sent a new code/);
 
 	// A pasted code with a space in it ("123 456" from the mail) still signs in.
 	const code = await codeFor(email);

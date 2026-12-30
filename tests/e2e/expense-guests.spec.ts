@@ -10,7 +10,7 @@
  * other journeys read is the one they expect.
  */
 import Database from 'better-sqlite3';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { DATABASE_PATH } from './accounts';
 
 const tag = Date.now().toString(36).slice(-4);
@@ -73,7 +73,7 @@ test('add a guest from the split sheet and the payer picker, see them on the car
 	// [G3]: Jonas owes his third, and the card leads to his sheet [G5].
 	const card = page.getByTestId('balance-card');
 	await expect(card).toContainText(JONAS);
-	await card.getByRole('button', { name: new RegExp(`^${JONAS}(, guest|’s page)`) }).click();
+	await card.getByRole('button', { name: new RegExp(`^${JONAS}`) }).click();
 	const guest = page.getByRole('dialog', { name: JONAS });
 	await expect(guest).toContainText('Guest · owes €30.00');
 	await expect(guest.getByRole('button', { name: 'Remove guest' })).toBeDisabled();
@@ -106,7 +106,7 @@ test('add a guest from the split sheet and the payer picker, see them on the car
 
 	for (const name of [JONAS, ANNA]) {
 		await page.getByRole('button', { name: 'More' }).click();
-		await page.getByRole('menuitem', { name: 'Expense settings' }).click();
+		await page.getByRole('button', { name: 'Expense settings' }).click();
 		const settings = page.getByRole('dialog', { name: 'Expenses' });
 		await settings.getByRole('button', { name: new RegExp(`^${name}`) }).click();
 		const one = page.getByRole('dialog', { name });
@@ -156,10 +156,10 @@ test('copy a guest’s link, open it signed out, then replace it and see the old
 
 	// [G5]: Copy makes the link and puts it on the clipboard.
 	const card = page.getByTestId('balance-card');
-	await card.getByRole('button', { name: new RegExp(`^${MARCO}(, guest|’s page)`) }).click();
+	await card.getByRole('button', { name: new RegExp(`^${MARCO}`) }).click();
 	const guest = page.getByRole('dialog', { name: MARCO });
 	await guest.getByRole('button', { name: 'Copy', exact: true }).click();
-	await expect(guest.getByRole('status')).toHaveText('Link copied');
+	await expect(guest.getByTestId('said').filter({ hasText: 'Link copied' })).toHaveCount(1);
 	const link = await page.evaluate(() => navigator.clipboard.readText());
 	expect(link).toMatch(new RegExp(`^${baseURL}/g/[A-Za-z0-9_-]{43}$`));
 
@@ -204,9 +204,9 @@ test('copy a guest’s link, open it signed out, then replace it and see the old
 			.getByRole('dialog', { name: 'Make a new link' })
 			.getByRole('button', { name: 'Make a new link' })
 			.click();
-		await expect(guest.getByRole('status')).toHaveText('New link made');
+		await expect(guest.getByTestId('said').filter({ hasText: 'New link made' })).toHaveCount(1);
 		await guest.getByRole('button', { name: 'Copy', exact: true }).click();
-		await expect(guest.getByRole('status')).toHaveText('Link copied');
+		await expect(guest.getByTestId('said').filter({ hasText: 'Link copied' })).toHaveCount(1);
 		const renewed = await page.evaluate(() => navigator.clipboard.readText());
 		expect(renewed).not.toBe(link);
 
@@ -220,4 +220,60 @@ test('copy a guest’s link, open it signed out, then replace it and see the old
 	} finally {
 		await stranger.close();
 	}
+});
+
+test('the link is asked for when the sheet opens, and shared inside the tap', async ({ page }) => {
+	// Safari's rule, which Chromium doesn't have: only a call made while the tap
+	// is still being handled may open the share sheet.
+	await page.addInitScript(() => {
+		let tapping = false;
+		addEventListener(
+			'click',
+			() => {
+				tapping = true;
+				setTimeout(() => (tapping = false));
+			},
+			true
+		);
+		const seen = window as Window & { shared?: string };
+		navigator.share = async (data) => {
+			if (!tapping) throw new DOMException('no tap', 'NotAllowedError');
+			seen.shared = data?.url;
+		};
+	});
+
+	await page.goto('/expenses');
+	await page.getByRole('button', { name: 'More' }).click();
+	await page.getByRole('button', { name: 'Expense settings' }).click();
+	const settings = page.getByRole('dialog', { name: 'Expenses' });
+	await settings.getByRole('button', { name: 'Add a guest' }).click();
+	const add = page.getByRole('dialog', { name: 'Add a guest' });
+	await add.getByLabel('Name').fill(MARCO);
+	await add.getByRole('button', { name: `Add ${MARCO}` }).click();
+	await expect(add).toBeHidden();
+
+	// No answer yet: nothing to tap. No connection: said, with a way to ask again.
+	let answer = () => {};
+	const asked = new Promise<void>((resolve) => (answer = resolve));
+	await page.route('**/*?/guestLink', async (route) => {
+		await asked;
+		await route.abort();
+	});
+	await settings.getByRole('button', { name: new RegExp(`^${MARCO}`) }).click();
+	const guest = page.getByRole('dialog', { name: MARCO });
+	const share = guest.getByRole('button', { name: 'Share link' });
+	await expect(share).toBeDisabled();
+	await expect(guest.getByRole('button', { name: 'Copy', exact: true })).toBeDisabled();
+	answer();
+	await expect(guest.getByRole('alert')).toContainText('The link couldn’t be loaded.');
+	await expect(share).toBeHidden();
+
+	await page.unroute('**/*?/guestLink');
+	await guest.getByRole('button', { name: 'Try again' }).click();
+	await expect(share).toBeEnabled();
+	await share.click();
+	expect(await page.evaluate(() => (window as Window & { shared?: string }).shared)).toMatch(
+		/\/g\/[A-Za-z0-9_-]{43}$/
+	);
+	await expect(guest.getByText('Link copied')).toHaveCount(0);
 });

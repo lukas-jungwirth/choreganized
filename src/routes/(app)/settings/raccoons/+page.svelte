@@ -140,8 +140,10 @@
 	.filters {
 		display: flex;
 		gap: 8px;
-		margin: 18px calc(-1 * var(--page-pad)) 14px;
-		padding: 2px var(--page-pad) 4px;
+		/* 4px above and below, and a gutter beside: room for a chip's focus ring. */
+		margin: 16px calc(-1 * var(--page-pad)) 14px;
+		padding: 4px var(--page-pad);
+		scroll-padding-inline: var(--page-pad);
 		overflow-x: auto;
 		scrollbar-width: none;
 	}

@@ -27,14 +27,15 @@
 <script lang="ts">
 	import { applyAction, enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
+	import { announceWhen } from '$lib/announce.svelte';
 	import Bell from '@lucide/svelte/icons/bell';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Avatar from '$lib/components/ui/Avatar.svelte';
 	import AvatarStack from '$lib/components/ui/AvatarStack.svelte';
+	import RichText from '$lib/components/ui/RichText.svelte';
 	import { messages } from '$lib/i18n';
-	import type { RichText } from '$lib/i18n/messages/en';
 	import type { ExpensePerson } from '$lib/server/services/expenses';
 	import type { Payment } from '$lib/utils/money';
 
@@ -95,7 +96,12 @@
 	let reminding = $state(false);
 	const remindedDone = (target: string | null) =>
 		reminded !== null && reminded.target === target && reminded.reached.length > 0;
-	const remindMissed = $derived(reminded !== null && reminded.reached.length === 0);
+	const remindMissed = $derived(
+		reminded !== null && reminded.reached.length === 0
+			? m.expenses.balance.remindOff(reminded.target ? name(reminded.target) : null)
+			: null
+	);
+	announceWhen(() => remindMissed ?? (reminded ? m.expenses.balance.reminded : null));
 	// Who a nudge was about is only true of the debts it was sent over: once the
 	// payments change (a settle-up, a new expense), the card starts fresh.
 	$effect(() => {
@@ -107,11 +113,6 @@
 		m.expenses.balance.lineLabel(name(payment.from), name(payment.to), money(payment.amountMinor));
 </script>
 
-{#snippet rich(text: RichText)}
-	{#each text as part, index (index)}{#if part.strong}<strong>{part.text}</strong
-			>{:else}{part.text}{/if}{/each}
-{/snippet}
-
 {#snippet between(also: boolean)}
 	{#each others as payment (`${payment.from}-${payment.to}`)}
 		<button
@@ -120,14 +121,14 @@
 			aria-label={m.expenses.balance.settleLabel(m.expenses.balance.settleUp, lineLabel(payment))}
 			onclick={() => onsettle(payment)}
 		>
-			{@render rich(
-				m.expenses.balance.between(
+			<RichText
+				parts={m.expenses.balance.between(
 					name(payment.from) ?? '?',
 					name(payment.to) ?? '?',
 					money(payment.amountMinor),
 					also
-				)
-			)}
+				)}
+			/>
 		</button>
 	{/each}
 {/snippet}
@@ -175,14 +176,14 @@
 {#if tone === 'settled'}
 	<section class="card settled" data-testid="balance-card">
 		<span class="check" aria-hidden="true"><Check size={18} strokeWidth={2.2} /></span>
-		<span class="settled-text">
+		<div class="settled-text">
 			<h2 class="settled-title">{m.expenses.balance.settled}</h2>
 			{#if others.length > 0}
 				{@render between(false)}
 			{:else}
 				<p class="settled-detail">{m.expenses.balance.settledDetail}</p>
 			{/if}
-		</span>
+		</div>
 	</section>
 {:else}
 	<section class="card {tone}" data-testid="balance-card">
@@ -200,7 +201,7 @@
 				/>
 			</span>
 		{/if}
-		<h2 class="sentence">{@render rich(sentence)}</h2>
+		<h2 class="sentence"><RichText parts={sentence} /></h2>
 		{@render between(true)}
 
 		{#if mine.length === 1}
@@ -232,14 +233,10 @@
 					{@const person = byId.get(payment.from === me ? payment.to : payment.from)}
 					<li class="row">
 						{#if person?.guest && onguest}
-							<button
-								type="button"
-								class="row-who"
-								aria-label={m.expenses.guests.open(person.name)}
-								onclick={() => onguest(person.id)}
-							>
+							<button type="button" class="row-who" onclick={() => onguest(person.id)}>
 								<Avatar name={person.name} color={person.color} guest size={28} />
 								<span class="row-name">{person.name}</span>
+								<span class="sr-only">{m.expenses.guests.open}</span>
 								<ChevronRight size={15} strokeWidth={2.2} aria-hidden="true" />
 							</button>
 						{:else}
@@ -281,9 +278,7 @@
 		{/if}
 
 		{#if remindMissed}
-			<p class="missed" role="status">
-				{m.expenses.balance.remindOff(reminded?.target ? name(reminded.target) : null)}
-			</p>
+			<p class="missed">{remindMissed}</p>
 		{/if}
 	</section>
 {/if}
@@ -326,7 +321,7 @@
 		text-wrap: pretty;
 	}
 
-	.sentence strong {
+	.sentence :global(strong) {
 		font-weight: 600;
 		color: var(--tone);
 		font-variant-numeric: tabular-nums;
@@ -410,9 +405,10 @@
 		border-top: 1px solid var(--divider);
 	}
 
+	/* At least a few letters: on a 320px screen the button wraps instead. */
 	.row-name {
 		flex: 1;
-		min-width: 0;
+		min-width: 4.5em;
 		overflow: hidden;
 		font-size: var(--fs-17);
 		font-weight: 500;

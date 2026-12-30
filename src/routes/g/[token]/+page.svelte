@@ -16,8 +16,8 @@
 	import GuestBrand from '$lib/components/expenses/GuestBrand.svelte';
 	import Screen from '$lib/components/shell/Screen.svelte';
 	import Avatar from '$lib/components/ui/Avatar.svelte';
+	import RichText from '$lib/components/ui/RichText.svelte';
 	import { messages } from '$lib/i18n';
-	import type { RichText } from '$lib/i18n/messages/en';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -30,11 +30,6 @@
 	const memberNames = $derived(guest.members.map((member) => member.name));
 	const owed = $derived(guest.payments.filter((payment) => payment.owe));
 </script>
-
-{#snippet rich(text: RichText)}
-	{#each text as part, index (index)}{#if part.strong}<strong>{part.text}</strong
-			>{:else}{part.text}{/if}{/each}
-{/snippet}
 
 <svelte:head>
 	<title>{m.common.pageTitle(g.title(guest.name))}</title>
@@ -57,20 +52,20 @@
 	{#if guest.payments.length === 0}
 		<section class="card settled" data-testid="guest-balance">
 			<span class="check" aria-hidden="true"><Check size={20} strokeWidth={2.4} /></span>
-			<span>
+			<div>
 				<h2 class="settled-title">{g.settled}</h2>
 				<span class="settled-detail">{g.settledDetail}</span>
-			</span>
+			</div>
 		</section>
 	{:else}
 		<section class="card answer" data-testid="guest-balance">
 			{#each guest.payments as payment, index (index)}
 				<h2 class="sentence" class:owe={payment.owe}>
-					{@render rich(
-						payment.owe
+					<RichText
+						parts={payment.owe
 							? g.youOwe(payment.name, money(payment.amountMinor))
-							: g.owesYou(payment.name, money(payment.amountMinor))
-					)}
+							: g.owesYou(payment.name, money(payment.amountMinor))}
+					/>
 				</h2>
 			{/each}
 			<p class="hint">

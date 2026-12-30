@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { eq, getTableColumns, getTableName, is, like } from 'drizzle-orm';
 import { SQLiteTable, type SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { describe, it } from 'vitest';
+import { ID_MAX } from '$lib/server/form';
 import { getAiConnections } from '$lib/server/services/ai';
 import { createHousehold, removeMember } from '$lib/server/services/household';
 import { bringBackAiKeys, emptyTabs, fillTabs, startOver } from '$lib/server/services/test-tools';
@@ -46,7 +47,7 @@ function addOwnThings({ householdId, owner }: Fixture): void {
 	db.insert(tables.tasks).values({ householdId, name: 'My chore', points: 5 }).run();
 	const guest = db
 		.insert(tables.ledgerPeople)
-		.values({ householdId, kind: 'guest', name: 'Jonas', color: '#5C7FA3', defaultWeight: 50 })
+		.values({ householdId, kind: 'guest', name: 'Jonas', color: '#57799D', defaultWeight: 50 })
 		.returning()
 		.get();
 	db.update(tables.ledgerPeople)
@@ -103,6 +104,18 @@ describe('fillTabs', () => {
 			fillTabs(house.householdId, house.owner.id, [tab]);
 			assert.deepEqual(rowCounts(house.householdId), once, tab);
 			assert.equal(once.members, 2, 'Mia is housemate enough');
+		}
+	});
+
+	it('gives every row an id a form can post back', () => {
+		const house = makeHousehold({ housemates: ['Bee'] });
+		fillTabs(house.householdId, house.owner.id, TAB_KEYS);
+		for (const table of Object.values(tables)) {
+			if (!is(table, SQLiteTable) || !('id' in getTableColumns(table))) continue;
+			const { id } = getTableColumns(table) as { id: SQLiteColumn };
+			for (const row of db.select({ id }).from(table).all()) {
+				assert.ok(String(row.id).length <= ID_MAX, `${getTableName(table)} ${row.id}`);
+			}
 		}
 	});
 

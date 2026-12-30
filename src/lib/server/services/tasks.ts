@@ -12,18 +12,14 @@
  * Plan 02 opened this file with `listOverdueForMember`, which the tab badge and
  * the Home banner share; plan 04 built the rest around it.
  */
-import { and, asc, eq, gt, gte, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import { type Locale } from '$lib/i18n';
 import {
-	addDays,
 	addInterval,
-	daysBetween,
 	isCalendarDate,
 	nextOnSchedule,
-	startOfMonth,
 	toCalendarDate,
-	zonedStartOfDay,
 	type CalendarDate,
 	type ScheduleBy
 } from '$lib/utils/dates';
@@ -40,13 +36,9 @@ import {
 } from '$lib/utils/tasks';
 import { db } from '../db';
 import { members, taskCompletions, tasks, type Member } from '../db/schema';
-
-/**
- * better-sqlite3 gives Drizzle a single connection, so a plain `db` read inside
- * a `db.transaction` callback runs *in* that transaction. Only the helpers that
- * write, or that must see this transaction's own writes, need the `tx` handle.
- */
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+import { checkRoom } from '../limits';
+import { isAway } from './away';
+import { resolveMemberId, type Transaction } from './household';
 
 /**
  * The household clock every function here answers to — and, for the handful of
@@ -59,23 +51,6 @@ export type TaskContext = {
 	timezone: string;
 	locale: Locale;
 };
-
-/** Holiday pause: away is inclusive of the return date (→ docs/DATA-MODEL.md). */
-export function isAway(member: Pick<Member, 'awayUntil'>, today: CalendarDate): boolean {
-	return member.awayUntil !== null && today <= member.awayUntil;
-}
-
-/**
- * `isAway` as a SQL predicate, for queries that filter paused tasks out by
- * joining `members` on the assignee. It lives next to `isAway` so the two
- * encodings of "away" can't drift — they have to agree for the tab badge, the
- * Home banner and the "n tasks due today" tile to tell the same story.
- *
- * NULL covers both "not away" and "Anyone" (no joined member row).
- */
-export function assigneeNotAway(today: CalendarDate): SQL | undefined {
-	return or(isNull(members.awayUntil), lt(members.awayUntil, today));
-}
 
 /**
  * "This member is on the hook for it": assigned to them, or to "Anyone"
@@ -164,7 +139,7 @@ export type TaskListItem = {
 	/**
 	 * The household-local mornings the two nudges went out on, for the overdue
 	 * card's footer. Calendar dates rather than instants, because the footer only
-	 * ever says which morning it was (→ `formatReminderNote`).
+	 * ever says which morning it was (→ `m.task.reminderNote`).
 	 */
 	dueRemindedOn: CalendarDate | null;
 	overdueRemindedOn: CalendarDate | null;
@@ -394,33 +369,13 @@ function clamp(value: number, min: number, max: number): number {
 	return Math.min(Math.max(Math.round(value), min), max);
 }
 
-/**
- * A member id, but only if this household owns it. Anything else — forged, or
- * a housemate who left a second ago — becomes "Anyone", which is exactly what
- * happens to their tasks anyway (→ DECISIONS #12).
- */
-function resolveMemberId(
-	householdId: string,
-	memberId: string | null,
-	tx: Transaction | typeof db = db
-): string | null {
-	if (!memberId) return null;
-
-	const member = tx
-		.select({ id: members.id })
-		.from(members)
-		.where(and(eq(members.id, memberId), eq(members.householdId, householdId)))
-		.get();
-
-	return member?.id ?? null;
-}
-
 export function createTask(
 	householdId: string,
 	memberId: string,
 	input: TaskInput,
 	today: CalendarDate
 ): string {
+	checkRoom(db, 'tasks', tasks, eq(tasks.householdId, householdId));
 	const task = db
 		.insert(tasks)
 		.values({
@@ -470,6 +425,16 @@ export function updateTask(
 	});
 }
 
+/** The date a task is on now; null for an undated one, and for one that isn't theirs. */
+export function dueDateOf(householdId: string, taskId: string): CalendarDate | null {
+	const task = db
+		.select({ dueDate: tasks.dueDate })
+		.from(tasks)
+		.where(and(eq(tasks.id, taskId), eq(tasks.householdId, householdId)))
+		.get();
+	return task?.dueDate ?? null;
+}
+
 /** History keeps its snapshots — deleting a task never costs anybody points. */
 export function deleteTask(householdId: string, taskId: string): boolean {
 	const result = db
@@ -515,43 +480,55 @@ export type TaskSnapshot = {
  * A snapshot back off the form that carried it to the browser. It lives here
  * rather than in a route because the shape is this file's contract and two
  * pages now offer Undo (Tasks [4d] and Home's next-chore card): one parser, so
- * they can't drift. Read field by field rather than trusted — it arrives as
- * text like any other input, and `undoCompletion` still scopes every id in it
- * to the household.
+ * they can't drift. Read field by field rather than trusted — it is the
+ * browser's word like any other input — and refused whole when a value is one no
+ * task could have had. `undoCompletion` still scopes every id in it to the household.
  */
-export function parseSnapshot(raw: unknown): TaskSnapshot | null {
-	if (typeof raw !== 'string') return null;
-
-	let parsed: unknown;
-	try {
-		parsed = JSON.parse(raw);
-	} catch {
-		return null;
-	}
-
+export function parseSnapshot(parsed: unknown): TaskSnapshot | null {
 	if (!parsed || typeof parsed !== 'object') return null;
 	const value = parsed as Record<string, unknown>;
 
-	if (typeof value.id !== 'string' || typeof value.name !== 'string') return null;
-	if (!isRecurUnit(value.recurUnit)) return null;
+	const { id, name, points, recurUnit, recurInterval } = value;
+	if (typeof id !== 'string' || id === '' || id.length > ID_MAX) return null;
+	if (typeof name !== 'string' || name.trim() === '' || name.length > TASK_NAME_MAX) return null;
+	if (!isRecurUnit(recurUnit)) return null;
+	if (!isWhole(points, 0, POINTS_MAX)) return null;
+	if (!isWhole(recurInterval, 1, RECUR_INTERVAL_MAX)) return null;
+
+	// A repeating task always has a date to repeat from (→ `normalize`). How old
+	// one can be is anybody's guess; before the app it can't.
+	const { dueDate } = value;
+	const undated = dueDate === null && recurUnit === 'none';
+	if (!undated && !(isCalendarDate(dueDate) && dueDate >= '2000-01-01')) return null;
+
+	const { createdAt, dueReminderSentAt, overdueReminderSentAt } = value;
+	const stamps = [createdAt, dueReminderSentAt, overdueReminderSentAt];
+	const latest = Date.now() + 24 * 60 * 60 * 1000;
+	if (stamps.some((at) => typeof at === 'number' && !(at >= 0 && at <= latest))) return null;
 
 	return {
-		id: value.id,
-		name: value.name,
-		points: typeof value.points === 'number' ? value.points : 0,
-		recurUnit: value.recurUnit,
-		recurInterval: typeof value.recurInterval === 'number' ? value.recurInterval : 1,
-		dueDate: isCalendarDate(value.dueDate) ? value.dueDate : null,
+		id,
+		name,
+		points,
+		recurUnit,
+		recurInterval,
+		dueDate: undated ? null : (dueDate as CalendarDate),
 		assigneeMemberId: typeof value.assigneeMemberId === 'string' ? value.assigneeMemberId : null,
 		rotate: value.rotate === true,
 		createdByMemberId: typeof value.createdByMemberId === 'string' ? value.createdByMemberId : null,
 		// 0 would be 1970, which sorts an undated one-off to the top rather than
 		// back where it was; a missing stamp is better handled downstream.
-		createdAt: typeof value.createdAt === 'number' ? value.createdAt : Date.now(),
-		dueReminderSentAt: typeof value.dueReminderSentAt === 'number' ? value.dueReminderSentAt : null,
-		overdueReminderSentAt:
-			typeof value.overdueReminderSentAt === 'number' ? value.overdueReminderSentAt : null
+		createdAt: typeof createdAt === 'number' ? createdAt : Date.now(),
+		dueReminderSentAt: typeof dueReminderSentAt === 'number' ? dueReminderSentAt : null,
+		overdueReminderSentAt: typeof overdueReminderSentAt === 'number' ? overdueReminderSentAt : null
 	};
+}
+
+/** Longer than any id here; a UUID is 36. */
+const ID_MAX = 64;
+
+function isWhole(value: unknown, min: number, max: number): value is number {
+	return Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
 }
 
 export type TaskActionKind = 'done' | 'skipped';
@@ -991,11 +968,15 @@ function undoIn(
 		.run();
 
 	// Nothing to update means the row was deleted — a one-off. Put it back
-	// whole, id included, so anything that referenced it still does.
+	// whole, id included, so anything that referenced it still does. The id is
+	// the browser's word, though: one that is some task's already, which then
+	// is another household's, stays theirs.
 	if (restored.changes === 0) {
+		const taken = tx.select({ id: tasks.id }).from(tasks).where(eq(tasks.id, snapshot.id)).get();
+
 		tx.insert(tasks)
 			.values({
-				id: snapshot.id,
+				id: taken ? crypto.randomUUID() : snapshot.id,
 				householdId,
 				name: snapshot.name.slice(0, TASK_NAME_MAX),
 				points: clamp(snapshot.points, 0, POINTS_MAX),
@@ -1017,7 +998,9 @@ function undoIn(
 }
 
 function instantOf(at: number | null): Date | null {
-	return typeof at === 'number' && Number.isFinite(at) ? new Date(at) : null;
+	if (typeof at !== 'number') return null;
+	const instant = new Date(at);
+	return Number.isNaN(instant.getTime()) ? null : instant;
 }
 
 /**
@@ -1068,322 +1051,4 @@ export function reassignTask(
 		.run();
 
 	return result.changes > 0;
-}
-
-/**
- * The holiday pause (→ SPEC §5.5). A return date already in the past is the
- * same as no holiday at all, so it clears rather than being stored as a lie.
- *
- * Switching it on stamps `awaySince = today`; moving the return date while
- * away keeps that stamp, so the holiday still starts where it started. Ending
- * it early (no date, or a past one, while away) is a return *today*: the tasks
- * that fell due in the meantime move to after today (→ `returnHome`).
- */
-export function setAway(
-	householdId: string,
-	memberId: string,
-	until: CalendarDate | null,
-	today: CalendarDate
-): boolean {
-	const awayUntil = until && isCalendarDate(until) && until >= today ? until : null;
-
-	return db.transaction((tx) => {
-		// A pause that ran out while nobody looked is settled first, on its own
-		// return day, so what follows only ever sees a current pause or none.
-		settleMember(tx, householdId, memberId, today);
-
-		const current = tx
-			.select({ awayUntil: members.awayUntil, awaySince: members.awaySince })
-			.from(members)
-			.where(and(eq(members.id, memberId), eq(members.householdId, householdId)))
-			.get();
-		if (!current) return false;
-
-		const wasAway = isAway(current, today);
-
-		if (awayUntil === null) {
-			if (wasAway) returnHome(tx, householdId, memberId, current, today);
-			else clearAway(tx, householdId, memberId);
-			return true;
-		}
-
-		tx.update(members)
-			.set({ awayUntil, awaySince: wasAway ? current.awaySince : today })
-			.where(and(eq(members.id, memberId), eq(members.householdId, householdId)))
-			.run();
-		return true;
-	});
-}
-
-/** The longest a returning member's task is pushed past their return day. */
-export const RETURN_SHIFT_MAX_DAYS = 7;
-
-/**
- * Settle every pause in this household that has run out — `awayUntil` before
- * `today` — by moving the tasks that fell due during it to after the return
- * (→ `returnHome`). The natural return has no event of its own, so this runs
- * wherever a return could first be seen: the reminder sweep and the loads that
- * show tasks (→ DECISIONS #293). Idempotent: a settled member has no
- * `awayUntil` left to settle. Returns how many members came home.
- */
-export function settleReturns(householdId: string, today: CalendarDate): number {
-	// The common case — nobody's holiday ended — is this one read and no transaction.
-	const returning = db
-		.select({ id: members.id })
-		.from(members)
-		.where(and(eq(members.householdId, householdId), lt(members.awayUntil, today)))
-		.all();
-	if (returning.length === 0) return 0;
-
-	return db.transaction((tx) => {
-		let settled = 0;
-		for (const { id } of returning) {
-			if (settleMember(tx, householdId, id, today)) settled++;
-		}
-		return settled;
-	});
-}
-
-/** One member's run-out pause, settled on its natural return day (`awayUntil + 1`). */
-function settleMember(
-	tx: Transaction,
-	householdId: string,
-	memberId: string,
-	today: CalendarDate
-): boolean {
-	const current = tx
-		.select({ awayUntil: members.awayUntil, awaySince: members.awaySince })
-		.from(members)
-		.where(and(eq(members.id, memberId), eq(members.householdId, householdId)))
-		.get();
-	if (!current?.awayUntil || current.awayUntil >= today) return false;
-
-	return returnHome(tx, householdId, memberId, current, addDays(current.awayUntil, 1));
-}
-
-/**
- * Cut the holiday out of the calendar (→ SPEC §5.5, DECISIONS #293). Every task
- * assigned to this member that fell due on a day of the holiday,
- * `awaySince <= dueDate < returnDay`, moves to `returnDay` plus however far into
- * the holiday it fell, capped at a week — so the order is kept and nothing lands
- * months out. Each moved task is a new occurrence for the reminders, as with a
- * snooze. "Anyone" tasks stay put: they were the others' to do (→ DECISIONS #33).
- * Tasks already overdue before the holiday, and those due from `returnDay` on,
- * don't move. Then the pause is cleared.
- *
- * A pause stamped before `awaySince` existed has no start to measure from, so it
- * is only cleared, as before. The clear comes first and only wins once, which is
- * what makes a second call shift nothing.
- */
-function returnHome(
-	tx: Transaction,
-	householdId: string,
-	memberId: string,
-	pause: { awayUntil: CalendarDate | null; awaySince: CalendarDate | null },
-	returnDay: CalendarDate
-): boolean {
-	const cleared = tx
-		.update(members)
-		.set({ awayUntil: null, awaySince: null })
-		.where(
-			and(
-				eq(members.id, memberId),
-				eq(members.householdId, householdId),
-				pause.awayUntil === null
-					? isNull(members.awayUntil)
-					: eq(members.awayUntil, pause.awayUntil)
-			)
-		)
-		.run();
-	if (cleared.changes === 0) return false;
-
-	const since = pause.awaySince;
-	if (since === null || since >= returnDay) return true;
-
-	const fellDue = tx
-		.select({ id: tasks.id, dueDate: sql<CalendarDate>`${tasks.dueDate}` })
-		.from(tasks)
-		.where(
-			and(
-				eq(tasks.householdId, householdId),
-				eq(tasks.assigneeMemberId, memberId),
-				gte(tasks.dueDate, since),
-				lt(tasks.dueDate, returnDay)
-			)
-		)
-		.all();
-
-	const now = new Date();
-	for (const task of fellDue) {
-		const into = Math.min(daysBetween(since, task.dueDate), RETURN_SHIFT_MAX_DAYS);
-		tx.update(tasks)
-			.set({
-				dueDate: addDays(returnDay, into),
-				dueReminderSentAt: null,
-				overdueReminderSentAt: null,
-				updatedAt: now
-			})
-			.where(and(eq(tasks.id, task.id), eq(tasks.householdId, householdId)))
-			.run();
-	}
-	return true;
-}
-
-function clearAway(tx: Transaction, householdId: string, memberId: string): void {
-	tx.update(members)
-		.set({ awayUntil: null, awaySince: null })
-		.where(and(eq(members.id, memberId), eq(members.householdId, householdId)))
-		.run();
-}
-
-/* ── Points ───────────────────────────────────────────────────────────────── */
-
-/**
- * Points scored per member since `since`, or over all time when it's null — the
- * History → Points board's totals for its timeframe toggle (→ SPEC §5.8). Skips
- * are worth nothing and aren't achievements (→ SPEC §5.3), so `done` only.
- *
- * Completions whose member has left keep their points in the table but not in
- * this map: the points stayed with the house, the row they'd sit on is gone.
- */
-export function pointsByMemberSince(householdId: string, since: Date | null): Map<string, number> {
-	const totals = db
-		.select({
-			memberId: taskCompletions.memberId,
-			points: sql<number>`sum(${taskCompletions.points})`.mapWith(Number)
-		})
-		.from(taskCompletions)
-		.where(
-			and(
-				eq(taskCompletions.householdId, householdId),
-				eq(taskCompletions.action, 'done'),
-				// `and` drops an undefined arm, so "all time" is simply no lower bound.
-				since ? gte(taskCompletions.completedAt, since) : undefined
-			)
-		)
-		.groupBy(taskCompletions.memberId)
-		.all();
-
-	return new Map(
-		totals
-			.filter((row): row is { memberId: string; points: number } => row.memberId !== null)
-			.map((row) => [row.memberId, row.points])
-	);
-}
-
-/**
- * Points scored this household-local calendar month, per member — Home's
- * standings strip [8b] and the members screen. The
- * month is derived from the completion timestamps: no reset job, and every past
- * month stays answerable (→ DECISIONS #9).
- */
-export function monthPointsByMember(
-	householdId: string,
-	context: TaskContext
-): Map<string, number> {
-	return pointsByMemberSince(
-		householdId,
-		zonedStartOfDay(startOfMonth(context.today), context.timezone)
-	);
-}
-
-/* ── Stats [8a] ─────────────────────────────────────────────────────────────── */
-
-/** A completions count — the To do screen's "N done this week" summary line. */
-export function countDoneSince(householdId: string, since: Date): number {
-	const row = db
-		// A task done together is one thing done, however many rows share it.
-		.select({
-			n: sql<number>`count(distinct coalesce(${taskCompletions.groupId}, ${taskCompletions.id}))`
-		})
-		.from(taskCompletions)
-		.where(
-			and(
-				eq(taskCompletions.householdId, householdId),
-				eq(taskCompletions.action, 'done'),
-				gte(taskCompletions.completedAt, since)
-			)
-		)
-		.get();
-
-	return row?.n ?? 0;
-}
-
-/**
- * Whether the household has ever ticked anything off — gates the To do screen's
- * link across to History, so a house that has cleared its list still has a way in
- * (`limit(1)`, so it's an existence check, not a count).
- */
-export function hasCompletions(householdId: string): boolean {
-	const row = db
-		.select({ id: taskCompletions.id })
-		.from(taskCompletions)
-		.where(and(eq(taskCompletions.householdId, householdId), eq(taskCompletions.action, 'done')))
-		.limit(1)
-		.get();
-
-	return row !== undefined;
-}
-
-export type ChoreShare = {
-	memberId: string;
-	displayName: string;
-	color: string;
-	/** 0–1: this member's slice of the scheduled recurring load. */
-	share: number;
-};
-
-/**
- * How the *recurring* plan divides up, by design (→ SPEC §5.8, DECISIONS #117).
- * Not history — this reads the current tasks and asks who's on the hook for what,
- * weighted by effort × how often it comes round, so a daily 5-pointer counts for
- * more than a monthly 40. A fixed assignee carries their task alone; a rotating
- * task and an "Anyone" task are shared equally across the household. One-offs
- * aren't part of the rota and a 0-point chore is no load, so both sit it out.
- */
-export function choreSplit(
-	householdId: string,
-	roster: { id: string; displayName: string; color: string }[]
-): ChoreShare[] {
-	const rows = db
-		.select({
-			points: tasks.points,
-			recurUnit: tasks.recurUnit,
-			recurInterval: tasks.recurInterval,
-			assigneeMemberId: tasks.assigneeMemberId,
-			rotate: tasks.rotate
-		})
-		.from(tasks)
-		.where(eq(tasks.householdId, householdId))
-		.all();
-
-	const load = new Map<string, number>(roster.map((member) => [member.id, 0]));
-
-	for (const task of rows) {
-		if (task.recurUnit === 'none') continue;
-
-		// Effort per day: points ÷ (interval × days-per-unit). Any consistent unit
-		// works — the shares are normalised at the end.
-		const unitDays = task.recurUnit === 'day' ? 1 : task.recurUnit === 'week' ? 7 : 30;
-		const weight = task.points / (task.recurInterval * unitDays);
-		if (weight === 0) continue;
-
-		const owner = task.assigneeMemberId;
-		if (owner !== null && !task.rotate && load.has(owner)) {
-			load.set(owner, load.get(owner)! + weight);
-		} else {
-			// Rotating, "Anyone", or an assignee who has since left: shared equally.
-			const each = weight / roster.length;
-			for (const member of roster) load.set(member.id, load.get(member.id)! + each);
-		}
-	}
-
-	const total = [...load.values()].reduce((sum, value) => sum + value, 0);
-
-	return roster.map((member) => ({
-		memberId: member.id,
-		displayName: member.displayName,
-		color: member.color,
-		share: total > 0 ? load.get(member.id)! / total : 0
-	}));
 }

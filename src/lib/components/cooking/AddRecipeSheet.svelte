@@ -1,7 +1,7 @@
 <!--
 	"Add a recipe" [plan 14] — the one door the New button (and the empty state)
 	opens, offering the four ways in: a link (Schema.org, no key), a photo or
-	pasted text (AI, when a Gemini key is set), or the blank editor. The two AI
+	pasted text (AI, when a provider is set up), or the blank editor. The two AI
 	rows lead to Settings when no key is set, so the feature is discoverable
 	without being a dead end. Each option is a real link, so it works without JS
 	and closes the sheet by simply navigating away.
@@ -24,14 +24,9 @@
 	let { aiEnabled, onclose }: Props = $props();
 
 	const m = messages();
-
-	let open = $state(true);
-	$effect(() => {
-		if (!open) onclose();
-	});
 </script>
 
-<BottomSheet bind:open title={m.cooking.add.title}>
+<BottomSheet {onclose} title={m.cooking.add.title}>
 	<nav class="options">
 		<a class="option" href="/cooking/recipes/import">
 			<span class="tile" aria-hidden="true"><Link size={19} strokeWidth={1.9} /></span>
@@ -137,7 +132,7 @@
 		font-size: var(--fs-12);
 		font-weight: 700;
 		letter-spacing: 0.05em;
-		color: var(--sage);
+		color: var(--sage-deep);
 	}
 
 	.sub {

@@ -76,13 +76,9 @@
 			{/if}
 		</button>
 	{:else}
-		<button
-			type="button"
-			class="row"
-			onclick={onadd}
-			aria-label={m.cooking.week.planDay(weekday, day.dayOfMonth)}
-		>
+		<button type="button" class="row" onclick={onadd}>
 			<span class="weekday" aria-hidden="true">{day.weekday}</span>
+			<span class="sr-only">{m.cooking.week.planDay(weekday, day.dayOfMonth)}.</span>
 			<span class="nothing">{m.cooking.week.nothingPlanned}</span>
 			<span class="plus" aria-hidden="true"><Plus size={16} strokeWidth={2.2} /></span>
 		</button>
@@ -196,14 +192,5 @@
 		width: 20px;
 		height: 20px;
 		color: var(--text-4);
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 </style>

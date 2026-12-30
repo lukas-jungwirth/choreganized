@@ -5,6 +5,8 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import FormError from '$lib/components/ui/FormError.svelte';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import Ban from '@lucide/svelte/icons/ban';
 	import Calendar from '@lucide/svelte/icons/calendar';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -33,10 +35,9 @@
 	const m = messages();
 
 	let open = $state(true);
-	let stopping = $state(false);
-
-	$effect(() => {
-		if (!open) onclose();
+	const stop = sheetSubmit({
+		said: () => m.said.stopped(series.description),
+		onsuccess: () => (open = false)
 	});
 
 	const payer = $derived(people.find((person) => person.id === series.paidById));
@@ -55,7 +56,7 @@
 	);
 </script>
 
-<BottomSheet bind:open title={series.description} subtitle={summary}>
+<BottomSheet bind:open {onclose} title={series.description} subtitle={summary}>
 	{#snippet lead()}<CategoryIcon category={series.category} size={44} />{/snippet}
 
 	<div class="next">
@@ -64,7 +65,7 @@
 		<span class="next-date">{next}</span>
 	</div>
 
-	<div class="group">
+	<div class="clips group">
 		<button
 			type="button"
 			class="row"
@@ -81,20 +82,9 @@
 			<ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
 		</button>
 
-		<form
-			method="POST"
-			action="?/stop"
-			use:enhance={() => {
-				stopping = true;
-				return async ({ update }) => {
-					await update({ reset: false });
-					stopping = false;
-					open = false;
-				};
-			}}
-		>
+		<form method="POST" action="?/stop" use:enhance={stop.enhance}>
 			<input type="hidden" name="id" value={series.id} />
-			<button type="submit" class="row stop" disabled={stopping}>
+			<button type="submit" class="row stop" disabled={stop.busy}>
 				<Ban size={17} strokeWidth={1.8} aria-hidden="true" />
 				<span class="text">
 					<span class="title">{m.expenses.recurring.stop}</span>
@@ -103,6 +93,8 @@
 			</button>
 		</form>
 	</div>
+
+	<FormError message={stop.error} margin="12px 4px 0" />
 </BottomSheet>
 
 <style>

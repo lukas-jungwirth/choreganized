@@ -22,11 +22,12 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import { messages } from '$lib/i18n';
 	import type { RecipeDetail } from '$lib/server/services/recipes';
-	import { unitWordKey } from '$lib/utils/amounts';
+	import { unitWordKey, withUnitWord } from '$lib/utils/amounts';
 	import {
 		addPart,
 		emptyState,
 		fromPrefill,
+		findRow,
 		fromRecipe,
 		hasParts,
 		keyMaker,
@@ -39,12 +40,10 @@
 		removeRow,
 		renamePart,
 		shiftRow,
-		suggesting,
 		linkedNames,
 		updateRow,
 		type EditorIngredient,
 		type EditorOpening,
-		type EditorPart,
 		type EditorState,
 		type EditorStep
 	} from '$lib/utils/recipe-editor';
@@ -57,16 +56,14 @@
 	} from '$lib/utils/recipes';
 	import { freshKeys } from '$lib/utils/recipe-review';
 	import { ruleRow } from '$lib/utils/rule-draft';
-	import { plainName } from '$lib/utils/step-highlight';
-	import { formatDuration, parseStepDuration } from '$lib/utils/timer-parse';
+	import { formatDuration } from '$lib/utils/timer-parse';
 	import { tick, untrack } from 'svelte';
 	import IngredientList from './IngredientList.svelte';
 	import IngredientSheet from './IngredientSheet.svelte';
 	import PartPickerSheet from './PartPickerSheet.svelte';
 	import RecipeBasics from './RecipeBasics.svelte';
-	import StepLinkSheet from './StepLinkSheet.svelte';
+	import RecipeRowSheets from './RecipeRowSheets.svelte';
 	import StepList from './StepList.svelte';
-	import StepTimerSheet from './StepTimerSheet.svelte';
 
 	type Props = {
 		/** The recipe being edited; null when creating or importing. */
@@ -235,21 +232,6 @@
 	let timing = $state<string | null>(null);
 	let moving = $state<string | null>(null);
 
-	/** A row and the part it is in, by id. */
-	function find<T extends { id: string }>(
-		parts: EditorPart<T>[],
-		id: string | null
-	): { row: T; part: EditorPart<T>; number: number } | null {
-		let number = 0;
-		for (const part of parts) {
-			for (const row of part.rows) {
-				number += 1;
-				if (row.id === id) return { row, part, number };
-			}
-		}
-		return null;
-	}
-
 	/* ── Ingredients ── */
 
 	function setRows(partId: string, rows: EditorIngredient[]) {
@@ -268,7 +250,7 @@
 	}
 
 	function saveIngredient(id: string, fields: Omit<EditorIngredient, 'id'>, part: string | null) {
-		const found = find(editor.ingredients, id);
+		const found = findRow(editor.ingredients, id);
 		if (!found) return;
 		let parts = updateRow(editor.ingredients, { id, ...fields });
 		if (showParts && part !== found.part.name) parts = moveToPart(parts, id, part, key);
@@ -372,12 +354,6 @@
 		return { linked, timer };
 	}
 
-	/** The step's ingredients by their short names: the timer sheet's one-tap names. */
-	function timerNames(step: EditorStep, number: number): string[] {
-		const said = describe(step, number);
-		return [...new Set(said.linked.map(plainName))];
-	}
-
 	/** The parts the step picker lists, each with the steps it holds now. */
 	const pickerParts = $derived.by(() => {
 		const ranges = new Map<string, [number, number]>();
@@ -454,7 +430,7 @@
 		<input type="hidden" name="importedPhoto" value={prefill.photo.path} />
 	{/if}
 
-	<h2 class="label">{m.cooking.form.ingredients}</h2>
+	<h2 class="micro-label label">{m.cooking.form.ingredients}</h2>
 	<IngredientList
 		parts={editor.ingredients}
 		{showParts}
@@ -468,7 +444,7 @@
 		onaddsheet={openNew}
 	/>
 
-	<h2 class="label">{m.cooking.form.steps}</h2>
+	<h2 class="micro-label label">{m.cooking.form.steps}</h2>
 	<StepList
 		parts={editor.steps}
 		{showParts}
@@ -498,24 +474,20 @@
 	</ActionBar>
 </form>
 
-{#if editing}
-	{@const found = find(editor.ingredients, editing)}
-	{#if found}
-		{@const id = found.row.id}
-		<IngredientSheet
-			ingredient={found.row}
-			part={found.part.name}
-			parts={showParts ? partNames(editor) : []}
-			{own}
-			onsave={(fields, part) => saveIngredient(id, fields, part)}
-			onremove={() => removeIngredient(id)}
-			onadded={(word) => {
-				if (!own.some((one) => unitWordKey(one) === unitWordKey(word))) own = [...own, word];
-			}}
-			onclose={() => (editing = null)}
-		/>
-	{/if}
-{/if}
+<RecipeRowSheets
+	{editor}
+	bind:own
+	{known}
+	servings={people}
+	bind:editing
+	bind:linking
+	bind:timing
+	oningredient={saveIngredient}
+	onremove={removeIngredient}
+	onmove={(id, delta) => (editor.ingredients = shiftRow(editor.ingredients, id, delta))}
+	onlinks={(id, links, dismissed) => setStep(id, { links, dismissed })}
+	ontimer={(id, timer) => setStep(id, { timer })}
+/>
 
 {#if adding}
 	{@const into = editor.ingredients.find((one) => one.id === adding?.partId)}
@@ -526,50 +498,13 @@
 		parts={showParts ? partNames(editor) : []}
 		{own}
 		onsave={addFromSheet}
-		onadded={(word) => {
-			if (!own.some((one) => unitWordKey(one) === unitWordKey(word))) own = [...own, word];
-		}}
+		onadded={(word) => (own = withUnitWord(own, word))}
 		onclose={() => (adding = null)}
 	/>
 {/if}
 
-{#if linking}
-	{@const found = find(editor.steps, linking)}
-	{#if found}
-		{@const id = found.row.id}
-		<StepLinkSheet
-			index={found.number}
-			text={found.row.text}
-			links={found.row.links}
-			dismissed={found.row.dismissed}
-			suggesting={suggesting(found.row)}
-			{targets}
-			servings={people}
-			{known}
-			onsave={(links, dismissed) => setStep(id, { links, dismissed })}
-			onclose={() => (linking = null)}
-		/>
-	{/if}
-{/if}
-
-{#if timing}
-	{@const found = find(editor.steps, timing)}
-	{#if found}
-		{@const id = found.row.id}
-		<StepTimerSheet
-			index={found.number}
-			timer={found.row.timer}
-			suggestedSeconds={parseStepDuration(found.row.text)}
-			names={timerNames(found.row, found.number)}
-			onsave={(timer) => setStep(id, { timer })}
-			onremove={() => setStep(id, { timer: null })}
-			onclose={() => (timing = null)}
-		/>
-	{/if}
-{/if}
-
 {#if moving}
-	{@const found = find(editor.steps, moving)}
+	{@const found = findRow(editor.steps, moving)}
 	{#if found}
 		{@const id = found.row.id}
 		<PartPickerSheet
@@ -623,11 +558,5 @@
 
 	.label {
 		margin: 26px 4px 8px;
-		font-family: var(--font-body);
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 </style>

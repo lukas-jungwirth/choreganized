@@ -21,9 +21,12 @@
  * abandoned import's photo is collected by the nightly sweep (→ cron.ts, uploads.ts).
  */
 import { fail, redirect } from '@sveltejs/kit';
-import { cleanInstructions } from '$lib/ai';
+import { AI_INSTRUCTIONS_MAX } from '$lib/ai';
 import { catalog, type Messages } from '$lib/i18n';
+import { formAction, readText } from '$lib/server/form';
 import { requireMember } from '$lib/server/guards';
+import { mayImport } from '$lib/server/import-limit';
+import { limitMessage } from '$lib/server/limits';
 import {
 	cardSuggestion,
 	importErrorMessage,
@@ -32,9 +35,11 @@ import {
 	RecipeImportError,
 	type RecipePage
 } from '$lib/server/recipe-import';
+import { readRecipeSave } from '$lib/server/recipe-actions';
 import { getAiConnections, getAiInstructions, isAiEnabled } from '$lib/server/services/ai';
 import {
 	aiImportErrorMessage,
+	backupNotice,
 	importPage,
 	importRecipe,
 	type Extracted,
@@ -45,18 +50,18 @@ import {
 	createRecipe,
 	discardImportedPhoto
 } from '$lib/server/services/recipes';
-import { listUnits } from '$lib/server/services/units';
+import { unitWords } from '$lib/server/services/units';
 import {
+	deleteUpload,
 	reencodeUpload,
-	storePhotoFromForm,
 	storeRecipePhoto,
 	uploadErrorMessage
 } from '$lib/server/uploads';
 import { readDraftId } from '$lib/utils/recipe-review';
 import {
 	mergeSuggestions,
-	readRecipeForm,
 	readSourceUrl,
+	SOURCE_URL_MAX,
 	type RecipePrefill
 } from '$lib/utils/recipes';
 import type { Actions, PageServerLoad } from './$types';
@@ -78,7 +83,7 @@ export const load: PageServerLoad = (event) => {
 		aiInstructions: getAiInstructions(householdId),
 		// The household's own unit words: the draft's lines are read with them,
 		// and the unit panel offers them (→ plan 46).
-		units: listUnits(householdId).map((unit) => unit.word),
+		units: unitWords(householdId),
 		// An import under review (→ plan 45): its id names the draft this tab keeps
 		// in `sessionStorage`, so the address survives a reload; `edit` opens it in
 		// the full editor.
@@ -114,10 +119,10 @@ function contextFor(householdId: string, form: FormData, m: Messages): ImportCon
 	return {
 		instructions: {
 			household: getAiInstructions(householdId),
-			now: cleanInstructions(form.get('instructions'))
+			now: readText(form, 'instructions', { max: AI_INSTRUCTIONS_MAX })
 		},
 		labels: m.units.labels,
-		units: listUnits(householdId).map((unit) => unit.word)
+		units: unitWords(householdId)
 	};
 }
 
@@ -127,20 +132,12 @@ function contextFor(householdId: string, form: FormData, m: Messages): ImportCon
  */
 function aiNotice(result: Extracted, context: ImportContext, m: Messages): string {
 	const t = m.cooking.import.ai;
-	const { fellBackFrom, used } = result;
-	return [
-		t.note,
-		context.instructions.now ? t.adapted(context.instructions.now) : '',
-		fellBackFrom
-			? t.usedBackup(
-					m.ai.providers[used.provider].short,
-					m.ai.providers[fellBackFrom.provider].short
-				)
-			: ''
-	]
-		.filter(Boolean)
-		.join(' ');
+	const { now } = context.instructions;
+	return [t.note, now ? t.adapted(now) : '', backupNotice(result, m)].filter(Boolean).join(' ');
 }
+
+/** A whole page pasted with its comments; the import reads the first 40,000 of it. */
+const PASTE_MAX = 200_000;
 
 export const actions: Actions = {
 	/**
@@ -149,13 +146,16 @@ export const actions: Actions = {
 	 * Settings); a card the model could not read still opens, by rules, with the
 	 * reason.
 	 */
-	fetch: async (event) => {
+	fetch: formAction(async (event) => {
 		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
 		const m = catalog(event.locals.locale);
-		const url = String(form.get('url') ?? '').trim();
+		const url = readText(form, 'url', { max: SOURCE_URL_MAX }) ?? '';
 
 		if (!url) return fail(400, { fetchError: m.cooking.import.error.invalidUrl, url });
+		if (!mayImport(householdId)) {
+			return fail(429, { fetchError: m.cooking.import.error.tooMany, url });
+		}
 
 		let page: RecipePage;
 		try {
@@ -204,14 +204,14 @@ export const actions: Actions = {
 			await photo.then((taken) => taken && discardImportedPhoto(taken.path)).catch(() => {});
 			return fail(422, { aiError: aiImportErrorMessage(cause, m), url, noRecipe: true });
 		}
-	},
+	}, 'fetchError'),
 
 	/** Extract from pasted text — the answer for bot-blocked (Cloudflare 403) sites. */
-	extractText: async (event) => {
+	extractText: formAction(async (event) => {
 		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
 		const m = catalog(event.locals.locale);
-		const text = String(form.get('text') ?? '').trim();
+		const text = readText(form, 'text', { max: PASTE_MAX, lines: true }) ?? '';
 
 		const connections = getAiConnections(householdId);
 		if (!connections.length) return fail(400, { aiError: m.ai.error.noKey });
@@ -226,7 +226,7 @@ export const actions: Actions = {
 		} catch (cause) {
 			return fail(422, { aiError: aiImportErrorMessage(cause, m), aiText: text });
 		}
-	},
+	}, 'aiError'),
 
 	/**
 	 * Extract from 1–3 photos. Each is validated and re-encoded to WebP (EXIF
@@ -235,7 +235,7 @@ export const actions: Actions = {
 	 * failed import leaves no file behind. File problems are the uploader's words,
 	 * model problems the AI import's.
 	 */
-	extractPhotos: async (event) => {
+	extractPhotos: formAction(async (event) => {
 		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
 		const m = catalog(event.locals.locale);
@@ -277,36 +277,24 @@ export const actions: Actions = {
 		}
 
 		return { draft: { ...result.value, photo }, notice: aiNotice(result, context, m) };
-	},
+	}, 'aiError'),
 
 	/** Create the recipe — the new-recipe path, plus the imported/extracted photo. */
-	save: async (event) => {
+	save: formAction(async (event) => {
 		const { householdId, member } = requireMember(event);
-		const form = await event.request.formData();
-
-		const parsed = readRecipeForm(form, catalog(event.locals.locale));
-		if ('error' in parsed) return fail(400, parsed);
-
-		const imported = String(form.get('importedPhoto') ?? '');
-
-		let picked: string | null;
-		try {
-			picked = await storePhotoFromForm(form);
-		} catch (cause) {
-			// A rejected pick leaves the imported temp alone — the user still has it,
-			// and may drop the bad pick and keep it. The nightly sweep gets it if not.
-			return fail(400, {
-				error: uploadErrorMessage(cause, catalog(event.locals.locale)),
-				field: 'photo' as const
-			});
-		}
+		// A rejected pick leaves the imported temp alone — the user still has it,
+		// and may drop the bad pick and keep it. The nightly sweep gets it if not.
+		const save = await readRecipeSave(event);
+		if (!('input' in save)) return save;
+		const { input, stored: picked } = save;
+		const { imported, removed } = save.photo;
 
 		let imagePath: string | null;
 		if (picked) {
 			// A fresh pick wins; the imported photo is now litter.
 			imagePath = picked;
 			if (imported) discardImportedPhoto(imported);
-		} else if (form.get('removePhoto') === '1') {
+		} else if (removed) {
 			imagePath = null;
 			if (imported) discardImportedPhoto(imported);
 		} else {
@@ -315,7 +303,17 @@ export const actions: Actions = {
 			imagePath = imported ? claimImportedPhoto(imported) : null;
 		}
 
-		const id = createRecipe(householdId, member.id, parsed.input, imagePath);
+		let id;
+		try {
+			id = createRecipe(householdId, member.id, input, imagePath);
+		} catch (cause) {
+			// The imported photo stays for another try; the form posts a pick again.
+			if (picked) deleteUpload(picked);
+			return fail(409, {
+				error: limitMessage(cause, catalog(event.locals.locale)),
+				field: 'name' as const
+			});
+		}
 		redirect(303, `/cooking/recipes/${id}`);
-	}
+	})
 };

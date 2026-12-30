@@ -150,7 +150,7 @@ export function cookShots(
 			account: 'cook',
 			navigate: async (page) => {
 				await openRisottoCook(page, 2);
-				await page.getByRole('tab', { name: words.ingredients }).click();
+				await page.getByRole('button', { name: words.ingredients }).click();
 				await page.getByRole('button', { name: /Get ready|Bereitlegen/ }).waitFor();
 			}
 		},
@@ -216,7 +216,7 @@ export function editorShots(
 	const open = (page: Page, heading: string) => openLasagneEditor(page, words.name, heading);
 	const ingredient = async (page: Page) => {
 		await open(page, words.ingredients);
-		await page.getByRole('button', { name: /^500 g Faschiertes/ }).click();
+		await page.getByRole('button', { name: /^Faschiertes 500 g/ }).click();
 		await page.getByRole('dialog').getByText(words.part, { exact: true }).waitFor();
 	};
 	return [
@@ -243,7 +243,7 @@ export function editorShots(
 			navigate: async (page) => {
 				await open(page, words.steps);
 				await page.getByRole('button', { name: words.more(3) }).click();
-				await page.getByRole('menuitem', { name: words.toPart }).click();
+				await page.getByRole('button', { name: words.toPart }).click();
 				await page.getByRole('dialog', { name: words.moveTitle }).waitFor();
 				await page.waitForTimeout(300);
 			}
@@ -382,7 +382,7 @@ export async function openChecklist(page: Page): Promise<void> {
 
 /**
  * A brand-new sign-up with no household, for the onboarding screens — the only
- * way to reach them, since both seeded accounts own one. A new account per test
+ * way to reach them, since every seeded account owns one. A new account per test
  * (→ tests/e2e/onboarding.spec.ts), so nothing here touches the `visual`
  * household. The name is fixed: "Welcome, Fresh" is on the screen.
  */
@@ -551,7 +551,7 @@ export const SCREENS: Screen[] = [
 			await page.getByRole('button', { name: 'New list' }).last().click();
 			await page
 				.getByRole('dialog', { name: 'New list' })
-				.getByRole('tab', { name: 'Checklist' })
+				.getByRole('button', { name: 'Checklist' })
 				.click();
 		}
 	},
@@ -564,7 +564,7 @@ export const SCREENS: Screen[] = [
 		navigate: async (page) => {
 			await page.goto('/shopping');
 			await page.getByPlaceholder(/^Add to /).fill('Toothpaste');
-			await page.getByRole('button', { name: /^Keep on / }).waitFor();
+			await page.getByRole('button', { name: /^Keep here, on / }).waitFor();
 		}
 	},
 	// The add field reading an amount at the end of the line (plan 37): the chip.
@@ -666,7 +666,7 @@ export const SCREENS: Screen[] = [
 			await openAddExpense(page);
 			await page.getByRole('button', { name: /^Split/ }).click();
 			const split = page.getByRole('dialog', { name: 'Split' });
-			await split.getByRole('tab', { name: 'Amounts', exact: true }).click();
+			await split.getByRole('button', { name: 'Amounts', exact: true }).click();
 			await split.getByRole('textbox').first().fill('20');
 		}
 	},
@@ -741,7 +741,7 @@ export const SCREENS: Screen[] = [
 		path: '',
 		navigate: async (page) => {
 			await page.goto('/tasks');
-			await page.getByRole('button', { name: 'Open Clean the fridge' }).click();
+			await page.getByRole('button', { name: /^Clean the fridge/ }).click();
 			await page.getByRole('button', { name: 'Edit task' }).click();
 			const sheet = page.getByRole('dialog', { name: 'Edit task' });
 			await sheet.getByText(/^Coming up: /).scrollIntoViewIfNeeded();
@@ -754,8 +754,9 @@ export const SCREENS: Screen[] = [
 		account: 'guests',
 		navigate: async (page) => {
 			await page.goto('/expenses');
-			await page.getByRole('button', { name: 'Jonas, guest: open their page' }).click();
-			await page.getByRole('dialog', { name: 'Jonas' }).waitFor();
+			await page.getByRole('button', { name: /^Jonas Guest: open/ }).click();
+			// The link is asked for as the sheet opens; until then its buttons are off.
+			await page.getByRole('button', { name: 'Share link', disabled: false }).waitFor();
 		}
 	},
 	{
@@ -766,7 +767,7 @@ export const SCREENS: Screen[] = [
 		navigate: async (page) => {
 			await page.goto('/expenses');
 			await page.getByRole('button', { name: 'More' }).click();
-			await page.getByRole('menuitem', { name: 'Expense settings' }).click();
+			await page.getByRole('button', { name: 'Expense settings' }).click();
 			await page.getByRole('dialog', { name: 'Expenses' }).getByText('Guests').waitFor();
 		}
 	},
@@ -790,6 +791,19 @@ export const SCREENS: Screen[] = [
 		route: '/g/[token]',
 		path: `/g/${'0'.repeat(43)}`,
 		signedOut: true
+	},
+	// An address that leads nowhere (→ DECISIONS #394), inside the app and outside it.
+	{
+		name: 'not-found',
+		route: '/(app)/cooking/recipes/[id]',
+		path: '/cooking/recipes/nope'
+	},
+	{
+		name: 'not-found-signed-out',
+		route: '/legal/[page=legal]',
+		path: '/legal/nope',
+		signedOut: true,
+		fullPage: true
 	},
 	{ name: 'settings', route: '/(app)/settings', path: '/settings', bottom: true },
 	{

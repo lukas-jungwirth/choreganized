@@ -1,6 +1,6 @@
 <!--
 	A step's own timer [3c] (→ plan 21, SPEC §4.4): how long, and what cook mode
-	calls it. Opened from the timer chip under a step in the recipe form.
+	calls it. Opened from the Timer row of a step in the recipe form.
 
 	It opens on whatever the step already says — its saved timer, else the
 	duration its text names, else five minutes — so for most steps "Save" is the
@@ -9,8 +9,8 @@
 	until the stepper is touched**: an imported "90 Sekunden" must not come back
 	from an unrelated rename as two minutes.
 
-	Mounted outside the recipe `<form>` and carrying no field `name`, like
-	`StepIngredientsSheet` (→ DECISIONS #100): the step's timer posts through the
+	Mounted outside the recipe `<form>` and carrying no field `name`
+	(→ DECISIONS #100): the step's timer posts through the
 	one hidden field the row owns.
 -->
 <script lang="ts">
@@ -19,7 +19,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import { messages } from '$lib/i18n';
 	import type { StepTimer } from '$lib/utils/recipes';
-	import { MAX_TIMER_SECONDS } from '$lib/utils/timer-parse';
+	import { DEFAULT_TIMER_MINUTES, MAX_TIMER_MINUTES, openingMinutes } from '$lib/utils/timer-parse';
 	import { untrack } from 'svelte';
 
 	type Props = {
@@ -41,24 +41,16 @@
 	const m = messages();
 	const t = m.cooking.form.timerSheet;
 
-	/** A round default that is long enough to be worth walking away from. */
-	const FALLBACK_MINUTES = 5;
-
-	// Mounted per opening, so these initialisers are the reset (the
-	// `StepIngredientsSheet` contract).
+	// Mounted per opening, so these initialisers are the reset.
 	const seedSeconds = untrack(() => timer?.seconds ?? suggestedSeconds);
-	const seedMinutes = seedSeconds ? Math.max(1, Math.round(seedSeconds / 60)) : FALLBACK_MINUTES;
+	const seedMinutes = openingMinutes(seedSeconds);
 
 	let open = $state(true);
 	let minutes = $state<number | null>(seedMinutes);
 	let name = $state(untrack(() => timer?.label ?? ''));
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	function save() {
-		const whole = Math.min(minutes ?? FALLBACK_MINUTES, Math.floor(MAX_TIMER_SECONDS / 60));
+		const whole = Math.min(minutes ?? DEFAULT_TIMER_MINUTES, MAX_TIMER_MINUTES);
 		// Untouched, the exact seconds it was opened on stand; moved, it's minutes.
 		const seconds = seedSeconds && minutes === seedMinutes ? seedSeconds : whole * 60;
 		onsave({ seconds, label: name.trim() || null });
@@ -71,7 +63,7 @@
 	}
 </script>
 
-<BottomSheet bind:open title={t.title} eyebrow={t.eyebrow(index)} subtitle={t.subtitle}>
+<BottomSheet bind:open {onclose} title={t.title} eyebrow={t.eyebrow(index)} subtitle={t.subtitle}>
 	<div class="body">
 		<TimerFields bind:minutes bind:name defaultName={m.cooking.cook.timerForStep(index)} {names} />
 

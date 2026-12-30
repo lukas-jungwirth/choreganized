@@ -20,6 +20,7 @@ import {
 } from '$lib/utils/amounts';
 import { db } from '../db';
 import { householdUnits } from '../db/schema';
+import { checkRoom } from '../limits';
 
 export type HouseholdUnit = { id: string; word: string };
 
@@ -44,6 +45,11 @@ export function listUnits(householdId: string): HouseholdUnit[] {
 		.where(eq(householdUnits.householdId, householdId))
 		.orderBy(asc(householdUnits.addedAt), asc(householdUnits.word))
 		.all();
+}
+
+/** The household's words as added, for the unit panel and the reader. */
+export function unitWords(householdId: string): string[] {
+	return listUnits(householdId).map((unit) => unit.word);
 }
 
 /** The household's words as the reader's `known` set: lowercased. */
@@ -86,6 +92,7 @@ export function addUnit(householdId: string, memberId: string | null, raw: strin
 		throw new UnitError('known');
 	}
 
+	checkRoom(db, 'units', householdUnits, eq(householdUnits.householdId, householdId));
 	const [row] = db
 		.insert(householdUnits)
 		.values({ householdId, word, wordKey, addedBy: memberId })

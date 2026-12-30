@@ -20,7 +20,8 @@ import {
 } from '$lib/server/services/recipes';
 import { keyMaker, postedFields } from '$lib/utils/recipe-editor';
 import { reviewSourceUrl, startReview } from '$lib/utils/recipe-review';
-import { readRecipeForm, type RecipeInput, type RecipePrefill } from '$lib/utils/recipes';
+import { readRecipeForm } from '$lib/server/recipe-form';
+import { type RecipeInput, type RecipePrefill } from '$lib/utils/recipes';
 import { answerFor } from '../../scripts/fake-ai';
 import { makeHousehold } from '../helpers/db';
 
@@ -101,7 +102,7 @@ describe('the link to the original recipe', () => {
 	it('goes with a duplicate', () => {
 		const { householdId, owner } = makeHousehold();
 		const id = createRecipe(householdId, owner.id, { ...LASAGNE, sourceUrl: LINK });
-		const copy = duplicateRecipe(householdId, owner.id, id);
+		const copy = duplicateRecipe(householdId, owner.id, id, '(copy)');
 		assert.ok(copy);
 		assert.equal(getRecipe(householdId, copy)?.sourceUrl, LINK);
 	});
@@ -116,7 +117,7 @@ describe('the link to the original recipe', () => {
 			updateRecipe(other.householdId, id, { ...LASAGNE, sourceUrl: 'https://evil.example/' }),
 			false
 		);
-		assert.equal(duplicateRecipe(other.householdId, other.owner.id, id), null);
+		assert.equal(duplicateRecipe(other.householdId, other.owner.id, id, '(copy)'), null);
 		assert.equal(getRecipe(householdId, id)?.sourceUrl, LINK);
 	});
 });

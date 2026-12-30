@@ -13,6 +13,7 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { announce, announceWhen } from '$lib/announce.svelte';
 	import AiConnectionForm from '$lib/components/settings/AiConnectionForm.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
@@ -35,7 +36,6 @@
 	const m = messages();
 	const t = m.settings.ai;
 
-	let open = $state(true);
 	/** Which slot's set-up form is showing, or null for the overview. */
 	let editing = $state<AiSlot | null>(null);
 
@@ -43,14 +43,13 @@
 	let testing = $state<AiSlot | null>(null);
 	let tested = $state<{ slot: AiSlot; ok: boolean; message: string } | null>(null);
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	/** The standing instructions as typed — seeded once, owned by the field after. */
 	let instructions = $state(untrack(() => status.instructions ?? ''));
 	let instructionsSaved = $state(false);
 	const instructionsId = $props.id();
+
+	announceWhen(() => tested?.message);
+	announceWhen(() => (instructionsSaved ? t.instructions.saved : null));
 
 	const title = $derived(
 		editing === 'primary'
@@ -61,7 +60,7 @@
 	);
 </script>
 
-<BottomSheet bind:open {title} eyebrow={t.eyebrow}>
+<BottomSheet {onclose} {title} eyebrow={t.eyebrow}>
 	{#if editing}
 		<button type="button" class="back" onclick={() => (editing = null)}>
 			<ChevronLeft size={16} strokeWidth={2.2} />{t.back}
@@ -72,6 +71,7 @@
 			onsaved={() => {
 				editing = null;
 				tested = null;
+				announce(m.said.saved);
 			}}
 		/>
 	{:else}
@@ -84,7 +84,7 @@
 		{#each ['primary', 'backup'] as const as slot (slot)}
 			{@const connection = status[slot]}
 			<section class="slot" aria-label={slot === 'primary' ? t.primary : t.backup}>
-				<h3 class="slot-label">{slot === 'primary' ? t.primary : t.backup}</h3>
+				<h3 class="micro-label slot-label">{slot === 'primary' ? t.primary : t.backup}</h3>
 
 				{#if connection}
 					<p class="what">
@@ -140,7 +140,7 @@
 					</div>
 
 					{#if tested?.slot === slot}
-						<p class="result" class:ok={tested.ok} role="status">
+						<p class="result" class:ok={tested.ok}>
 							{#if tested.ok}<Check size={14} strokeWidth={2.6} />{:else}<CircleAlert
 									size={14}
 									strokeWidth={2.4}
@@ -178,7 +178,7 @@
 					};
 				}}
 			>
-				<label class="slot-label" for={instructionsId}>{t.instructions.label}</label>
+				<label class="micro-label slot-label" for={instructionsId}>{t.instructions.label}</label>
 				<textarea
 					id={instructionsId}
 					name="instructions"
@@ -191,7 +191,7 @@
 				<div class="instructions-save">
 					<button type="submit" class="chip">{t.instructions.save}</button>
 					{#if instructionsSaved}
-						<span class="result ok" role="status">
+						<span class="result ok">
 							<Check size={14} strokeWidth={2.6} />{t.instructions.saved}
 						</span>
 					{/if}
@@ -238,13 +238,7 @@
 	}
 
 	.slot-label {
-		font-family: var(--font-body);
 		margin: 0 0 6px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.what {

@@ -1,9 +1,7 @@
 import { redirect } from '@sveltejs/kit';
-import { asc, eq } from 'drizzle-orm';
 import { formatInviteCode } from '$lib/utils/invite-code';
-import { db } from '$lib/server/db';
-import { households, members } from '$lib/server/db/schema';
 import { requireMember } from '$lib/server/guards';
+import { getHousehold, listMembers } from '$lib/server/services/household';
 import type { PageServerLoad } from './$types';
 
 /**
@@ -16,20 +14,8 @@ export const load: PageServerLoad = (event) => {
 	const { householdId, member } = requireMember(event);
 	const fromMembers = event.url.searchParams.get('from') === 'members';
 
-	const household = db.select().from(households).where(eq(households.id, householdId)).get();
+	const household = getHousehold(householdId);
 	if (!household) redirect(303, '/onboarding');
-
-	const householdMembers = db
-		.select({
-			id: members.id,
-			displayName: members.displayName,
-			color: members.color,
-			role: members.role
-		})
-		.from(members)
-		.where(eq(members.householdId, householdId))
-		.orderBy(asc(members.joinedAt))
-		.all();
 
 	return {
 		fromMembers,
@@ -40,6 +26,11 @@ export const load: PageServerLoad = (event) => {
 			? new URL(`/j/${household.inviteCode}`, event.url.origin).toString()
 			: null,
 		currentMemberId: member.id,
-		members: householdMembers
+		members: listMembers(householdId).map(({ id, displayName, color, role }) => ({
+			id,
+			displayName,
+			color,
+			role
+		}))
 	};
 };

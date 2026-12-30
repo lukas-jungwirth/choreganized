@@ -1,18 +1,14 @@
 /**
- * History → all completed chores (→ SPEC §5.8) — everything the household has
- * ticked off, newest first. The History landing's own stats (the chore split and
- * the points board) live in `tasks.ts`; this file is the feed one level below it.
+ * What the household has done (→ SPEC §5.8): the feed of completed chores, the
+ * points, and how the recurring chores divide up.
  *
- * Nothing here is stored: the feed is the `task_completions` rows themselves,
- * grouped by the household-local day they fell on. It pages by *month* — a "load
- * more" that hands you a fortnight of scrolling has no landmark to stop at,
+ * Nothing here is stored: it is all read from the `task_completions` rows, and
+ * the split from the tasks themselves. The feed is grouped by the
+ * household-local day a completion fell on, newest first, and pages by *month*: a
+ * "load more" that hands you a fortnight of scrolling has no landmark to stop at,
  * whereas "Show June" is a page you can picture before you tap it. The window
  * lives in the URL (`?from=YYYY-MM-01`), so it survives a refresh, a share and a
  * back button, and works with no JavaScript at all.
- *
- * The `Podium` types below outlived the podium's place on screen: it's now a
- * design-kit component only (the points board took the History screen), and the
- * kit renders it from mock data — so no producer lives here any more.
  */
 import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import { catalog } from '$lib/i18n';
@@ -25,36 +21,8 @@ import {
 	type CalendarDate
 } from '$lib/utils/dates';
 import { db } from '../db';
-import { members, taskCompletions } from '../db/schema';
-import { type TaskContext } from './tasks';
-
-/* ── Podium ───────────────────────────────────────────────────────────────── */
-
-export type PodiumEntry = {
-	memberId: string;
-	displayName: string;
-	color: string;
-	points: number;
-	/** Competition rank, 1-based: equal scores share a rank and the next one skips. */
-	rank: number;
-	/** Where the column stands left-to-right — 1st in the middle [8a]. */
-	position: number;
-	/** The crown. Exactly one per podium, and none while nobody has scored. */
-	crowned: boolean;
-};
-
-export type Podium = {
-	/** Every member, best first. Order is the ranking; `position` is the layout. */
-	entries: PodiumEntry[];
-	/** "resets Aug 1" — the first of next month, when the count starts over. */
-	resetsOn: CalendarDate;
-	/**
-	 * Nobody has scored this month yet — the 1st, or a quiet household. The
-	 * podium still stands (the members and their zeroes are the honest answer),
-	 * but there is no winner to crown and no ranking to imply.
-	 */
-	leaderless: boolean;
-};
+import { members, taskCompletions, tasks } from '../db/schema';
+import type { TaskContext } from './tasks';
 
 /* ── Completed feed ───────────────────────────────────────────────────────── */
 
@@ -246,4 +214,156 @@ function olderMonth(
 	const from = startOfMonth(toCalendarDate(new Date(row.at), context.timezone));
 
 	return { from, label: catalog(context.locale).date.monthName(from, context.today) };
+}
+
+/* ── Points ───────────────────────────────────────────────────────────────── */
+
+/**
+ * Points scored per member since `since`, or over all time when it's null — the
+ * History → Points board's totals for its timeframe toggle (→ SPEC §5.8). Skips
+ * are worth nothing and aren't achievements (→ SPEC §5.3), so `done` only.
+ *
+ * Completions whose member has left keep their points in the table but not in
+ * this map: the points stayed with the house, the row they'd sit on is gone.
+ */
+export function pointsByMemberSince(householdId: string, since: Date | null): Map<string, number> {
+	const totals = db
+		.select({
+			memberId: taskCompletions.memberId,
+			points: sql<number>`sum(${taskCompletions.points})`.mapWith(Number)
+		})
+		.from(taskCompletions)
+		.where(
+			and(
+				eq(taskCompletions.householdId, householdId),
+				eq(taskCompletions.action, 'done'),
+				// `and` drops an undefined arm, so "all time" is simply no lower bound.
+				since ? gte(taskCompletions.completedAt, since) : undefined
+			)
+		)
+		.groupBy(taskCompletions.memberId)
+		.all();
+
+	return new Map(
+		totals
+			.filter((row): row is { memberId: string; points: number } => row.memberId !== null)
+			.map((row) => [row.memberId, row.points])
+	);
+}
+
+/**
+ * Points scored this household-local calendar month, per member — Home's
+ * standings strip [8b] and the members screen. The
+ * month is derived from the completion timestamps: no reset job, and every past
+ * month stays answerable (→ DECISIONS #9).
+ */
+export function monthPointsByMember(
+	householdId: string,
+	context: TaskContext
+): Map<string, number> {
+	return pointsByMemberSince(
+		householdId,
+		zonedStartOfDay(startOfMonth(context.today), context.timezone)
+	);
+}
+
+/* ── Stats [8a] ─────────────────────────────────────────────────────────────── */
+
+/** A completions count — the To do screen's "N done this week" summary line. */
+export function countDoneSince(householdId: string, since: Date): number {
+	const row = db
+		// A task done together is one thing done, however many rows share it.
+		.select({
+			n: sql<number>`count(distinct coalesce(${taskCompletions.groupId}, ${taskCompletions.id}))`
+		})
+		.from(taskCompletions)
+		.where(
+			and(
+				eq(taskCompletions.householdId, householdId),
+				eq(taskCompletions.action, 'done'),
+				gte(taskCompletions.completedAt, since)
+			)
+		)
+		.get();
+
+	return row?.n ?? 0;
+}
+
+/**
+ * Whether the household has ever ticked anything off — gates the To do screen's
+ * link across to History, so a house that has cleared its list still has a way in
+ * (`limit(1)`, so it's an existence check, not a count).
+ */
+export function hasCompletions(householdId: string): boolean {
+	const row = db
+		.select({ id: taskCompletions.id })
+		.from(taskCompletions)
+		.where(and(eq(taskCompletions.householdId, householdId), eq(taskCompletions.action, 'done')))
+		.limit(1)
+		.get();
+
+	return row !== undefined;
+}
+
+export type ChoreShare = {
+	memberId: string;
+	displayName: string;
+	color: string;
+	/** 0–1: this member's slice of the scheduled recurring load. */
+	share: number;
+};
+
+/**
+ * How the *recurring* plan divides up, by design (→ SPEC §5.8, DECISIONS #117).
+ * Not history — this reads the current tasks and asks who's on the hook for what,
+ * weighted by effort × how often it comes round, so a daily 5-pointer counts for
+ * more than a monthly 40. A fixed assignee carries their task alone; a rotating
+ * task and an "Anyone" task are shared equally across the household. One-offs
+ * aren't part of the rota and a 0-point chore is no load, so both sit it out.
+ */
+export function choreSplit(
+	householdId: string,
+	roster: { id: string; displayName: string; color: string }[]
+): ChoreShare[] {
+	const rows = db
+		.select({
+			points: tasks.points,
+			recurUnit: tasks.recurUnit,
+			recurInterval: tasks.recurInterval,
+			assigneeMemberId: tasks.assigneeMemberId,
+			rotate: tasks.rotate
+		})
+		.from(tasks)
+		.where(eq(tasks.householdId, householdId))
+		.all();
+
+	const load = new Map<string, number>(roster.map((member) => [member.id, 0]));
+
+	for (const task of rows) {
+		if (task.recurUnit === 'none') continue;
+
+		// Effort per day: points ÷ (interval × days-per-unit). Any consistent unit
+		// works — the shares are normalised at the end.
+		const unitDays = task.recurUnit === 'day' ? 1 : task.recurUnit === 'week' ? 7 : 30;
+		const weight = task.points / (task.recurInterval * unitDays);
+		if (weight === 0) continue;
+
+		const owner = task.assigneeMemberId;
+		if (owner !== null && !task.rotate && load.has(owner)) {
+			load.set(owner, load.get(owner)! + weight);
+		} else {
+			// Rotating, "Anyone", or an assignee who has since left: shared equally.
+			const each = weight / roster.length;
+			for (const member of roster) load.set(member.id, load.get(member.id)! + each);
+		}
+	}
+
+	const total = [...load.values()].reduce((sum, value) => sum + value, 0);
+
+	return roster.map((member) => ({
+		memberId: member.id,
+		displayName: member.displayName,
+		color: member.color,
+		share: total > 0 ? load.get(member.id)! / total : 0
+	}));
 }

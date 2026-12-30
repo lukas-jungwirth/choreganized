@@ -11,17 +11,22 @@
 
 	Built on a native <dialog>, which brings the focus trap, Esc, inert
 	background and top-layer stacking with it — none of which is worth
-	hand-rolling. Content is only rendered while open, so each opening starts
+	hand-rolling; the rest of how it opens and closes is dialog.svelte.ts, shared
+	with CenterModal. Content is only rendered while open, so each opening starts
 	from a clean form.
 -->
 <script lang="ts">
 	import X from '@lucide/svelte/icons/x';
 	import { messages } from '$lib/i18n';
-	import { lockBodyScroll } from '$lib/scroll-lock';
 	import type { Snippet } from 'svelte';
+	import { ModalDialog } from './dialog.svelte';
+	import LiveRegion from './LiveRegion.svelte';
 
 	type Props = {
-		open: boolean;
+		/** Bind it to close the sheet from outside; a sheet that is mounted to be open needs neither. */
+		open?: boolean;
+		/** Heard once the sheet is closed, whichever way: where the page unmounts it. */
+		onclose?: () => void;
 		title: string;
 		/** Uppercase micro-label above the title — what the sheet acts on [4c]. */
 		eyebrow?: string;
@@ -46,7 +51,8 @@
 	};
 
 	let {
-		open = $bindable(),
+		open = $bindable(true),
+		onclose,
 		title,
 		eyebrow,
 		subtitle,
@@ -59,20 +65,12 @@
 
 	const m = messages();
 
-	let dialog: HTMLDialogElement | undefined = $state();
+	const dialog = new ModalDialog({
+		open: () => open,
+		close: () => (open = false),
+		onclose: () => onclose
+	});
 	let panel: HTMLDivElement | undefined = $state();
-
-	$effect(() => {
-		if (!dialog) return;
-		if (open && !dialog.open) dialog.showModal();
-		else if (!open && dialog.open) dialog.close();
-	});
-
-	// A modal <dialog> blocks scrolling behind it everywhere except iOS Safari.
-	$effect(() => {
-		if (!open) return;
-		return lockBodyScroll();
-	});
 
 	/**
 	 * Stay above the on-screen keyboard. Both phone browsers lay the page out
@@ -84,8 +82,8 @@
 	 */
 	$effect(() => {
 		const viewport = window.visualViewport;
-		if (!open || !dialog || !viewport) return;
-		const sheet = dialog;
+		if (!open || !dialog.element || !viewport) return;
+		const sheet = dialog.element;
 
 		function follow() {
 			if (!viewport) return;
@@ -199,81 +197,19 @@
 		// The slide-out is 200 ms; `open` flips once it is over.
 		setTimeout(() => (open = false), 200);
 	}
-
-	/**
-	 * Dismiss only when the press *started* on the scrim too. A plain
-	 * `target === dialog` check on the click also fires when a drag begins inside
-	 * the panel and ends outside it — selecting text in a field, or dragging the
-	 * panel's scrollbar — which would throw away a half-filled form.
-	 */
-	let pressedScrim = false;
-
-	function onPointerDown(event: MouseEvent) {
-		pressedScrim = event.target === dialog;
-	}
-
-	function onScrimClick(event: MouseEvent) {
-		if (pressedScrim && event.target === dialog) open = false;
-	}
-
-	/**
-	 * Escape belongs to the dialog, which closes itself and fires `close` — but
-	 * a sheet that closed visually while `open` stayed true could never be
-	 * reopened, and at least one Chromium embedder (the Electron shell this was
-	 * built in) never delivers that event. Handling the keystroke as well costs
-	 * nothing: both paths only set the same flag.
-	 *
-	 * On the window rather than on the dialog, because a form action that
-	 * re-renders its own submit button drops focus back to `<body>` — the sheet
-	 * is still up, but a keystroke aimed at the dialog never reaches it. Plan
-	 * 04's holiday pause is exactly that shape: it posts and stays open.
-	 */
-	function onKeydown(event: KeyboardEvent) {
-		if (!open || event.key !== 'Escape') return;
-		// Something inside the sheet has already answered this Escape — a
-		// suggestion list closing itself, say. Dismissables nest; the innermost
-		// one wins, and taking the whole half-filled form as well would be a
-		// second, unasked-for dismissal.
-		if (event.defaultPrevented) return;
-		if (!ownsEscape(event.target)) return;
-		// Taken: without this the browser's own Escape handling runs after us and
-		// closes whichever modal is on top by then, the sheet underneath, so one
-		// keystroke closed both (Split over Add expense, the guest sheets over
-		// Expense settings).
-		event.preventDefault();
-		open = false;
-	}
-
-	/**
-	 * Only the *innermost* dialog answers. A confirm rendered inside this sheet
-	 * is a DOM descendant, so without this check its Escape would close the
-	 * sheet — and the half-filled form in it — along with the confirm. Asking
-	 * where the keystroke came from is sturdier than `stopPropagation`, which
-	 * Svelte's delegated keydown does not honour between two handlers.
-	 *
-	 * When it came from outside every dialog (focus on `<body>`), "innermost" is
-	 * the last open dialog in document order — which is the same thing for the
-	 * one nesting we build, since the inner one is rendered inside the outer.
-	 */
-	function ownsEscape(target: EventTarget | null): boolean {
-		const from = (target as Element | null)?.closest?.('dialog') ?? null;
-		if (from) return from === dialog;
-
-		const stack = document.querySelectorAll('dialog[open]');
-		return stack[stack.length - 1] === dialog;
-	}
 </script>
 
-<svelte:window onkeydown={onKeydown} />
+<svelte:window onkeydown={dialog.onkeydown} />
 
-<!-- svelte-ignore a11y_click_events_have_key_events (Escape is handled above) -->
+<!-- svelte-ignore a11y_click_events_have_key_events (Escape is handled in dialog.svelte.ts) -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <dialog
 	class="sheet"
-	bind:this={dialog}
-	onclose={() => (open = false)}
-	onmousedown={onPointerDown}
-	onclick={onScrimClick}
+	bind:this={dialog.element}
+	onclose={dialog.onclose}
+	oncancel={dialog.oncancel}
+	onmousedown={dialog.onmousedown}
+	onclick={dialog.onclick}
 	aria-label={title}
 	class:dragging={phase === 'dragging'}
 	style:--sheet-fade={fade}
@@ -298,7 +234,7 @@
 				<header class:with-lead={lead}>
 					{#if lead}{@render lead()}{/if}
 					<div class="titles">
-						{#if eyebrow}<p class="eyebrow">{eyebrow}</p>{/if}
+						{#if eyebrow}<p class="micro-label eyebrow">{eyebrow}</p>{/if}
 						<h2>{title}</h2>
 						{#if subtitle}<p class="subtitle">{subtitle}</p>{/if}
 					</div>
@@ -318,6 +254,7 @@
 			</div>
 			{@render children()}
 			{#if footer}<div class="footer">{@render footer()}</div>{/if}
+			<LiveRegion />
 		</div>
 	{/if}
 </dialog>
@@ -355,6 +292,8 @@
 		max-width: 480px;
 		max-height: 92%;
 		overflow-y: auto;
+		/* A focused row stops short of the edges, so its ring shows whole. */
+		scroll-padding-block: 16px;
 		/* `--stretch` is the upward pull: the panel grows from the bottom. */
 		padding: 16px 22px calc(28px + env(safe-area-inset-bottom) + var(--stretch, 0px));
 		border-radius: var(--r-sheet) var(--r-sheet) 0 0;
@@ -378,6 +317,11 @@
 		padding: 12px 22px var(--below);
 		border-top: 1px solid var(--divider-sheet);
 		background: var(--card);
+	}
+
+	/* And clear of the pinned bar. */
+	.panel:has(> .footer) {
+		scroll-padding-bottom: 116px;
 	}
 
 	.panel.dark .footer {
@@ -441,11 +385,6 @@
 
 	.eyebrow {
 		margin: 0 0 3px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	h2 {
@@ -477,6 +416,7 @@
 		background: var(--cook-sheet);
 		color: var(--cook-text);
 		--input-surface: var(--cook-surface);
+		--focus-ring: var(--cook-amber);
 	}
 
 	.dark .handle {

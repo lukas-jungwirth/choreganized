@@ -16,7 +16,8 @@ import {
 	updateRecipe
 } from '$lib/server/services/recipes';
 import { listOpenItems } from '$lib/server/services/shopping';
-import { readRecipeForm, recipeShareText, type RecipeInput } from '$lib/utils/recipes';
+import { readRecipeForm } from '$lib/server/recipe-form';
+import { recipeShareText, type RecipeInput } from '$lib/utils/recipes';
 import { makeHousehold } from '../helpers/db';
 
 const m = catalog('en');
@@ -182,7 +183,7 @@ describe('a recipe with parts, notes and links', () => {
 	it('is carried whole by a duplicate', () => {
 		const { householdId, owner } = makeHousehold();
 		const id = createRecipe(householdId, owner.id, lasagne());
-		const copy = getRecipe(householdId, duplicateRecipe(householdId, owner.id, id)!)!;
+		const copy = getRecipe(householdId, duplicateRecipe(householdId, owner.id, id, '(copy)')!)!;
 
 		assert.equal(copy.ingredients[2].note, 'gemischt');
 		assert.equal(copy.ingredients[5].section, 'Béchamel');

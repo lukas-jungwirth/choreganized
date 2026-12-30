@@ -9,22 +9,24 @@ import { eq } from 'drizzle-orm';
 import { describe, it } from 'vitest';
 import { listSeries } from '$lib/server/services/expense-recurrences';
 import {
-	addGuest,
 	balancesOf,
 	createExpense,
 	createPayment,
 	ExpenseError,
-	guestPage,
-	guestShareToken,
 	listLedger,
 	listPeople,
-	removeGuest,
-	renameGuest,
-	renewGuestShareToken,
-	setGuestIncludeInNew,
 	updateExpense,
 	type ExpenseInput
 } from '$lib/server/services/expenses';
+import {
+	addGuest,
+	guestPage,
+	guestShareToken,
+	removeGuest,
+	renameGuest,
+	renewGuestShareToken,
+	setGuestIncludeInNew
+} from '$lib/server/services/expense-guests';
 import { MEMBER_COLORS } from '$lib/member-colors';
 import { GUESTS_MAX } from '$lib/utils/expenses';
 import { db, makeHousehold, tables } from '../helpers/db';
@@ -358,7 +360,9 @@ describe('the guest’s link and page (→ plan 38 step 2)', () => {
 		const token = guestShareToken(householdId, jonas);
 		assert.match(token, /^[A-Za-z0-9_-]{43}$/);
 		assert.equal(guestShareToken(householdId, jonas), token);
-		assert.equal(person(householdId, jonas)?.shareToken, token);
+		// Whoever holds it can read the page, so no screen carries it: the guest's
+		// sheet asks for it (→ DECISIONS #381).
+		assert.ok(!JSON.stringify(listPeople(householdId)).includes(token));
 	});
 
 	it('shows only the guest’s own rows and share, and nothing of the household', () => {

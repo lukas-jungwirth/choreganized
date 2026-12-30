@@ -5,7 +5,8 @@
 import { building, dev, version } from '$app/environment';
 import { isAuthPath, svelteKitHandler } from 'better-auth/svelte-kit';
 import { eq } from 'drizzle-orm';
-import type { Handle, RequestEvent, ServerInit } from '@sveltejs/kit';
+import { json, text, type Handle, type RequestEvent, type ServerInit } from '@sveltejs/kit';
+import { catalog } from '$lib/i18n';
 import {
 	DEFAULT_LOCALE,
 	HTML_LANG,
@@ -15,12 +16,15 @@ import {
 	type Locale
 } from '$lib/i18n/locale';
 import { auth } from '$lib/server/auth';
+import { stampClientAddress } from '$lib/server/client-address';
 import { registerCronJobs, stopCronJobs } from '$lib/server/cron';
 import { db, runMigrations } from '$lib/server/db';
 import { members } from '$lib/server/db/schema';
 import { env } from '$env/dynamic/private';
 import { installFixedClock } from '$lib/fixed-clock';
 import { assertE2EModeAllowed, e2eMode } from '$lib/server/e2e-mode';
+import { AUTH_BODY_MAX, bodyMax, takeBody, type RefusedBody } from '$lib/server/request-body';
+import { withSecurityHeaders } from '$lib/server/security-headers';
 import { branding } from '$lib/server/stage';
 import { isTheme, THEME_COOKIE, type Theme } from '$lib/theme';
 import { BUILD_HEADER } from '$lib/utils/offline';
@@ -64,7 +68,37 @@ function withoutManifest(html: string): string {
 	return html.replace(/<link rel="manifest"[^>]*>/, '');
 }
 
-export const handle: Handle = async ({ event, resolve }) => {
+/**
+ * What the app uses of Better Auth's endpoints; the plugin and the core bring some
+ * thirty more, which would take a name of any length, or delete an account past our own
+ * rules (→ DECISIONS #396). The two with a password answer that it is off
+ * (→ `e2e-mode.ts`, `scripts/smoke.ts`).
+ */
+const AUTH_ENDPOINTS = new Set([
+	'/api/auth/get-session',
+	'/api/auth/sign-in/social',
+	'/api/auth/callback/google',
+	'/api/auth/email-otp/send-verification-otp',
+	'/api/auth/sign-in/email-otp',
+	'/api/auth/sign-out',
+	'/api/auth/error',
+	'/api/auth/sign-in/email',
+	'/api/auth/sign-up/email'
+]);
+
+/** A body that wasn't taken, said the way whoever sent it reads answers. */
+function refuseBody(event: RequestEvent, { status }: RefusedBody): Response {
+	const { errors } = catalog(event.locals.locale);
+	const message = status === 413 ? errors.bodyTooLarge : errors.busy;
+	return event.request.headers.has('x-sveltekit-action')
+		? json({ type: 'error', status, error: { message } }, { status })
+		: text(message, { status });
+}
+
+export const handle: Handle = async (input) =>
+	withSecurityHeaders(await respond(input), input.event.url);
+
+const respond: Handle = async ({ event, resolve }) => {
 	// Set before the branch below: `App.Locals.locale` promises it is always
 	// there, and `svelteKitHandler` hands the event back to `resolve` while the
 	// app is building — a render with no language is a 500 on the first `m.…`.
@@ -77,8 +111,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// (→ `$lib/theme`).
 	event.locals.theme = resolveTheme(event);
 
+	stampClientAddress(event);
+
 	// Better Auth owns /api/auth/** end-to-end; no locals needed there.
 	if (isAuthPath(event.url.toString(), auth.options)) {
+		if (!building && !AUTH_ENDPOINTS.has(event.url.pathname)) return text('', { status: 404 });
+		const taken = await takeBody(event.request, AUTH_BODY_MAX);
+		if ('status' in taken) return refuseBody(event, taken);
+		event.request = taken.request;
+		taken.done();
 		return svelteKitHandler({ auth, event, resolve, building });
 	}
 
@@ -88,6 +129,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const guestPage = isGuestPage(event.url.pathname);
 	const session = guestPage ? null : await auth.api.getSession({ headers: event.request.headers });
 	event.locals.user = session?.user ?? null;
+	event.locals.sessionId = session?.session.id ?? null;
+	// A form can take minutes to arrive. All of it is here before the membership is
+	// looked up, or somebody removed in between would still act in the household. Who
+	// isn't signed in has nothing read: every guard turns them away first.
+	const taken = session ? await takeBody(event.request, bodyMax(event.url.pathname)) : null;
+	if (taken && 'status' in taken) return refuseBody(event, taken);
+	if (taken) event.request = taken.request;
 	event.locals.member = session
 		? (db.select().from(members).where(eq(members.userId, session.user.id)).get() ?? null)
 		: null;
@@ -103,7 +151,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// light dark` in charge, so the device's own setting wins with no
 	// client-side script and no flash (→ app.css).
 	const brand = branding();
-	const response = await resolve(event, {
+	const answer = resolve(event, {
 		transformPageChunk: ({ html }) =>
 			(guestPage ? withoutManifest(html) : html)
 				.replace('%lang%', HTML_LANG[event.locals.locale])
@@ -116,8 +164,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 				.replaceAll('%icons%', brand.icons)
 				.replace('%app_name%', brand.name)
 				.replace('%app_short_name%', brand.shortName)
-				.replace('<head>', `<head>${fixedClockScript()}`)
+				.replace('<head>', (head) => head + fixedClockScript(html))
 	});
+	const response = await Promise.resolve(answer).finally(() => taken?.done());
 
 	// Ask for the device's colour preference on *subsequent* requests to this
 	// origin. Deliberately not `Critical-CH`: the document never waits for it —
@@ -188,9 +237,11 @@ function resolveLocale(event: RequestEvent): Locale {
  * A test run's browser on the server's clock: the shift that makes `Date` read
  * this server's (already shifted) time, run before any of the app's scripts.
  * Only under E2E mode with `FIXED_CLOCK` set — `scripts/e2e-server.ts` — and
- * nothing on any other server (→ `$lib/fixed-clock`, docs/TESTING.md).
+ * nothing on any other server (→ `$lib/fixed-clock`, docs/TESTING.md). It borrows
+ * the nonce of app.html's own script, or the page's policy would refuse it.
  */
-function fixedClockScript(): string {
+function fixedClockScript(html: string): string {
 	if (!e2eMode() || !env.FIXED_CLOCK) return '';
-	return `<script>(${installFixedClock.toString()})(${Date.now()} - Date.now())</script>`;
+	const nonce = /<script nonce="([^"]+)"/.exec(html)?.[1] ?? '';
+	return `<script nonce="${nonce}">(${installFixedClock.toString()})(${Date.now()} - Date.now())</script>`;
 }

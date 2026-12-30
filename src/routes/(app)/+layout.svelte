@@ -9,6 +9,7 @@
 <script lang="ts">
 	import { beforeNavigate } from '$app/navigation';
 	import { navigating, page } from '$app/state';
+	import { env } from '$env/dynamic/public';
 	import TimerDock from '$lib/components/cooking/TimerDock.svelte';
 	import OfflineBar from '$lib/components/shell/OfflineBar.svelte';
 	import OfflineNotice from '$lib/components/shell/OfflineNotice.svelte';
@@ -17,13 +18,15 @@
 	import { cookTimers } from '$lib/cook-timer.svelte';
 	import { messages } from '$lib/i18n';
 	import { keepCopies } from '$lib/offline-copies';
+	import { claimDevice } from '$lib/push-client';
 	import { refetchOnFocus } from '$lib/refetch';
 	import { untrack } from 'svelte';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
 
-	const cookMode = $derived(page.route.id?.endsWith('/cook') ?? false);
+	// A recipe that is gone has no cook mode: its error page keeps the tab bar.
+	const cookMode = $derived(!page.error && (page.route.id?.endsWith('/cook') ?? false));
 
 	// The timers are a module singleton, so on a server they are shared between
 	// requests: `ready` is a no-op outside the browser, and `sync` only ever runs
@@ -52,6 +55,14 @@
 	$effect(refetchOnFocus);
 
 	$effect(() => connection.start());
+
+	// Notifications on this device go to whoever is signed in on it. Once per
+	// start, and again after one without a connection (→ `claimDevice`).
+	$effect(() => {
+		if (!connection.offline) {
+			void claimDevice(env.PUBLIC_VAPID_PUBLIC_KEY ?? '', data.currentMember.id);
+		}
+	});
 
 	// `app.css` fades what can't be done now by this attribute.
 	$effect(() => {
@@ -96,12 +107,9 @@
 		 should expose the same landmark to assistive tech.
 
 		 The dock is fixed, so the shell has to make room for it: a bar that covers
-		 the last row of a list is worse than no bar. The FAB is rendered inside
-		 the page, so it inherits the same variable through the DOM. -->
-	<main
-		class="app-shell"
-		style:--timer-dock-h={cookTimers.any ? 'var(--timer-dock-open-h)' : '0px'}
-	>
+		 the last row of a list is worse than no bar. The attribute sets
+		 `--timer-dock-h` for the whole document (→ app.css), scrolling included. -->
+	<main class="app-shell" data-timer-dock={cookTimers.any ? '' : undefined}>
 		<OfflineBar timezone={data.household.timezone} />
 		{@render children()}
 	</main>

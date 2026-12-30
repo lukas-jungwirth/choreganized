@@ -19,11 +19,10 @@
 	type Props = {
 		/** The chosen files — bindable so the parent can gate its submit on the count. */
 		files: File[];
-		name?: string;
 		max?: number;
 	};
 
-	let { files = $bindable([]), name = 'photos', max = 3 }: Props = $props();
+	let { files = $bindable([]), max = 3 }: Props = $props();
 
 	const m = messages();
 
@@ -76,7 +75,7 @@
 			<button
 				type="button"
 				class="remove"
-				aria-label={m.cooking.add.removePhoto}
+				aria-label={m.cooking.add.removePhoto(index + 1)}
 				onclick={() => remove(index)}
 			>
 				<X size={14} strokeWidth={2.6} />
@@ -90,7 +89,7 @@
 		<input
 			bind:this={input}
 			type="file"
-			{name}
+			name="photos"
 			accept="image/*"
 			multiple
 			aria-label={m.cooking.add.addPhotos}
@@ -168,7 +167,7 @@
 	}
 
 	.add:focus-within {
-		outline: 2px solid var(--sage);
+		outline: 2px solid var(--focus-ring);
 		outline-offset: 2px;
 	}
 

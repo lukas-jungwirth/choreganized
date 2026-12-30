@@ -93,6 +93,10 @@
 	/* Shown in admin mode, not met: faded, inside a dashed edge. */
 	.revealed {
 		box-shadow: none;
+	}
+
+	/* Focused, it wears the ring everything wears. */
+	.revealed:not(:focus-visible) {
 		outline: 1.5px dashed var(--text-5);
 		outline-offset: -4px;
 	}
@@ -131,6 +135,11 @@
 		font-size: min(var(--fs-13), 16px);
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
+		/* On a season's colour, which is darker than the paper --text-4 is made for. */
+		color: var(--text-2);
+	}
+
+	.locked .number {
 		color: var(--text-4);
 	}
 

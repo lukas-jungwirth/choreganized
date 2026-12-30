@@ -107,6 +107,8 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
 
 ### 1.5 Join [5e]
 
+- **Wrong codes run out**: ten in ten minutes per address, then "Too many tries. Wait a few
+  minutes, then try again.", on the link's page too. Right ones never count (DECISIONS #378).
 - Via link `/j/{code}`: public landing shows inviter avatar + "**Lukas** invited you to
   **Sonnengasse 12**", then sign-in, then join.
 - Via code: 6-box code input (letters/digits, dash ignored, case-insensitive).
@@ -118,6 +120,8 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
   server-side too (`household-full`).
 - Invalid/revoked code → inline error, stay on screen.
 - The landing has the same **Privacy · Imprint** pair at the bottom as sign-in (→ §13).
+- Everybody already in the household gets a push, "👋 Eve joined Sonnengasse 12", which opens
+  Members (§7). It has no switch in Settings (DECISIONS #379).
 - **Join household** leads to notifications (§1.5b), then installing the app (§1.5a).
 
 ### 1.5a Install the app (no design frame → [DECISIONS #366](DECISIONS.md))
@@ -162,7 +166,9 @@ back Home), and a × that is for good on this device.
 ### 1.6 Rules
 
 - One household per user in v1. Leaving (or being removed) returns you to create-or-join.
-- Invite code: single active code per household, revocable/regenerable (→ §7.2).
+- Invite code: single active code per household, revocable/regenerable (→ §7.2). It is replaced
+  whenever somebody leaves or is removed, so nobody comes back in with a code they remember; a
+  revoked one stays revoked (→ [DECISIONS #381](DECISIONS.md)).
 
 ---
 
@@ -422,8 +428,8 @@ sketch is `design/sketches/lists.html`, frames [L1]–[L7]. A list is one of two
   - **It remembers** [L3]: each name the household knows keeps the list it last went to. Typing
     a known name moves the icon there by itself and a line under the field says so, list
     first: "Goes on **Drugstore**, like last time." / "Kommt auf **Drugstore**, wie letztes
-    Mal.", followed on the same line by a text button **Keep here** / **Hier lassen** ("Keep on
-    Grocery" to a screen reader, 44 px target, next in the tab order after the field). It puts
+    Mal.", followed on the same line by a text button **Keep here** / **Hier lassen** ("Keep here,
+    on Grocery" to a screen reader, 44 px target, next in the tab order after the field). It puts
     the field back on the list it was on and hides the line, for this line only: once the
     field is emptied (an add empties it) the next known name moves the icon again. Nothing is
     remembered until the add, which then remembers the kept list, so the same name typed again
@@ -522,7 +528,8 @@ sketch is `design/sketches/lists.html`, frames [L1]–[L7]. A list is one of two
   got the tomatoes", where the tomatoes were, rather than a number quietly changing on a folded
   section. Their adds, edits, deletes and drags land too; only ticks and adds are announced.
   The connection is open only while this screen is and only while the tab is visible; coming
-  back refetches whatever was missed.
+  back refetches whatever was missed. It ends with the membership and the session: somebody who
+  was removed, left or signed out hears nothing further (→ [DECISIONS #381](DECISIONS.md)).
 - **Live notice**: for ~4 s, the same dark toast slot says "{member} got **{item}**" (or
   "{member} added **{item}**"), with their avatar and no button. Several in a row from the same
   person become "{member} got **3 things**" rather than a queue of toasts. It earns its place
@@ -554,6 +561,8 @@ sketch is `design/sketches/lists.html`, frames [L1]–[L7]. A list is one of two
 - Saving with another **List** chosen moves the row to the **end** of that list, where a new
   item goes. A tick moves with it as it is: a bought row arrives bought, and on a checklist
   ticked (→ [DECISIONS #279](DECISIONS.md)).
+- Editing an item whose list has more than one, a row **Place in the list** says "3 of 8" with
+  arrows up and down. A tap moves it at once, without Save (→ [DECISIONS #392](DECISIONS.md)).
 - CTA: "Add to {list} list". Editing: "Save changes" + a delete row.
 
 ### 3.3 Empty state [7d]
@@ -565,7 +574,7 @@ sketch is `design/sketches/lists.html`, frames [L1]–[L7]. A list is one of two
 
 - Each row shows the list's icon (sage well, terracotta for a checklist), its name and its item
   count, and ends in a right-pointing chevron: **tapping the row opens the list's sheet**
-  (below), "Edit {list}" to a screen reader. A hairline sets the reorder arrows apart ("in the
+  (below), "{list} {n} items Edit" to a screen reader. A hairline sets the reorder arrows apart ("in the
   order the overview follows); they stay on the row and work without JavaScript. When the
   sheet closes, focus goes back to the row. At 200% a long name wraps. **Add a list** opens the
   same sheet to create one. Any member may manage lists. "Other" is not a list and has no row
@@ -669,13 +678,13 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   the rows in their own order.
 - **A tick is immediate and in place**: no settle, no undo bar, no "{n} bought". The row is
   struck and wears the small avatar of whoever ticked it (to a screen reader the row reads
-  "Edit Passports, ticked by Elisabeth"); tap the circle again to untick. Order
+  "Passports ticked by Elisabeth Edit"); tap the circle again to untick. Order
   never changes on a tick; drag moves ticked rows as well as open ones. A row tapped again
   before the first tap is answered keeps what the last tap said: an earlier answer never shows
   through ([DECISIONS #278](DECISIONS.md)).
 - **Start over** appears at the right of the card's foot once anything is ticked, quiet while
   the trip is under way and filled once everything is. It unticks every row in one transaction
-  and raises the undo bar ("**Vacation packing** started over · Undo"), which puts back exactly
+  and raises the undo bar ("**Vacation packing** started over · Undo", for ten seconds), which puts back exactly
   those ticks with their own time and ticker. It never happens by itself. Its button leaves
   with the press, so focus moves to the first row's circle.
 - **Live**: a housemate's tick or Start over refreshes the open screen without an animation or a
@@ -840,8 +849,8 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
 - **Ingredients** [E1]: a row shows the name, the amount on the right and the **note** in a
   smaller second line. Tapping it opens the **ingredient sheet** [E2]: Name ("what goes on the
   list"), **Amount as a number and a unit kept apart**, Note ("shown in the recipe"), and Part
-  when the recipe has parts (the row lands at the end of the part picked), with Done and
-  Remove ingredient.
+  when the recipe has parts (the row lands at the end of the part picked), **Place in the
+  list** with arrows when its part has more than one row, with Done and Remove ingredient.
   - The number field takes numbers only ("500", "1,5", "½", "1/2"), with the number keyboard;
     a letter is refused as it is typed, and the field says so.
   - The unit is a button showing the unit ("g", "No unit"); it opens the **unit panel** [E2b]
@@ -892,16 +901,18 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
     linked word → pick another. **Linked in this step** lists each link ("“Zwiebelwürfel” →
     Zwiebel") with ✕; a link whose words are no longer in the text says so until it is
     re-linked or removed.
-  - **An amount is linked with its word**: a number, with or without a unit, standing beside
-    the linked word (before it with at most three words between, else right after it, never
-    across a sentence end: `locateAmounts`) becomes the link's amount automatically when its
-    unit is the ingredient's, it is not more than the ingredient's total, and **no other word
-    has a better claim to it** (DECISIONS #355): an amount has one owner; standing before a
-    word beats standing after one, then the nearer word wins, and an amount another link holds
-    is taken by nobody else. "2 TL Senf, Schmand" gives the 2 TL to Senf alone. A linked amount
-    also stores the step's share: "200 g of 400 g", and for twice as many "400 g of 800 g". Its
-    row carries a switch, "follows the number of people" or "stays as written", and tapping the
-    amount in the text keeps it as written.
+  - **An amount is linked with its word**: a number, with or without a unit, standing beside the
+    linked word (before it with at most three words between, else right after it, never across a
+    sentence end: `locateAmounts`) becomes the link's amount automatically when it measures what
+    the ingredient does (g beside a kg row and ml beside a litre row included), it is not more
+    than the ingredient's total (a range counts by its first number), and **no other word has a
+    better claim to it** (DECISIONS #355): an amount has one owner; standing before a word beats
+    standing after one, then the nearer word wins, and an amount another link holds is taken by
+    nobody else. "2 TL Senf, Schmand" gives the 2 TL to Senf alone. A linked amount also stores
+    the step's share, in the ingredient's unit: "200 g of 400 g", and for twice as many "400 g
+    of 800 g". Changing the ingredient's amount or unit keeps the share the text gives (500 g of
+    1 kg is still 500 g of 2 kg). Its row carries a switch, "follows the number of people" or
+    "stays as written", and tapping the amount in the text keeps it as written.
   - **Any other amount is linked by tapping it**: "“150 g” belongs to" lists the step's own
     ingredients first, those in its unit before the rest. The amount goes to that ingredient
     wherever it stands, also past a line break or far from the word, and cook mode rewrites it
@@ -989,7 +1000,8 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
     numbers that could be read two ways ("1.200"). Only the number changes: "2 EL" becomes
     "4 EL", a decimal comma stays a comma, a fraction stays a fraction. The editor always shows
     the text as written.
-- ••• menu [7c]: Edit recipe, **Tidy with AI** (only with a provider set up, below), Duplicate,
+- ••• menu [7c]: Edit recipe, **Tidy with AI** (only with a provider set up, below), Duplicate
+  (the copy is named "Gulasch (copy)", in German "Gulasch (Kopie)", and opens),
   Share (v1: share plain-text recipe via Web Share API), Delete (confirm; meal-plan entries keep
   the name via snapshot).
 - **Tidy with AI** (→ plan 48, DECISIONS #340): a recipe imported before the rebuild (notes in
@@ -1328,7 +1340,8 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
     ordinary editor, as before.
 - **Fetching is guarded** (the server fetches a user-supplied URL): `http(s)` only,
   loopback / private / link-local hosts refused _before any request_ — including an IPv4 one
-  wrapped in IPv6 (`[::ffff:127.0.0.1]`, NAT64, 6to4) — and re-checked on every redirect hop,
+  wrapped in IPv6 (`[::ffff:127.0.0.1]`, NAT64, 6to4) — checked on every redirect hop, as part
+  of the connection itself so a name can't change its answer in between (DECISIONS #377),
   redirects capped (~5), ~10 s timeout, ~3 MB page cap, `text/html` only. The request says
   what it is (a generic `Mozilla/5.0 (compatible; recipe-importer)`, DECISIONS #322): claiming
   to be Chrome is what Cloudflare challenged. Each failure has its
@@ -1485,7 +1498,8 @@ actually need is the chore this replaces (→ [DECISIONS #123](DECISIONS.md)).
     Lukas …" — rotates through members in join order after each done/skip.
   - **Repeat**: One-off · Every day · Every week · Every 2 weeks · Every month · custom
     interval (unit + count picker).
-  - **First due** (date picker; "Today"/"Tomorrow" shortcuts). Optional for one-offs.
+  - **First due** (date picker; "Today"/"Tomorrow" shortcuts). Optional for one-offs. From a
+    year back to ten years ahead; the date a task already has may stay (→ DECISIONS #387).
   - **Keep to the schedule** (de "Fester Termin", → plan 39, DECISIONS #297–#299, sketch
     `design/sketches/task-schedule.html` [S1]): a switch in a `--field` box under the date,
     shown only for week and month repeats (any interval), **off by default**. Off, the next
@@ -1592,7 +1606,8 @@ actually need is the chore this replaces (→ [DECISIONS #123](DECISIONS.md)).
 - Either way: sets `dueDate`, clears reminder flags (they re-fire for the new date).
 - **Going away?** toggle in the same sheet: pauses **all my tasks** until a picked return date
   (`member.awayUntil`) — no overdue, no reminders; banner appears for the household. Turning it
-  off clears the date. Also accessible from Settings.
+  off clears the date. Also accessible from Settings. A return date that has passed or is more
+  than a year away is refused under the date field, and nothing changes (→ DECISIONS #387).
 - **The holiday is cut out of the calendar** (→ DECISIONS #293): on the first day home, every
   task assigned to the returning member that fell due while they were away moves to after the
   return, as far past it as it fell into the holiday, capped at a week (due on day 2 of the
@@ -1641,8 +1656,7 @@ The **History** tab is a stats landing; the full feed sits one level below it (�
   {time}", and a neutral chip "+{share} each". Home's activity card shows the same line, and
   "{n} done this week" counts it once. "Load more" by
   month; skips are not shown. Opens with a **Back to history** link.
-- The month podium [8a] was replaced by the Points card; it lives on only as a design-kit
-  component.
+- The month podium [8a] was replaced by the Points card.
 
 ---
 
@@ -1740,19 +1754,26 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
   for two seconds (→ [DECISIONS #145](DECISIONS.md)).
 - **Sign out** · **Leave household**, with a raccoon carrying its bundle on a stick perched on
   the group's top edge at the right (DECISIONS #217) (danger, confirm [6d]: "You'll lose access to the shared
-  shopping list, tasks and meal plan. Your points stay with the household.").
+  shopping list, tasks and meal plan. Your points stay with the household. Old invites stop
+  working."). **Signing out also ends this device's notifications**, here and from the start of
+  onboarding; without a connection to the server it signs out all the same after two seconds.
+  An app start hands a device that still gets notifications to whoever is signed in on it
+  (→ [DECISIONS #382](DECISIONS.md)).
 
 ## 7. Members [6b, 6c]
 
 - List: avatar, name (+"(you)"), "Owner" badge / "Member · joined {date}". Owner sees ••• per
   member → sheet [6c]: **Make owner** ("They'll also be able to manage members" — transfers or
   adds? → single owner, transfers; → [DECISIONS.md #11](DECISIONS.md)) and **Remove from
-  household** ("Loses access · points stay with the house").
+  household** ("Loses access · points stay with the house"). Its confirm says that old invites
+  stop working and, when a guest has a link, that the link stops too and has to be shared again
+  (→ §11.15).
 - **Pending invite** row: active code + **Revoke** (owner only). **Invite housemate** →
   invite screen (same as [5d]; any member can invite, → [DECISIONS.md #10](DECISIONS.md)).
 - Removing/leaving: memberships deleted; their completions keep name snapshots; their assigned
   tasks become **Anyone**; owner leaving requires transferring ownership first (or is blocked
-  as last member — last member leaving deletes the household after confirm).
+  as last member — last member leaving deletes the household after confirm). Their running cook
+  timers stop, and the invite code is replaced (→ [DECISIONS #381](DECISIONS.md)).
 
 ## 8. Cross-cutting rules
 
@@ -1768,9 +1789,29 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
   stream per household, opened by that screen alone, which says _what_ changed and lets the
   page refetch its own load for the truth (→ §3.1, [DECISIONS #135](DECISIONS.md)). Every other
   screen still refreshes on focus; they can subscribe the same way when they need to.
+- **Limits** (→ `server/limits.ts`, [DECISIONS #385](DECISIONS.md)): a household holds up to 50
+  lists, 1,000 items, 500 tasks, 2,000 recipes, 20 dishes a day, 100 units of its own, 2,000
+  staples and 20,000 expenses; a member sends up to 20 reports in 24 hours. One more is refused
+  with "You’ve reached the limit of 50. Nothing was saved." where the form shows its errors.
+  Editing, deleting and undoing always work, also for a household that was over a number before.
 - **Empty states**: every list has one (designs: [7d] [7e] [7f]).
-- **PWA**: installable (manifest + icons + service worker), portrait, `theme-color #F5F3EE`;
+- **PWA**: installable (manifest + icons + service worker), `theme-color #F5F3EE`, turning with
+  the phone (→ [DECISIONS #390](DECISIONS.md));
   push works with the app closed.
+- **Keyboard and small windows** (WCAG 2.2 AA). A finger notices none of this.
+  - Every stop of the Tab key is on screen, under no bar, with its whole ring showing (→
+    [DECISIONS #389](DECISIONS.md)).
+  - When what was pressed goes away (a ticked item, a deleted row, a button that turned into
+    another), the focus goes to what took its place, else to the next row, else to the nearest
+    control; closing a sheet does the same when its row is gone (→ [DECISIONS #388](DECISIONS.md)).
+  - ••• menus are buttons in a row: Tab walks them, Escape closes and returns to the •••, and so
+    does tabbing past the end (→ [DECISIONS #391](DECISIONS.md)).
+  - A list sorted by grips can be sorted with the keyboard on the grip (Enter, arrows, Enter),
+    read out in the app's language, and by single taps without dragging (→
+    [DECISIONS #392](DECISIONS.md)).
+  - Down to 320px wide nothing scrolls sideways but the chip rows. In a window 320px low or
+    lower (400% zoom) the tab bar and a screen's button wait at the end of the page; cook mode
+    scrolls as one page up to 450px, a phone on its side (→ [DECISIONS #390](DECISIONS.md)).
 - **Offline the app is read only** (→ [DECISIONS #368](DECISIONS.md)). The phone keeps a copy of
   Home, every tab, the recipe library, and each list, recipe (with its cook mode) and expense
   that was opened on it. A screen's copy is replaced each time it loads or changes online, and
@@ -1791,6 +1832,17 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
     server hears of later; starting, pausing and "+1:00" wait for a connection. A
     paused one stays paused from screen to screen.
   - Signing out, or a session that has ended, deletes every copy on that device.
+- **What a screen reader hears** (→ [DECISIONS #393](DECISIONS.md)). A row is read as it looks,
+  with what only the eye gets (whose turn, who ticked it, "Edit") added at the end. What happens
+  is said: "Milk added.", "Saved.", "Rent deleted.", the step cook mode turned to with its text,
+  the number of recipes or entries a search leaves, a timer that is up. A refusal is said at once,
+  and again with the field it is about. Not said: a new page, a field that takes the focus, a
+  switch's own "on", which are heard anyway.
+- **An address that leads nowhere** (→ [DECISIONS #394](DECISIONS.md)) is a page in the reader's
+  language with the raccoon, a title and **Back to home**: "This page isn’t there · It may have
+  been deleted, or the link is wrong." Anything else that fails is "Something went wrong · It
+  wasn’t you. Try again in a moment." with **Try again** above it. Inside the app the tab bar
+  stays, cook mode's address included.
 
 ---
 
@@ -1975,7 +2027,7 @@ A bottom sheet. Its fields, in this order:
 
 **Save** is disabled until amount, description and a valid split exist. Editing opens the same
 sheet filled in, with **Delete** at the bottom. Delete removes the expense right away, with
-an undo bar like shopping's (§3.1). Any member may add, edit or delete any expense: it is a
+an undo bar like shopping's (§3.1), up for ten seconds because nothing else brings it back. Any member may add, edit or delete any expense: it is a
 household of people who trust each other. The detail shows who did it last.
 
 ### 11.4 Split [9c]
@@ -2219,11 +2271,15 @@ nothing more. No account, no membership, no chores, lists or points. Frames:
 - **One guest** [G5], from [G4] or by tapping them on the balance card: the name as title,
   "Guest · owes €132.20" under it, the **Name** field (with **Save name** once changed), the
   switch ("Added to every new expense automatically."), the link box ("Jonas's page", below), and **Remove guest**.
-- **The link** [G5]: `/g/<token>`, the token 32 random bytes as base64url, made when the guest's sheet first opens (so Share and Copy never wait on the network inside the tap, → DECISIONS #292), stored on the guest's row and the
-  same after that. **Share link** opens the system share sheet where the browser has one (text
+- **The link** [G5]: `/g/<token>`, the token 32 random bytes as base64url, made when the guest's sheet first opens, stored on the guest's row and the same after that.
+  The sheet asks for it each time it opens, so Share and Copy never wait on the network inside
+  the tap (→ DECISIONS #292); they are off until it is there, and if it can't be loaded the box
+  says so and offers "Try again". **Share link** opens the system share sheet where the browser has one (text
   "Here is what we shared:" and the link), else it copies; Copy says "Link copied". If the
   browser allows neither, the link shows in a field to copy by hand. **Make a new link**
-  replaces it after one confirm ("The old link stops working."). Removing the guest clears it.
+  replaces it after one confirm ("The old link stops working."). Removing the guest clears it. **Removing a member** clears every
+  guest's link, because the member may have kept them; leaving doesn't
+  (→ [DECISIONS #381](DECISIONS.md)).
 - **The guest's page** [G6] [G7], `/g/<token>`, for whoever holds the link, no sign-in: the
   app's icon and name at the top (the deploy's own icon set, as in the tab), "Hi Jonas", the members' avatars and "Shared with Lukas and Elisabeth", then the balance as the
   app's own sentence from the guest's side ("You owe Lukas **€132.20**", one line per payment,

@@ -7,9 +7,14 @@
 	import { messages } from '$lib/i18n';
 	import { INVITE_CODE_LENGTH, normalizeInviteCode } from '$lib/utils/invite-code';
 
-	type Props = { value?: string; name?: string; autofocus?: boolean };
+	type Props = {
+		value?: string;
+		autofocus?: boolean;
+		/** Why it was refused, by its id: said with the field, not only once. */
+		errorId?: string;
+	};
 
-	let { value = $bindable(''), name = 'code', autofocus = false }: Props = $props();
+	let { value = $bindable(''), autofocus = false, errorId }: Props = $props();
 
 	const m = messages();
 
@@ -46,7 +51,7 @@
 	<input
 		class="entry"
 		type="text"
-		{name}
+		name="code"
 		{autofocus}
 		{value}
 		oninput={onInput}
@@ -58,14 +63,16 @@
 		onblur={() => (focused = false)}
 		inputmode="text"
 		autocapitalize="characters"
-		autocomplete="one-time-code"
+		autocomplete="off"
 		autocorrect="off"
 		spellcheck="false"
 		aria-label={m.onboarding.join.code}
+		aria-invalid={errorId ? 'true' : undefined}
+		aria-describedby={errorId}
 	/>
 	<div class="boxes" aria-hidden="true">
 		{#each boxes as char, index (index)}
-			<span class="box" class:active={focused && index === caretAt && !char}>
+			<span class="box" class:active={focused && index === caretAt}>
 				{#if char}
 					{char}
 				{:else if focused && index === caretAt}

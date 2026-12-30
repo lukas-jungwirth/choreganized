@@ -155,6 +155,11 @@ function list(items: string[]): string {
 	return new Intl.ListFormat(INTL_LOCALE[L], { style: 'long', type: 'conjunction' }).format(items);
 }
 
+/** "Rent, Netflix and 4 more": a sentence that names things stays one line or two. */
+function few(names: string[]): string {
+	return list(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names);
+}
+
 /**
  * The last day to shop, named the way you'd say it out loud: "today" while
  * there is still time today, "tomorrow", else the weekday. Never a bare date —
@@ -242,10 +247,35 @@ export const en = {
 			indigo: 'Indigo',
 			rose: 'Rose'
 		},
-		colourTaken: (colour: string) => `${colour}, already taken`
+		colourTaken: (colour: string) => `${colour}, already taken`,
+		/** Sorting a list: the arrows in a row's sheet, and what a keyboard drag says. */
+		sort: {
+			place: 'Place in the list',
+			of: (place: number, count: number) => `${place} of ${count}`,
+			up: (name: string) => `Move ${name} up`,
+			down: (name: string) => `Move ${name} down`,
+			picked: (name: string) => `Moving ${name}. The arrow keys move it, Enter puts it down.`,
+			moved: (name: string, place: number, count: number) => `${name}: ${place} of ${count}`,
+			dropped: (name: string, place: number, count: number) =>
+				`${name} put down: ${place} of ${count}`
+		}
 	},
 
 	/* ── The tab bar [02] ──────────────────────────────────────────────────── */
+	/**
+	 * What `announce()` says to a screen reader once something is done and the
+	 * screen only shows it (→ DECISIONS #393). Whole sentences: two can follow.
+	 */
+	said: {
+		saved: 'Saved.',
+		added: (name: string) => `${name} added.`,
+		removed: (name: string) => `${name} removed.`,
+		deleted: (name: string) => `${name} deleted.`,
+		planned: (meal: string) => `${meal} planned.`,
+		movedTo: (task: string, day: string) => `${task} moved to ${day}.`,
+		/** A recurring expense was stopped. */
+		stopped: (expense: string) => `${expense} no longer repeats.`
+	},
 	nav: {
 		home: 'Home',
 		/** The tab is "Lists" since plan 36; the key keeps its old name. */
@@ -505,7 +535,7 @@ export const en = {
 			],
 			/** After that line: keep the field on the list it was on. */
 			keepHere: 'Keep here',
-			keepOn: (list: string) => `Keep on ${list}`,
+			keepOn: (list: string) => `Keep here, on ${list}`,
 			/**
 			 * The chip that shows the amount read from the line (plan 37). A toggle:
 			 * its pressed state says whether it applies.
@@ -622,9 +652,8 @@ export const en = {
 		row: {
 			check: (item: string) => `Check off ${item}`,
 			uncheck: (item: string) => `Put ${item} back on the list`,
-			edit: (item: string) => `Edit ${item}`,
 			/** A ticked checklist row: the avatar on it, in words. */
-			editTicked: (item: string, by: string) => `Edit ${item}, ticked by ${by}`,
+			tickedBy: (name: string) => `ticked by ${name}`,
 			reorder: (item: string) => `Drag to reorder ${item}`
 		},
 
@@ -700,6 +729,7 @@ export const en = {
 			moveDown: (store: string) => `Move ${store} down`,
 			help: 'The overview follows this order, and the add field starts on the first shopping list.',
 			deleteLabel: 'Delete list',
+			deleteFailed: 'The list couldn’t be deleted. Try again.',
 			deleteConfirm: (store: string) => `Delete ${store}?`,
 			deleteMoves: (count: number) =>
 				count === 1
@@ -901,9 +931,7 @@ export const en = {
 			addedBy: (name: string) => `added by ${name}`,
 			/** The tick's label — it says what it will do, and to whose chore. */
 			markDone: (task: string) => `Mark ${task} done`,
-			markDoneFor: (task: string, assignee: string) => `Mark ${task} done (it's ${assignee}'s)`,
-			/** The rest of the card opens the detail sheet [4b]. */
-			open: (task: string) => `Open ${task}`
+			markDoneFor: (task: string, assignee: string) => `Mark ${task} done (it's ${assignee}'s)`
 		},
 
 		/** The detail sheet [4b]. */
@@ -1047,14 +1075,6 @@ export const en = {
 			noDate: 'No date',
 			effort: 'Effort → points',
 			create: 'Create task'
-		},
-
-		/** The month's standings [8a] and the tiles under the list [05]. */
-		podium: {
-			thisMonth: 'This month',
-			resets: (date: string) => `resets ${date}`,
-			/** The list is in rank order, which is what a screen reader reads out. */
-			standings: 'Standings, best first'
 		},
 
 		/** The full feed [8a]. */
@@ -1235,8 +1255,7 @@ export const en = {
 			back: 'Back to the week',
 			emptyTitle: 'Build your cookbook',
 			emptyCopy: 'Save the meals you cook often. Then drop them onto any day of the week in a tap.',
-			emptyCta: 'Add a recipe',
-			newRecipe: 'New recipe'
+			emptyCta: 'Add a recipe'
 		},
 
 		/**
@@ -1255,9 +1274,7 @@ export const en = {
 			suggestedMark: (name: string) => `${name}, suggested`,
 			/** Under the chips: where the dotted ones came from. */
 			suggestedFrom: {
-				page: 'The dotted ones came from the website. Tap one to change it.',
 				ai: 'The dotted ones are the AI’s suggestion. Tap one to change it.',
-				both: 'The dotted ones came from the website and the AI. Tap one to change it.',
 				guess: 'Dotted: our guess from the ingredients.'
 			},
 			kinds: {
@@ -1364,7 +1381,7 @@ export const en = {
 			/** The multi-photo picker on the photo import mode. */
 			addPhotos: 'Add photos',
 			morePhotos: 'Add more',
-			removePhoto: 'Remove photo'
+			removePhoto: (number: number) => `Remove photo ${number}`
 		},
 
 		/** One recipe [7a]. */
@@ -1403,6 +1420,8 @@ export const en = {
 		menu: {
 			edit: 'Edit recipe',
 			duplicate: 'Duplicate',
+			/** Behind a duplicated recipe's name: "Gulasch (copy)". */
+			copySuffix: '(copy)',
 			share: 'Share',
 			copy: 'Copy recipe',
 			copied: 'Copied to clipboard',
@@ -1442,7 +1461,6 @@ export const en = {
 			sourceUrlPlaceholder: 'https://',
 			ingredients: 'Ingredients',
 			/** A row of the list [E1]: tapping it opens the ingredient sheet. */
-			ingredientRow: (line: string) => `${line}, edit`,
 			/** The drag grip beside a row: it moves the row, also into another part. */
 			reorder: (name: string) => `Move ${name}`,
 			/** The add field at the foot of each part [E1]: a whole line, read as you'd write it. */
@@ -1527,10 +1545,10 @@ export const en = {
 			stepRow: {
 				ingredients: 'Ingredients',
 				ingredientsNone: 'Link the words that name them',
-				ingredientsLabel: (index: number) => `Ingredients for step ${index}`,
 				timer: 'Timer',
 				timerAdd: 'Add a timer',
-				timerLabel: (index: number) => `Timer for step ${index}`
+				/** After "Ingredients" and "Timer", for who can't see the step around them. */
+				forStep: (index: number) => `for step ${index}`
 			},
 
 			/** The ⋯ menu on a step. */
@@ -1565,6 +1583,8 @@ export const en = {
 				linkedWords: (words: string) => `“${words}”`,
 				linked: 'Linked in this step',
 				nothing: 'Nothing linked yet. Tap a word in the text.',
+				/** After a coloured word in the text, for who can't see the colour: "mushrooms, linked to Champignons". */
+				linkedTo: (ingredient: string) => `linked to ${ingredient}`,
 				/** A stored link whose words were edited out of the step. */
 				gone: 'no longer in the text',
 				remove: (words: string) => `Remove the link of ${words}`,
@@ -1772,7 +1792,7 @@ export const en = {
 			more: (count: number) => `+${count}`,
 			/** The same count, spelled out for the row's label. */
 			andMore: (count: number) => (count === 1 ? ' and 1 more timer' : ` and ${count} more timers`),
-			dismiss: 'Stop this timer'
+			dismiss: (label: string) => `Stop ${label}`
 		},
 
 		/** Import a recipe from a link [3c as the preview] (→ SPEC §4.7, plan 12). */
@@ -1802,7 +1822,8 @@ export const en = {
 					'That site doesn’t let apps read its recipes. Open it in your browser and copy the recipe from there.',
 				notHtml: 'That link isn’t a web page. Paste the recipe’s page, not a file or an image.',
 				tooLarge: 'That page is too big to read. Try a direct link to the recipe.',
-				noRecipe: 'No recipe data on that page.'
+				noRecipe: 'No recipe data on that page.',
+				tooMany: 'That’s a lot of imports at once. Try again in an hour.'
 			},
 
 			/** AI import [plans 13, 22]: read a page with no recipe data, pasted text
@@ -1820,19 +1841,16 @@ export const en = {
 				/** The household's standing line from Settings, shown so it's no surprise. */
 				instructionsHousehold: (instructions: string) => `Always applied: “${instructions}”`,
 				extracting: 'Extracting…',
-				/** Playful lines that cycle on the cooking loader while the model works. */
+				/** Playful lines that cycle on the cooking loader while the model works. The first is said aloud. */
 				loading: [
 					'Reading the recipe…',
 					'Measuring the ingredients…',
 					'Letting it simmer…',
 					'Plating it up…'
 				],
-				pasteToggle: 'Paste the recipe text instead',
 				pasteLabel: 'Recipe text',
 				pastePlaceholder: 'Paste the whole recipe, ingredients and steps.',
 				pasteSubmit: 'Extract recipe',
-				photoToggle: 'Import from a photo',
-				photoLabel: 'Photos of the recipe',
 				photoHint: 'Up to 3 photos of a cookbook or magazine page.',
 				photoSubmit: 'Extract from photos',
 				hintLead: 'No recipe data on that page. ',
@@ -1885,7 +1903,6 @@ export const en = {
 				also: 'Also',
 				editEverything: 'Edit everything',
 				/** A row's or step's button name: tapping it edits that one thing. */
-				editIngredient: (name: string) => `Edit ${name}`,
 				editStep: (number: number) => `Edit step ${number}`,
 				editBasics: 'Edit name, time and servings',
 				/** Under the name, where the AI cleaned the page's title: the title, one tap away. */
@@ -2106,7 +2123,6 @@ export const en = {
 			edit: 'Edit expense',
 			amount: 'Amount',
 			whatFor: 'What for?',
-			whatForPlaceholder: 'Weekly shop, rent, pizza…',
 			/**
 			 * Who paid, the amount and the description as one sentence [10b]: "You ⌄
 			 * paid €42.10 for what?". Words between the fields; the language decides
@@ -2127,7 +2143,6 @@ export const en = {
 			suggestions: 'Past expenses',
 			category: 'Category',
 			paidBy: 'Paid by',
-			you: 'you',
 			split: 'Split',
 			date: 'Date',
 			today: 'Today',
@@ -2371,8 +2386,7 @@ export const en = {
 			currencyLocked: 'Can’t be changed once expenses are added.',
 			ownerOnly: 'Only the owner can change the currency.',
 			defaultSplit: 'Default split',
-			equalEveryone: 'Equally between everyone',
-			saved: 'Saved'
+			equalEveryone: 'Equally between everyone'
 		},
 
 		/** Guests: people outside the household in the tally (→ SPEC §11.15) [G1]–[G5]. */
@@ -2403,7 +2417,7 @@ export const en = {
 						? `Guest · is owed ${amount}`
 						: 'Guest · settled up',
 			/** Tapping a guest's name or avatar on the balance card opens their sheet [G3]. */
-			open: (name: string) => `${name}, guest: open their page`,
+			open: 'Guest: open their page',
 			/** In Remind's place on a one-person card about a guest [G3]. */
 			page: (name: string) => `${name}’s page`,
 			saveName: 'Save name',
@@ -2422,7 +2436,8 @@ export const en = {
 				share: 'Share link',
 				copy: 'Copy',
 				copied: 'Link copied',
-				failed: 'The link couldn’t be made. Try again.',
+				failed: 'The link couldn’t be loaded. Check your connection and try again.',
+				retry: 'Try again',
 				/** Neither share nor copy was allowed: the link to copy by hand. */
 				manual: 'Copy the link from here:',
 				/** The system share sheet's text, before the link. */
@@ -2497,10 +2512,7 @@ export const en = {
 		 * Leaving or removing someone who is in a recurring expense: those series
 		 * stop (→ SPEC §11.13). Up to three by name; past that, two and a count.
 		 */
-		leaveSeries: (names: string[]) => {
-			const shown = names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names;
-			return `${list(shown)} will stop repeating.`;
-		},
+		leaveSeries: (names: string[]) => `${few(names)} will stop repeating.`,
 
 		/** Leaving or removing someone who isn't square (→ SPEC §11.13). */
 		leaveBalance: (who: string | null, owes: boolean, amount: string) =>
@@ -2864,7 +2876,7 @@ export const en = {
 			title: (household: string) => `Leave ${household}?`,
 			lastCopy: (household: string) =>
 				`You're the only one here, so leaving deletes ${household} for good: the shopping list, the meal plan, every task and all the points logged so far. This can't be undone.`,
-			copy: "You'll lose access to the shared shopping list, tasks and meal plan. Your points stay with the household.",
+			copy: "You'll lose access to the shared shopping list, tasks and meal plan. Your points stay with the household. Old invites stop working.",
 			deleteAndLeave: 'Delete household & leave',
 			failed: "That didn't work. Try again."
 		},
@@ -2902,7 +2914,12 @@ export const en = {
 			removeLabel: 'Remove member',
 			removeConfirm: (name: string) => `Remove ${name}?`,
 			removeCopy:
-				'They lose access to the shopping list, tasks and meal plan straight away. Anything assigned to them becomes Anyone’s, and every point they’ve scored stays with the house.',
+				'They lose access to the shopping list, tasks and meal plan straight away. Anything assigned to them becomes Anyone’s, and every point they’ve scored stays with the house. Old invites stop working.',
+			/** The guests whose links the removal closes (→ SPEC §11.13). */
+			guestLinks: (names: string[]) =>
+				names.length === 1
+					? `The link you sent ${names[0]} stops working too. Share it again afterwards.`
+					: `The links you sent ${few(names)} stop working too. Share them again afterwards.`,
 			ownerConfirm: (name: string) => `Make ${name} the owner?`,
 			ownerCopy:
 				'They’ll be able to rename the household, manage the invite and remove members, including you. You stay a member of the house.',
@@ -3048,7 +3065,8 @@ export const en = {
 			code: 'Invite code',
 			submit: 'Join household',
 			badCode: 'That code doesn’t match a household. Check it with whoever invited you.',
-			nameTooLong: (max: number) => `Keep your name under ${max} characters.`,
+			/** This address tried too many wrong codes (→ `server/invite-limit.ts`). */
+			tooManyTries: 'Too many tries. Wait a few minutes, then try again.',
 			/** Every colour is worn, so nobody else fits (→ `MAX_MEMBERS`). */
 			full: (max: number) =>
 				`This household is full: it already has ${max} people, one for each colour. Ask whoever invited you to make room.`
@@ -3060,6 +3078,9 @@ export const en = {
 			notFound: 'Invite not found',
 			copy: 'You’ll share everything in this household. Sign in to join.',
 			gone: 'This invite link isn’t valid any more. The code may have been replaced or revoked. Ask your housemate for a fresh one.',
+			/** …and here, where the code came with the link. */
+			limitedTitle: 'Too many tries',
+			limited: 'Wait a few minutes, then open the link again.',
 			accept: 'Accept invitation',
 			goToSignIn: 'Go to sign in',
 			/** The preview card [5e]. */
@@ -3261,6 +3282,9 @@ export const en = {
 				? 'The shops are closed until then, so get what you need today.'
 				: birthdayDate(date),
 
+		/** Somebody used the invite code (→ SPEC §1.5), to everybody already there. */
+		memberJoined: (who: string, household: string) => `👋 ${who} joined ${household}`,
+
 		/** "Does this actually work?", answered on the device that asks (→ SPEC §6). */
 		testTitle: '🔔 Notifications are on',
 		testBody: 'This is what a nudge from Haushaltsheld looks like.',
@@ -3330,20 +3354,37 @@ export const en = {
 		}
 	},
 
+	/** The page for an address that leads nowhere, or one that failed (→ `shell/ErrorPage`). */
+	errorPage: {
+		missingTitle: 'This page isn’t there',
+		missingCopy: 'It may have been deleted, or the link is wrong.',
+		brokenTitle: 'Something went wrong',
+		brokenCopy: 'It wasn’t you. Try again in a moment.',
+		retry: 'Try again'
+	},
+
 	errors: {
 		/** Shared by every length-capped field. */
 		keepUnder: (max: number) => `Keep it under ${max} characters.`,
+		/** A field the server can't read or won't take (→ `server/form.ts`). */
+		unreadable: 'That can’t be saved like this. Check it and try again.',
+		numberBetween: (min: number, max: number, whole: boolean) =>
+			`Enter a ${whole ? 'whole ' : ''}number from ${min} to ${max}.`,
+		dateBetween: (from: string, to: string) => `Pick a date from ${from} to ${to}.`,
+		/** One sentence for every table in `server/limits.ts` (→ DECISIONS #385). */
+		limitReached: (max: number) => `You’ve reached the limit of ${max}. Nothing was saved.`,
 
 		/** The API guards (→ `server/guards.ts`) and the uploads endpoint. */
 		notSignedIn: 'Not signed in',
 		notInHousehold: 'Not in a household',
 		notFound: 'Not found',
-		bodyTooLarge: 'Body too large',
+		bodyTooLarge: 'That is too large to send.',
+		/** Too many large uploads from everybody together (→ `server/request-body.ts`). */
+		busy: 'A lot is being uploaded right now. Try again in a moment.',
 		expectedJson: 'Expected JSON',
 		/** The live stream's two protocol refusals (→ `api/live/+server.ts`). */
 		noTopic: 'Name at least one topic',
 		unknownTopic: (topics: string) => `Unknown topic: ${topics}`,
-		endpointMustBeHttps: 'Endpoint must be https',
 
 		/** The FK cascaded out from under the request (→ `(app)/+layout.server.ts`). */
 		householdMissing: 'Your household record is missing. Please contact support.',
@@ -3368,7 +3409,6 @@ export const en = {
 
 		recipes: {
 			name: 'Give the recipe a name.',
-			nameTooLong: (max: number) => `Keep the name under ${max} characters.`,
 			sourceUrl: 'That link does not look right. Paste the whole address, starting with https://',
 			gone: 'That recipe is gone.',
 			gonePickAnother: 'That recipe is gone. Pick another, or name what you’re cooking.',
@@ -3394,7 +3434,6 @@ export const en = {
 		/** `HouseholdError`, keyed by its own codes (→ `services/household.ts`). */
 		household: {
 			'color-taken': 'A housemate already has that colour.',
-			'household-full': 'This household is full.',
 			'not-owner': 'Only the owner can do that.',
 			'not-member': 'You’re not a member of this household any more.',
 			'transfer-first': 'Make someone else the owner first. A household needs one.',
@@ -3540,8 +3579,8 @@ export const en = {
 		adminNote: 'Admin mode: every raccoon is shown, met or not. Your count stays your own.',
 		/** An unmet card's footer in admin mode, where "First met" would go. */
 		revealed: 'Not met yet · shown in admin mode',
-		previous: 'Previous raccoon',
-		next: 'Next raccoon',
+		previous: (number: string) => `Previous raccoon ${number}`,
+		next: (number: string) => `Next raccoon ${number}`,
 		close: 'Close',
 		/** Home's album card, while raccoons wait to be looked at. */
 		home: {
@@ -3881,11 +3920,15 @@ export const en = {
 export type Messages = typeof en;
 
 /**
- * The service worker's own page, for a screen with no copy (→ SPEC §8). Beside
+ * What the service worker says by itself (→ SPEC §8). Beside
  * the catalog rather than in it: the worker takes these words alone, and the
  * rest stays out of its file.
  */
-export const offlinePage = {
+export const workerCopy = {
+	/** On the notification for a push that arrives unreadable. */
+	push: 'Something at home needs you.',
+	/** The page for a screen the phone has no copy of. */
+	pageTitle: 'Offline · Haushaltsheld',
 	title: 'You’re offline',
 	copy: 'This screen isn’t saved on your phone. It’ll be right here when you’re back.',
 	retry: 'Try again',

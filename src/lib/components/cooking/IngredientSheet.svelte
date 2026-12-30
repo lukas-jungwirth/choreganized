@@ -23,6 +23,7 @@
 <script lang="ts">
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import MoveRow from '$lib/components/ui/MoveRow.svelte';
 	import { messages } from '$lib/i18n';
 	import { countingForm, parseQuantity, clampAmount } from '$lib/utils/amounts';
 	import { formatQuantityValue } from '$lib/utils/ingredients';
@@ -49,6 +50,10 @@
 		/** A unit word the household just added in the panel. */
 		onadded: (word: string) => void;
 		onclose: () => void;
+		/** Where the row stands in its part; without it there is nothing to sort. */
+		place?: { at: number; count: number };
+		/** One place up or down, at once. Another part is the Part row's. */
+		onmove?: (delta: -1 | 1) => void;
 		/** A row not in the recipe yet: added on "Add", dropped on close. */
 		fresh?: boolean;
 	};
@@ -62,6 +67,8 @@
 		onremove,
 		onadded,
 		onclose,
+		place,
+		onmove,
 		fresh = false
 	}: Props = $props();
 
@@ -80,10 +87,6 @@
 	/** A letter was typed into the number field and refused: say what it takes. */
 	let refused = $state(false);
 	let choosing = $state(false);
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 
 	/** What the number field holds, read; null for empty or unreadable. */
 	const quantity = $derived.by(() => {
@@ -141,11 +144,14 @@
 <!-- A new row reads "Ingredient · New ingredient" until it has a name, then "New ingredient · Mehl". -->
 <BottomSheet
 	bind:open
+	{onclose}
 	eyebrow={fresh && name.trim() ? t.newEyebrow : t.eyebrow}
 	title={name.trim() || (fresh ? t.newEyebrow : ingredient.name || t.eyebrow)}
 >
 	<div class="field">
-		<label class="label" for="{uid}-name">{t.name} <span class="hint">· {t.nameHint}</span></label>
+		<label class="micro-label label" for="{uid}-name"
+			>{t.name} <span class="hint">· {t.nameHint}</span></label
+		>
 		<input
 			id="{uid}-name"
 			class="input"
@@ -158,7 +164,7 @@
 	</div>
 
 	<div class="field">
-		<span class="label" id="{uid}-amount">{t.amount}</span>
+		<span class="micro-label label" id="{uid}-amount">{t.amount}</span>
 		<div class="amount" role="group" aria-labelledby="{uid}-amount">
 			<input
 				class="input number"
@@ -189,7 +195,9 @@
 	</div>
 
 	<div class="field">
-		<label class="label" for="{uid}-note">{t.note} <span class="hint">· {t.noteHint}</span></label>
+		<label class="micro-label label" for="{uid}-note"
+			>{t.note} <span class="hint">· {t.noteHint}</span></label
+		>
 		<input
 			id="{uid}-note"
 			class="input"
@@ -202,7 +210,7 @@
 
 	{#if parts.length}
 		<div class="field">
-			<span class="label" id="{uid}-part">{t.part}</span>
+			<span class="micro-label label" id="{uid}-part">{t.part}</span>
 			<div class="parts" role="group" aria-labelledby="{uid}-part">
 				{#each parts as one (one)}
 					<button
@@ -227,6 +235,11 @@
 		<Button type="button" onclick={save} disabled={!name.trim() || unreadable}
 			>{fresh ? t.add : t.done}</Button
 		>
+		{#if onmove && place && place.count > 1}
+			<div class="sort">
+				<MoveRow name={ingredient.name || t.eyebrow} at={place.at} count={place.count} {onmove} />
+			</div>
+		{/if}
 		{#if onremove}
 			<button type="button" class="remove" onclick={remove}>{t.remove}</button>
 		{/if}
@@ -259,11 +272,6 @@
 
 	.label {
 		margin: 0 2px 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	/* "· what goes on the list": the label's own explanation, not shouted. */
@@ -359,6 +367,10 @@
 
 	.foot {
 		margin-top: 22px;
+	}
+
+	.sort {
+		margin-top: 14px;
 	}
 
 	.remove {

@@ -109,6 +109,18 @@ describe('email code sign-in', () => {
 		assert.equal(await errorCodeOf(signInWith(email, code)), 'TOO_MANY_ATTEMPTS');
 	});
 
+	it('counts three wrong tries also when they all come at once', async () => {
+		const email = freshEmail();
+		const code = await requestCode(email);
+		const wrong = code === '000000' ? '111111' : '000000';
+
+		const answers = await Promise.all(
+			Array.from({ length: 40 }, () => errorCodeOf(signInWith(email, wrong)))
+		);
+		assert.ok(answers.filter((one) => one === 'INVALID_OTP').length <= 3);
+		assert.equal(await errorCodeOf(signInWith(email, code)), 'TOO_MANY_ATTEMPTS');
+	});
+
 	it('refuses an expired code', async () => {
 		const email = freshEmail();
 		const code = await requestCode(email);

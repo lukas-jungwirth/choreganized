@@ -60,12 +60,11 @@
 	/** What happens once the sheet is shut: the parent opens the next one only then. */
 	let then: (() => void) | null = null;
 
-	$effect(() => {
-		if (open) return;
+	function closed() {
 		// The next sheet first, while this step is still the one the parent names.
 		then?.();
 		onclose();
-	});
+	}
 
 	function finish(after?: () => void) {
 		if (text.trim()) onsave(text);
@@ -74,38 +73,26 @@
 	}
 </script>
 
-<BottomSheet bind:open eyebrow={t.stepSheet(number)} title={t.stepText}>
+<BottomSheet bind:open onclose={closed} eyebrow={t.stepSheet(number)} title={t.stepText}>
 	<label class="sr-only" for="{uid}-text">{t.stepText}</label>
 	<textarea id="{uid}-text" bind:value={text} rows="5" maxlength={STEP_TEXT_MAX}></textarea>
 
 	<div class="rows">
-		<button
-			type="button"
-			class="row"
-			aria-label={row.ingredientsLabel(number)}
-			aria-describedby="{uid}-uses"
-			onclick={() => finish(() => onlinks(text))}
-		>
-			<span class="key">{row.ingredients}</span>
+		<button type="button" class="row" onclick={() => finish(() => onlinks(text))}>
+			<span class="key">{row.ingredients}<span class="sr-only"> {row.forStep(number)}</span></span>
 			{#if linked.length}
-				<span class="value" id="{uid}-uses">{linked.join(', ')}</span>
+				<span class="value">{linked.join(', ')}</span>
 			{:else}
-				<span class="value none" id="{uid}-uses">{row.ingredientsNone}</span>
+				<span class="value none">{row.ingredientsNone}</span>
 			{/if}
 			<ChevronRight size={16} strokeWidth={2} class="go" aria-hidden="true" />
 		</button>
-		<button
-			type="button"
-			class="row"
-			aria-label={row.timerLabel(number)}
-			aria-describedby="{uid}-timer"
-			onclick={() => finish(() => ontimer(text))}
-		>
-			<span class="key">{row.timer}</span>
+		<button type="button" class="row" onclick={() => finish(() => ontimer(text))}>
+			<span class="key">{row.timer}<span class="sr-only"> {row.forStep(number)}</span></span>
 			{#if timer}
-				<span class="value" id="{uid}-timer">{timer}</span>
+				<span class="value">{timer}</span>
 			{:else}
-				<span class="value none" id="{uid}-timer">{row.timerAdd}</span>
+				<span class="value none">{row.timerAdd}</span>
 			{/if}
 			<ChevronRight size={16} strokeWidth={2} class="go" aria-hidden="true" />
 		</button>
@@ -184,7 +171,7 @@
 	}
 
 	.row :global(.go) {
-		color: var(--text-5);
+		color: var(--icon-soft);
 	}
 
 	.foot {
@@ -200,14 +187,5 @@
 		font-weight: 600;
 		color: var(--danger);
 		text-align: center;
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 </style>

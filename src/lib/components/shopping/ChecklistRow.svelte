@@ -68,7 +68,7 @@
 				/>
 			</svg>
 			<span aria-hidden="true">{m.shopping.lists.ticked(done, total)}</span>
-			<span class="hidden-label">{m.shopping.lists.doneOf(done, total)}</span>
+			<span class="sr-only">{m.shopping.lists.doneOf(done, total)}</span>
 		</OpenPill>
 	</a>
 {/key}
@@ -169,16 +169,6 @@
 	/* Complete: the ring closes in sage, as the pill's text turns sage. */
 	.ring.all .fill {
 		stroke: var(--sage);
-	}
-
-	/* Read out as "5 of 12 done"; the eye has "5/12". */
-	.hidden-label {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

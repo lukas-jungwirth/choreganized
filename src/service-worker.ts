@@ -18,8 +18,8 @@
  */
 import { base, build, files, version } from '$service-worker';
 import { DEFAULT_LOCALE, HTML_LANG, negotiateLocale } from '$lib/i18n/locale';
-import { offlinePage as de } from '$lib/i18n/messages/de';
-import { offlinePage as en } from '$lib/i18n/messages/en';
+import { workerCopy as de } from '$lib/i18n/messages/de';
+import { workerCopy as en } from '$lib/i18n/messages/en';
 import { CHROME, chromeLightDark } from '$lib/theme';
 import {
 	ASSETS,
@@ -41,6 +41,12 @@ const CACHE = `${ASSETS}${version}`;
 
 /** On a stored copy: when it was made. */
 const SAVED_AT = 'x-saved-at';
+
+/**
+ * On a stored copy: the content security policy it was sent with. It names the nonce
+ * inside that very document, so the two are kept together (→ vite.config.ts).
+ */
+const POLICY = 'content-security-policy';
 
 /** How long a screen with a copy waits for the server before the copy steps in. */
 const PATIENCE_MS = 3000;
@@ -94,10 +100,14 @@ type PushPayload = {
 	timerId?: string;
 };
 
+/** The device's language: the app's own setting is in a cookie a worker can't read. */
+const LOCALE = negotiateLocale(sw.navigator.languages.join(',')) ?? DEFAULT_LOCALE;
+const m = { en, de }[LOCALE];
+
 /** A push that arrives unreadable still has to show *something* — see `toPayload`. */
 const FALLBACK_PAYLOAD: PushPayload = {
 	title: 'Haushaltsheld',
-	body: 'Something at home needs you.',
+	body: m.push,
 	tag: 'haushaltsheld',
 	url: `${base}/home`
 };
@@ -240,17 +250,15 @@ function inTime(answer: Promise<Response>): Promise<Response> {
  * is the device's for the same reason.
  */
 function offlineNotice(copies: boolean): Response {
-	const locale = negotiateLocale(sw.navigator.languages.join(',')) ?? DEFAULT_LOCALE;
-	const m = { en, de }[locale];
 	const html = `<!doctype html>
-<html lang="${HTML_LANG[locale]}">
+<html lang="${HTML_LANG[LOCALE]}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="text-scale" content="scale">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="${CHROME.bg[0]}">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="${CHROME.bg[1]}">
-<title>Offline · Haushaltsheld</title>
+<title>${m.pageTitle}</title>
 <style>
 	:root { color-scheme: light dark }
 	html { height: 100% }
@@ -328,9 +336,13 @@ async function withAge(copy: Response): Promise<Response> {
 		/<html\b/,
 		`<html ${SAVED_AT_ATTRIBUTE}="${savedAt(copy)}"`
 	);
-	return new Response(html, {
-		headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }
-	});
+	return new Response(html, { headers: { ...pageHeaders(copy), 'cache-control': 'no-store' } });
+}
+
+/** What a copy keeps of the answer it was made from. */
+function pageHeaders(from: Response): Record<string, string> {
+	const policy = from.headers.get(POLICY);
+	return { 'content-type': 'text/html; charset=utf-8', ...(policy && { [POLICY]: policy }) };
 }
 
 /** One request at a time, so two screens in quick succession don't fetch the tabs twice. */
@@ -431,7 +443,7 @@ async function save(key: string): Promise<boolean> {
 	await cache.put(
 		key,
 		new Response(html, {
-			headers: { 'content-type': 'text/html; charset=utf-8', [SAVED_AT]: String(Date.now()) }
+			headers: { ...pageHeaders(response), [SAVED_AT]: String(Date.now()) }
 		})
 	);
 	await trim(cache);

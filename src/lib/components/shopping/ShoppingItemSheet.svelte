@@ -8,15 +8,15 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import SuggestionList from '$lib/components/shopping/SuggestionList.svelte';
+	import SuggestField from '$lib/components/shopping/SuggestField.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import MoveRow from '$lib/components/ui/MoveRow.svelte';
 	import Chip from '$lib/components/ui/Chip.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import Stepper from '$lib/components/ui/Stepper.svelte';
-	import TextField from '$lib/components/ui/TextField.svelte';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
-	import { itemSuggest } from '$lib/item-suggest.svelte';
 	import type { ShoppingListItem } from '$lib/server/services/shopping';
 	import {
 		DEFAULT_UNIT,
@@ -45,6 +45,10 @@
 		 * have nothing to do with what's typed up there.
 		 */
 		onadded?: () => void;
+		/** Where the item stands on its list; none for a new one or a bought one. */
+		place?: { at: number; count: number } | null;
+		/** One place up or down, at once: it doesn't wait for Save. */
+		onmove?: (delta: -1 | 1) => void;
 		onclose: () => void;
 	};
 
@@ -55,6 +59,8 @@
 		stores,
 		defaultStoreId,
 		onadded,
+		place = null,
+		onmove,
 		onclose
 	}: Props = $props();
 
@@ -76,34 +82,19 @@
 	const quantityMax = untrack(() => Math.max(QUANTITY_MAX, Math.ceil(item?.quantity ?? 0)));
 	let unit = $state(untrack(() => item?.unit ?? DEFAULT_UNIT));
 	let storeId = $state(untrack(() => (item ? item.storeId : defaultStoreId)));
-	let submitting = $state(false);
-	/**
-	 * This form's own rejection, not `$page.form`. The page-wide one belongs to
-	 * whichever form posted last — reading it here would paint "Give the item a
-	 * name." onto a perfectly good item just because the quick field was rejected
-	 * a minute ago.
-	 */
-	let error = $state<string | undefined>();
-
-	// Closing is the sheet's own business (scrim, Escape, the X) — the page just
-	// hears about it and unmounts us.
-	$effect(() => {
-		if (!open) onclose();
+	const submit = sheetSubmit({
+		said: (action) =>
+			action.search.endsWith('delete')
+				? m.said.deleted(name.trim())
+				: item
+					? m.said.saved
+					: m.said.added(name.trim()),
+		onsuccess: () => {
+			// Adding is the only path that consumed the quick field's text.
+			if (!item) onadded?.();
+			open = false;
+		}
 	});
-
-	/**
-	 * The same completions the quick field offers, with one difference: here a
-	 * pick fills the field and stops. This sheet exists to say *how much* and
-	 * *which shop*, so it would be rude to submit the moment the name is right.
-	 */
-	const suggest = itemSuggest(
-		() => name,
-		() => suggestions
-	);
-
-	function take(picked: string) {
-		name = suggest.pick(picked);
-	}
 
 	/** Plan 07 can put "tbsp" on an item; opening this sheet mustn't rewrite it. */
 	const unitOptions = $derived(
@@ -115,11 +106,8 @@
 		}))
 	);
 
-	// One id per component instance is all Svelte hands out, so the two things
-	// in here that need one derive theirs from it.
 	const uid = $props.id();
 	const storeLabelId = `${uid}-store`;
-	const listId = `${uid}-suggestions`;
 
 	const storeName = $derived(stores.find((store) => store.id === storeId)?.name);
 	const cta = $derived(
@@ -131,64 +119,23 @@
 	);
 </script>
 
-<BottomSheet bind:open title={item ? m.shopping.sheet.edit : m.shopping.sheet.add}>
-	<form
-		method="POST"
-		action={item ? '?/update' : '?/add'}
-		use:enhance={() => {
-			submitting = true;
-			error = undefined;
-			return async ({ result, update }) => {
-				await update({ reset: false });
-				submitting = false;
-				// A rejected name keeps the sheet (and the typing) on screen.
-				if (result.type === 'failure') {
-					error = typeof result.data?.error === 'string' ? result.data.error : undefined;
-					return;
-				}
-				if (result.type !== 'success') return;
-				// Adding is the only path that consumed the quick field's text.
-				if (!item) onadded?.();
-				open = false;
-			};
-		}}
-	>
+<BottomSheet bind:open {onclose} title={item ? m.shopping.sheet.edit : m.shopping.sheet.add}>
+	<form method="POST" action={item ? '?/update' : '?/add'} use:enhance={submit.enhance}>
 		{#if item}<input type="hidden" name="id" value={item.id} />{/if}
 
-		<!-- Relative, so the list floats under the field rather than shoving the
-			 quantity, the store chips and the CTA down the sheet as you type. -->
-		<div class="named">
-			<TextField
-				label={m.shopping.sheet.name}
-				name="name"
-				bind:value={name}
-				{error}
-				placeholder={m.shopping.sheet.namePlaceholder}
-				maxlength={ITEM_NAME_MAX}
-				autocomplete="off"
-				role="combobox"
-				aria-expanded={suggest.open}
-				aria-controls={suggest.open ? listId : undefined}
-				aria-autocomplete="list"
-				aria-activedescendant={suggest.active >= 0 ? `${listId}-${suggest.active}` : undefined}
-				onfocus={() => (suggest.focused = true)}
-				onblur={() => (suggest.focused = false)}
-				onkeydown={(event) => {
-					const picked = suggest.keydown(event);
-					if (picked) take(picked);
-				}}
-				required
-			/>
-
-			{#if suggest.open}
-				<SuggestionList
-					id={listId}
-					matches={suggest.matches}
-					active={suggest.active}
-					onpick={take}
-				/>
-			{/if}
-		</div>
+		<!-- The quick field's completions, but a pick fills the field and stops: this
+			 sheet exists to say how much and which shop, so it would be rude to
+			 submit the moment the name is right. -->
+		<SuggestField
+			label={m.shopping.sheet.name}
+			name="name"
+			bind:value={name}
+			pool={suggestions}
+			error={submit.error}
+			placeholder={m.shopping.sheet.namePlaceholder}
+			maxlength={ITEM_NAME_MAX}
+			required
+		/>
 
 		<!-- Who put it on the list: the rows don't say any more (→ DECISIONS #265).
 			 Nothing when that member has left the household. -->
@@ -217,7 +164,7 @@
 			</div>
 		</div>
 
-		<p class="label" id={storeLabelId}>{m.shopping.sheet.store}</p>
+		<p class="micro-label label" id={storeLabelId}>{m.shopping.sheet.store}</p>
 		<div class="chips" role="group" aria-labelledby={storeLabelId}>
 			{#each stores as store (store.id)}
 				<Chip selected={storeId === store.id} onclick={() => (storeId = store.id)}>
@@ -230,7 +177,13 @@
 		</div>
 		<input type="hidden" name="storeId" value={storeId ?? ''} />
 
-		<Button type="submit" disabled={submitting || !name.trim()}>{cta}</Button>
+		<Button type="submit" disabled={submit.busy || !name.trim()}>{cta}</Button>
+
+		{#if item && onmove && place && place.count > 1}
+			<div class="sort">
+				<MoveRow name={item.name} at={place.at} count={place.count} {onmove} />
+			</div>
+		{/if}
 
 		{#if item}
 			<div class="danger">
@@ -239,7 +192,7 @@
 					class="delete"
 					formaction="?/delete"
 					formnovalidate
-					disabled={submitting}
+					disabled={submit.busy}
 				>
 					<Trash2 size={19} strokeWidth={1.8} />
 					<span>{m.shopping.sheet.delete}</span>
@@ -250,10 +203,6 @@
 </BottomSheet>
 
 <style>
-	.named {
-		position: relative;
-	}
-
 	.added {
 		margin: 8px 4px 0;
 		font-size: var(--fs-15);
@@ -279,11 +228,6 @@
 
 	.label {
 		margin: 0 0 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.chips {
@@ -291,6 +235,10 @@
 		flex-wrap: wrap;
 		gap: 8px;
 		margin-bottom: 24px;
+	}
+
+	.sort {
+		margin-top: 14px;
 	}
 
 	/* The destructive row [7c]: its own sunken block, well below the CTA. */

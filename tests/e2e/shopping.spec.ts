@@ -4,7 +4,7 @@
  * folded, an add field that knows which list a thing goes to, and a list you
  * can open by itself.
  */
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Page, type Route } from './test';
 import { SEED, storageStateFor } from './accounts';
 import { at, carry } from './drag';
 
@@ -28,7 +28,7 @@ test('add an item, tick it off, undo, tick again', async ({ page }) => {
 	await expect(page.getByText(name)).toBeVisible();
 
 	await page.getByRole('button', { name: `Check off ${name}` }).click();
-	const undo = page.getByRole('status').getByRole('button', { name: 'Undo' });
+	const undo = page.getByRole('button', { name: 'Undo' });
 	await expect(undo).toBeVisible();
 	await undo.click();
 	await expect(page.getByRole('button', { name: `Check off ${name}` })).toBeVisible();
@@ -170,7 +170,7 @@ test('a row says nothing about who added it; its edit sheet does', async ({ page
 	await expect(row.getByRole('button', { name: 'Check off Baby spinach' })).toBeVisible();
 	await expect(row.locator('.avatar')).toHaveCount(0);
 
-	await row.getByRole('button', { name: 'Edit Baby spinach' }).click();
+	await row.getByRole('button', { name: /^Baby spinach.*Edit$/ }).click();
 	const sheet = page.getByRole('dialog', { name: 'Edit item' });
 	await expect(sheet.getByText(`Added by ${SEED.housemate}`)).toBeVisible();
 });
@@ -223,8 +223,8 @@ test('a new checklist opens, ticks stay in place, Start over and its undo', asyn
 	const sheet = page.getByRole('dialog', { name: 'New list' });
 	const name = fresh('Camping');
 	await sheet.getByLabel('Name').fill(name);
-	await sheet.getByRole('tab', { name: 'Checklist' }).click();
-	await sheet.getByRole('radio', { name: 'Tent' }).click();
+	await sheet.getByRole('button', { name: 'Checklist' }).click();
+	await sheet.getByRole('button', { name: 'Tent' }).click();
 	await sheet.getByRole('button', { name: 'Create list' }).click();
 
 	// It opens, ready to fill.
@@ -241,21 +241,19 @@ test('a new checklist opens, ticks stay in place, Start over and its undo', asyn
 	await page.getByRole('button', { name: 'Check off Tent pegs' }).click();
 	await page.getByRole('button', { name: 'Check off Headlamp' }).click();
 	await expect(page.getByText('2 of 3 done')).toBeVisible();
-	await expect(page.getByRole('status')).toBeHidden();
+	await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden();
 	await expect(page.getByRole('listitem')).toHaveText([/Tent pegs/, /Sleeping bags/, /Headlamp/]);
 	await expect(page.getByRole('button', { name: /\d+ bought/ })).toBeHidden();
 	// Who ticked it is an avatar for the eye and a name for a screen reader.
-	await expect(
-		page.getByRole('button', { name: /^Edit Tent pegs, ticked by Lukas/ })
-	).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Edit Sleeping bags', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Tent pegs ticked by Lukas/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Sleeping bags Edit', exact: true })).toBeVisible();
 
-	await page.getByRole('button', { name: 'Start over' }).click();
+	await page.getByRole('button', { name: 'Start over' }).press('Enter');
 	await expect(page.getByText('0 of 3 done')).toBeVisible();
 	// Start over leaves the screen with the press; focus goes to the first row, not nowhere.
 	await expect(page.getByRole('button', { name: 'Check off Tent pegs' })).toBeFocused();
-	const undo = page.getByRole('status').getByRole('button', { name: 'Undo' });
-	await expect(page.getByRole('status')).toContainText(`${name} started over`);
+	const undo = page.getByRole('button', { name: 'Undo' });
+	await expect(page.getByTestId('said')).toContainText(`${name} started over`);
 	await undo.click();
 	await expect(page.getByText('2 of 3 done')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Put Tent pegs back on the list' })).toBeVisible();
@@ -280,7 +278,7 @@ test('a checklist changes kind both ways, and the confirm says what moves', asyn
 	await page.getByRole('button', { name: 'New list' }).last().click();
 	const name = fresh('Errands');
 	await page.getByRole('dialog', { name: 'New list' }).getByLabel('Name').fill(name);
-	await page.getByRole('tab', { name: 'Checklist' }).click();
+	await page.getByRole('button', { name: 'Checklist' }).click();
 	await page.getByRole('button', { name: 'Create list' }).click();
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 
@@ -295,7 +293,7 @@ test('a checklist changes kind both ways, and the confirm says what moves', asyn
 
 	// Checklist → shopping list: the ticked row goes under "1 bought".
 	await page.getByRole('button', { name: `Edit ${name}` }).click();
-	await page.getByRole('tab', { name: 'Shopping list' }).click();
+	await page.getByRole('button', { name: 'Shopping list' }).click();
 	const confirm = page.getByRole('dialog', { name: `Make ${name} a shopping list?` });
 	// Enter in the name field (a phone keyboard's "Go") asks as the button does.
 	await page.getByRole('dialog', { name: 'Edit list' }).getByLabel('Name').press('Enter');
@@ -310,7 +308,7 @@ test('a checklist changes kind both ways, and the confirm says what moves', asyn
 
 	// And back: the bought row stays ticked, in place.
 	await page.getByRole('button', { name: `Edit ${name}` }).click();
-	await page.getByRole('tab', { name: 'Checklist' }).click();
+	await page.getByRole('button', { name: 'Checklist' }).click();
 	await page.getByRole('button', { name: 'Save changes' }).click();
 	const back = page.getByRole('dialog', { name: `Make ${name} a checklist?` });
 	await expect(back).toContainText('stays ticked until you start the list over');
@@ -324,7 +322,7 @@ test('a checklist changes kind both ways, and the confirm says what moves', asyn
 /** Manage lists → tap the list → Delete list, after a confirm that says what goes with it. */
 async function deleteList(page: Page, name: string, says: string) {
 	await page.goto('/shopping/stores');
-	await page.getByRole('button', { name: `Edit ${name}` }).click();
+	await page.getByRole('button', { name: new RegExp(`^${name}.*Edit$`) }).click();
 	await page
 		.getByRole('dialog', { name: 'Edit list' })
 		.getByRole('button', { name: 'Delete list' })
@@ -332,7 +330,7 @@ async function deleteList(page: Page, name: string, says: string) {
 	const confirm = page.getByRole('dialog', { name: 'Delete list' });
 	await expect(confirm).toContainText(says);
 	await confirm.getByRole('button', { name: 'Delete list' }).click();
-	await expect(page.getByRole('button', { name: `Edit ${name}` })).toBeHidden();
+	await expect(page.getByRole('button', { name: new RegExp(`^${name}.*Edit$`) })).toBeHidden();
 }
 
 /* ── The amount anywhere in the line (plan 37) ───────────────────────────── */
@@ -486,7 +484,7 @@ test('"Keep here" keeps a known name on the list the field was on, and it is rem
 	// Typed again, the field moves to the drugstore and says so.
 	await field.fill(name);
 	await expect(page.getByText(`Goes on ${DRUGSTORE}, like last time.`)).toBeVisible();
-	await page.getByRole('button', { name: `Keep on ${GROCERY}` }).click();
+	await page.getByRole('button', { name: `Keep here, on ${GROCERY}` }).click();
 	await expect(page.getByText('like last time')).toBeHidden();
 	await expect(page.getByPlaceholder(`Add to ${GROCERY}…`)).toBeFocused();
 	await page.getByPlaceholder(`Add to ${GROCERY}…`).press('Enter');
@@ -507,17 +505,17 @@ test('Manage lists: tap a list, change its name and icon, and both show', async 
 	const name = fresh('Garden');
 	await page.getByRole('dialog', { name: 'New list' }).getByLabel('Name').fill(name);
 	await page.getByRole('button', { name: 'Create list' }).click();
-	const row = page.getByRole('button', { name: `Edit ${name}` });
+	const row = page.getByRole('button', { name: new RegExp(`^${name}.*Edit$`) });
 	await expect(row).toBeVisible();
 
 	await row.click();
 	const sheet = page.getByRole('dialog', { name: 'Edit list' });
 	const renamed = fresh('Garden centre');
 	await sheet.getByLabel('Name').fill(renamed);
-	await sheet.getByRole('radio', { name: 'Tent' }).click();
+	await sheet.getByRole('button', { name: 'Tent' }).click();
 	await sheet.getByRole('button', { name: 'Save changes' }).click();
 	await expect(sheet).toBeHidden();
-	const edited = page.getByRole('button', { name: `Edit ${renamed}` });
+	const edited = page.getByRole('button', { name: new RegExp(`^${renamed}.*Edit$`) });
 	await expect(edited).toBeVisible();
 	// Focus is back on the row the sheet came from.
 	await expect(edited).toBeFocused();
@@ -562,7 +560,7 @@ test('delete from an opened list goes back to the overview', async ({ page }) =>
 	await expect(card(page, 'Other').getByText(item)).toBeVisible();
 	// Tidy up: the item goes, so "Other" looks as the seed left it.
 	await card(page, 'Other')
-		.getByRole('button', { name: `Edit ${item}` })
+		.getByRole('button', { name: new RegExp(`^${item}.*Edit$`) })
 		.click();
 	await page
 		.getByRole('dialog', { name: 'Edit item' })
@@ -605,7 +603,7 @@ test('a checklist row ticked and unticked before the first answer stays unticked
 	await page.getByRole('button', { name: 'New list' }).last().click();
 	const list = fresh('Day trip');
 	await page.getByRole('dialog', { name: 'New list' }).getByLabel('Name').fill(list);
-	await page.getByRole('tab', { name: 'Checklist' }).click();
+	await page.getByRole('button', { name: 'Checklist' }).click();
 	await page.getByRole('button', { name: 'Create list' }).click();
 	const name = 'Charger';
 	const field = page.getByPlaceholder(`Add to ${list}…`);
@@ -641,7 +639,7 @@ test('a row ticked again before Start over answers stays ticked', async ({ page 
 	await page.getByRole('button', { name: 'New list' }).last().click();
 	const name = fresh('Bike trip');
 	await page.getByRole('dialog', { name: 'New list' }).getByLabel('Name').fill(name);
-	await page.getByRole('tab', { name: 'Checklist' }).click();
+	await page.getByRole('button', { name: 'Checklist' }).click();
 	await page.getByRole('button', { name: 'Create list' }).click();
 	const field = page.getByPlaceholder(`Add to ${name}…`);
 	await field.fill('Pump');

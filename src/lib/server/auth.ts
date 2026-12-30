@@ -16,6 +16,7 @@ import { building } from '$app/environment';
 import { getRequestEvent } from '$app/server';
 import { env } from '$env/dynamic/private';
 import { DEFAULT_LOCALE, type Locale } from '$lib/i18n';
+import { CLIENT_ADDRESS_HEADER } from './client-address';
 import { db } from './db';
 import { account, session, user, verification } from './db/schema';
 import { e2eMode } from './e2e-mode';
@@ -60,6 +61,10 @@ const failedSends = new WeakSet<object>();
 const MAIL_SEND_FAILED = 'MAIL_SEND_FAILED';
 
 const SEND_CODE_PATH = '/email-otp/send-verification-otp';
+const USE_CODE_PATH = '/sign-in/email-otp';
+
+/** Guesses per code. */
+const CODE_TRIES = 3;
 
 /**
  * One code a minute and five an hour per address (→ `send-limit.ts`,
@@ -93,6 +98,9 @@ export const auth = betterAuth({
 	// journey would 429 and report it as bad credentials. Off in E2E mode only;
 	// `undefined` leaves the production default untouched.
 	rateLimit: e2eMode() ? { enabled: false } : undefined,
+	// The address the rest of the app goes by, not a header a client can write
+	// (→ `client-address.ts`). An IPv6 one counts by its /64 here too.
+	advanced: { ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS_HEADER] } },
 	socialProviders: {
 		google: {
 			clientId: requireEnv('GOOGLE_CLIENT_ID'),
@@ -101,9 +109,16 @@ export const auth = betterAuth({
 	},
 	hooks: {
 		before: createAuthMiddleware(async (ctx) => {
-			if (ctx.path !== SEND_CODE_PATH) return;
+			if (ctx.path !== SEND_CODE_PATH && ctx.path !== USE_CODE_PATH) return;
 			const email = (ctx.body as { email?: unknown } | undefined)?.email;
 			if (typeof email !== 'string') return; // the plugin's own validation answers
+			if (ctx.path === USE_CODE_PATH) {
+				if (limiter().mayTry(email, CODE_TRIES)) return;
+				throw new APIError('FORBIDDEN', {
+					code: 'TOO_MANY_ATTEMPTS',
+					message: 'Too many attempts'
+				});
+			}
 			const check = limiter().check(email);
 			if (!check.ok) {
 				// The same answer whether or not the address has an account.
@@ -141,7 +156,7 @@ export const auth = betterAuth({
 		emailOTP({
 			otpLength: 6,
 			expiresIn: SIGN_IN_CODE_MINUTES * 60,
-			allowedAttempts: 3,
+			allowedAttempts: CODE_TRIES,
 			storeOTP: 'hashed',
 			async sendVerificationOTP({ email, otp, type }, ctx) {
 				// Only sign-in exists: no passwords to reset, and no address

@@ -12,6 +12,7 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import { DISPLAY_NAME_MAX } from '$lib/utils/household';
 
@@ -28,36 +29,25 @@
 
 	let open = $state(true);
 	let name = $state('');
-	let submitting = $state(false);
-	let error = $state<string | undefined>();
-
-	$effect(() => {
-		if (!open) onclose();
+	// The page has reloaded by now, so the guest is among the people the opener
+	// ticks them into.
+	const submit = sheetSubmit({
+		said: () => m.said.added(name.trim()),
+		onsuccess: ({ guestId }) => {
+			if (typeof guestId !== 'string') return;
+			onadded?.(guestId);
+			open = false;
+		}
 	});
 </script>
 
-<BottomSheet bind:open title={m.expenses.guests.addTitle} subtitle={m.expenses.guests.addSubtitle}>
-	<form
-		method="POST"
-		action="?/addGuest"
-		use:enhance={() => {
-			submitting = true;
-			error = undefined;
-			return async ({ result, update }) => {
-				// Reload first, so the guest is in the people the opener ticks them into.
-				await update({ reset: false });
-				submitting = false;
-				if (result.type === 'failure') {
-					error = typeof result.data?.error === 'string' ? result.data.error : undefined;
-					return;
-				}
-				if (result.type === 'success' && typeof result.data?.guestId === 'string') {
-					onadded?.(result.data.guestId);
-					open = false;
-				}
-			};
-		}}
-	>
+<BottomSheet
+	bind:open
+	{onclose}
+	title={m.expenses.guests.addTitle}
+	subtitle={m.expenses.guests.addSubtitle}
+>
+	<form method="POST" action="?/addGuest" use:enhance={submit.enhance}>
 		<!-- The sheet opens to type the name: the focus is the point. -->
 		<!-- svelte-ignore a11y_autofocus -->
 		<TextField
@@ -69,10 +59,10 @@
 			autocapitalize="words"
 			autofocus
 			required
-			{error}
+			error={submit.error}
 		/>
 		<p class="caption">{m.expenses.guests.addCaption}</p>
-		<Button type="submit" disabled={!name.trim() || submitting}>
+		<Button type="submit" disabled={!name.trim() || submit.busy}>
 			{m.expenses.guests.addNamed(name.trim())}
 		</Button>
 	</form>

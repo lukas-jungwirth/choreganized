@@ -38,13 +38,9 @@
 	let open = $state(true);
 	/** Held from the tap until the reload paints, so the sheet can't be tapped twice. */
 	let switching = $state(false);
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 </script>
 
-<BottomSheet bind:open title={m.settings.language.title} eyebrow={m.settings.account}>
+<BottomSheet bind:open {onclose} title={m.settings.language.title} eyebrow={m.settings.account}>
 	<!-- One form, one submit button per option: the value travels on the button,
 		 so a row *is* the choice rather than a radio you then have to confirm. -->
 	<form
@@ -82,6 +78,7 @@
 					name="locale"
 					value={option}
 					label={LOCALE_NAMES[option]}
+					lang={option}
 					selected={chosen === option}
 					disabled={switching}
 				/>

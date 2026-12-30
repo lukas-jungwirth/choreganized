@@ -2,7 +2,7 @@
  * Settings (→ SPEC §6, §9): the language switch has to change the document,
  * not just the copy, and feedback has to be a receipt (→ DECISIONS #136).
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { SEED } from './accounts';
 
 test.describe('language', () => {
@@ -115,7 +115,7 @@ test('a birthday is day and month, shown on its row, and cleared again', async (
 	await row.click();
 	const sheet = page.getByRole('dialog');
 	await sheet.getByLabel('Month').selectOption('3');
-	await sheet.getByLabel('Day').selectOption('14');
+	await sheet.getByLabel('Day', { exact: true }).selectOption('14');
 	await sheet.getByRole('button', { name: 'Save changes' }).click();
 	await expect(sheet).toBeHidden();
 	await expect(row).toContainText('March 14');
@@ -125,7 +125,7 @@ test('a birthday is day and month, shown on its row, and cleared again', async (
 
 	// Half a birthday is refused, with the reason under the birthday.
 	await row.click();
-	await sheet.getByLabel('Day').selectOption('');
+	await sheet.getByLabel('Day', { exact: true }).selectOption('');
 	await sheet.getByRole('button', { name: 'Save changes' }).click();
 	await expect(sheet.getByRole('alert')).toContainText('Pick a day and a month');
 
@@ -206,4 +206,21 @@ test('what is entered under Always at home starts unticked, and ticks again once
 	}
 	row = await openPicker();
 	await expect(row.getByRole('checkbox')).toBeChecked();
+});
+
+test('a return date years away is refused beside its field, and stays to be corrected', async ({
+	page
+}) => {
+	await page.goto('/settings');
+	const away = page.locator('form[action="?/away"]');
+	const pause = away.getByRole('checkbox');
+	await pause.click();
+	const back = away.getByLabel('Back on');
+	await back.fill('2099-01-01');
+	await away.getByRole('button', { name: /^Pause/ }).click();
+	await expect(away.getByRole('alert')).toContainText('Pick a date from');
+	await expect(back).toHaveValue('2099-01-01');
+	// Nothing was saved, and nothing is left behind.
+	await page.reload();
+	await expect(pause).not.toBeChecked();
 });

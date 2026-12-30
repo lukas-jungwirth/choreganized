@@ -3,6 +3,7 @@
 	focus, danger outline when the action came back with an error.
 -->
 <script lang="ts">
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 
 	type Props = HTMLInputAttributes & {
@@ -20,7 +21,7 @@
 </script>
 
 <div class="field" class:dark={tone === 'dark'}>
-	<label class="label" for={id}>{label}</label>
+	<label class="micro-label label" for={id}>{label}</label>
 	<input
 		{id}
 		class="input"
@@ -30,9 +31,7 @@
 		bind:value
 		{...rest}
 	/>
-	{#if error}
-		<p class="error" id="{id}-error">{error}</p>
-	{/if}
+	<FormError message={error} id="{id}-error" />
 </div>
 
 <style>
@@ -43,11 +42,6 @@
 
 	.label {
 		margin-bottom: 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.input {
@@ -74,12 +68,6 @@
 		border-color: var(--danger-border);
 	}
 
-	.error {
-		margin: 8px 0 0;
-		font-size: var(--fs-15);
-		color: var(--danger-deep);
-	}
-
 	/* Cook mode's palette [7b], the same override Stepper's dark tone makes —
 		 the sheet already hands `--input-surface` down, but the text on it has to
 		 come with it or the field is dark ink on a dark well. */
@@ -92,7 +80,7 @@
 	}
 
 	.dark .input::placeholder {
-		color: var(--cook-faint);
+		color: var(--cook-placeholder);
 	}
 
 	.dark .input:focus {

@@ -30,8 +30,7 @@ import {
 	setSplitDefault,
 	spentThisMonth,
 	updateExpense,
-	type ExpenseInput,
-	type HistoryFilters
+	type ExpenseInput
 } from '$lib/server/services/expenses';
 import {
 	joinHousehold,
@@ -41,7 +40,8 @@ import {
 } from '$lib/server/services/household';
 import { catalog } from '$lib/i18n';
 import { MEMBER_COLORS } from '$lib/member-colors';
-import { db, makeHousehold, tables } from '../helpers/db';
+import type { HistoryFilters } from '$lib/utils/expense-history';
+import { db, makeHousehold, readInviteCode, tables } from '../helpers/db';
 
 const TODAY = '2026-11-24';
 
@@ -100,11 +100,11 @@ describe('ledger people', () => {
 	});
 
 	it('a member who leaves and joins again gets their old person back, debt included', () => {
-		const { householdId, owner, members, ids, inviteCode } = household(['Elisabeth']);
+		const { householdId, owner, members, ids } = household(['Elisabeth']);
 		createExpense(householdId, owner.id, groceries(ids[0], ids), TODAY);
 		leaveHousehold(householdId, members[1].id);
 
-		const back = joinHousehold(members[1].userId, inviteCode, {
+		const back = joinHousehold(members[1].userId, readInviteCode(householdId), {
 			displayName: 'Lisi',
 			color: MEMBER_COLORS[2].value
 		});

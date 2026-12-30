@@ -10,12 +10,12 @@
 -->
 <script lang="ts">
 	import LegalText from '$lib/components/legal/LegalText.svelte';
+	import SettingsRow from '$lib/components/settings/SettingsRow.svelte';
 	import Screen from '$lib/components/shell/Screen.svelte';
 	import SubHeader from '$lib/components/shell/SubHeader.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
 	import { messages } from '$lib/i18n';
-	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Lock from '@lucide/svelte/icons/lock';
 	import Scale from '@lucide/svelte/icons/scale';
 	import type { PageProps } from './$types';
@@ -43,19 +43,11 @@
 	{#if data.other}
 		<div class="other">
 			<RowGroup>
-				<a class="row" href={data.other.href}>
-					<span class="tile" aria-hidden="true">
-						{#if data.other.page === 'privacy'}
-							<Lock size={18} strokeWidth={1.9} />
-						{:else}
-							<Scale size={18} strokeWidth={1.9} />
-						{/if}
-					</span>
-					<span class="label">
-						{data.other.page === 'privacy' ? m.legal.privacy : m.legal.imprint}
-					</span>
-					<ChevronRight size={15} strokeWidth={2} class="chevron" />
-				</a>
+				<SettingsRow
+					icon={data.other.page === 'privacy' ? Lock : Scale}
+					label={data.other.page === 'privacy' ? m.legal.privacy : m.legal.imprint}
+					href={data.other.href}
+				/>
 			</RowGroup>
 		</div>
 	{/if}
@@ -68,34 +60,5 @@
 
 	.other {
 		margin-top: 14px;
-	}
-
-	/* The settings row [6a], as Settings → About draws the same two links. */
-	.row {
-		display: flex;
-		align-items: center;
-		gap: 13px;
-		min-height: 52px;
-		padding: 12px 16px;
-		font-size: var(--fs-17);
-		color: var(--ink);
-	}
-
-	.label {
-		flex: 1;
-		min-width: 0;
-		overflow-wrap: anywhere;
-	}
-
-	.tile {
-		display: flex;
-		flex: none;
-		color: var(--sage);
-	}
-
-	.row :global(.chevron) {
-		flex: none;
-		margin-left: -6px;
-		color: var(--border-dashed);
 	}
 </style>

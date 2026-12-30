@@ -10,6 +10,7 @@ import {
 	addPart,
 	flatten,
 	fromPrefill,
+	findRow,
 	fromRecipe,
 	hasParts,
 	keyMaker,
@@ -21,15 +22,17 @@ import {
 	savedLinks,
 	renamePart,
 	shiftRow,
-	suggestionsFor,
+	suggesting,
 	linkTargets,
 	linkedNames,
-	type EditorPart,
-	type SavedRecipe
+	type EditorPart
 } from './recipe-editor';
-import { readRecipeForm } from './recipes';
+import { readRecipeForm } from '../server/recipe-form';
+import { offeredLinks } from './step-link-editor';
+import { tokens } from './step-links';
+import type { SavedRecipe } from './recipes';
 
-const lasagne: SavedRecipe = {
+const lasagne: Pick<SavedRecipe, 'ingredients' | 'steps'> = {
 	ingredients: [
 		{ id: 'i1', name: 'Zwiebel', quantity: 1, unit: null, note: null, section: 'Bolognese' },
 		{
@@ -54,6 +57,18 @@ const lasagne: SavedRecipe = {
 };
 
 const names = <T>(parts: EditorPart<T>[]) => parts.map((part) => part.name);
+
+const m = catalog('en');
+
+/** What the form reader makes of the posted fields. */
+function read(fields: [string, string][]) {
+	const form = new FormData();
+	form.set('name', 'Lasagne');
+	for (const [name, value] of fields) form.append(name, value);
+	const parsed = readRecipeForm(form, m);
+	assert.ok('input' in parsed);
+	return parsed.input;
+}
 
 describe('parts', () => {
 	it('opens a saved recipe in its parts', () => {
@@ -113,17 +128,25 @@ describe('parts', () => {
 	});
 });
 
-describe('what the editor posts', () => {
-	const m = catalog('en');
-	const read = (fields: [string, string][]) => {
-		const form = new FormData();
-		form.set('name', 'Lasagne');
-		for (const [name, value] of fields) form.append(name, value);
-		const parsed = readRecipeForm(form, m);
-		assert.ok('input' in parsed);
-		return parsed.input;
-	};
+describe('findRow', () => {
+	const { ingredients } = fromRecipe(lasagne, keyMaker());
+	const butter = ingredients[1].rows[0];
 
+	it('finds a row with its part and its number, counted through the parts', () => {
+		assert.deepEqual(findRow(ingredients, butter.id), {
+			row: butter,
+			part: ingredients[1],
+			number: 3
+		});
+	});
+
+	it('finds nothing for a row that is gone, or for none', () => {
+		assert.equal(findRow(ingredients, 'gone'), null);
+		assert.equal(findRow(ingredients, null), null);
+	});
+});
+
+describe('what the editor posts', () => {
 	it('posts each ingredient as its fields, with its note and part', () => {
 		const input = read(postedFields(fromRecipe(lasagne, keyMaker())));
 		assert.deepEqual(input.ingredients?.[1], {
@@ -151,9 +174,11 @@ describe('what the editor posts', () => {
 		const key = keyMaker();
 		const state = fromRecipe(lasagne, key);
 		const step = state.steps[0].rows[0];
-		assert.deepEqual(suggestionsFor(step, linkTargets(state.ingredients)), []);
+		assert.equal(suggesting(step), false);
 		const edited = { ...step, text: `${step.text} Dann 200 g Karotten dazu.` };
-		const [offer] = suggestionsFor(edited, linkTargets(state.ingredients));
+		assert.equal(suggesting(edited), true);
+		const targets = linkTargets(state.ingredients);
+		const [offer] = offeredLinks(edited.text, tokens(edited.text), targets, edited.links);
 		assert.equal(offer.phrase, 'Karotten');
 		assert.equal(offer.amountPhrase, '200 g');
 		assert.equal(offer.quantity, 200);
@@ -198,9 +223,53 @@ describe('after the review (plan 46)', () => {
 		const halved = recheckLinks(state.steps, { key: karotten.id, quantity: 100, unit: 'g' });
 		assert.equal(halved[0].rows[0].links.at(-1)?.quantity, null);
 		const kilo = recheckLinks(state.steps, { key: karotten.id, quantity: 1, unit: 'kg' });
-		assert.equal(kilo[0].rows[0].links.at(-1)?.quantity, null);
+		assert.equal(kilo[0].rows[0].links.at(-1)?.quantity, 0.2);
 		const more = recheckLinks(state.steps, { key: karotten.id, quantity: 800, unit: 'g' });
 		assert.equal(more[0].rows[0].links.at(-1)?.quantity, 200);
+	});
+
+	/** One row and a step taking `amountPhrase` of it, the row then changed, as saved. */
+	function afterEdit(
+		row: { quantity: number; unit: string },
+		link: { amountPhrase: string; quantity: number | null },
+		to: { quantity: number; unit: string }
+	) {
+		const state = fromRecipe(
+			{
+				ingredients: [{ id: 'mehl', name: 'Mehl', note: null, section: null, ...row }],
+				steps: [
+					{
+						text: `${link.amountPhrase} Mehl sieben.`,
+						section: null,
+						uses: [{ ingredientId: 'mehl', phrase: 'Mehl', ...link }],
+						timer: null
+					}
+				]
+			},
+			keyMaker()
+		);
+		const key = state.ingredients[0].rows[0].id;
+		Object.assign(state.ingredients[0].rows[0], to);
+		const steps = recheckLinks(state.steps, { key, ...to });
+		return read(postedFields({ ...state, steps })).steps[0].uses?.[0].quantity;
+	}
+
+	it('keeps a step’s 500 g when its row goes from 1 kg to 2 kg', () => {
+		const half = { amountPhrase: '500 g', quantity: 0.5 };
+		assert.equal(afterEdit({ quantity: 1, unit: 'kg' }, half, { quantity: 2, unit: 'kg' }), 0.5);
+		assert.equal(afterEdit({ quantity: 1, unit: 'kg' }, half, { quantity: 2000, unit: 'g' }), 500);
+		const quarter = { amountPhrase: '250 ml', quantity: 0.25 };
+		assert.equal(afterEdit({ quantity: 1, unit: 'L' }, quarter, { quantity: 2, unit: 'L' }), 0.25);
+	});
+
+	it('keeps the share of a range, read by its first number', () => {
+		const some = { amountPhrase: '300 - 400 g', quantity: 0.3 };
+		assert.equal(afterEdit({ quantity: 1, unit: 'kg' }, some, { quantity: 2, unit: 'kg' }), 0.3);
+		assert.equal(afterEdit({ quantity: 1, unit: 'kg' }, some, { quantity: 900, unit: 'g' }), 300);
+		assert.equal(afterEdit({ quantity: 1, unit: 'kg' }, some, { quantity: 200, unit: 'g' }), null);
+		// One that said "all of it" still does.
+		const all = { amountPhrase: '300 - 400 g', quantity: null };
+		assert.equal(afterEdit({ quantity: 1, unit: 'kg' }, all, { quantity: 2, unit: 'kg' }), null);
 	});
 });
 
