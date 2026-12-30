@@ -600,7 +600,7 @@ export class CookTimer {
 	 * The id is remembered for a moment afterwards so `sync` can recognise it:
 	 * a load already in flight when this fired will come back still listing the
 	 * row, and adopting it would put a second machine on a row that is about to
-	 * be cancelled — a countdown that rings nothing (→ `releasedRecently`).
+	 * be cancelled — a countdown that rings nothing (→ `released`).
 	 */
 	#release(): void {
 		const id = this.#id;

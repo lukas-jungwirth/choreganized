@@ -2,7 +2,8 @@
  * From a bare account to a household (→ SPEC §1.2–1.4). A brand-new sign-up
  * each run, so the journey starts where a real first sign-in does.
  */
-import { expect, request, test, type Page } from './test';
+import { expect, test, type Page } from './test';
+import { newPerson } from './helpers';
 import { ALPHABET } from '../../src/lib/utils/invite-code';
 import { freshAccount } from '../visual/screens';
 
@@ -12,15 +13,7 @@ test('create a household: chooser → set up → tabs → invite → home', asyn
 	browser,
 	baseURL
 }) => {
-	const api = await request.newContext({ baseURL });
-	const email = `fresh-${Date.now()}@e2e.test`;
-	const signUp = await api.post('/api/auth/sign-up/email', {
-		data: { name: 'Fresh Person', email, password: 'e2e-password-fresh' }
-	});
-	expect(signUp.ok()).toBe(true);
-	const context = await browser.newContext({ storageState: await api.storageState() });
-	await api.dispose();
-	const page = await context.newPage();
+	const { context, page } = await newPerson(browser, baseURL);
 
 	await page.goto('/');
 	await expect(page).toHaveURL(/\/onboarding$/);
@@ -144,15 +137,7 @@ test('the chooser shows who is signed in and lets them switch account', async ({
 	browser,
 	baseURL
 }) => {
-	const api = await request.newContext({ baseURL });
-	const email = `wrong-account-${Date.now()}@e2e.test`;
-	const signUp = await api.post('/api/auth/sign-up/email', {
-		data: { name: 'Wrong Account', email, password: 'e2e-password-wrong' }
-	});
-	expect(signUp.ok()).toBe(true);
-	const context = await browser.newContext({ storageState: await api.storageState() });
-	await api.dispose();
-	const page = await context.newPage();
+	const { context, page, email } = await newPerson(browser, baseURL, { name: 'Wrong Account' });
 
 	await page.goto('/onboarding');
 	await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
@@ -173,15 +158,7 @@ test('every invite code stays on one line, however wide its letters', async ({
 	browser,
 	baseURL
 }) => {
-	const api = await request.newContext({ baseURL });
-	const email = `fresh-code-${Date.now()}@e2e.test`;
-	const signUp = await api.post('/api/auth/sign-up/email', {
-		data: { name: 'Fresh Person', email, password: 'e2e-password-fresh' }
-	});
-	expect(signUp.ok()).toBe(true);
-	const context = await browser.newContext({ storageState: await api.storageState() });
-	await api.dispose();
-	const page = await context.newPage();
+	const { context, page } = await newPerson(browser, baseURL);
 
 	await page.goto('/onboarding/create');
 	await page.getByLabel('Household name').fill('Breite Gasse 1');

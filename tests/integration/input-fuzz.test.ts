@@ -22,12 +22,8 @@ import { and, asc, eq, ne } from 'drizzle-orm';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { MEMBER_COLORS } from '$lib/member-colors';
 import { db, tables } from '$lib/server/db';
-import {
-	createExpense,
-	addGuest,
-	guestShareToken,
-	listPeople
-} from '$lib/server/services/expenses';
+import { addGuest, guestShareToken } from '$lib/server/services/expense-guests';
+import { createExpense, listPeople } from '$lib/server/services/expenses';
 import { createRecipe } from '$lib/server/services/recipes';
 import { addItem, createStore, listStores } from '$lib/server/services/shopping';
 import { completeTask, createTask, skipTask } from '$lib/server/services/tasks';
@@ -130,6 +126,8 @@ const series = (f = home) => {
 		.at(-1)!.id;
 };
 const meal = (f = home) => {
+	// One day holds only so many (→ `server/limits.ts`).
+	db.delete(tables.meals).where(eq(tables.meals.householdId, f.householdId)).run();
 	planMeal(f.householdId, f.owner.id, {
 		date: today,
 		slot: 'dinner',

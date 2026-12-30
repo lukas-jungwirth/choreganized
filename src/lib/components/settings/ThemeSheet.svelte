@@ -60,13 +60,9 @@
 	});
 
 	const detected = $derived(m.settings.theme[deviceTheme]);
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 </script>
 
-<BottomSheet bind:open title={m.settings.theme.title} eyebrow={m.settings.account}>
+<BottomSheet bind:open {onclose} title={m.settings.theme.title} eyebrow={m.settings.account}>
 	<!-- One form, one submit button per option: the value travels on the button,
 		 so a row *is* the choice rather than a radio you then have to confirm. -->
 	<form

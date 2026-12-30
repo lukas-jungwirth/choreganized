@@ -72,10 +72,7 @@
 	   *surface* rather than a pale one — and `--sage-deep`, which is dark green
 	   text on that tint, has to become light green text on it. */
 	--sage: light-dark(#5f8d72, #74a585);
-	--sage-strong: light-dark(#517b63, #689a79); /* pressed / gradient end */
-	--sage-hover: light-dark(#4d7a5e, #85b495);
 	--sage-tint: light-dark(#edf3ee, #1e2a22); /* icon wells, selected chips bg */
-	--sage-tint-2: light-dark(#eef3f0, #202d25); /* activity check circles */
 	--sage-row: light-dark(#f7faf7, #1c2620); /* selected/highlighted row bg */
 	--sage-deep: light-dark(#3e5d49, #a9cfb6); /* green text on tint */
 	/* White on the lifted sage is ~2.5:1, so what sits *on* a sage fill flips to
@@ -85,7 +82,6 @@
 	/* ── Brand: terracotta (people & points) ──────────────────── */
 	--terracotta: light-dark(#c67c51, #d9946b);
 	--terracotta-tint: light-dark(#f7ede6, #2c211a);
-	--terracotta-tint-2: light-dark(#fbeee7, #30241c);
 	--terracotta-deep: light-dark(#8a4b29, #e8b592);
 	/* A favourite recipe's heart (→ plan 40): warmer than --danger, so a loved
 	   recipe never reads as an error. Lifted in dark like the brand hues. */
@@ -97,7 +93,6 @@
 	--owed: light-dark(#3f6b52, #93c2a2);
 	--owed-tint: light-dark(rgba(95, 141, 114, 0.1), rgba(116, 165, 133, 0.14));
 	--owe: light-dark(#a35a33, #e6aa78);
-	--owe-tint: light-dark(rgba(198, 124, 81, 0.11), rgba(230, 170, 120, 0.14));
 
 	--danger: light-dark(#c0473a, #dc6152);
 	--danger-tint: light-dark(#f7e9e6, #2e1b17);
@@ -480,12 +475,24 @@ html[data-offline]
 	opacity: 0.45;
 }
 
-/* Hide scrollbars on horizontal scrollers (day strip etc.) */
-.no-scrollbar::-webkit-scrollbar {
-	display: none;
+/* Read out, never seen: what the eye gets from a picture, a number or its place. */
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
-.no-scrollbar {
-	scrollbar-width: none;
+
+/* The small uppercase label over a field or a group. Its margins are the place's own. */
+.micro-label {
+	font-family: var(--font-body);
+	font-size: var(--fs-13);
+	font-weight: 700;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--text-5);
 }
 
 /*

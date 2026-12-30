@@ -46,7 +46,7 @@
 </script>
 
 <div class="field">
-	<label class="label" for={id}>{label}</label>
+	<label class="micro-label label" for={id}>{label}</label>
 	<div class="boxes" class:disabled>
 		{#each slots as digit, i (i)}
 			<span
@@ -84,11 +84,6 @@
 	/* Same micro-label as TextField. */
 	.label {
 		margin-bottom: 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.boxes {

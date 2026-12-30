@@ -1,9 +1,6 @@
 /**
  * Saving the recipe form, for the four pages that post it: new, import, edit
  * and a tidy's review (→ SPEC §4.4, §4.5, §4.7).
- *
- * Every handler here calls `requireMember` itself: the convention test reads
- * route files only (→ `tests/conventions/guards.test.ts`).
  */
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { catalog } from '$lib/i18n';

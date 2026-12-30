@@ -72,6 +72,11 @@ export class HouseholdError extends Error {
 	}
 }
 
+/**
+ * better-sqlite3 gives Drizzle a single connection, so a plain `db` read inside
+ * a `db.transaction` callback runs *in* that transaction and sees its
+ * uncommitted writes. Only the helpers that write need the `tx` handle.
+ */
 export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** The invite code is globally unique, so retry the (vanishingly rare) clash. */
@@ -325,6 +330,27 @@ export function listMembers(householdId: string): HouseholdMember[] {
 			.orderBy(asc(members.joinedAt), asc(members.id))
 			.all()
 	);
+}
+
+/**
+ * A member id, but only if this household owns it. Anything else — forged, or
+ * a housemate who left a second ago — becomes null: "Anyone" for a task, which
+ * is what happens to theirs anyway (→ DECISIONS #12), and nobody cooking.
+ */
+export function resolveMemberId(
+	householdId: string,
+	memberId: string | null,
+	tx: Transaction | typeof db = db
+): string | null {
+	if (!memberId) return null;
+
+	const member = tx
+		.select({ id: members.id })
+		.from(members)
+		.where(and(eq(members.id, memberId), eq(members.householdId, householdId)))
+		.get();
+
+	return member?.id ?? null;
 }
 
 /**

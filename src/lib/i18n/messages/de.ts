@@ -46,7 +46,7 @@ import type { ImportSource } from '$lib/utils/recipes';
 import { formatQuantity, type UnitLabels } from '$lib/utils/shopping';
 import type { RecurUnit, TaskSchedule } from '$lib/utils/tasks';
 import type { DaySlot, Weekday } from '$lib/assets/mascot/everyday';
-import type { Messages, offlinePage as offlinePageEn, RichText, SentencePart } from './en';
+import type { Messages, RichText, SentencePart, workerCopy as workerCopyEn } from './en';
 
 const L = 'de';
 
@@ -809,12 +809,6 @@ export const de: Messages = {
 			create: 'Aufgabe anlegen'
 		},
 
-		podium: {
-			thisMonth: 'Diesen Monat',
-			resets: (date: string) => `Reset am ${date}`,
-			standings: 'Rangliste, beste zuerst'
-		},
-
 		historyScreen: {
 			emptyTitle: 'Noch nichts erledigt',
 			emptyCopy:
@@ -942,8 +936,7 @@ export const de: Messages = {
 			emptyTitle: 'Bau dein Kochbuch auf',
 			emptyCopy:
 				'Speichere, was ihr oft kocht. Danach landet es mit einem Tipp auf jedem Tag der Woche.',
-			emptyCta: 'Rezept hinzufügen',
-			newRecipe: 'Neues Rezept'
+			emptyCta: 'Rezept hinzufügen'
 		},
 
 		tags: {
@@ -955,9 +948,7 @@ export const de: Messages = {
 			free: 'Frei von',
 			suggestedMark: (name: string) => `${name}, vorgeschlagen`,
 			suggestedFrom: {
-				page: 'Die markierten kommen von der Webseite. Tipp eins an, um es zu ändern.',
 				ai: 'Die markierten schlägt die KI vor. Tipp eins an, um es zu ändern.',
-				both: 'Die markierten kommen von der Webseite und der KI. Tipp eins an, um es zu ändern.',
 				guess: 'Markiert: unsere Vermutung aus den Zutaten.'
 			},
 			kinds: {
@@ -1414,12 +1405,9 @@ export const de: Messages = {
 					'Lass es köcheln…',
 					'Wird angerichtet…'
 				],
-				pasteToggle: 'Stattdessen den Rezepttext einfügen',
 				pasteLabel: 'Rezepttext',
 				pastePlaceholder: 'Füg das ganze Rezept ein, Zutaten und Schritte.',
 				pasteSubmit: 'Rezept auslesen',
-				photoToggle: 'Aus einem Foto importieren',
-				photoLabel: 'Fotos des Rezepts',
 				photoHint: 'Bis zu 3 Fotos einer Kochbuch- oder Magazinseite.',
 				photoSubmit: 'Aus Fotos auslesen',
 				hintLead: 'Keine Rezeptdaten auf der Seite. ',
@@ -1638,7 +1626,6 @@ export const de: Messages = {
 			edit: 'Ausgabe bearbeiten',
 			amount: 'Betrag',
 			whatFor: 'Wofür?',
-			whatForPlaceholder: 'Wocheneinkauf, Miete, Pizza …',
 			sentence: (you: boolean): SentencePart[] => [
 				{ field: 'payer' },
 				you ? 'hast' : 'hat',
@@ -1652,7 +1639,6 @@ export const de: Messages = {
 			suggestions: 'Frühere Ausgaben',
 			category: 'Kategorie',
 			paidBy: 'Bezahlt von',
-			you: 'du',
 			split: 'Aufteilung',
 			date: 'Datum',
 			today: 'Heute',
@@ -1879,8 +1865,7 @@ export const de: Messages = {
 			currencyLocked: 'Lässt sich nicht mehr ändern, sobald es Ausgaben gibt.',
 			ownerOnly: 'Nur der Eigentümer kann die Währung ändern.',
 			defaultSplit: 'Standard-Aufteilung',
-			equalEveryone: 'Gleich auf alle',
-			saved: 'Gespeichert'
+			equalEveryone: 'Gleich auf alle'
 		},
 
 		guests: {
@@ -2683,6 +2668,8 @@ export const de: Messages = {
 		numberBetween: (min: number, max: number, whole: boolean) =>
 			`Gib eine ${whole ? 'ganze ' : ''}Zahl von ${min} bis ${max} ein.`,
 		dateBetween: (from: string, to: string) => `Wähle ein Datum vom ${from} bis zum ${to}.`,
+		limitReached: (max: number) =>
+			`Die Grenze von ${max} ist erreicht. Es wurde nichts gespeichert.`,
 
 		notSignedIn: 'Nicht angemeldet',
 		notInHousehold: 'In keinem Haushalt',
@@ -2691,7 +2678,6 @@ export const de: Messages = {
 		expectedJson: 'JSON erwartet',
 		noTopic: 'Kein Thema angegeben',
 		unknownTopic: (topics: string) => `Unbekanntes Thema: ${topics}`,
-		endpointMustBeHttps: 'Endpoint muss https sein',
 
 		householdMissing: 'Der Haushalts-Datensatz fehlt. Bitte wende dich an den Support.',
 
@@ -2737,7 +2723,6 @@ export const de: Messages = {
 
 		household: {
 			'color-taken': 'Die Farbe hat schon jemand im Haus.',
-			'household-full': 'Dieser Haushalt ist voll.',
 			'not-owner': 'Das kann nur die Besitzer:in.',
 			'not-member': 'Du bist nicht mehr Mitglied dieses Haushalts.',
 			'transfer-first': 'Mach zuerst jemand anderen zur Besitzer:in. Ein Haushalt braucht eine.',
@@ -3197,8 +3182,10 @@ export const de: Messages = {
 	}
 };
 
-/** Die eigene Seite des Service Workers (→ `en.ts`). */
-export const offlinePage: typeof offlinePageEn = {
+/** Was der Service Worker selbst sagt (→ `en.ts`). */
+export const workerCopy: typeof workerCopyEn = {
+	push: 'Zu Hause braucht dich etwas.',
+	pageTitle: 'Offline · Haushaltsheld',
 	title: 'Du bist offline',
 	copy: 'Diese Seite ist nicht auf deinem Handy gespeichert. Sobald du wieder online bist, ist sie da.',
 	retry: 'Nochmal versuchen',

@@ -391,7 +391,8 @@ describe('everydayRaccoon', () => {
 				assert.ok(missed.length <= 2, `${season}, ${seed} missed ${missed.join(', ')}`);
 			}
 		}
-	});
+		// Three seconds alone, and more beside the other suites.
+	}, 30_000);
 
 	it('meets nearly every pose even for someone who only ever looks in the evening', () => {
 		// The fixed rotation's trap: an evening-only visitor saw a third of summer.

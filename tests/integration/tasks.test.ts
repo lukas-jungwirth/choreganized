@@ -9,10 +9,13 @@
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { getCompletedFeed } from '$lib/server/services/history';
+import {
+	countDoneSince,
+	getCompletedFeed,
+	pointsByMemberSince
+} from '$lib/server/services/history';
 import {
 	completeTask,
-	countDoneSince,
 	countDue,
 	createTask,
 	deleteTask,
@@ -20,9 +23,7 @@ import {
 	getTaskList,
 	listOverdueForMember,
 	parseSnapshot,
-	pointsByMemberSince,
 	reassignTask,
-	setAway,
 	setCompletionDoers,
 	skipTask,
 	snoozeTask,
@@ -30,6 +31,7 @@ import {
 	updateTask,
 	type TaskInput
 } from '$lib/server/services/tasks';
+import { setAway } from '$lib/server/services/away';
 import { addDays } from '$lib/utils/dates';
 import { eq } from 'drizzle-orm';
 import { db, makeHousehold, memberRow, tables, type Fixture } from '../helpers/db';

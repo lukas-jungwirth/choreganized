@@ -21,8 +21,6 @@
  */
 import { matchNames } from './utils/shopping';
 
-export type ItemSuggest = ReturnType<typeof itemSuggest>;
-
 /**
  * @param query what has been typed so far
  * @param pool the household's names, most recently used first

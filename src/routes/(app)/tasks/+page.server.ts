@@ -14,13 +14,12 @@ import {
 	readText
 } from '$lib/server/form';
 import { requireMember } from '$lib/server/guards';
+import { countDoneSince, hasCompletions } from '$lib/server/services/history';
 import {
-	countDoneSince,
 	createTask,
 	deleteTask,
 	dueDateOf,
 	getTaskList,
-	hasCompletions,
 	reassignTask,
 	skipTask,
 	updateTask,

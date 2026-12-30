@@ -8,7 +8,6 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import { messages } from '$lib/i18n';
 	import { preloadData } from '$lib/preload';
-	import type { Snippet } from 'svelte';
 
 	type Props = {
 		title: string;
@@ -16,11 +15,9 @@
 		back: string;
 		backLabel?: string;
 		subtitle?: string;
-		/** Trailing controls, e.g. an overflow button. */
-		actions?: Snippet;
 	};
 
-	let { title, back, backLabel, subtitle, actions }: Props = $props();
+	let { title, back, backLabel, subtitle }: Props = $props();
 
 	const m = messages();
 </script>
@@ -38,7 +35,6 @@
 		<h1>{title}</h1>
 		{#if subtitle}<p class="subtitle">{subtitle}</p>{/if}
 	</div>
-	{#if actions}<div class="actions">{@render actions()}</div>{/if}
 </header>
 
 <style>
@@ -76,12 +72,5 @@
 		margin: 2px 0 0;
 		font-size: var(--fs-14);
 		color: var(--text-4);
-	}
-
-	.actions {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		margin-left: auto;
 	}
 </style>

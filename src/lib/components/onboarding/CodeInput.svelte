@@ -7,9 +7,9 @@
 	import { messages } from '$lib/i18n';
 	import { INVITE_CODE_LENGTH, normalizeInviteCode } from '$lib/utils/invite-code';
 
-	type Props = { value?: string; name?: string; autofocus?: boolean };
+	type Props = { value?: string; autofocus?: boolean };
 
-	let { value = $bindable(''), name = 'code', autofocus = false }: Props = $props();
+	let { value = $bindable(''), autofocus = false }: Props = $props();
 
 	const m = messages();
 
@@ -46,7 +46,7 @@
 	<input
 		class="entry"
 		type="text"
-		{name}
+		name="code"
 		{autofocus}
 		{value}
 		oninput={onInput}

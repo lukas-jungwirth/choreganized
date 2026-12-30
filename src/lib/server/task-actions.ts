@@ -14,10 +14,10 @@ import { catalog } from '$lib/i18n';
 import { todayIn } from '$lib/utils/dates';
 import { formAction, readDate, readId, readIds, readJson } from './form';
 import { requireHousehold, requireMember } from './guards';
+import { setAway } from './services/away';
 import {
 	completeTask,
 	parseSnapshot,
-	setAway,
 	setCompletionDoers,
 	snoozeTask,
 	undoCompletion,

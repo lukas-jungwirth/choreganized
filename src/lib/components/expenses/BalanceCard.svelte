@@ -33,8 +33,8 @@
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Avatar from '$lib/components/ui/Avatar.svelte';
 	import AvatarStack from '$lib/components/ui/AvatarStack.svelte';
+	import RichText from '$lib/components/ui/RichText.svelte';
 	import { messages } from '$lib/i18n';
-	import type { RichText } from '$lib/i18n/messages/en';
 	import type { ExpensePerson } from '$lib/server/services/expenses';
 	import type { Payment } from '$lib/utils/money';
 
@@ -107,11 +107,6 @@
 		m.expenses.balance.lineLabel(name(payment.from), name(payment.to), money(payment.amountMinor));
 </script>
 
-{#snippet rich(text: RichText)}
-	{#each text as part, index (index)}{#if part.strong}<strong>{part.text}</strong
-			>{:else}{part.text}{/if}{/each}
-{/snippet}
-
 {#snippet between(also: boolean)}
 	{#each others as payment (`${payment.from}-${payment.to}`)}
 		<button
@@ -120,14 +115,14 @@
 			aria-label={m.expenses.balance.settleLabel(m.expenses.balance.settleUp, lineLabel(payment))}
 			onclick={() => onsettle(payment)}
 		>
-			{@render rich(
-				m.expenses.balance.between(
+			<RichText
+				parts={m.expenses.balance.between(
 					name(payment.from) ?? '?',
 					name(payment.to) ?? '?',
 					money(payment.amountMinor),
 					also
-				)
-			)}
+				)}
+			/>
 		</button>
 	{/each}
 {/snippet}
@@ -200,7 +195,7 @@
 				/>
 			</span>
 		{/if}
-		<h2 class="sentence">{@render rich(sentence)}</h2>
+		<h2 class="sentence"><RichText parts={sentence} /></h2>
 		{@render between(true)}
 
 		{#if mine.length === 1}
@@ -326,7 +321,7 @@
 		text-wrap: pretty;
 	}
 
-	.sentence strong {
+	.sentence :global(strong) {
 		font-weight: 600;
 		color: var(--tone);
 		font-variant-numeric: tabular-nums;

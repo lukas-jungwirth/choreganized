@@ -20,26 +20,29 @@ import {
 	readText
 } from '$lib/server/form';
 import { requireMember } from '$lib/server/guards';
+import { limitMessage } from '$lib/server/limits';
 import {
-	addGuest,
 	createExpense,
 	createPayment,
 	deleteExpense,
 	ExpenseError,
 	reminders,
 	getExpenseSettings,
-	removeGuest,
-	guestShareToken,
-	renewGuestShareToken,
-	renameGuest,
 	restoreExpense,
 	setCurrency,
-	setGuestIncludeInNew,
 	setSplitDefault,
 	updateExpense,
 	updatePayment,
 	type ExpenseErrorCode
 } from '$lib/server/services/expenses';
+import {
+	addGuest,
+	removeGuest,
+	guestShareToken,
+	renewGuestShareToken,
+	renameGuest,
+	setGuestIncludeInNew
+} from '$lib/server/services/expense-guests';
 import { stopSeries, updateSeries } from '$lib/server/services/expense-recurrences';
 import { sendNotices } from '$lib/server/services/expense-notify';
 import { getHousehold, HouseholdError } from '$lib/server/services/household';
@@ -85,7 +88,7 @@ const MESSAGE: Record<Exclude<ExpenseErrorCode, 'guest-name' | 'guest-limit'>, P
 function failWith(event: RequestEvent, error: unknown) {
 	const m = catalog(event.locals.locale);
 	if (error instanceof BadField) return fail(400, { error: error.say(m) });
-	if (!(error instanceof ExpenseError)) throw error;
+	if (!(error instanceof ExpenseError)) return fail(409, { error: limitMessage(error, m) });
 	const { errors } = m.expenses;
 	return fail(400, {
 		error:

@@ -36,6 +36,9 @@
 	import { enhance } from '$app/forms';
 	import ListIcon from '$lib/components/shopping/ListIcon.svelte';
 	import SuggestionList from '$lib/components/shopping/SuggestionList.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
+	import RichText from '$lib/components/ui/RichText.svelte';
+	import { failureMessage } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import { itemSuggest } from '$lib/item-suggest.svelte';
 	import {
@@ -322,7 +325,7 @@
 					note = noteFrom(result.data);
 					onadded?.(landed);
 				} else if (result.type === 'failure') {
-					error = typeof result.data?.error === 'string' ? result.data.error : undefined;
+					error = failureMessage(result);
 				}
 				input?.focus();
 			};
@@ -495,11 +498,7 @@
 	{#if target.remembered && targetList && !fixed}
 		<p class="why">
 			<ListIcon icon={targetList.icon} size={14} />
-			<span
-				>{#each m.shopping.quickAdd.remembered(targetList.name) as part, index (index)}{#if part.strong}<strong
-							>{part.text}</strong
-						>{:else}{part.text}{/if}{/each}</span
-			>
+			<span><RichText parts={m.shopping.quickAdd.remembered(targetList.name)} /></span>
 			{#if fallbackList}
 				<button
 					type="button"
@@ -516,18 +515,18 @@
 		</p>
 	{:else if note}
 		<p class="why" data-testid="quick-add-note">
-			<span
-				>{#each note.amount === null ? m.shopping.quickAdd.already(note.name) : m.shopping.quickAdd.toppedUp(note.name, note.amount) as part, index (index)}{#if part.strong}<strong
-							>{part.text}</strong
-						>{:else}{part.text}{/if}{/each}</span
-			>
+			<span>
+				<RichText
+					parts={note.amount === null
+						? m.shopping.quickAdd.already(note.name)
+						: m.shopping.quickAdd.toppedUp(note.name, note.amount)}
+				/>
+			</span>
 		</p>
 	{/if}
 </div>
 
-{#if error}
-	<p class="error">{error}</p>
-{/if}
+<FormError message={error} margin="-8px 0 16px" />
 
 <style>
 	.field {
@@ -550,12 +549,6 @@
 		box-shadow:
 			0 0 0 2px var(--sage),
 			var(--shadow-card);
-	}
-
-	.error {
-		margin: -8px 0 16px;
-		font-size: var(--fs-15);
-		color: var(--danger-deep);
 	}
 
 	.lead {

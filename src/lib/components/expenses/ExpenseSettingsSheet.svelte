@@ -17,6 +17,7 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import { connection } from '$lib/connection.svelte';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { ExpensePerson, SplitDefault } from '$lib/server/services/expenses';
 	import { CURRENCIES } from '$lib/utils/expenses';
@@ -53,17 +54,12 @@
 
 	const m = messages();
 
-	let open = $state(true);
 	let editingSplit = $state(false);
 	let addingGuest = $state(false);
 	/** The guest whose sheet [G5] is open, by id: their row may change under it. */
 	let guestId = $state<string | null>(null);
-	let error = $state<string | undefined>();
+	const submit = sheetSubmit();
 	let form: HTMLFormElement | undefined = $state();
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 
 	const members = $derived(people.filter((person) => person.memberId !== null));
 	const guests = $derived(people.filter((person) => person.guest && !person.removed));
@@ -106,21 +102,8 @@
 	);
 </script>
 
-<BottomSheet bind:open title={m.expenses.settings.title}>
-	<form
-		bind:this={form}
-		method="POST"
-		action="?/currency"
-		use:enhance={() => {
-			error = undefined;
-			return async ({ result, update }) => {
-				await update({ reset: false });
-				if (result.type === 'failure') {
-					error = typeof result.data?.error === 'string' ? result.data.error : undefined;
-				}
-			};
-		}}
-	>
+<BottomSheet {onclose} title={m.expenses.settings.title}>
+	<form bind:this={form} method="POST" action="?/currency" use:enhance={submit.enhance}>
 		{#if canChooseCurrency}
 			<Select
 				label={m.expenses.settings.currency}
@@ -140,7 +123,7 @@
 		{/if}
 	</form>
 
-	{#if error}<p class="error" role="alert">{error}</p>{/if}
+	{#if submit.error}<p class="error" role="alert">{submit.error}</p>{/if}
 
 	<button type="button" class="row" onclick={() => (editingSplit = true)}>
 		<span class="row-text">

@@ -33,10 +33,6 @@
 	let open = $state(true);
 	let submitting = $state(false);
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	// The page only opens this for a task that's somebody else's, but guard the
 	// render so a roster change mid-tap can't blow up on a null assignee.
 	const assignee = $derived(task.assignee);
@@ -58,7 +54,7 @@
 </script>
 
 {#if assignee}
-	<CenterModal bind:open label={m.tasks.choice.label}>
+	<CenterModal bind:open {onclose} label={m.tasks.choice.label}>
 		<h2>{m.tasks.choice.title}</h2>
 		<p class="copy">{m.tasks.choice.assigned(assignee.displayName)}</p>
 

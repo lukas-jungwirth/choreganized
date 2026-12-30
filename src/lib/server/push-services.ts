@@ -12,9 +12,6 @@
 const HOSTS = ['fcm.googleapis.com', 'jmt17.google.com'];
 const DOMAINS = ['.push.services.mozilla.com', '.push.apple.com', '.notify.windows.com'];
 
-/** Devices one person may have registered; the oldest makes room. */
-export const DEVICES_MAX = 20;
-
 export function isPushEndpoint(endpoint: string): boolean {
 	const url = URL.parse(endpoint);
 
@@ -29,4 +26,9 @@ export function isPushEndpoint(endpoint: string): boolean {
 		url.password === '' &&
 		(HOSTS.includes(url.hostname) || DOMAINS.some((domain) => url.hostname.endsWith(domain)))
 	);
+}
+
+/** For the log: the host says which service it was, the rest is the device's secret. */
+export function hostOf(endpoint: string): string {
+	return URL.parse(endpoint)?.host || 'not a URL';
 }

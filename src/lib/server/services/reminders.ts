@@ -18,9 +18,9 @@ import type { CalendarDate } from '$lib/utils/dates';
 import type { NotificationPref } from '$lib/utils/notifications';
 import { db } from '../db';
 import { members, tasks } from '../db/schema';
-import { sendToUser, type PayloadFor } from '../push';
+import { sendAll, type Outbox, type PayloadFor } from '../push';
 import { isTabOff, type Transaction } from './household';
-import { isAway, settleReturns } from './tasks';
+import { isAway, settleReturns } from './away';
 
 /** The two nudges of [4e], in the order they go out. */
 type ReminderKind = 'due' | 'overdue';
@@ -106,7 +106,7 @@ export async function sendTaskReminders(
 	// byte leaves the machine — better-sqlite3 is synchronous, so nothing else
 	// gets a turn in between — which is what makes a crash mid-sweep cost a
 	// notification rather than repeat one every minute for the rest of the day.
-	const outbox: { userId: string; payload: PayloadFor }[] = [];
+	const outbox: Outbox = [];
 	let nudges = 0;
 
 	for (const task of pending) {
@@ -138,15 +138,9 @@ export async function sendTaskReminders(
 		outbox.push(...listening.map((member) => ({ userId: member.userId, payload })));
 	}
 
-	// `sendToUser` never throws and never rejects (→ push.ts), so one dead push
-	// service can't cost the household the rest of its morning.
-	const delivered = await Promise.all(
-		outbox.map(({ userId, payload }) => sendToUser(userId, payload))
-	);
-
 	// `nudges` counts occurrences, not messages: an "Anyone" task that goes to
 	// both housemates is still one chore being nudged about.
-	return { nudges, devices: delivered.reduce((total, count) => total + count, 0) };
+	return { nudges, devices: await sendAll(outbox) };
 }
 
 /**

@@ -25,6 +25,7 @@ import { AI_INSTRUCTIONS_MAX } from '$lib/ai';
 import { catalog, type Messages } from '$lib/i18n';
 import { formAction, readText } from '$lib/server/form';
 import { requireMember } from '$lib/server/guards';
+import { limitMessage } from '$lib/server/limits';
 import {
 	cardSuggestion,
 	importErrorMessage,
@@ -49,7 +50,12 @@ import {
 	discardImportedPhoto
 } from '$lib/server/services/recipes';
 import { unitWords } from '$lib/server/services/units';
-import { reencodeUpload, storeRecipePhoto, uploadErrorMessage } from '$lib/server/uploads';
+import {
+	deleteUpload,
+	reencodeUpload,
+	storeRecipePhoto,
+	uploadErrorMessage
+} from '$lib/server/uploads';
 import { readDraftId } from '$lib/utils/recipe-review';
 import {
 	mergeSuggestions,
@@ -293,7 +299,17 @@ export const actions: Actions = {
 			imagePath = imported ? claimImportedPhoto(imported) : null;
 		}
 
-		const id = createRecipe(householdId, member.id, input, imagePath);
+		let id;
+		try {
+			id = createRecipe(householdId, member.id, input, imagePath);
+		} catch (cause) {
+			// The imported photo stays for another try; the form posts a pick again.
+			if (picked) deleteUpload(picked);
+			return fail(409, {
+				error: limitMessage(cause, catalog(event.locals.locale)),
+				field: 'name' as const
+			});
+		}
 		redirect(303, `/cooking/recipes/${id}`);
 	})
 };

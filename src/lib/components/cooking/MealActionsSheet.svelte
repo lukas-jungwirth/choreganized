@@ -16,6 +16,7 @@
 	import { enhance } from '$app/forms';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { PlannedMeal, WeekDay } from '$lib/server/services/meals';
 	import BookOpen from '@lucide/svelte/icons/book-open';
@@ -40,15 +41,12 @@
 	const m = messages();
 
 	let open = $state(true);
-	let submitting = $state(false);
-
-	$effect(() => {
-		if (!open) onclose();
-	});
+	const submit = sheetSubmit({ onsuccess: () => (open = false) });
 </script>
 
 <BottomSheet
 	bind:open
+	{onclose}
 	eyebrow="{m.date.weekdayLong(day.date)} · {m.date.short(day.date)}"
 	title={meal.name}
 	subtitle={m.cooking.slots[meal.slot]}
@@ -88,20 +86,9 @@
 			<!-- The same `?/remove` the plan sheet posts (→ `lib/server/meal-actions`),
 				 two taps earlier. No confirm, for the same reason it has none there:
 				 a removed meal is one tap to plan again. -->
-			<form
-				method="POST"
-				action="?/remove"
-				use:enhance={() => {
-					submitting = true;
-					return async ({ result, update }) => {
-						await update({ reset: false });
-						submitting = false;
-						if (result.type === 'success') open = false;
-					};
-				}}
-			>
+			<form method="POST" action="?/remove" use:enhance={submit.enhance}>
 				<input type="hidden" name="mealId" value={meal.id} />
-				<button type="submit" class="item destructive" disabled={submitting}>
+				<button type="submit" class="item destructive" disabled={submit.busy}>
 					<Trash2 size={19} strokeWidth={1.8} aria-hidden="true" />{m.cooking.mealMenu.remove}
 				</button>
 			</form>

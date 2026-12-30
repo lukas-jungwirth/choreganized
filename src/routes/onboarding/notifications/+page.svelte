@@ -8,6 +8,7 @@
 	import SwitchRow from '$lib/components/settings/SwitchRow.svelte';
 	import Screen from '$lib/components/shell/Screen.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import Mascot from '$lib/components/ui/Mascot.svelte';
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
 	import { messages } from '$lib/i18n';
@@ -97,7 +98,7 @@
 			</RowGroup>
 		</div>
 		{#each shown as { pref } (pref)}<input type="hidden" name="shown" value={pref} />{/each}
-		{#if failed}<p class="error" role="alert">{m.pushStep.failed}</p>{/if}
+		<FormError message={failed ? m.pushStep.failed : null} margin="12px 4px 0" />
 
 		<div class="cta">
 			<Button type="submit" disabled={busy}>
@@ -163,12 +164,6 @@
 		display: flex;
 		flex-direction: column;
 		flex: 1;
-	}
-
-	.error {
-		margin: 12px 4px 0;
-		font-size: var(--fs-15);
-		color: var(--danger-deep);
 	}
 
 	.cta {

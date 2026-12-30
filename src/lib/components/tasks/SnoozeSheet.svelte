@@ -22,6 +22,8 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import DateField from '$lib/components/ui/DateField.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { TaskListItem } from '$lib/server/services/tasks';
 	import { addDays, type CalendarDate } from '$lib/utils/dates';
@@ -58,40 +60,19 @@
 	// The gentlest of the presets: you came here to push it a little, not to
 	// lose it for a fortnight.
 	let moveTo = $state(untrack(() => addDays(from, 1)));
-	let snoozing = $state(false);
-	/** This form's own rejection, not `$page.form` (as in TaskFormSheet). */
-	let error = $state<string | undefined>();
-
-	$effect(() => {
-		if (!open) onclose();
+	const submit = sheetSubmit({
+		fallback: m.tasks.snooze.needsDate,
+		onsuccess: () => (open = false)
 	});
 </script>
 
 <BottomSheet
 	bind:open
+	{onclose}
 	title={rescheduling ? m.tasks.snooze.rescheduleTitle : m.tasks.snooze.title}
 	eyebrow={task.name}
 >
-	<form
-		method="POST"
-		action="?/snooze"
-		use:enhance={() => {
-			snoozing = true;
-			error = undefined;
-			return async ({ result, update }) => {
-				await update({ reset: false });
-				snoozing = false;
-				// A rejected date keeps the sheet open *and* says why, rather than
-				// leaving the same button to be tapped again for the same answer.
-				if (result.type === 'failure') {
-					error =
-						typeof result.data?.error === 'string' ? result.data.error : m.tasks.snooze.needsDate;
-					return;
-				}
-				if (result.type === 'success') open = false;
-			};
-		}}
-	>
+	<form method="POST" action="?/snooze" use:enhance={submit.enhance}>
 		<input type="hidden" name="id" value={task.id} />
 
 		<div class="presets">
@@ -121,9 +102,9 @@
 			required
 		/>
 
-		{#if error}<p class="error">{error}</p>{/if}
+		<FormError message={submit.error} margin="16px 0 0" />
 
-		<Button type="submit" disabled={snoozing || !moveTo}>
+		<Button type="submit" disabled={submit.busy || !moveTo}>
 			{#if rescheduling}
 				{m.tasks.snooze.move(moveTo ? m.date.short(moveTo) : '…')}
 			{:else}
@@ -161,12 +142,6 @@
 		background: var(--sage-tint);
 		font-weight: 700;
 		color: var(--sage-deep);
-	}
-
-	.error {
-		margin: 16px 0 0;
-		font-size: var(--fs-15);
-		color: var(--danger-deep);
 	}
 
 	hr {

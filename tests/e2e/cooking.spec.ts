@@ -2,9 +2,9 @@
  * Library → recipe → cook mode (→ SPEC §4.3, §4.5, §4.6): the deep-linkable
  * routes, stepped through the way a phone on the counter does.
  */
-import Database from 'better-sqlite3';
 import { expect, test, type Page } from './test';
-import { ACCOUNTS, DATABASE_PATH, SEED, storageStateFor } from './accounts';
+import { SEED, storageStateFor } from './accounts';
+import { runningTimers } from './helpers';
 import { at, carry } from './drag';
 import { finger } from './touch';
 
@@ -13,21 +13,6 @@ function withStep(address: string, n: number): string {
 	const url = new URL(address);
 	url.searchParams.set('step', String(n));
 	return url.href;
-}
-
-/** The timers still running for the e2e account, straight from the database. */
-function runningTimers(): { id: string }[] {
-	const db = new Database(DATABASE_PATH, { readonly: true });
-	try {
-		return db
-			.prepare(
-				`select cook_timers.id from cook_timers join user on user.id = cook_timers.user_id
-				 where user.email = ? and cook_timers.canceled_at is null`
-			)
-			.all(ACCOUNTS[0].email) as { id: string }[];
-	} finally {
-		db.close();
-	}
 }
 
 /**
@@ -714,6 +699,37 @@ test('tapping a finished timer’s bar goes to look at it, and doesn’t stop it
 
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	await expect(page.getByRole('timer')).toHaveCount(0);
+});
+
+test('the timer bar counts only the timers it speaks for: a paused one is not "+1"', async ({
+	page
+}) => {
+	await page.goto('/cooking/recipes');
+	await page
+		.getByRole('link', { name: new RegExp(SEED.recipes.curry) })
+		.first()
+		.click();
+	await page.getByRole('link', { name: 'Cook', exact: true }).click();
+	await page.getByRole('button', { name: 'Start cooking' }).click();
+	const gotIt = page.getByRole('button', { name: 'Got it' });
+
+	await page.getByRole('button', { name: 'Start 2:00 timer' }).click();
+	await gotIt.click();
+	await page.getByRole('button', { name: 'Pause' }).click();
+	await page.getByRole('button', { name: /^Next/ }).click();
+	await page.getByRole('button', { name: 'Set a timer', exact: true }).click();
+	await page.getByRole('button', { name: /^Start \d+-minute timer$/ }).click();
+	await gotIt.click();
+
+	// Out by the button, not a reload: the paused one lives in this page.
+	await page.getByRole('link', { name: 'Close cook mode' }).click();
+	const dock = page.getByRole('link', { name: /back to cooking$/ });
+	await expect(dock).toBeVisible();
+	await expect(dock).not.toContainText('+1');
+	await expect(dock).not.toHaveAccessibleName(/more timer/);
+
+	await dock.click();
+	await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 });
 
 /** The warning over a timer just started (→ DECISIONS #360). */

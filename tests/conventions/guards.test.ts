@@ -6,7 +6,7 @@
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { sourceFiles } from '../helpers/source';
+import { sourceFiles, type SourceFile } from '../helpers/source';
 
 /** Endpoints that are public by design. Every addition needs a reason here. */
 const PUBLIC_ENDPOINTS = [
@@ -15,6 +15,21 @@ const PUBLIC_ENDPOINTS = [
 	// Liveness for the smoke test and uptime checks; says nothing household-specific.
 	'src/routes/api/health/+server.ts'
 ];
+
+/**
+ * The handlers of a file: `name: async (event…) => {…}` in an `actions` object,
+ * `export async function name(event…) {…}` in a shared action module, and either
+ * wrapped in `formAction`. Found by the indentation prettier gives them.
+ */
+function handlersOf({ path, text }: SourceFile): { name: string; body: string }[] {
+	return [
+		...text.matchAll(/^\t(\w+): (?:formAction\()?async \(\{?.*\) => \{\n([\s\S]*?)^\t\}/gm),
+		...text.matchAll(
+			/^export const (\w+) = formAction\(async \(event\b.*\) => \{\n([\s\S]*?)^\}/gm
+		),
+		...text.matchAll(/^export async function (\w+)\(event\b.*\{\n([\s\S]*?)^\}/gm)
+	].map(([, name, body]) => ({ name: `${path} ${name}`, body }));
+}
 
 describe('route guards', () => {
 	it('every (app) server file calls requireMember', () => {
@@ -30,6 +45,23 @@ describe('route guards', () => {
 			.map((file) => file.path);
 
 		assert.deepEqual(missing, [], 'Start every load and action with `requireMember(event)`.');
+	});
+
+	it('every form action calls a guard itself', () => {
+		// The test above is content with one guard per file, and a load doesn't run
+		// before an action: each handler is asked on its own. `context` is
+		// `expense-actions.ts`'s own and starts with `requireMember`.
+		const handlers = [
+			...sourceFiles('src/lib/server', ['-actions.ts']),
+			...sourceFiles('src/routes/(app)', ['+page.server.ts'])
+		].flatMap(handlersOf);
+		assert.ok(handlers.length > 75, `only ${handlers.length} handlers found: the pattern is off`);
+
+		const missing = handlers
+			.filter(({ body }) => !/\b(require(Member|Admin|TestTools|User)|context)\(event\)/.test(body))
+			.map(({ name }) => name);
+
+		assert.deepEqual(missing, [], 'Start every action with `requireMember(event)`.');
 	});
 
 	it('every admin server file calls requireAdmin', () => {

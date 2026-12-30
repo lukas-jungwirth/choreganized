@@ -18,8 +18,7 @@
 	at a glance (→ DECISIONS #107). The sage dot and the sage "Undo" keep it
 	Haushaltsheld's rather than a system snackbar's.
 
-	Furniture-wise it borrows the timer dock's framing — the 480px column, the
-	`rise` — and sits *above* the dock when one is up, the way the FAB does
+	Furniture-wise it borrows the timer dock's framing (→ ui/ToastShell) and sits *above* the dock when one is up, the way the FAB does
 	(→ DECISIONS #104). Not `ui/Banner`: a banner is an alert you read once, in
 	normal flow.
 
@@ -41,10 +40,9 @@
 		undo: SubmitFunction;
 		/** Its few seconds are up, or the undo is away. */
 		onclose: () => void;
-		duration?: number;
 	};
 
-	let { item, undo, onclose, duration = 5000 }: Props = $props();
+	let { item, undo, onclose }: Props = $props();
 
 	const m = messages();
 </script>
@@ -59,7 +57,6 @@
 	{undo}
 	{onclose}
 	key={item}
-	{duration}
 >
 	{#snippet icon()}
 		<!-- Its own sage, not the list's: this circle sits on the dark pill in both

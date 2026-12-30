@@ -22,7 +22,7 @@
  * field labels change language depending on who filed it is worse to triage,
  * not better.
  */
-import { and, asc, eq, gte, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, isNull, lte, sql } from 'drizzle-orm';
 import type { Locale } from '$lib/i18n';
 import type { Theme } from '$lib/theme';
 import {
@@ -33,6 +33,7 @@ import {
 } from '$lib/utils/feedback';
 import { db } from '../db';
 import { feedback, members, type Feedback } from '../db/schema';
+import { checkRoom } from '../limits';
 import {
 	createIssue,
 	findIssueByMarker,
@@ -79,6 +80,8 @@ const MAX_ATTEMPTS = 8;
 const RETRY_BASE_MS = 5 * 60 * 1000;
 const RETRY_CAP_MS = 6 * 60 * 60 * 1000;
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /* ── Writing ──────────────────────────────────────────────────────────────── */
 
 /**
@@ -102,6 +105,14 @@ export function submitFeedback(
 		.get();
 
 	if (!member) throw new FeedbackError('not-member');
+
+	// Each report becomes an issue in the public repository (→ `syncFeedback`).
+	const lastDay = and(
+		eq(feedback.householdId, householdId),
+		eq(feedback.memberId, memberId),
+		gt(feedback.createdAt, new Date(now.getTime() - DAY_MS))
+	);
+	checkRoom(db, 'feedbackPerDay', feedback, lastDay);
 
 	return db
 		.insert(feedback)

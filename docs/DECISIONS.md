@@ -5676,8 +5676,39 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      server call hosts of somebody's choosing. `server/push-services.ts` lists Google, Mozilla,
      Apple and Microsoft, from their own documentation; https, the default port, no credentials.
      A refused host is logged by name only: that is how a browser with a new service shows up.
-     Rows from before the list are left alone; they came from browsers. At most 20 devices a
-     person, the oldest goes.
+     A row from before the list is dropped, not called, the next time something would be sent to
+     it. At most 20 devices a person, the oldest goes.
+
+384. **One copy of every shared part, and the podium is gone** (the code review of 2026-12-29; adds
+     to #75 and #296). Forty-three sheets each told their page they had closed, thirty wrote out the
+     same submit callback, sixteen files hid text from the eye under four names. A fix to any of
+     them had to be found and made as often.
+     - **The homes:** `ui/dialog.svelte.ts`, `ui/ConfirmModal`, `ui/FormError`, `ui/RichText`,
+       `ui/ToastShell`, `cooking/WordField`, `lib/form-submit.svelte.ts`, `lib/copy.svelte.ts`,
+       `lib/remembered.ts`, and the classes `.sr-only` and `.micro-label` in `app.css`.
+       `tests/conventions/shared-parts.test.ts` refuses a second copy.
+     - **A refused form is always announced** (`role="alert"` in FormError). Half of them were and
+       half were silent, and one part can't do both.
+     - **Features keeps a confirm of its own**: it is drawn larger and without red.
+     - **The podium is deleted**, component, types and copy. The points board replaced it in the
+       app long ago, and only the design gallery still drew it. #75 stays as the record of how it
+       ranked, in case it is wanted again.
+
+385. **A household has room for a lot, not for everything** (security audit 2026-12-30). One account
+     could write tasks, items or expenses until the disk was full, and each feedback report became
+     a public issue. `server/limits.ts` holds one table of numbers no household reaches by living
+     with the app, and every insert a member can cause asks it first.
+     - **Only adding is refused**, with one sentence. A household already over a number keeps every
+       row and can edit and delete; an undo and the next expense of a running series never ask.
+     - Bought items, and deleted expenses until their purge, count: they take the same space.
+     - **A full "Always at home" learns nothing new** but refuses only names typed in by hand, so
+       putting a recipe on the list never fails over it.
+     - **Live streams make room instead**: the eleventh of a member closes their oldest and tells
+       that browser to wait ten minutes, or its reconnect would close the next one in a circle.
+     - **Still open**: finished tasks and the names the add field remembers have no number.
+       Somebody who adds and deletes in a loop can grow them, slowly and for themselves only;
+       cutting them would cost points or suggestions.
+
 386. **A form is read by one small set of readers, and a wrong value is refused** (2026-12-30; adds
      to #373). Every action had its own way to read a field and its own idea of what a wrong one
      means: an impossible return date ended a holiday, "1,5" points became 10, a repeat with an

@@ -3,14 +3,12 @@
  *
  * Home is a read-only summary of four other domains, so it gets its own service
  * rather than reaching into theirs: everything the dashboard shows is composed
- * in `getHomeSummary` and every card degrades to `null`/`0` while the feature
- * that fills it is still unbuilt. Plans 04/07/09 light the cards up by making
- * data exist — **they should not need to touch this file**.
+ * in `getHomeSummary`, and a card with nothing to show is `null` or `0`.
  *
- * What Home shares with the rest of the app lives in `tasks.ts`:
- * `listOverdueForMember` (the tab badge reads the same rows), `onTheHookFor`
+ * What Home shares with the rest of the app lives elsewhere: `tasks.ts` has
+ * `listOverdueForMember` (the tab badge reads the same rows) and `onTheHookFor`
  * (whose chore is whose — the next-chore card and the banner ask it the same
- * way), and `isAway` / `assigneeNotAway`, the two halves of the holiday pause.
+ * way), `away.ts` the two halves of the holiday pause.
  */
 import { and, asc, count, desc, eq, isNull, lte, sql } from 'drizzle-orm';
 import type { MascotName } from '$lib/assets/mascot';
@@ -30,21 +28,19 @@ import {
 	tasks,
 	type Member
 } from '../db/schema';
+import { assigneeNotAway, isAway } from './away';
 import { birthdaysFor, type BirthdayCard } from './birthdays';
-import { completionRowColumns, groupCompletions, type FeedEntry } from './history';
+import {
+	completionRowColumns,
+	groupCompletions,
+	monthPointsByMember,
+	type FeedEntry
+} from './history';
 import { isTabOff, type HouseholdMember } from './household';
 import { isFirstVisit, metLegendaryToday, recordSighting } from './raccoons';
 import { notOnChecklist } from './shopping';
-import {
-	assigneeNotAway,
-	isAway,
-	monthPointsByMember,
-	onTheHookFor,
-	type OverdueTask
-} from './tasks';
+import { onTheHookFor, type OverdueTask } from './tasks';
 import { greetingFor, type TimeOfDay } from '$lib/utils/greeting';
-
-export type { TimeOfDay };
 
 export type TonightsDinner = {
 	name: string;

@@ -14,6 +14,7 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import CenterModal from '$lib/components/ui/CenterModal.svelte';
+	import { failureMessage } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { TabKey } from '$lib/utils/tabs';
 	import { connection } from '$lib/connection.svelte';
@@ -43,7 +44,6 @@
 		expenses: tabs.includes('expenses')
 	});
 
-	let open = $state(true);
 	/** Ahead of the server for the length of one save, or while the confirm is up. */
 	let on = $state(untrack(onNow));
 	let saving = $state(false);
@@ -53,10 +53,6 @@
 
 	let form: HTMLFormElement | undefined = $state();
 	let posted = $state<{ tab: TabKey; on: boolean } | null>(null);
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 
 	// The server's answer wins either side of a save (→ `PrefRow`).
 	$effect(() => {
@@ -97,7 +93,7 @@
 	}
 </script>
 
-<BottomSheet bind:open eyebrow={m.settings.household} title={t.title} subtitle={t.subtitle}>
+<BottomSheet {onclose} eyebrow={m.settings.household} title={t.title} subtitle={t.subtitle}>
 	<TabSwitches bind:on disabled={saving} onchange={change} />
 	<p class="note">{t.note}</p>
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -113,7 +109,7 @@
 				await update({ reset: false });
 				saving = false;
 				if (result.type === 'failure') {
-					error = typeof result.data?.error === 'string' ? result.data.error : undefined;
+					error = failureMessage(result);
 				}
 				await tick();
 				on = onNow();

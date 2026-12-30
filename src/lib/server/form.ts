@@ -16,6 +16,7 @@ import { fail, type ActionFailure, type RequestEvent } from '@sveltejs/kit';
 import { catalog, type Messages } from '$lib/i18n';
 import { addDays, isCalendarDate, type CalendarDate } from '$lib/utils/dates';
 import { cleanLine, cleanLines } from '$lib/utils/text';
+import { limitMessage } from './limits';
 
 /** A field that was posted and can't be read; `say` is the sentence for it. */
 export class BadField extends Error {
@@ -30,7 +31,8 @@ export class BadField extends Error {
 
 /**
  * An action whose fields may be unreadable: a `BadField` out of `run` becomes a
- * 400 under `key`, the name its form reads its error by. `run` starts with its
+ * 400 under `key`, the name its form reads its error by, and a row too many
+ * (→ `limits.ts`) a 409 there. Anything else goes on up. `run` starts with its
  * guard, like every action, and only then reads the form.
  */
 export function formAction<E extends RequestEvent, R, K extends string = 'error'>(
@@ -41,9 +43,11 @@ export function formAction<E extends RequestEvent, R, K extends string = 'error'
 		try {
 			return await run(event);
 		} catch (cause) {
-			if (!(cause instanceof BadField)) throw cause;
-			const said = cause.say(catalog(event.locals.locale));
-			return fail(400, { [key]: said } as Record<K, string>);
+			const m = catalog(event.locals.locale);
+			if (cause instanceof BadField) {
+				return fail(400, { [key]: cause.say(m) } as Record<K, string>);
+			}
+			return fail(409, { [key]: limitMessage(cause, m) } as Record<K, string>);
 		}
 	};
 }

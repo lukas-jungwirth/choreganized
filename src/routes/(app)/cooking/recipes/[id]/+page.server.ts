@@ -14,6 +14,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { catalog } from '$lib/i18n';
 import { formAction, readId } from '$lib/server/form';
 import { requireMember } from '$lib/server/guards';
+import { limitMessage } from '$lib/server/limits';
 import { mealPlanActions } from '$lib/server/meal-actions';
 import { getPlan } from '$lib/server/services/meals';
 import { pickFor } from '$lib/server/services/recipe-shopping';
@@ -72,7 +73,13 @@ export const actions: Actions = {
 		const m = catalog(event.locals.locale);
 
 		const suffix = m.cooking.menu.copySuffix;
-		const copyId = duplicateRecipe(householdId, member.id, event.params.id, suffix);
+		let copyId;
+		try {
+			copyId = duplicateRecipe(householdId, member.id, event.params.id, suffix);
+		} catch (cause) {
+			// A page, like the answer below: the menu it came from has nowhere to say it.
+			error(409, limitMessage(cause, m));
+		}
 		if (!copyId) error(404, m.errors.recipes.gone);
 
 		// Land on the copy: it's the one being worked on now, and its "(copy)"

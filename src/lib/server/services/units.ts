@@ -20,6 +20,7 @@ import {
 } from '$lib/utils/amounts';
 import { db } from '../db';
 import { householdUnits } from '../db/schema';
+import { checkRoom } from '../limits';
 
 export type HouseholdUnit = { id: string; word: string };
 
@@ -91,6 +92,7 @@ export function addUnit(householdId: string, memberId: string | null, raw: strin
 		throw new UnitError('known');
 	}
 
+	checkRoom(db, 'units', householdUnits, eq(householdUnits.householdId, householdId));
 	const [row] = db
 		.insert(householdUnits)
 		.values({ householdId, word, wordKey, addedBy: memberId })

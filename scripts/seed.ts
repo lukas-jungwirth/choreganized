@@ -5,6 +5,7 @@
  *   npm run db:seed -- you@example.com --full-house
  *   npm run db:seed -- you@example.com --history
  *   npm run db:seed -- you@example.com --guests
+ *   npm run db:seed -- you@example.com --cookbook
  *   npm run db:seed -- you@example.com --long-step
  *   npm run db:seed -- you@example.com --full-house --birthdays
  *
@@ -12,6 +13,10 @@
  * two today, the third tomorrow, so Home shows both of its cards (→ SPEC §15).
  * With the one ordinary housemate that is one card; add `--full-house` for both.
  * The one flag that overwrites: it replaces the housemates' birthdays.
+ *
+ * `--cookbook` adds thirteen tagged recipes, with hearts and dates they were
+ * planned on, and three untagged ones: the library's filters and the sorting
+ * pass (→ plans 40 and 41).
  *
  * `--long-step` adds a risotto whose second step is a 400-character paragraph,
  * the longest step cook mode is built to fit on one screen (→ plan 47).
@@ -59,6 +64,7 @@ import { SEED_HOUSEHOLD_NAME, SEED_TIMEZONE } from '../src/lib/server/demo/data.
 import { demoId, seedDemo } from '../src/lib/server/demo/seed.ts';
 // Relative and extensioned for the same reason the schema import is.
 import { MEMBER_COLORS } from '../src/lib/member-colors.ts';
+import { generateInviteCode } from '../src/lib/utils/invite-code.ts';
 import { TAB_KEYS } from '../src/lib/utils/tabs.ts';
 
 /* ── Connect ─────────────────────────────────────────────────────────────── */
@@ -102,15 +108,6 @@ if (!owner) {
 
 /* ── Household & contents ────────────────────────────────────────────────── */
 
-/** Same shape as the real one plan 01 builds: 6 chars, no ambiguous glyphs. */
-function inviteCode(): string {
-	const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-	return Array.from(
-		crypto.getRandomValues(new Uint8Array(6)),
-		(byte) => alphabet[byte % alphabet.length]
-	).join('');
-}
-
 /**
  * Rows actually written. SQLite counts every row an INSERT touches on this
  * connection, and ON CONFLICT DO NOTHING skips don't count — so the delta across
@@ -128,7 +125,7 @@ const seeded = db.transaction((tx) => {
 			.values({
 				id: householdId,
 				name: SEED_HOUSEHOLD_NAME,
-				inviteCode: inviteCode(),
+				inviteCode: generateInviteCode(),
 				timezone: SEED_TIMEZONE
 			})
 			.run();

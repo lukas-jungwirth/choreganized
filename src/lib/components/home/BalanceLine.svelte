@@ -7,6 +7,7 @@
 <script lang="ts">
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ReceiptIcon from '$lib/components/icons/ReceiptIcon.svelte';
+	import RichText from '$lib/components/ui/RichText.svelte';
 	import { messages } from '$lib/i18n';
 
 	type Props = {
@@ -24,11 +25,10 @@
 
 <a class="line" href="/expenses" data-testid="home-balance">
 	<span class="icon" aria-hidden="true"><ReceiptIcon size={19} strokeWidth={1.8} /></span>
-	<span class="text">
-		{#each owed ? m.expenses.home.owed(amount, names) : m.expenses.home.owe(names, amount) as part}{#if part.strong}<b
-					class:owed
-					class:owe={!owed}>{part.text}</b
-				>{:else}{part.text}{/if}{/each}
+	<span class="text" class:owed>
+		<RichText
+			parts={owed ? m.expenses.home.owed(amount, names) : m.expenses.home.owe(names, amount)}
+		/>
 	</span>
 	<ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
 </a>
@@ -61,11 +61,11 @@
 		white-space: nowrap;
 	}
 
-	.owed {
-		color: var(--owed);
+	.text :global(strong) {
+		color: var(--owe);
 	}
 
-	.owe {
-		color: var(--owe);
+	.owed :global(strong) {
+		color: var(--owed);
 	}
 </style>

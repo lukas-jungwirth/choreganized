@@ -15,7 +15,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Button from '$lib/components/ui/Button.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import DateField from '$lib/components/ui/DateField.svelte';
+	import RichText from '$lib/components/ui/RichText.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
 	import { connection } from '$lib/connection.svelte';
 	import { messages } from '$lib/i18n';
@@ -97,17 +99,14 @@
 		<div class="copy">
 			<span class="title">{m.away.title}</span>
 			<span class="detail">
-				<!-- The emphasis is part of the copy, so each language decides where it
-					 falls (→ `RichText` in `$lib/i18n/messages/en.ts`). -->
-				{#each m.away.detail as part}{#if part.strong}<b>{part.text}</b
-						>{:else}{part.text}{/if}{/each}
+				<RichText parts={m.away.detail} />
 			</span>
 		</div>
 		<Toggle bind:checked={away} label={m.away.toggle} onchange={onAwayChange} />
 	</div>
 
 	<!-- The value the form posts, whether or not the picker is on screen:
-		 empty clears the holiday (→ services/tasks.ts `setAway`). -->
+		 empty clears the holiday (→ services/away.ts `setAway`). -->
 	<input type="hidden" name="until" value={away ? returnDate : ''} />
 
 	{#if away}
@@ -119,7 +118,7 @@
 				caption={returnDate ? m.date.dateLabel(returnDate, today) : undefined}
 				min={today}
 			/>
-			{#if refusal}<p class="error" role="alert">{refusal}</p>{/if}
+			<FormError message={refusal} margin="10px 2px 0" />
 			<p class="hint">{m.away.shiftHint}</p>
 			<Button type="submit" variant="secondary" disabled={pausing || !returnDate}>
 				{awayUntil ? m.away.updateUntil(until) : m.away.pauseUntil(until)}
@@ -181,7 +180,7 @@
 		color: var(--text-4);
 	}
 
-	.detail b {
+	.detail :global(strong) {
 		font-weight: 600;
 		color: var(--text-2);
 	}
@@ -195,13 +194,6 @@
 		font-size: var(--fs-13);
 		line-height: 1.4;
 		color: var(--text-4);
-	}
-
-	.error {
-		margin: 10px 2px 0;
-		font-size: var(--fs-14);
-		font-weight: 600;
-		color: var(--danger-deep);
 	}
 
 	.row .until {

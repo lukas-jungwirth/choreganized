@@ -52,11 +52,12 @@ src/
       db/                      # index.ts (client+migrate), schema.ts, migrations/
       auth.ts                  # Better Auth instance                          [plan 00]
       guards.ts                # requireUser / requireMember helpers           [plan 00]
-      push.ts                  # sendToUser/sendToMembers, prune, payload types [plan 05]
+      push.ts                  # sendToUser/sendAll/sendToMembers, prune, payload types [plan 05]
       github.ts                # the one module that talks to api.github.com     [plan 16]
       version.ts               # appVersion(): package.json's version + the commit [plan 16]
       uploads.ts               # recipe photos: sharp → WebP, store/copy/read  [plan 07]
       recipe-import.ts         # SSRF-guarded fetch of a recipe page + its photo [plan 12]
+      limits.ts                # how many rows a household may make, checked beside each insert (#385)
       client-address.ts        # who a request is from, for every limit (#378)
       invite-limit.ts          # lookUpInvite: the only way to an invite code (#378)
       public-address.ts        # which addresses that fetch may open (#109, #377)
@@ -67,10 +68,12 @@ src/
       cron.ts                  # registerCronJobs(): reminders, timers, cleanup, backup,
                                # recurring expenses [plan 05+, 30]
       services/                # domain logic: household.ts, home.ts, shopping.ts, tasks.ts,
-                               # history.ts, reminders.ts, holidays.ts, recipes.ts, meals.ts,
-                               # timers.ts, feedback.ts, ai.ts (connections), ai-import.ts,
+                               # away.ts (the holiday pause), history.ts, reminders.ts,
+                               # holidays.ts, recipes.ts, meals.ts, cook-timers.ts,
+                               # feedback.ts, ai.ts (connections), ai-import.ts,
                                # units.ts (household unit words), expenses.ts,
-                               # expense-recurrences.ts, expense-notify.ts
+                               # expense-guests.ts, expense-recurrences.ts,
+                               # expense-notify.ts, push-devices.ts
     utils/                     # dates.ts (household-local helpers), holidays.ts (Austrian
                                # shop closures), ingredients.ts, invite-code.ts, timer-parse.ts,
                                # recipe-jsonld.ts + recipe-microdata.ts (the import's page
@@ -157,7 +160,7 @@ same story in `lib/server/recipe-actions.ts` (new, import, edit, a tidy's review
   `readText`, `readId`, `readIds`, `readRows`, `readNumber`, `readDate`, `readOneOf`, `readJson`.
   Each looks at the size first. A field that isn't there is `null` and gets the action's default;
   one that is there and can't be read throws `BadField`, which `formAction(run, key)` around the
-  action answers with a 400 and a sentence under `key`. A switch is `form.has(name)`. The guard
+  action answers with a 400 and a sentence under `key` (a row past `limits.ts` with a 409). A switch is `form.has(name)`. The guard
   comes before the form is read. A JSON body goes through `readJsonBody` (`json-body.ts`).
 - **An action that several screens post exists once**, in `lib/server/*-actions.ts`: tasks and the
   holiday pause, the shop-closure banner, lists, meals, recipes, expenses. A route mounts them by
@@ -192,7 +195,8 @@ same story in `lib/server/recipe-actions.ts` (new, import, edit, a tidy's review
   `requireMemberApi` caller, filtered by `?topics=`, with a 25 s heartbeat and a 30 min cap
   (the reconnect is the re-auth). Before every write it also asks the database whether the
   session and the membership it was opened with are still there, and closes if not
-  (→ [DECISIONS #381](DECISIONS.md)). In the browser
+  (→ [DECISIONS #381](DECISIONS.md)). A member holds ten streams at most; one more closes the
+  oldest (→ [DECISIONS #385](DECISIONS.md)). In the browser
   `lib/live.ts` owns the `EventSource` — open only while the screen is mounted _and_ the tab
   visible — and `lib/live-shopping.svelte.ts` turns an event into a debounced
   `invalidate('app:shopping')` plus the animation.
@@ -261,6 +265,7 @@ The API 06 and 08 build on (all of it never throws, all of it returns a delivere
 ```ts
 sendToUser(userId, payloadFor, { ttlSeconds? })                       // one person, every device
 sendToMembers(householdId, payloadFor, { except?, pref?, ttlSeconds? })  // the household
+sendAll([{ userId, payload }, …], { ttlSeconds? })                    // what a sweep collected
 ```
 
 `payloadFor` is `(m) => PushPayload`, not a finished payload: this is the one place the app

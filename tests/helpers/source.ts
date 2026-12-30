@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-export const ROOT = process.cwd();
+const ROOT = process.cwd();
 
 export type SourceFile = { path: string; text: string };
 

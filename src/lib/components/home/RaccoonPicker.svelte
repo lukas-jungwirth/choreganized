@@ -30,10 +30,6 @@
 
 	let open = $state(true);
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	async function pick(name: MascotName | null) {
 		const url = new URL(window.location.href);
 		if (name && name !== today) url.searchParams.set('raccoon', name);
@@ -43,7 +39,7 @@
 	}
 </script>
 
-<BottomSheet bind:open title={m.home.raccoonPicker.title} eyebrow={m.admin.row}>
+<BottomSheet bind:open {onclose} title={m.home.raccoonPicker.title} eyebrow={m.admin.row}>
 	{#if current !== today}
 		<button type="button" class="back" onclick={() => pick(null)}>
 			{m.home.raccoonPicker.backToToday}

@@ -102,6 +102,7 @@ export const shoppingActions = {
 	add: formAction(async (event: RequestEvent) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
+		const m = catalog(event.locals.locale);
 
 		const name = readName(form);
 		const storeId = readStoreId(form);
@@ -147,7 +148,6 @@ export const shoppingActions = {
 		// already there grew, or was there with nothing to change.
 		return {
 			added: true,
-			restored: result.restored,
 			effect: result.effect,
 			name: result.name,
 			quantity: result.quantity,
