@@ -247,7 +247,18 @@ export const en = {
 			indigo: 'Indigo',
 			rose: 'Rose'
 		},
-		colourTaken: (colour: string) => `${colour}, already taken`
+		colourTaken: (colour: string) => `${colour}, already taken`,
+		/** Sorting a list: the arrows in a row's sheet, and what a keyboard drag says. */
+		sort: {
+			place: 'Place in the list',
+			of: (place: number, count: number) => `${place} of ${count}`,
+			up: (name: string) => `Move ${name} up`,
+			down: (name: string) => `Move ${name} down`,
+			picked: (name: string) => `Moving ${name}. The arrow keys move it, Enter puts it down.`,
+			moved: (name: string, place: number, count: number) => `${name}: ${place} of ${count}`,
+			dropped: (name: string, place: number, count: number) =>
+				`${name} put down: ${place} of ${count}`
+		}
 	},
 
 	/* ── The tab bar [02] ──────────────────────────────────────────────────── */

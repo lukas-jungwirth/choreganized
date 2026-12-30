@@ -20,6 +20,7 @@
 -->
 <script lang="ts">
 	import DragGrip from '$lib/components/ui/DragGrip.svelte';
+	import { DRAG_LIST, DragVoice } from '$lib/drag-list.svelte';
 	import { messages } from '$lib/i18n';
 	import type { EditorIngredient, EditorPart } from '$lib/utils/recipe-editor';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -64,6 +65,8 @@
 	const m = messages();
 	const t = m.cooking.form;
 
+	const voice = new DragVoice(m.ui.sort);
+
 	/** Each part's add field, by part id: what is typed, not yet added. */
 	let lines = $state<Record<string, string>>({});
 
@@ -73,6 +76,7 @@
 	);
 
 	function consider(partId: string, event: CustomEvent<DndEvent<EditorIngredient>>) {
+		voice.heard(event, (row) => row.name || t.ingredientSheet.eyebrow);
 		onrows(partId, event.detail.items);
 	}
 
@@ -91,16 +95,15 @@
 	{#if part.name && showParts}
 		<PartName name={part.name} {onrename} {ondissolve} />
 	{/if}
-	<div class="card">
+	<div class="clips card">
 		<ul
+			role="list"
 			class="rows"
 			aria-label={part.name ?? t.ingredients}
 			use:dragHandleZone={{
+				...DRAG_LIST,
 				items: part.rows,
-				type: 'ingredients',
-				flipDurationMs: 0,
-				dropTargetStyle: {},
-				zoneItemTabIndex: -1
+				type: 'ingredients'
 			}}
 			onconsider={(event) => consider(part.id, event)}
 			onfinalize={(event) => consider(part.id, event)}
@@ -148,6 +151,8 @@
 {/each}
 
 <AddPart onadd={onaddpart} />
+
+<p class="sr-only" aria-live="assertive">{voice.said}</p>
 
 <style>
 	.card {

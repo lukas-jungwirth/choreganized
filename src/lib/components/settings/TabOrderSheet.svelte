@@ -16,6 +16,7 @@
 	import DragGrip from '$lib/components/ui/DragGrip.svelte';
 	import MoveArrows from '$lib/components/ui/MoveArrows.svelte';
 	import { connection } from '$lib/connection.svelte';
+	import { DRAG_LIST, DragVoice } from '$lib/drag-list.svelte';
 	import { failureMessage } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { TabKey } from '$lib/utils/tabs';
@@ -32,6 +33,8 @@
 
 	const m = messages();
 	const t = m.settings.tabOrder;
+
+	const voice = new DragVoice(m.ui.sort);
 
 	type Row = { id: TabKey };
 	const rowsOf = (keys: TabKey[]): Row[] => keys.map((id) => ({ id }));
@@ -60,6 +63,7 @@
 	});
 
 	function consider(event: CustomEvent<DndEvent<Row>>) {
+		voice.heard(event, (row) => m.nav[row.id]);
 		rows = event.detail.items;
 		// Putting a row down from the keyboard says so here, and never finalizes.
 		dragging = event.detail.info.trigger !== TRIGGERS.DRAG_STOPPED;
@@ -68,6 +72,7 @@
 	}
 
 	function finalize(event: CustomEvent<DndEvent<Row>>) {
+		voice.heard(event, (row) => m.nav[row.id]);
 		rows = event.detail.items;
 		dragging = false;
 		void save();
@@ -78,19 +83,16 @@
 		if (held && event.key === 'Escape') event.preventDefault();
 	}
 
-	/** One place up or down. The focus stays on the arrow, so it can be tapped again. */
-	async function step(tab: TabKey, delta: -1 | 1, button: HTMLButtonElement) {
+	/** One place up or down. */
+	function step(tab: TabKey, delta: -1 | 1) {
 		const at = rows.findIndex((row) => row.id === tab);
 		const to = at + delta;
 		if (to < 0 || to >= rows.length) return;
 		const next = [...rows];
 		[next[at], next[to]] = [next[to], next[at]];
 		rows = next;
+		voice.moved(m.nav[tab], to + 1, next.length);
 		void save();
-		await tick();
-		// At the end of the list this arrow is off, and the other one takes over.
-		const pair = button.parentElement?.querySelectorAll('button') ?? [];
-		[button, ...pair].find((arrow) => !arrow.disabled)?.focus();
 	}
 
 	async function save() {
@@ -112,7 +114,7 @@
 </script>
 
 <BottomSheet bind:open eyebrow={m.settings.account} title={t.title} subtitle={t.subtitle}>
-	<div class="list">
+	<div class="clips list">
 		<div class="row fixed">
 			<span class="tile" aria-hidden="true"><HomeIcon size={20} strokeWidth={1.8} /></span>
 			<span class="label">{m.nav.home}</span>
@@ -120,14 +122,13 @@
 		</div>
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions (Escape, for the grips inside) -->
 		<ul
+			role="list"
 			onkeydown={keydown}
 			aria-label={t.title}
 			use:dragHandleZone={{
+				...DRAG_LIST,
 				items: rows,
-				type: 'tabs',
-				flipDurationMs: 0,
-				dropTargetStyle: {},
-				zoneItemTabIndex: -1
+				type: 'tabs'
 			}}
 			onconsider={consider}
 			onfinalize={finalize}
@@ -144,12 +145,13 @@
 						last={at === rows.length - 1}
 						upLabel={t.moveUp(m.nav[row.id])}
 						downLabel={t.moveDown(m.nav[row.id])}
-						onmove={(delta, button) => step(row.id, delta, button)}
+						onmove={(delta) => step(row.id, delta)}
 					/>
 				</li>
 			{/each}
 		</ul>
 	</div>
+	<p class="sr-only" aria-live="assertive">{voice.said}</p>
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
 </BottomSheet>
 
