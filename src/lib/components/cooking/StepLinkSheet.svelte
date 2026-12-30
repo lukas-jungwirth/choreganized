@@ -119,10 +119,6 @@
 	/** What a tap on an amount that cannot follow says, until the next tap. */
 	let notice = $state<string | null>(null);
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	const toks = $derived(tokens(text, known));
 	const byKey = $derived(new Map(targets.map((row) => [row.key, row])));
 
@@ -358,7 +354,7 @@
 	);
 </script>
 
-<BottomSheet bind:open eyebrow={t.eyebrow(index)} title={t.title}>
+<BottomSheet bind:open {onclose} eyebrow={t.eyebrow(index)} title={t.title}>
 	{#if servings}
 		<div class="portions">
 			<span>{t.showFor}</span>
@@ -400,7 +396,7 @@
 
 	{#if picking}
 		<div class="picker">
-			<p class="label" id="{uid}-pick">
+			<p class="micro-label label" id="{uid}-pick">
 				{pickedWord
 					? t.linkTo(pickedWord)
 					: pickedAmount
@@ -422,7 +418,7 @@
 			<button type="button" class="back" onclick={() => (picking = null)}>{t.back}</button>
 		</div>
 	{:else}
-		<p class="label">{t.linked}</p>
+		<p class="micro-label label">{t.linked}</p>
 		<div class="links">
 			{#if !named.length}
 				<p class="empty">{t.nothing}</p>
@@ -473,7 +469,7 @@
 			{/each}
 		</div>
 
-		<p class="label">{t.unnamed}</p>
+		<p class="micro-label label">{t.unnamed}</p>
 		{#if unnamed.length}
 			<div class="links">
 				{#each unnamed as { link, at } (at)}
@@ -610,11 +606,6 @@
 
 	.label {
 		margin: 16px 2px 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.pick {

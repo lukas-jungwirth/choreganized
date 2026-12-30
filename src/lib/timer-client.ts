@@ -36,7 +36,7 @@ export type StartTimerRequest = {
 
 const ENDPOINT = '/api/timers';
 
-/** Thrown with the server's own message, which the screen shows as-is. */
+/** Thrown with the server's own sentence, which the screen shows as it is. */
 export class TimerRequestError extends Error {}
 
 export async function requestTimer(input: StartTimerRequest): Promise<TimerSnapshot> {
@@ -46,7 +46,11 @@ export async function requestTimer(input: StartTimerRequest): Promise<TimerSnaps
 		body: JSON.stringify(input)
 	});
 
-	if (!response.ok) throw new TimerRequestError(await messageFrom(response));
+	if (!response.ok) {
+		const sentence = await messageFrom(response);
+		// Without one it is a plain error, and the screen has its own words for that.
+		throw sentence ? new TimerRequestError(sentence) : new Error(`timer: ${response.status}`);
+	}
 
 	return (await response.json()) as TimerSnapshot;
 }
@@ -135,8 +139,8 @@ export async function closeTimerNotification(id: string): Promise<void> {
 	}
 }
 
-/** SvelteKit's `error()` bodies are `{ message }`; anything else gets a floor. */
-async function messageFrom(response: Response): Promise<string> {
+/** SvelteKit's `error()` bodies are `{ message }`; null for anything else. */
+async function messageFrom(response: Response): Promise<string | null> {
 	try {
 		const body = (await response.json()) as { message?: unknown };
 		if (typeof body.message === 'string' && body.message) return body.message;
@@ -144,5 +148,5 @@ async function messageFrom(response: Response): Promise<string> {
 		// Not JSON — a proxy's error page, or nothing at all.
 	}
 
-	return "That timer wouldn't start.";
+	return null;
 }

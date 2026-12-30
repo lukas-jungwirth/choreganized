@@ -20,7 +20,9 @@
 	import Avatar from '$lib/components/ui/Avatar.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import CenterModal from '$lib/components/ui/CenterModal.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import Mascot from '$lib/components/ui/Mascot.svelte';
+	import { failureMessage } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { HouseholdMember } from '$lib/server/services/household';
 	import type { CompletionResult } from '$lib/server/services/tasks';
@@ -95,16 +97,12 @@
 				return;
 			}
 			if (result.type === 'failure') {
-				error = typeof result.data?.error === 'string' ? result.data.error : m.tasks.done.whoFailed;
+				error = failureMessage(result, m.tasks.done.whoFailed);
 			}
 		};
 	};
 	/** What the last tap was refused with, a face's or Undo's. */
 	let error = $state<string | undefined>();
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 
 	/** "Due again 15 Dec · Lukas": when it comes round, and whose it is then. */
 	const due = $derived(
@@ -114,7 +112,7 @@
 	);
 </script>
 
-<CenterModal bind:open label={m.tasks.done.label} bare>
+<CenterModal bind:open {onclose} label={m.tasks.done.label} bare>
 	<div class="stage">
 		<Mascot name="task-done" height={148} class="raccoon" />
 
@@ -186,7 +184,7 @@
 			{/if}
 
 			<!-- Either form's rejection, outside both so it belongs to neither. -->
-			{#if error}<p class="error" role="alert">{error}</p>{/if}
+			<FormError message={error} margin="0 0 12px" />
 
 			<Button type="button" onclick={() => (open = false)}>{m.tasks.done.close}</Button>
 
@@ -202,10 +200,7 @@
 						// A rejected undo keeps the modal — and the points it is offering
 						// to take back — on screen, rather than closing as if it had worked.
 						if (result.type === 'failure') {
-							error =
-								typeof result.data?.error === 'string'
-									? result.data.error
-									: m.tasks.done.undoFailed;
+							error = failureMessage(result, m.tasks.done.undoFailed);
 							return;
 						}
 						open = false;
@@ -378,15 +373,6 @@
 		cursor: default;
 	}
 
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
-
 	.face[aria-pressed='true'] .disc {
 		box-shadow: inset 0 0 0 2px var(--sage);
 	}
@@ -429,12 +415,6 @@
 	.due span {
 		min-width: 0;
 		overflow-wrap: anywhere;
-	}
-
-	.error {
-		margin: 0 0 12px;
-		font-size: var(--fs-15);
-		color: var(--danger-deep);
 	}
 
 	.undo {

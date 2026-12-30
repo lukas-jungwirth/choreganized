@@ -32,8 +32,6 @@ const SETTLE_MS = 1400;
 /** With the motion gone there is only the state to take in, so: less of it. */
 const SETTLE_REDUCED_MS = 700;
 
-export type ShoppingTicks = ReturnType<typeof shoppingTicks>;
-
 type Ticker = { displayName: string; color: string };
 
 export type ResetUndo = {

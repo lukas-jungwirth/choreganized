@@ -348,7 +348,9 @@
 {#snippet instructionsField()}
 	<div class="instructions">
 		{#if showInstructions || instructions}
-			<label class="instructions-label" for="ai-instructions">{t.instructionsLabel}</label>
+			<label class="micro-label instructions-label" for="ai-instructions"
+				>{t.instructionsLabel}</label
+			>
 			<textarea
 				id="ai-instructions"
 				class="short"
@@ -431,11 +433,6 @@
 	.instructions-label {
 		display: block;
 		margin: 0 2px 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.instructions-toggle {

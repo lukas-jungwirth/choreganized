@@ -19,7 +19,7 @@ import {
 	transferOwnership
 } from '$lib/server/services/household';
 import { seriesByMember } from '$lib/server/services/expense-recurrences';
-import { balancesByMember } from '$lib/server/services/expenses';
+import { balancesByMember, guestsWithLink } from '$lib/server/services/expenses';
 import { monthPointsByMember } from '$lib/server/services/tasks';
 import { formatInviteCode } from '$lib/utils/invite-code';
 import type { Actions, PageServerLoad } from './$types';
@@ -56,6 +56,8 @@ export const load: PageServerLoad = async (event) => {
 		balances: member.role === 'owner' ? balancesByMember(householdId) : {},
 		/** The series a removal would stop, by member (→ SPEC §11.13). */
 		series: member.role === 'owner' ? seriesByMember(householdId) : {},
+		/** The guests whose link a removal closes, by name (→ SPEC §11.13). */
+		guestLinks: member.role === 'owner' ? guestsWithLink(householdId) : [],
 		currency: record.currency,
 		inviteCode: record.inviteCode,
 		formattedCode: record.inviteCode ? formatInviteCode(record.inviteCode) : null

@@ -1,6 +1,6 @@
 <!--
-	Where you stand this month [8b] — one line, no scoreboard; the podium lives
-	in Tasks → History. Hidden until somebody has scored, which the page decides.
+	Where you stand this month [8b] — one line, no scoreboard; the board is in
+	Tasks → History. Hidden until somebody has scored, which the page decides.
 -->
 <script lang="ts">
 	import CrownIcon from '$lib/components/icons/CrownIcon.svelte';

@@ -59,7 +59,14 @@ import {
 	recipes
 } from '../db/schema';
 import type { Transaction } from './household';
-import { copyImage, deleteUpload, readUpload, uploadContentType, uploadExists } from '../uploads';
+import {
+	copyImage,
+	deleteUpload,
+	isStoredPhotoPath,
+	readUpload,
+	uploadContentType,
+	uploadExists
+} from '../uploads';
 
 export type RecipeSummary = {
 	id: string;
@@ -319,9 +326,12 @@ export function allReferencedImagePaths(): Set<string> {
  * nothing is persisted before Save (→ DECISIONS) — so it passes; a forged or
  * already-attached path does not. The random-UUID filename is what makes guessing
  * an in-flight temp file a non-threat for a two-person app.
+ *
+ * Only the exact shape we write is looked up at all: a second spelling of an
+ * owned file would match no row and pass as a temp (→ `resolveUpload`).
  */
 export function claimImportedPhoto(imagePath: string): string | null {
-	if (!imagePath || !uploadExists(imagePath)) return null;
+	if (!isStoredPhotoPath(imagePath) || !uploadExists(imagePath)) return null;
 
 	const owned = db
 		.select({ id: recipes.id })

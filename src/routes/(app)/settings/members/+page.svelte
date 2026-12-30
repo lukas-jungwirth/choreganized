@@ -11,6 +11,7 @@
 	import SubHeader from '$lib/components/shell/SubHeader.svelte';
 	import Avatar from '$lib/components/ui/Avatar.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
 	import { messages } from '$lib/i18n';
 	import type { MemberProfile } from '$lib/server/services/household';
@@ -107,7 +108,7 @@
 	</RowGroup>
 </div>
 
-{#if error}<p class="error">{error}</p>{/if}
+<FormError message={error} margin="0 4px 16px" />
 
 <!-- The invite screen is [5d], reached from onboarding and from here; `from`
 	 tells it to close with "Done" rather than go on to the install step (→ DECISIONS #28). -->
@@ -127,6 +128,7 @@
 		today={data.today}
 		balanceNote={balanceNote(member.id)}
 		seriesNote={seriesNote(member.id)}
+		linksNote={data.guestLinks.length > 0 ? m.settings.manage.guestLinks(data.guestLinks) : null}
 		onclose={() => (managing = null)}
 	/>
 {/if}
@@ -178,12 +180,6 @@
 	.link:disabled {
 		opacity: 0.55;
 		cursor: default;
-	}
-
-	.error {
-		margin: 0 4px 16px;
-		font-size: var(--fs-15);
-		color: var(--danger-deep);
 	}
 
 	.help {

@@ -299,8 +299,8 @@ export async function updateGuestAction(event: RequestEvent) {
 }
 
 /**
- * The guest's link [G5]: the token, made on the first Share link or Copy and
- * the same one after that. The sheet builds the address from it.
+ * The guest's link [G5]: the token, asked for as the guest's sheet opens, made
+ * the first time and the same one after that. The sheet builds the address from it.
  */
 export async function guestLinkAction(event: RequestEvent) {
 	const form = await event.request.formData();

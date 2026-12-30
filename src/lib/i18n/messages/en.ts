@@ -155,6 +155,11 @@ function list(items: string[]): string {
 	return new Intl.ListFormat(INTL_LOCALE[L], { style: 'long', type: 'conjunction' }).format(items);
 }
 
+/** "Rent, Netflix and 4 more": a sentence that names things stays one line or two. */
+function few(names: string[]): string {
+	return list(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names);
+}
+
 /**
  * The last day to shop, named the way you'd say it out loud: "today" while
  * there is still time today, "tomorrow", else the weekday. Never a bare date —
@@ -1049,14 +1054,6 @@ export const en = {
 			create: 'Create task'
 		},
 
-		/** The month's standings [8a] and the tiles under the list [05]. */
-		podium: {
-			thisMonth: 'This month',
-			resets: (date: string) => `resets ${date}`,
-			/** The list is in rank order, which is what a screen reader reads out. */
-			standings: 'Standings, best first'
-		},
-
 		/** The full feed [8a]. */
 		historyScreen: {
 			emptyTitle: 'Nothing done yet',
@@ -1235,8 +1232,7 @@ export const en = {
 			back: 'Back to the week',
 			emptyTitle: 'Build your cookbook',
 			emptyCopy: 'Save the meals you cook often. Then drop them onto any day of the week in a tap.',
-			emptyCta: 'Add a recipe',
-			newRecipe: 'New recipe'
+			emptyCta: 'Add a recipe'
 		},
 
 		/**
@@ -1255,9 +1251,7 @@ export const en = {
 			suggestedMark: (name: string) => `${name}, suggested`,
 			/** Under the chips: where the dotted ones came from. */
 			suggestedFrom: {
-				page: 'The dotted ones came from the website. Tap one to change it.',
 				ai: 'The dotted ones are the AI’s suggestion. Tap one to change it.',
-				both: 'The dotted ones came from the website and the AI. Tap one to change it.',
 				guess: 'Dotted: our guess from the ingredients.'
 			},
 			kinds: {
@@ -1829,12 +1823,9 @@ export const en = {
 					'Letting it simmer…',
 					'Plating it up…'
 				],
-				pasteToggle: 'Paste the recipe text instead',
 				pasteLabel: 'Recipe text',
 				pastePlaceholder: 'Paste the whole recipe, ingredients and steps.',
 				pasteSubmit: 'Extract recipe',
-				photoToggle: 'Import from a photo',
-				photoLabel: 'Photos of the recipe',
 				photoHint: 'Up to 3 photos of a cookbook or magazine page.',
 				photoSubmit: 'Extract from photos',
 				hintLead: 'No recipe data on that page. ',
@@ -2108,7 +2099,6 @@ export const en = {
 			edit: 'Edit expense',
 			amount: 'Amount',
 			whatFor: 'What for?',
-			whatForPlaceholder: 'Weekly shop, rent, pizza…',
 			/**
 			 * Who paid, the amount and the description as one sentence [10b]: "You ⌄
 			 * paid €42.10 for what?". Words between the fields; the language decides
@@ -2129,7 +2119,6 @@ export const en = {
 			suggestions: 'Past expenses',
 			category: 'Category',
 			paidBy: 'Paid by',
-			you: 'you',
 			split: 'Split',
 			date: 'Date',
 			today: 'Today',
@@ -2373,8 +2362,7 @@ export const en = {
 			currencyLocked: 'Can’t be changed once expenses are added.',
 			ownerOnly: 'Only the owner can change the currency.',
 			defaultSplit: 'Default split',
-			equalEveryone: 'Equally between everyone',
-			saved: 'Saved'
+			equalEveryone: 'Equally between everyone'
 		},
 
 		/** Guests: people outside the household in the tally (→ SPEC §11.15) [G1]–[G5]. */
@@ -2424,7 +2412,8 @@ export const en = {
 				share: 'Share link',
 				copy: 'Copy',
 				copied: 'Link copied',
-				failed: 'The link couldn’t be made. Try again.',
+				failed: 'The link couldn’t be loaded. Check your connection and try again.',
+				retry: 'Try again',
 				/** Neither share nor copy was allowed: the link to copy by hand. */
 				manual: 'Copy the link from here:',
 				/** The system share sheet's text, before the link. */
@@ -2499,10 +2488,7 @@ export const en = {
 		 * Leaving or removing someone who is in a recurring expense: those series
 		 * stop (→ SPEC §11.13). Up to three by name; past that, two and a count.
 		 */
-		leaveSeries: (names: string[]) => {
-			const shown = names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names;
-			return `${list(shown)} will stop repeating.`;
-		},
+		leaveSeries: (names: string[]) => `${few(names)} will stop repeating.`,
 
 		/** Leaving or removing someone who isn't square (→ SPEC §11.13). */
 		leaveBalance: (who: string | null, owes: boolean, amount: string) =>
@@ -2866,7 +2852,7 @@ export const en = {
 			title: (household: string) => `Leave ${household}?`,
 			lastCopy: (household: string) =>
 				`You're the only one here, so leaving deletes ${household} for good: the shopping list, the meal plan, every task and all the points logged so far. This can't be undone.`,
-			copy: "You'll lose access to the shared shopping list, tasks and meal plan. Your points stay with the household.",
+			copy: "You'll lose access to the shared shopping list, tasks and meal plan. Your points stay with the household. Old invites stop working.",
 			deleteAndLeave: 'Delete household & leave',
 			failed: "That didn't work. Try again."
 		},
@@ -2904,7 +2890,12 @@ export const en = {
 			removeLabel: 'Remove member',
 			removeConfirm: (name: string) => `Remove ${name}?`,
 			removeCopy:
-				'They lose access to the shopping list, tasks and meal plan straight away. Anything assigned to them becomes Anyone’s, and every point they’ve scored stays with the house.',
+				'They lose access to the shopping list, tasks and meal plan straight away. Anything assigned to them becomes Anyone’s, and every point they’ve scored stays with the house. Old invites stop working.',
+			/** The guests whose links the removal closes (→ SPEC §11.13). */
+			guestLinks: (names: string[]) =>
+				names.length === 1
+					? `The link you sent ${names[0]} stops working too. Share it again afterwards.`
+					: `The links you sent ${few(names)} stop working too. Share them again afterwards.`,
 			ownerConfirm: (name: string) => `Make ${name} the owner?`,
 			ownerCopy:
 				'They’ll be able to rename the household, manage the invite and remove members, including you. You stay a member of the house.',
@@ -3353,7 +3344,6 @@ export const en = {
 		/** The live stream's two protocol refusals (→ `api/live/+server.ts`). */
 		noTopic: 'Name at least one topic',
 		unknownTopic: (topics: string) => `Unknown topic: ${topics}`,
-		endpointMustBeHttps: 'Endpoint must be https',
 
 		/** The FK cascaded out from under the request (→ `(app)/+layout.server.ts`). */
 		householdMissing: 'Your household record is missing. Please contact support.',
@@ -3404,7 +3394,6 @@ export const en = {
 		/** `HouseholdError`, keyed by its own codes (→ `services/household.ts`). */
 		household: {
 			'color-taken': 'A housemate already has that colour.',
-			'household-full': 'This household is full.',
 			'not-owner': 'Only the owner can do that.',
 			'not-member': 'You’re not a member of this household any more.',
 			'transfer-first': 'Make someone else the owner first. A household needs one.',
@@ -3891,11 +3880,15 @@ export const en = {
 export type Messages = typeof en;
 
 /**
- * The service worker's own page, for a screen with no copy (→ SPEC §8). Beside
+ * What the service worker says by itself (→ SPEC §8). Beside
  * the catalog rather than in it: the worker takes these words alone, and the
  * rest stays out of its file.
  */
-export const offlinePage = {
+export const workerCopy = {
+	/** On the notification for a push that arrives unreadable. */
+	push: 'Something at home needs you.',
+	/** The page for a screen the phone has no copy of. */
+	pageTitle: 'Offline · Haushaltsheld',
 	title: 'You’re offline',
 	copy: 'This screen isn’t saved on your phone. It’ll be right here when you’re back.',
 	retry: 'Try again',

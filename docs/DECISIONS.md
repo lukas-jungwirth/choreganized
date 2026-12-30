@@ -5647,3 +5647,49 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      beside it for people; `tests/conventions/ci.test.ts` refuses anything else. The price is that
      updates no longer come by themselves: raising one is looking up the commit of its tag
      (→ TESTING.md "The audit"). Nothing is built for that, a stale action still runs.
+
+381. **Removing someone closes what they knew** (security audit 2026-12-30). Losing the membership
+     was enough for every page, and not for what works without one: the invite code, a guest's
+     link, a stream already open, a timer already set.
+     - **The invite code is replaced on every departure**, leaving included: whoever has gone knew
+       it, and could walk back in as a new member. A revoked code stays revoked.
+     - **Guest links are cleared only on a removal.** Somebody who leaves by choice is no reason to
+       break the links a household has sent to its friends. The confirm names the guests whose link
+       stops, since somebody has to share it again.
+     - **Guest links are no longer part of any page's data** (supersedes the last sentence of #288):
+       the token was in every load that lists people. The sheet asks for the one it shows.
+     - **The live stream checks at its one door**, before every write, that the session and the
+       membership it was opened with still exist. The alternative, closing streams from the code
+       that removes a member, would need the same call in every way out there is or will be
+       (leaving, starting over, signing out). An idle stream notices at its next heartbeat, 25 s.
+     - Running cook timers of the one who left are deleted; they would have gone on ringing.
+382. **A device's notifications belong to whoever is signed in on it** (2026-12-30). Signing out left
+     the subscription alive, so a handed-on phone kept showing the household on its lock screen.
+     - **Signing out lets go in two halves**: the server's row first, because deleting it needs the
+       session, and the browser's own subscription only after the sign-out worked, so one that
+       failed doesn't cost anybody their notifications. Two seconds for each, then it goes on.
+     - **Every app start posts an existing subscription once**, and the upsert moves the row. This
+       is for sessions that ran out, where nothing signed out. It never asks for permission.
+     - Leaving a household changes nothing here: pushes go to a household's members.
+383. **Push goes only to the push services browsers use** (2026-12-30). The endpoint comes from the
+     browser and the server later posts to it, so any address would do as a way to make the
+     server call hosts of somebody's choosing. `server/push-services.ts` lists Google, Mozilla,
+     Apple and Microsoft, from their own documentation; https, the default port, no credentials.
+     A refused host is logged by name only: that is how a browser with a new service shows up.
+     Rows from before the list are left alone; they came from browsers. At most 20 devices a
+     person, the oldest goes.
+
+384. **One copy of every shared part, and the podium is gone** (the code review of 2026-12-29; adds
+     to #75 and #296). Forty-three sheets each told their page they had closed, thirty wrote out the
+     same submit callback, sixteen files hid text from the eye under four names. A fix to any of
+     them had to be found and made as often.
+     - **The homes:** `ui/dialog.svelte.ts`, `ui/ConfirmModal`, `ui/FormError`, `ui/RichText`,
+       `ui/ToastShell`, `cooking/WordField`, `lib/form-submit.svelte.ts`, `lib/copy.svelte.ts`,
+       `lib/remembered.ts`, and the classes `.sr-only` and `.micro-label` in `app.css`.
+       `tests/conventions/shared-parts.test.ts` refuses a second copy.
+     - **A refused form is always announced** (`role="alert"` in FormError). Half of them were and
+       half were silent, and one part can't do both.
+     - **Features keeps a confirm of its own**: it is drawn larger and without red.
+     - **The podium is deleted**, component, types and copy. The points board replaced it in the
+       app long ago, and only the design gallery still drew it. #75 stays as the record of how it
+       ranked, in case it is wanted again.

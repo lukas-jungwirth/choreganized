@@ -221,3 +221,59 @@ test('copy a guest’s link, open it signed out, then replace it and see the old
 		await stranger.close();
 	}
 });
+
+test('the link is asked for when the sheet opens, and shared inside the tap', async ({ page }) => {
+	// Safari's rule, which Chromium doesn't have: only a call made while the tap
+	// is still being handled may open the share sheet.
+	await page.addInitScript(() => {
+		let tapping = false;
+		addEventListener(
+			'click',
+			() => {
+				tapping = true;
+				setTimeout(() => (tapping = false));
+			},
+			true
+		);
+		const seen = window as Window & { shared?: string };
+		navigator.share = async (data) => {
+			if (!tapping) throw new DOMException('no tap', 'NotAllowedError');
+			seen.shared = data?.url;
+		};
+	});
+
+	await page.goto('/expenses');
+	await page.getByRole('button', { name: 'More' }).click();
+	await page.getByRole('menuitem', { name: 'Expense settings' }).click();
+	const settings = page.getByRole('dialog', { name: 'Expenses' });
+	await settings.getByRole('button', { name: 'Add a guest' }).click();
+	const add = page.getByRole('dialog', { name: 'Add a guest' });
+	await add.getByLabel('Name').fill(MARCO);
+	await add.getByRole('button', { name: `Add ${MARCO}` }).click();
+	await expect(add).toBeHidden();
+
+	// No answer yet: nothing to tap. No connection: said, with a way to ask again.
+	let answer = () => {};
+	const asked = new Promise<void>((resolve) => (answer = resolve));
+	await page.route('**/*?/guestLink', async (route) => {
+		await asked;
+		await route.abort();
+	});
+	await settings.getByRole('button', { name: new RegExp(`^${MARCO}`) }).click();
+	const guest = page.getByRole('dialog', { name: MARCO });
+	const share = guest.getByRole('button', { name: 'Share link' });
+	await expect(share).toBeDisabled();
+	await expect(guest.getByRole('button', { name: 'Copy', exact: true })).toBeDisabled();
+	answer();
+	await expect(guest.getByRole('alert')).toContainText('The link couldn’t be loaded.');
+	await expect(share).toBeHidden();
+
+	await page.unroute('**/*?/guestLink');
+	await guest.getByRole('button', { name: 'Try again' }).click();
+	await expect(share).toBeEnabled();
+	await share.click();
+	expect(await page.evaluate(() => (window as Window & { shared?: string }).shared)).toMatch(
+		/\/g\/[A-Za-z0-9_-]{43}$/
+	);
+	await expect(guest.getByRole('status')).toHaveCount(0);
+});

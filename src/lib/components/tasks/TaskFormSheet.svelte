@@ -14,10 +14,12 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import Chip from '$lib/components/ui/Chip.svelte';
 	import DateField from '$lib/components/ui/DateField.svelte';
+	import RichText from '$lib/components/ui/RichText.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import Stepper from '$lib/components/ui/Stepper.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { HouseholdMember } from '$lib/server/services/household';
 	import type { TaskListItem } from '$lib/server/services/tasks';
@@ -76,19 +78,7 @@
 	// Off for a new task: counting from the day it's done stays the default (→ SPEC §5.2).
 	let keepSchedule = $state(untrack(() => Boolean(task?.schedule)));
 	let scheduleBy = $state<ScheduleBy>(untrack(() => task?.schedule?.by ?? 'weekday'));
-	let submitting = $state(false);
-	/**
-	 * This form's own rejection, not `$page.form` — the page-wide one belongs to
-	 * whichever form posted last, and would paint a stale complaint onto a
-	 * perfectly good task.
-	 */
-	let error = $state<string | undefined>();
-
-	// Closing is the sheet's own business (scrim, Escape, the X) — the page just
-	// hears about it and unmounts us.
-	$effect(() => {
-		if (!open) onclose();
-	});
+	const submit = sheetSubmit({ onsuccess: () => (open = false) });
 
 	/** What the two hidden fields post: the dropdown's row, or the custom pair. */
 	const recurrence = $derived.by((): { unit: RecurUnit; interval: number } => {
@@ -181,39 +171,22 @@
 	const dueLabelId = `${uid}-due`;
 </script>
 
-<BottomSheet bind:open title={task ? m.tasks.form.edit : m.tasks.form.new}>
-	<form
-		method="POST"
-		action={task ? '?/update' : '?/create'}
-		use:enhance={() => {
-			submitting = true;
-			error = undefined;
-			return async ({ result, update }) => {
-				await update({ reset: false });
-				submitting = false;
-				// A rejected name keeps the sheet — and the typing — on screen.
-				if (result.type === 'failure') {
-					error = typeof result.data?.error === 'string' ? result.data.error : undefined;
-					return;
-				}
-				if (result.type === 'success') open = false;
-			};
-		}}
-	>
+<BottomSheet bind:open {onclose} title={task ? m.tasks.form.edit : m.tasks.form.new}>
+	<form method="POST" action={task ? '?/update' : '?/create'} use:enhance={submit.enhance}>
 		{#if task}<input type="hidden" name="id" value={task.id} />{/if}
 
 		<TextField
 			label={m.tasks.form.name}
 			name="name"
 			bind:value={name}
-			{error}
+			error={submit.error}
 			placeholder={m.tasks.form.namePlaceholder}
 			maxlength={TASK_NAME_MAX}
 			autocomplete="off"
 			required
 		/>
 
-		<p class="label" id={assigneeLabelId}>{m.tasks.form.assignTo}</p>
+		<p class="micro-label label" id={assigneeLabelId}>{m.tasks.form.assignTo}</p>
 		<div class="chips" role="group" aria-labelledby={assigneeLabelId}>
 			{#each members as member (member.id)}
 				<Chip
@@ -335,17 +308,13 @@
 				{#if scheduleLine}
 					<p class="coming">
 						<CalendarDays size={17} strokeWidth={2} aria-hidden="true" />
-						<span>
-							{#each scheduleLine as part, index (index)}
-								{#if part.strong}<strong>{part.text}</strong>{:else}{part.text}{/if}
-							{/each}
-						</span>
+						<span><RichText parts={scheduleLine} /></span>
 					</p>
 				{/if}
 			</div>
 		{/if}
 
-		<p class="label" id={effortLabelId}>{m.tasks.form.effort}</p>
+		<p class="micro-label label" id={effortLabelId}>{m.tasks.form.effort}</p>
 		<div class="chips" role="group" aria-labelledby={effortLabelId}>
 			{#each EFFORTS as effort (effort.points)}
 				{@const selected = points === effort.points}
@@ -357,7 +326,7 @@
 		</div>
 		<input type="hidden" name="points" value={points} />
 
-		<Button type="submit" disabled={submitting || !name.trim()}>
+		<Button type="submit" disabled={submit.busy || !name.trim()}>
 			{task ? m.common.saveChanges : m.tasks.form.create}
 		</Button>
 	</form>
@@ -366,11 +335,6 @@
 <style>
 	.label {
 		margin: 18px 0 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.chips {
@@ -487,7 +451,7 @@
 		color: var(--sage);
 	}
 
-	.coming strong {
+	.coming :global(strong) {
 		font-weight: 600;
 		color: var(--ink);
 	}
@@ -526,15 +490,6 @@
 
 	.shortcut:active {
 		background: var(--sunken-2);
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	form :global(.button) {

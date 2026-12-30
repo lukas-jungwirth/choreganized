@@ -12,6 +12,7 @@
 	import { STATS, type AlbumName } from '$lib/assets/mascot/album';
 	import type { Season } from '$lib/assets/mascot/everyday';
 	import Mascot from '$lib/components/ui/Mascot.svelte';
+	import RichText from '$lib/components/ui/RichText.svelte';
 	import { messages } from '$lib/i18n';
 	import type { CalendarDate } from '$lib/utils/dates';
 	import {
@@ -128,14 +129,10 @@
 			<footer>
 				{#if sighting}
 					<span>
-						{#each m.album.firstMet(m.date.shortAuto(sighting.firstSeenOn, today)) as part}
-							{#if part.strong}<b>{part.text}</b>{:else}{part.text}{/if}
-						{/each}
+						<RichText parts={m.album.firstMet(m.date.shortAuto(sighting.firstSeenOn, today))} />
 					</span>
 					<span>
-						{#each m.album.seen(sighting.seenCount) as part}
-							{#if part.strong}<b>{part.text}</b>{:else}{part.text}{/if}
-						{/each}
+						<RichText parts={m.album.seen(sighting.seenCount)} />
 					</span>
 				{:else}
 					<span>{m.album.revealed}</span>
@@ -357,7 +354,7 @@
 		justify-content: center;
 	}
 
-	footer b {
+	footer :global(strong) {
 		font-weight: 700;
 		color: var(--ink);
 	}

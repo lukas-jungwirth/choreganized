@@ -16,8 +16,9 @@
 	import Avatar from '$lib/components/ui/Avatar.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
-	import CenterModal from '$lib/components/ui/CenterModal.svelte';
+	import ConfirmModal from '$lib/components/ui/ConfirmModal.svelte';
 	import type { HouseholdMember } from '$lib/server/services/household';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { TaskListItem } from '$lib/server/services/tasks';
 	import type { CalendarDate } from '$lib/utils/dates';
@@ -64,7 +65,6 @@
 	let confirmOpen = $state(false);
 	/** The sheet is showing the "who takes it?" list in place of its menu. */
 	let picking = $state(false);
-	let submitting = $state(false);
 
 	/**
 	 * Swapping the menu for the list unmounts the button that was just pressed,
@@ -80,10 +80,6 @@
 		if (on) list?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
 		else opener?.focus();
 	}
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 
 	const overdue = $derived(!task.paused && task.dueDate !== null && task.dueDate < today);
 	const turn = $derived(
@@ -111,26 +107,27 @@
 	}
 
 	/** Every action but "done" just closes the sheet and lets the list redraw. */
-	const closeOnSuccess: SubmitFunction = () => {
-		submitting = true;
-		return async ({ result, update }) => {
-			await update({ reset: false });
-			submitting = false;
-			if (result.type === 'success') open = false;
-		};
-	};
+	const submit = sheetSubmit({ onsuccess: () => (open = false) });
+
+	/** A rejected delete keeps the question on screen rather than closing as if it had worked. */
+	const remove = sheetSubmit({
+		onsuccess: () => {
+			confirmOpen = false;
+			open = false;
+		}
+	});
 </script>
 
-<BottomSheet bind:open title={picking ? m.tasks.detail.pickTitle : task.name}>
+<BottomSheet bind:open {onclose} title={picking ? m.tasks.detail.pickTitle : task.name}>
 	{#if picking}
 		<p class="picked">{task.name}</p>
 		<div class="menu" bind:this={list}>
 			{#each members as member (member.id)}
 				{@const current = member.id === task.assignee?.id}
-				<form method="POST" action="?/reassign" use:enhance={closeOnSuccess}>
+				<form method="POST" action="?/reassign" use:enhance={submit.enhance}>
 					<input type="hidden" name="id" value={task.id} />
 					<input type="hidden" name="assigneeMemberId" value={member.id} />
-					<button type="submit" class="item" class:current disabled={submitting || current}>
+					<button type="submit" class="item" class:current disabled={submit.busy || current}>
 						<Avatar name={member.displayName} color={member.color} size={26} />
 						<span class="what">
 							{member.id === currentMemberId
@@ -144,14 +141,14 @@
 					</button>
 				</form>
 			{/each}
-			<form method="POST" action="?/reassign" use:enhance={closeOnSuccess}>
+			<form method="POST" action="?/reassign" use:enhance={submit.enhance}>
 				<input type="hidden" name="id" value={task.id} />
 				<!-- No assignee id posted: that is "Anyone". -->
 				<button
 					type="submit"
 					class="item"
 					class:current={!task.assignee}
-					disabled={submitting || !task.assignee}
+					disabled={submit.busy || !task.assignee}
 				>
 					<Avatar empty size={26} />
 					<span class="what">
@@ -211,7 +208,7 @@
 				type="submit"
 				onclick={needsChoice ? chooseInstead : undefined}
 				aria-haspopup={needsChoice ? 'dialog' : undefined}
-				disabled={submitting}
+				disabled={submit.busy}
 			>
 				<Check size={19} strokeWidth={2.6} />{m.tasks.detail.markAsDone(task.points)}
 			</Button>
@@ -227,10 +224,10 @@
 			{#if others.length === 1}
 				{@const member = others[0]}
 				{@const who = member.id === currentMemberId ? m.tasks.detail.me : member.displayName}
-				<form method="POST" action="?/reassign" use:enhance={closeOnSuccess}>
+				<form method="POST" action="?/reassign" use:enhance={submit.enhance}>
 					<input type="hidden" name="id" value={task.id} />
 					<input type="hidden" name="assigneeMemberId" value={member.id} />
-					<button type="submit" class="item" disabled={submitting}>
+					<button type="submit" class="item" disabled={submit.busy}>
 						<UserRoundCheck size={19} strokeWidth={1.9} aria-hidden="true" />
 						<span class="what">
 							{task.assignee ? m.tasks.detail.reassignTo(who) : m.tasks.detail.assignTo(who)}
@@ -251,9 +248,9 @@
 			{#if task.recurUnit !== 'none'}
 				<!-- "This time" only means something when there is a next time; a
 				 one-off is skipped by deleting it (→ docs/plans/04-tasks.md). -->
-				<form method="POST" action="?/skip" use:enhance={closeOnSuccess}>
+				<form method="POST" action="?/skip" use:enhance={submit.enhance}>
 					<input type="hidden" name="id" value={task.id} />
-					<button type="submit" class="item" disabled={submitting}>
+					<button type="submit" class="item" disabled={submit.busy}>
 						<ArrowRight size={19} strokeWidth={1.9} aria-hidden="true" />
 						<span class="what">
 							{m.tasks.detail.skip} <span class="quiet">{m.tasks.detail.skipNote}</span>
@@ -274,30 +271,18 @@
 		</button>
 	{/if}
 
-	<CenterModal bind:open={confirmOpen} label={m.tasks.detail.delete} dismissible={false}>
-		<div class="well" aria-hidden="true"><Trash2 size={26} strokeWidth={1.9} /></div>
-		<h3>{m.tasks.detail.deleteConfirm(task.name)}</h3>
-		<p class="copy">{m.tasks.detail.deleteCopy}</p>
-		<form
-			method="POST"
-			action="?/delete"
-			use:enhance={() =>
-				async ({ result, update }) => {
-					await update({ reset: false });
-					// A rejected delete keeps the question on screen rather than
-					// closing as if it had worked.
-					if (result.type !== 'success') return;
-					confirmOpen = false;
-					open = false;
-				}}
-		>
-			<input type="hidden" name="id" value={task.id} />
-			<Button type="submit" variant="danger">{m.tasks.detail.delete}</Button>
-		</form>
-		<button type="button" class="cancel" onclick={() => (confirmOpen = false)}>
-			{m.common.cancel}
-		</button>
-	</CenterModal>
+	<ConfirmModal
+		bind:open={confirmOpen}
+		label={m.tasks.detail.delete}
+		title={m.tasks.detail.deleteConfirm(task.name)}
+		copy={m.tasks.detail.deleteCopy}
+		confirm={m.tasks.detail.delete}
+		action="?/delete"
+		fields={{ id: task.id }}
+		enhance={remove.enhance}
+	>
+		{#snippet icon()}<Trash2 size={26} strokeWidth={1.9} />{/snippet}
+	</ConfirmModal>
 </BottomSheet>
 
 <style>
@@ -430,38 +415,5 @@
 		font-weight: 600;
 		text-align: center;
 		color: var(--danger);
-	}
-
-	.well {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 60px;
-		height: 60px;
-		margin: 0 auto 18px;
-		border-radius: 50%;
-		background: var(--danger-tint);
-		color: var(--danger);
-	}
-
-	h3 {
-		margin-bottom: 10px;
-		font-size: var(--fs-24);
-		overflow-wrap: anywhere;
-	}
-
-	.copy {
-		margin: 0 0 24px;
-		font-size: var(--fs-16);
-		line-height: 1.5;
-		color: var(--text-4);
-	}
-
-	.cancel {
-		width: 100%;
-		padding: 13px;
-		font-size: var(--fs-17);
-		font-weight: 700;
-		color: var(--text-2);
 	}
 </style>

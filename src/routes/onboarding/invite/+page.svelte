@@ -4,6 +4,7 @@
 	import Screen from '$lib/components/shell/Screen.svelte';
 	import Avatar from '$lib/components/ui/Avatar.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import { copier } from '$lib/copy.svelte';
 	import { messages } from '$lib/i18n';
 	import Link from '@lucide/svelte/icons/link';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -14,8 +15,8 @@
 
 	const m = messages();
 
-	let copied = $state(false);
-	let copyTimer: ReturnType<typeof setTimeout>;
+	// Where the clipboard is blocked, the link is on screen to copy by hand.
+	const clipboard = copier();
 
 	/**
 	 * Web Share opens the OS share sheet (WhatsApp, Signal, AirDrop…) — worth its
@@ -28,20 +29,6 @@
 	$effect(() => {
 		canShare = typeof navigator.share === 'function';
 	});
-
-	async function copyLink() {
-		if (!data.inviteUrl) return;
-		try {
-			await navigator.clipboard.writeText(data.inviteUrl);
-			copied = true;
-			clearTimeout(copyTimer);
-			copyTimer = setTimeout(() => (copied = false), 2000);
-		} catch {
-			// Clipboard blocked (insecure context, permission) — the link is on
-			// screen to copy by hand.
-			copied = false;
-		}
-	}
 
 	async function shareInvite() {
 		if (!data.inviteUrl) return;
@@ -74,6 +61,7 @@
 	</header>
 
 	{#if data.inviteCode && data.inviteUrl}
+		{@const url = data.inviteUrl}
 		<div class="code-card">
 			<p class="code-label">{m.onboarding.invite.code}</p>
 			<p class="code">{data.formattedCode}</p>
@@ -83,9 +71,9 @@
 		<div class="link-actions">
 			<div class="link">
 				<Link size={17} strokeWidth={1.9} />
-				<span class="url">{data.inviteUrl.replace(/^https?:\/\//, '')}</span>
-				<button class="copy" onclick={copyLink}>
-					{copied ? m.onboarding.invite.copied : m.onboarding.invite.copy}
+				<span class="url">{url.replace(/^https?:\/\//, '')}</span>
+				<button class="copy" onclick={() => clipboard.copy(url)}>
+					{clipboard.copied ? m.onboarding.invite.copied : m.onboarding.invite.copy}
 				</button>
 			</div>
 
@@ -100,7 +88,7 @@
 		<p class="revoked">{m.onboarding.invite.revoked}</p>
 	{/if}
 
-	<p class="members-label">{m.onboarding.invite.members}</p>
+	<p class="micro-label members-label">{m.onboarding.invite.members}</p>
 	<ul class="members">
 		{#each data.members as member (member.id)}
 			<li class="member">
@@ -243,11 +231,6 @@
 
 	.members-label {
 		margin: 0 0 10px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.members {

@@ -10,10 +10,9 @@
 	- **leave** — everyone else, with the design's own words.
 -->
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import CrownIcon from '$lib/components/icons/CrownIcon.svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import CenterModal from '$lib/components/ui/CenterModal.svelte';
+	import ConfirmModal from '$lib/components/ui/ConfirmModal.svelte';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import LogOut from '@lucide/svelte/icons/log-out';
 
@@ -31,103 +30,44 @@
 
 	const m = messages();
 
-	let open = $state(true);
-	let submitting = $state(false);
-	let error = $state<string | undefined>();
-
-	$effect(() => {
-		if (!open) onclose();
-	});
+	// A success is a redirect to onboarding, which the submit follows.
+	const submit = sheetSubmit({ fallback: m.settings.leave.failed });
 </script>
 
-<CenterModal bind:open label={m.settings.leave.label} dismissible={false}>
-	<div class="well" class:calm={mode === 'blocked'} aria-hidden="true">
-		{#if mode === 'blocked'}
-			<CrownIcon size={30} />
-		{:else}
-			<LogOut size={28} strokeWidth={1.9} />
-		{/if}
-	</div>
-
-	{#if mode === 'blocked'}
-		<h2>{m.settings.leave.blockedTitle}</h2>
-		<p class="copy">{m.settings.leave.blockedCopy(householdName)}</p>
-		<Button href="/settings/members" variant="secondary">{m.settings.leave.goToMembers}</Button>
-	{:else}
-		<h2>{m.settings.leave.title(householdName)}</h2>
-		<p class="copy">
-			{#if mode === 'last'}
-				{m.settings.leave.lastCopy(householdName)}
-			{:else}
-				{m.settings.leave.copy}
-			{/if}
-		</p>
+{#if mode === 'blocked'}
+	<ConfirmModal
+		{onclose}
+		label={m.settings.leave.label}
+		title={m.settings.leave.blockedTitle}
+		copy={m.settings.leave.blockedCopy(householdName)}
+		tone="calm"
+		confirm={m.settings.leave.goToMembers}
+		href="/settings/members"
+	>
+		{#snippet icon()}<CrownIcon size={30} />{/snippet}
+	</ConfirmModal>
+{:else}
+	<!-- `mode` is what this confirm promised. The service only deletes a household
+		 when the screen said it would (→ DECISIONS #79). -->
+	<ConfirmModal
+		{onclose}
+		label={m.settings.leave.label}
+		title={m.settings.leave.title(householdName)}
+		copy={mode === 'last' ? m.settings.leave.lastCopy(householdName) : m.settings.leave.copy}
+		confirm={mode === 'last' ? m.settings.leave.deleteAndLeave : m.settings.leave.label}
+		action="?/leave"
+		fields={{ mode }}
+		enhance={submit.enhance}
+		busy={submit.busy}
+		error={submit.error}
+	>
+		{#snippet icon()}<LogOut size={28} strokeWidth={1.9} />{/snippet}
 		{#if balanceNote && mode === 'leave'}<p class="balance">{balanceNote}</p>{/if}
 		{#if seriesNote && mode === 'leave'}<p class="series">{seriesNote}</p>{/if}
-
-		{#if error}<p class="error">{error}</p>{/if}
-
-		<form
-			method="POST"
-			action="?/leave"
-			use:enhance={() => {
-				submitting = true;
-				error = undefined;
-				return async ({ result, update }) => {
-					// A success is a redirect to onboarding — `update` follows it.
-					await update();
-					submitting = false;
-					if (result.type === 'failure') {
-						error =
-							typeof result.data?.error === 'string' ? result.data.error : m.settings.leave.failed;
-					}
-				};
-			}}
-		>
-			<!-- What this confirm promised. The service only deletes a household
-				 when the screen said it would (→ DECISIONS #79). -->
-			<input type="hidden" name="mode" value={mode} />
-			<Button type="submit" variant="danger" disabled={submitting}>
-				{mode === 'last' ? m.settings.leave.deleteAndLeave : m.settings.leave.label}
-			</Button>
-		</form>
-	{/if}
-
-	<button type="button" class="cancel" onclick={() => (open = false)}>{m.common.cancel}</button>
-</CenterModal>
+	</ConfirmModal>
+{/if}
 
 <style>
-	.well {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 60px;
-		height: 60px;
-		margin: 0 auto 18px;
-		border-radius: 50%;
-		background: var(--danger-tint);
-		color: var(--danger);
-	}
-
-	/* Nothing is being destroyed in the blocked case — it's an instruction. */
-	.well.calm {
-		background: var(--sage-tint);
-		color: var(--sage);
-	}
-
-	h2 {
-		margin-bottom: 10px;
-		font-size: var(--fs-24);
-		overflow-wrap: anywhere;
-	}
-
-	.copy {
-		margin: 0 0 24px;
-		font-size: var(--fs-16);
-		line-height: 1.5;
-		color: var(--text-4);
-	}
-
 	.balance {
 		margin: -8px 0 16px;
 		font-size: var(--fs-16);
@@ -143,19 +83,5 @@
 		line-height: 1.45;
 		text-align: center;
 		color: var(--text-3);
-	}
-
-	.error {
-		margin: -14px 0 20px;
-		font-size: var(--fs-15);
-		color: var(--danger-deep);
-	}
-
-	.cancel {
-		width: 100%;
-		padding: 13px;
-		font-size: var(--fs-17);
-		font-weight: 700;
-		color: var(--text-2);
 	}
 </style>

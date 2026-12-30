@@ -42,8 +42,6 @@ export type LiveNoticeState = {
 	count: number;
 };
 
-export type LiveShopping = ReturnType<typeof liveShopping>;
-
 /**
  * @param memberId who is looking — your own events are yours already
  * @param onRemoteTick a housemate ticked a row; the page animates it in place

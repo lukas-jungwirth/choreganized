@@ -11,26 +11,19 @@
 
 	type Props = {
 		imagePath: string | null;
-		/** The recipe's name; empty where a caption already names it. */
-		alt?: string;
 		/** Width of one stripe band, in px. */
 		stripe?: number;
 		/** Above the fold (the hero) — everything else can wait. */
 		eager?: boolean;
 	};
 
-	let { imagePath, alt = '', stripe = 6, eager = false }: Props = $props();
+	let { imagePath, stripe = 6, eager = false }: Props = $props();
 </script>
 
 {#if imagePath}
-	<img src={uploadUrl(imagePath)} {alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+	<img src={uploadUrl(imagePath)} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
 {:else}
-	<span
-		class="art"
-		style:--stripe="{stripe}px"
-		role={alt ? 'img' : 'presentation'}
-		aria-label={alt || undefined}
-	></span>
+	<span class="art" style:--stripe="{stripe}px"></span>
 {/if}
 
 <style>

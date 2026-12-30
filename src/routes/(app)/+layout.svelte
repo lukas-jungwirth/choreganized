@@ -9,6 +9,7 @@
 <script lang="ts">
 	import { beforeNavigate } from '$app/navigation';
 	import { navigating, page } from '$app/state';
+	import { env } from '$env/dynamic/public';
 	import TimerDock from '$lib/components/cooking/TimerDock.svelte';
 	import OfflineBar from '$lib/components/shell/OfflineBar.svelte';
 	import OfflineNotice from '$lib/components/shell/OfflineNotice.svelte';
@@ -17,6 +18,7 @@
 	import { cookTimers } from '$lib/cook-timer.svelte';
 	import { messages } from '$lib/i18n';
 	import { keepCopies } from '$lib/offline-copies';
+	import { claimDevice } from '$lib/push-client';
 	import { refetchOnFocus } from '$lib/refetch';
 	import { untrack } from 'svelte';
 	import type { LayoutProps } from './$types';
@@ -52,6 +54,14 @@
 	$effect(refetchOnFocus);
 
 	$effect(() => connection.start());
+
+	// Notifications on this device go to whoever is signed in on it. Once per
+	// start, and again after one without a connection (→ `claimDevice`).
+	$effect(() => {
+		if (!connection.offline) {
+			void claimDevice(env.PUBLIC_VAPID_PUBLIC_KEY ?? '', data.currentMember.id);
+		}
+	});
 
 	// `app.css` fades what can't be done now by this attribute.
 	$effect(() => {

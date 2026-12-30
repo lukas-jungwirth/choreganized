@@ -23,11 +23,13 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Chip from '$lib/components/ui/Chip.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import SearchField from '$lib/components/ui/SearchField.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
 	import type { HouseholdMember } from '$lib/server/services/household';
 	import type { PlannedMeal } from '$lib/server/services/meals';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { RecipeSummary } from '$lib/server/services/recipes';
 	import type { CalendarDate } from '$lib/utils/dates';
@@ -101,13 +103,7 @@
 	let cookId = $state<string | null>(untrack(() => meal?.cook?.id ?? null));
 	let addToList = $state(true);
 	let search = $state('');
-	let submitting = $state(false);
-	/** This form's own rejection — see TaskFormSheet for why not `$page.form`. */
-	let error = $state<string | undefined>();
-
-	$effect(() => {
-		if (!open) onclose();
-	});
+	const submit = sheetSubmit({ onsuccess: () => (open = false) });
 
 	const weekday = $derived(m.date.weekdayLong(date));
 	const selected = $derived(recipes.find((recipe) => recipe.id === selectedId) ?? null);
@@ -189,24 +185,13 @@
 	}
 </script>
 
-<BottomSheet bind:open title="{weekday} · {m.date.short(date)}" eyebrow={m.cooking.plan.eyebrow}>
-	<form
-		method="POST"
-		action="?/plan"
-		use:enhance={() => {
-			submitting = true;
-			error = undefined;
-			return async ({ result, update }) => {
-				await update({ reset: false });
-				submitting = false;
-				if (result.type === 'failure') {
-					error = typeof result.data?.error === 'string' ? result.data.error : undefined;
-					return;
-				}
-				if (result.type === 'success') open = false;
-			};
-		}}
-	>
+<BottomSheet
+	bind:open
+	{onclose}
+	title="{weekday} · {m.date.short(date)}"
+	eyebrow={m.cooking.plan.eyebrow}
+>
+	<form method="POST" action="?/plan" use:enhance={submit.enhance}>
 		<input type="hidden" name="date" value={date} />
 		<!-- Which dish is being edited: with it the service rewrites that row, without
 			 it adds a new one (→ `services/meals.ts`). -->
@@ -215,7 +200,7 @@
 
 		<!-- Ahead of the recipe list, because it's the smaller question and the
 			 answer says which dishes the new one joins. -->
-		<p class="label" id={slotLabelId}>{m.cooking.plan.whichMeal}</p>
+		<p class="micro-label label" id={slotLabelId}>{m.cooking.plan.whichMeal}</p>
 		<div class="chips slots" role="group" aria-labelledby={slotLabelId}>
 			{#each MEAL_SLOTS as option (option)}
 				<Chip selected={slot === option} onclick={() => (slot = option)}>
@@ -326,7 +311,7 @@
 			<input type="hidden" name="title" value={selected.name} />
 		{/if}
 
-		<p class="label" id={cooksLabelId}>
+		<p class="micro-label label" id={cooksLabelId}>
 			{m.cooking.plan.cooking} <span class="optional">{m.cooking.plan.optional}</span>
 		</p>
 		<div class="chips" role="group" aria-labelledby={cooksLabelId}>
@@ -359,28 +344,17 @@
 			</div>
 		{/if}
 
-		{#if error}<p class="error">{error}</p>{/if}
+		<FormError message={submit.error} margin="0 4px 12px" />
 
-		<Button type="submit" disabled={submitting || (custom ? !title.trim() : !selectedId)}>
+		<Button type="submit" disabled={submit.busy || (custom ? !title.trim() : !selectedId)}>
 			{m.cooking.plan.addTo(weekday)}
 		</Button>
 	</form>
 
 	{#if meal}
-		<form
-			method="POST"
-			action="?/remove"
-			use:enhance={() => {
-				submitting = true;
-				return async ({ result, update }) => {
-					await update({ reset: false });
-					submitting = false;
-					if (result.type === 'success') open = false;
-				};
-			}}
-		>
+		<form method="POST" action="?/remove" use:enhance={submit.enhance}>
 			<input type="hidden" name="mealId" value={meal.id} />
-			<button type="submit" class="remove" disabled={submitting}>{m.cooking.plan.remove}</button>
+			<button type="submit" class="remove" disabled={submit.busy}>{m.cooking.plan.remove}</button>
 		</form>
 	{/if}
 </BottomSheet>
@@ -527,11 +501,6 @@
 	/* The uppercase micro-label the other sheets group a chip row under [3b]. */
 	.label {
 		margin: 18px 0 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.optional {
@@ -576,13 +545,6 @@
 		margin-top: 2px;
 		font-size: var(--fs-14);
 		color: var(--text-5);
-	}
-
-	.error {
-		margin: 0 0 12px;
-		padding: 0 4px;
-		font-size: var(--fs-15);
-		color: var(--danger-deep);
 	}
 
 	.remove {

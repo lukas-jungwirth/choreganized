@@ -189,7 +189,7 @@
 </script>
 
 <svelte:head>
-	<title>{recipe.name} · Haushaltsheld</title>
+	<title>{m.common.pageTitle(recipe.name)}</title>
 </svelte:head>
 
 <div class="hero">
@@ -316,8 +316,6 @@
 			{/if}
 		</div>
 		{#if recipe.servings !== null}
-			<!-- Narrowed on the field itself rather than on `scalable`, which
-				 TypeScript can't see through to know the count is a number here. -->
 			<ServingsField bind:value={serves} writtenFor={recipe.servings} />
 		{/if}
 

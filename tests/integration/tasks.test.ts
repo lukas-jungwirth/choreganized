@@ -19,6 +19,7 @@ import {
 	DOERS_WINDOW_MS,
 	getTaskList,
 	listOverdueForMember,
+	parseSnapshot,
 	pointsByMemberSince,
 	reassignTask,
 	setAway,
@@ -211,6 +212,53 @@ describe('undoCompletion', () => {
 		undoCompletion(householdId, done.completionId, done.snapshot);
 
 		assert.equal(getTaskList(householdId, context(fixture)).total, 1);
+		assert.ok(rowOf(taskId), 'under its own id');
+	});
+
+	const rowOf = (id: string) => db.select().from(tables.tasks).where(eq(tables.tasks.id, id)).get();
+
+	/** The snapshot as the Undo form posts it, with some of it changed on the way. */
+	const posted = (snapshot: object, forged: object) =>
+		parseSnapshot(JSON.stringify({ ...snapshot, ...forged }));
+
+	it('never touches, or trips over, another household’s task named in the snapshot', () => {
+		const [ours, theirs] = [makeHousehold(), makeHousehold()];
+		const taken = createTask(theirs.householdId, theirs.owner.id, weekly(), TODAY);
+		const before = rowOf(taken);
+		const { householdId, owner } = ours;
+		const taskId = createTask(householdId, owner.id, weekly({ recurUnit: 'none' }), TODAY);
+		const done = completeTask(householdId, taskId, owner.id, TODAY)!;
+
+		const snapshot = posted(done.snapshot, { id: taken })!;
+		assert.equal(undoCompletion(householdId, done.completionId, snapshot), true);
+
+		assert.deepEqual(rowOf(taken), before);
+		assert.equal(getTaskList(householdId, context(ours)).total, 1, 'back, under a new id');
+	});
+
+	it('reads only a snapshot the app could have written', () => {
+		const { householdId, owner } = makeHousehold();
+		const taskId = createTask(householdId, owner.id, weekly(), TODAY);
+		const { snapshot } = completeTask(householdId, taskId, owner.id, TODAY)!;
+
+		assert.deepEqual(posted(snapshot, {}), snapshot);
+		for (const forged of [
+			{ id: '' },
+			{ id: 'x'.repeat(100) },
+			{ name: '  ' },
+			{ name: 'x'.repeat(81) },
+			{ points: -1 },
+			{ points: 1000 },
+			{ points: 1.5 },
+			{ recurInterval: 0 },
+			{ recurInterval: 100 },
+			{ recurUnit: 'fortnight' },
+			// Past what a Date can hold: it would be stored as nothing, or fail to be.
+			{ createdAt: 1e300 },
+			{ dueReminderSentAt: -1e300 }
+		]) {
+			assert.equal(posted(snapshot, forged), null, JSON.stringify(forged).slice(0, 60));
+		}
 	});
 });
 

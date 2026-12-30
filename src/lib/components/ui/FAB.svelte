@@ -12,21 +12,16 @@
 	type Props = {
 		/** Announced to screen readers; the button itself is icon-only. */
 		label: string;
-		href?: string;
 		onclick?: () => void;
 		children: Snippet;
 	};
 
-	let { label, href, onclick, children }: Props = $props();
+	let { label, onclick, children }: Props = $props();
 </script>
 
-{#if href}
-	<a class="fab" {href} aria-label={label}>{@render children()}</a>
-{:else}
-	<button type="button" class="fab" data-online-only aria-label={label} {onclick}
-		>{@render children()}</button
-	>
-{/if}
+<button type="button" class="fab" data-online-only aria-label={label} {onclick}
+	>{@render children()}</button
+>
 
 <style>
 	.fab {

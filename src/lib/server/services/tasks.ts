@@ -516,8 +516,8 @@ export type TaskSnapshot = {
  * rather than in a route because the shape is this file's contract and two
  * pages now offer Undo (Tasks [4d] and Home's next-chore card): one parser, so
  * they can't drift. Read field by field rather than trusted — it arrives as
- * text like any other input, and `undoCompletion` still scopes every id in it
- * to the household.
+ * text like any other input — and refused whole when a value is one no task
+ * could have had. `undoCompletion` still scopes every id in it to the household.
  */
 export function parseSnapshot(raw: unknown): TaskSnapshot | null {
 	if (typeof raw !== 'string') return null;
@@ -532,26 +532,40 @@ export function parseSnapshot(raw: unknown): TaskSnapshot | null {
 	if (!parsed || typeof parsed !== 'object') return null;
 	const value = parsed as Record<string, unknown>;
 
-	if (typeof value.id !== 'string' || typeof value.name !== 'string') return null;
-	if (!isRecurUnit(value.recurUnit)) return null;
+	const { id, name, points, recurUnit, recurInterval } = value;
+	if (typeof id !== 'string' || id === '' || id.length > ID_MAX) return null;
+	if (typeof name !== 'string' || name.trim() === '' || name.length > TASK_NAME_MAX) return null;
+	if (!isRecurUnit(recurUnit)) return null;
+	if (!isWhole(points, 0, POINTS_MAX)) return null;
+	if (!isWhole(recurInterval, 1, RECUR_INTERVAL_MAX)) return null;
+
+	const { createdAt, dueReminderSentAt, overdueReminderSentAt } = value;
+	const stamps = [createdAt, dueReminderSentAt, overdueReminderSentAt];
+	if (stamps.some((at) => typeof at === 'number' && instantOf(at) === null)) return null;
 
 	return {
-		id: value.id,
-		name: value.name,
-		points: typeof value.points === 'number' ? value.points : 0,
-		recurUnit: value.recurUnit,
-		recurInterval: typeof value.recurInterval === 'number' ? value.recurInterval : 1,
+		id,
+		name,
+		points,
+		recurUnit,
+		recurInterval,
 		dueDate: isCalendarDate(value.dueDate) ? value.dueDate : null,
 		assigneeMemberId: typeof value.assigneeMemberId === 'string' ? value.assigneeMemberId : null,
 		rotate: value.rotate === true,
 		createdByMemberId: typeof value.createdByMemberId === 'string' ? value.createdByMemberId : null,
 		// 0 would be 1970, which sorts an undated one-off to the top rather than
 		// back where it was; a missing stamp is better handled downstream.
-		createdAt: typeof value.createdAt === 'number' ? value.createdAt : Date.now(),
-		dueReminderSentAt: typeof value.dueReminderSentAt === 'number' ? value.dueReminderSentAt : null,
-		overdueReminderSentAt:
-			typeof value.overdueReminderSentAt === 'number' ? value.overdueReminderSentAt : null
+		createdAt: typeof createdAt === 'number' ? createdAt : Date.now(),
+		dueReminderSentAt: typeof dueReminderSentAt === 'number' ? dueReminderSentAt : null,
+		overdueReminderSentAt: typeof overdueReminderSentAt === 'number' ? overdueReminderSentAt : null
 	};
+}
+
+/** Longer than any id here; a UUID is 36. */
+const ID_MAX = 64;
+
+function isWhole(value: unknown, min: number, max: number): value is number {
+	return Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
 }
 
 export type TaskActionKind = 'done' | 'skipped';
@@ -991,11 +1005,15 @@ function undoIn(
 		.run();
 
 	// Nothing to update means the row was deleted — a one-off. Put it back
-	// whole, id included, so anything that referenced it still does.
+	// whole, id included, so anything that referenced it still does. The id is
+	// the browser's word, though: one that is some task's already, which then
+	// is another household's, stays theirs.
 	if (restored.changes === 0) {
+		const taken = tx.select({ id: tasks.id }).from(tasks).where(eq(tasks.id, snapshot.id)).get();
+
 		tx.insert(tasks)
 			.values({
-				id: snapshot.id,
+				id: taken ? crypto.randomUUID() : snapshot.id,
 				householdId,
 				name: snapshot.name.slice(0, TASK_NAME_MAX),
 				points: clamp(snapshot.points, 0, POINTS_MAX),
@@ -1017,7 +1035,9 @@ function undoIn(
 }
 
 function instantOf(at: number | null): Date | null {
-	return typeof at === 'number' && Number.isFinite(at) ? new Date(at) : null;
+	if (typeof at !== 'number') return null;
+	const instant = new Date(at);
+	return Number.isNaN(instant.getTime()) ? null : instant;
 }
 
 /**

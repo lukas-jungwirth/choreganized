@@ -212,11 +212,11 @@
 					class="mark"
 					class:open={anchor?.at === index}
 					onclick={(event) => open(index, row, event)}
-					>{segment.text}{#if said.spoken}<span class="said"
+					>{segment.text}{#if said.spoken}<span class="sr-only"
 							>{m.cooking.cook.stepAmount(said.spoken)}</span
 						>{/if}</button
 				>{:else if segment.scaledFrom}<span class="scaled"
-					>{segment.text}<span class="said">{m.cooking.cook.scaledFrom(segment.scaledFrom)}</span
+					>{segment.text}<span class="sr-only">{m.cooking.cook.scaledFrom(segment.scaledFrom)}</span
 					></span
 				>{:else}{segment.text}{/if}{/each}
 	</p>
@@ -287,16 +287,6 @@
 	   ingredient it measures, so "4 Tomaten" reads as one changed thing. */
 	.scaled {
 		color: var(--cook-amber);
-	}
-
-	/* The amount, for a reader that can't tap the word to see it. */
-	.said {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	/* The Ingredients tab's row, said against one word: the amount in amber, what it

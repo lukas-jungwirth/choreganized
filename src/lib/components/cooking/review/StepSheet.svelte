@@ -60,12 +60,11 @@
 	/** What happens once the sheet is shut: the parent opens the next one only then. */
 	let then: (() => void) | null = null;
 
-	$effect(() => {
-		if (open) return;
+	function closed() {
 		// The next sheet first, while this step is still the one the parent names.
 		then?.();
 		onclose();
-	});
+	}
 
 	function finish(after?: () => void) {
 		if (text.trim()) onsave(text);
@@ -74,7 +73,7 @@
 	}
 </script>
 
-<BottomSheet bind:open eyebrow={t.stepSheet(number)} title={t.stepText}>
+<BottomSheet bind:open onclose={closed} eyebrow={t.stepSheet(number)} title={t.stepText}>
 	<label class="sr-only" for="{uid}-text">{t.stepText}</label>
 	<textarea id="{uid}-text" bind:value={text} rows="5" maxlength={STEP_TEXT_MAX}></textarea>
 
@@ -200,14 +199,5 @@
 		font-weight: 600;
 		color: var(--danger);
 		text-align: center;
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 </style>

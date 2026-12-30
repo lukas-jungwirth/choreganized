@@ -46,7 +46,7 @@ import type { ImportSource } from '$lib/utils/recipes';
 import { formatQuantity, type UnitLabels } from '$lib/utils/shopping';
 import type { RecurUnit, TaskSchedule } from '$lib/utils/tasks';
 import type { DaySlot, Weekday } from '$lib/assets/mascot/everyday';
-import type { Messages, offlinePage as offlinePageEn, RichText, SentencePart } from './en';
+import type { Messages, RichText, SentencePart, workerCopy as workerCopyEn } from './en';
 
 const L = 'de';
 
@@ -125,6 +125,10 @@ const HOLIDAYS: Record<HolidayKey, string> = {
 /** "Christtag und Stefanitag" — `Intl` supplies the joiner. */
 function list(items: string[]): string {
 	return new Intl.ListFormat(INTL_LOCALE[L], { style: 'long', type: 'conjunction' }).format(items);
+}
+
+function few(names: string[]): string {
+	return list(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} weitere`] : names);
 }
 
 /** Der letzte Einkaufstag, so benannt, wie man ihn ausspricht. */
@@ -805,12 +809,6 @@ export const de: Messages = {
 			create: 'Aufgabe anlegen'
 		},
 
-		podium: {
-			thisMonth: 'Diesen Monat',
-			resets: (date: string) => `Reset am ${date}`,
-			standings: 'Rangliste, beste zuerst'
-		},
-
 		historyScreen: {
 			emptyTitle: 'Noch nichts erledigt',
 			emptyCopy:
@@ -938,8 +936,7 @@ export const de: Messages = {
 			emptyTitle: 'Bau dein Kochbuch auf',
 			emptyCopy:
 				'Speichere, was ihr oft kocht. Danach landet es mit einem Tipp auf jedem Tag der Woche.',
-			emptyCta: 'Rezept hinzufügen',
-			newRecipe: 'Neues Rezept'
+			emptyCta: 'Rezept hinzufügen'
 		},
 
 		tags: {
@@ -951,9 +948,7 @@ export const de: Messages = {
 			free: 'Frei von',
 			suggestedMark: (name: string) => `${name}, vorgeschlagen`,
 			suggestedFrom: {
-				page: 'Die markierten kommen von der Webseite. Tipp eins an, um es zu ändern.',
 				ai: 'Die markierten schlägt die KI vor. Tipp eins an, um es zu ändern.',
-				both: 'Die markierten kommen von der Webseite und der KI. Tipp eins an, um es zu ändern.',
 				guess: 'Markiert: unsere Vermutung aus den Zutaten.'
 			},
 			kinds: {
@@ -1410,12 +1405,9 @@ export const de: Messages = {
 					'Lass es köcheln…',
 					'Wird angerichtet…'
 				],
-				pasteToggle: 'Stattdessen den Rezepttext einfügen',
 				pasteLabel: 'Rezepttext',
 				pastePlaceholder: 'Füg das ganze Rezept ein, Zutaten und Schritte.',
 				pasteSubmit: 'Rezept auslesen',
-				photoToggle: 'Aus einem Foto importieren',
-				photoLabel: 'Fotos des Rezepts',
 				photoHint: 'Bis zu 3 Fotos einer Kochbuch- oder Magazinseite.',
 				photoSubmit: 'Aus Fotos auslesen',
 				hintLead: 'Keine Rezeptdaten auf der Seite. ',
@@ -1634,7 +1626,6 @@ export const de: Messages = {
 			edit: 'Ausgabe bearbeiten',
 			amount: 'Betrag',
 			whatFor: 'Wofür?',
-			whatForPlaceholder: 'Wocheneinkauf, Miete, Pizza …',
 			sentence: (you: boolean): SentencePart[] => [
 				{ field: 'payer' },
 				you ? 'hast' : 'hat',
@@ -1648,7 +1639,6 @@ export const de: Messages = {
 			suggestions: 'Frühere Ausgaben',
 			category: 'Kategorie',
 			paidBy: 'Bezahlt von',
-			you: 'du',
 			split: 'Aufteilung',
 			date: 'Datum',
 			today: 'Heute',
@@ -1875,8 +1865,7 @@ export const de: Messages = {
 			currencyLocked: 'Lässt sich nicht mehr ändern, sobald es Ausgaben gibt.',
 			ownerOnly: 'Nur der Eigentümer kann die Währung ändern.',
 			defaultSplit: 'Standard-Aufteilung',
-			equalEveryone: 'Gleich auf alle',
-			saved: 'Gespeichert'
+			equalEveryone: 'Gleich auf alle'
 		},
 
 		guests: {
@@ -1919,7 +1908,8 @@ export const de: Messages = {
 				share: 'Link teilen',
 				copy: 'Kopieren',
 				copied: 'Link kopiert',
-				failed: 'Der Link konnte nicht erstellt werden. Versuch es noch einmal.',
+				failed: 'Der Link konnte nicht geladen werden. Prüf die Verbindung und versuch es nochmal.',
+				retry: 'Nochmal versuchen',
 				manual: 'Hier ist der Link zum Kopieren:',
 				shareText: 'Das haben wir geteilt:',
 				renew: 'Neuen Link erstellen',
@@ -1984,11 +1974,8 @@ export const de: Messages = {
 			]
 		},
 
-		leaveSeries: (names: string[]) => {
-			const shown =
-				names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} weitere`] : names;
-			return `${list(shown)} ${names.length === 1 ? 'wiederholt' : 'wiederholen'} sich dann nicht mehr.`;
-		},
+		leaveSeries: (names: string[]) =>
+			`${few(names)} ${names.length === 1 ? 'wiederholt' : 'wiederholen'} sich dann nicht mehr.`,
 
 		leaveBalance: (who: string | null, owes: boolean, amount: string) =>
 			who === null
@@ -2294,7 +2281,7 @@ export const de: Messages = {
 			title: (household: string) => `${household} verlassen?`,
 			lastCopy: (household: string) =>
 				`Du bist die einzige Person hier. Wenn du gehst, wird ${household} endgültig gelöscht: Einkaufsliste, Essensplan, alle Aufgaben und sämtliche Punkte. Das lässt sich nicht rückgängig machen.`,
-			copy: 'Du verlierst den Zugriff auf Einkaufsliste, Aufgaben und Essensplan. Deine Punkte bleiben beim Haushalt.',
+			copy: 'Du verlierst den Zugriff auf Einkaufsliste, Aufgaben und Essensplan. Deine Punkte bleiben beim Haushalt. Alte Einladungen funktionieren nicht mehr.',
 			deleteAndLeave: 'Haushalt löschen & gehen',
 			failed: 'Das hat nicht geklappt. Versuch es nochmal.'
 		},
@@ -2330,7 +2317,11 @@ export const de: Messages = {
 			removeLabel: 'Mitglied entfernen',
 			removeConfirm: (name: string) => `${name} entfernen?`,
 			removeCopy:
-				'Der Zugriff auf Einkaufsliste, Aufgaben und Essensplan ist sofort weg. Zugewiesene Aufgaben sind danach für alle offen, und alle Punkte bleiben im Haus.',
+				'Der Zugriff auf Einkaufsliste, Aufgaben und Essensplan ist sofort weg. Zugewiesene Aufgaben sind danach für alle offen, und alle Punkte bleiben im Haus. Alte Einladungen funktionieren nicht mehr.',
+			guestLinks: (names: string[]) =>
+				names.length === 1
+					? `Auch der Link von ${names[0]} funktioniert dann nicht mehr. Teil ihn danach neu.`
+					: `Auch die Links von ${few(names)} funktionieren dann nicht mehr. Teil sie danach neu.`,
 			ownerConfirm: (name: string) => `${name} zur Besitzer:in machen?`,
 			ownerCopy:
 				'Die Person kann dann den Haushalt umbenennen, die Einladung verwalten und Mitglieder entfernen, auch dich. Du bleibst Mitglied im Haus.',
@@ -2682,7 +2673,6 @@ export const de: Messages = {
 		expectedJson: 'JSON erwartet',
 		noTopic: 'Kein Thema angegeben',
 		unknownTopic: (topics: string) => `Unbekanntes Thema: ${topics}`,
-		endpointMustBeHttps: 'Endpoint muss https sein',
 
 		householdMissing: 'Der Haushalts-Datensatz fehlt. Bitte wende dich an den Support.',
 
@@ -2729,7 +2719,6 @@ export const de: Messages = {
 
 		household: {
 			'color-taken': 'Die Farbe hat schon jemand im Haus.',
-			'household-full': 'Dieser Haushalt ist voll.',
 			'not-owner': 'Das kann nur die Besitzer:in.',
 			'not-member': 'Du bist nicht mehr Mitglied dieses Haushalts.',
 			'transfer-first': 'Mach zuerst jemand anderen zur Besitzer:in. Ein Haushalt braucht eine.',
@@ -3189,8 +3178,10 @@ export const de: Messages = {
 	}
 };
 
-/** Die eigene Seite des Service Workers (→ `en.ts`). */
-export const offlinePage: typeof offlinePageEn = {
+/** Was der Service Worker selbst sagt (→ `en.ts`). */
+export const workerCopy: typeof workerCopyEn = {
+	push: 'Zu Hause braucht dich etwas.',
+	pageTitle: 'Offline · Haushaltsheld',
 	title: 'Du bist offline',
 	copy: 'Diese Seite ist nicht auf deinem Handy gespeichert. Sobald du wieder online bist, ist sie da.',
 	retry: 'Nochmal versuchen',

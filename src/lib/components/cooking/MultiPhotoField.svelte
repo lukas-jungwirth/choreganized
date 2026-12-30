@@ -19,11 +19,10 @@
 	type Props = {
 		/** The chosen files — bindable so the parent can gate its submit on the count. */
 		files: File[];
-		name?: string;
 		max?: number;
 	};
 
-	let { files = $bindable([]), name = 'photos', max = 3 }: Props = $props();
+	let { files = $bindable([]), max = 3 }: Props = $props();
 
 	const m = messages();
 
@@ -90,7 +89,7 @@
 		<input
 			bind:this={input}
 			type="file"
-			{name}
+			name="photos"
 			accept="image/*"
 			multiple
 			aria-label={m.cooking.add.addPhotos}

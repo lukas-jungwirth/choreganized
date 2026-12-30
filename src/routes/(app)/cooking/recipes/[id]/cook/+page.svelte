@@ -32,7 +32,7 @@
 	import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
 	import { connection } from '$lib/connection.svelte';
 	import { cookTimers, type CookTimer } from '$lib/cook-timer.svelte';
-	import { timerWarningDismissed } from '$lib/timer-warning';
+	import { isDismissed } from '$lib/remembered';
 	import { keepScreenAwake } from '$lib/wake-lock';
 	import { readTicks, showsParts, stepTextSize, ticksKey } from '$lib/utils/cook';
 	import { scaleIngredients, servingsFactor } from '$lib/utils/ingredients';
@@ -400,7 +400,7 @@
 			recipeId: recipe.id,
 			stepIndex: step ? index : null
 		});
-		warned = timerWarningDismissed() ? null : timer;
+		warned = isDismissed('timerWarning') ? null : timer;
 	}
 
 	function startParsed() {
