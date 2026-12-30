@@ -120,7 +120,7 @@ export function publish(householdId: string, event: LiveEvent): void {
 	if (listeners.size === 0) hub().delete(householdId);
 }
 
-/** Open connections for a household — for tests and for the endpoint's logging. */
+/** Open connections for a household. For tests. */
 export function listenerCount(householdId: string): number {
 	return hub().get(householdId)?.size ?? 0;
 }

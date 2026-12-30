@@ -421,7 +421,7 @@ household (or the household going) takes the album with it.
 ### `push_subscriptions`
 
 - One row per browser/device (`endpoint` unique, upsert on re-subscribe). Send failures with
-  status 404/410 delete the row (pruning). A user may have several (phone + laptop), at most 20;
+  status 404/410 delete the row (pruning), and so does an address that is no push service's (→ #383). A user may have several (phone + laptop), at most 20;
   one more drops the oldest. `endpoint` is an address the server calls, so only those of the
   known push services are taken (`server/push-services.ts`, → [DECISIONS #383](DECISIONS.md)).
 - The row follows the person signed in on the device: signing out deletes it, and the first

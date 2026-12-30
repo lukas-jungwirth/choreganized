@@ -12,9 +12,6 @@
 const HOSTS = ['fcm.googleapis.com', 'jmt17.google.com'];
 const DOMAINS = ['.push.services.mozilla.com', '.push.apple.com', '.notify.windows.com'];
 
-/** Devices one person may have registered; the oldest makes room. */
-export const DEVICES_MAX = 20;
-
 export function isPushEndpoint(endpoint: string): boolean {
 	const url = URL.parse(endpoint);
 

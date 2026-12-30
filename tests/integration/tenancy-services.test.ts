@@ -631,6 +631,8 @@ const WITHOUT_HOUSEHOLD: Record<string, string> = {
 	'expense-notify.sharesOf': 'called by actions right after they saved that expense',
 	'household.createHousehold': 'the signed-in user, who has no household yet',
 	'household.joinHousehold': 'the signed-in user; the invite code names the household',
+	'push-devices.saveDevice': 'a device belongs to the signed-in user, whatever household',
+	'push-devices.removeDevice': 'a device belongs to the signed-in user, whatever household',
 	'tasks.onTheHookFor': 'a condition, always used beside the household’s'
 };
 
