@@ -14,6 +14,7 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import CenterModal from '$lib/components/ui/CenterModal.svelte';
+	import { failureMessage } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { TabKey } from '$lib/utils/tabs';
 	import { connection } from '$lib/connection.svelte';
@@ -108,7 +109,7 @@
 				await update({ reset: false });
 				saving = false;
 				if (result.type === 'failure') {
-					error = typeof result.data?.error === 'string' ? result.data.error : undefined;
+					error = failureMessage(result);
 				}
 				await tick();
 				on = onNow();

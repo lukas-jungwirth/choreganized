@@ -16,6 +16,7 @@
 	import ColorPicker from '$lib/components/ui/ColorPicker.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import { daysInBirthdayMonth } from '$lib/utils/birthday';
 	import { DISPLAY_NAME_MAX } from '$lib/utils/household';
@@ -43,10 +44,8 @@
 	// The selects hold plain numbers as strings ("3", "14"); '' is "no birthday".
 	let month = $state(untrack(() => (birthday ? String(Number(birthday.slice(0, 2))) : '')));
 	let day = $state(untrack(() => (birthday ? String(Number(birthday.slice(3))) : '')));
-	let submitting = $state(false);
-	/** This form's own rejection, not `$page.form` (as in TaskFormSheet). */
-	let error = $state<string | undefined>();
-	let birthdayError = $state<string | undefined>();
+	const submit = sheetSubmit({ onsuccess: () => (open = false) });
+	const aboutBirthday = $derived(submit.field === 'birthday');
 
 	const none = { value: '', label: m.settings.profile.birthdayNone };
 	const months = [
@@ -82,32 +81,12 @@
 	title={m.settings.profile.title}
 	eyebrow={m.settings.profile.eyebrow}
 >
-	<form
-		method="POST"
-		action="?/profile"
-		use:enhance={() => {
-			submitting = true;
-			error = undefined;
-			birthdayError = undefined;
-			return async ({ result, update }) => {
-				await update({ reset: false });
-				submitting = false;
-				// A taken colour keeps the sheet open with the reason on it.
-				if (result.type === 'failure') {
-					const reason = typeof result.data?.error === 'string' ? result.data.error : undefined;
-					if (result.data?.field === 'birthday') birthdayError = reason;
-					else error = reason;
-					return;
-				}
-				if (result.type === 'success') open = false;
-			};
-		}}
-	>
+	<form method="POST" action="?/profile" use:enhance={submit.enhance}>
 		<TextField
 			label={m.settings.displayName}
 			name="displayName"
 			bind:value={name}
-			{error}
+			error={aboutBirthday ? undefined : submit.error}
 			maxlength={DISPLAY_NAME_MAX}
 			autocomplete="given-name"
 			required
@@ -135,11 +114,11 @@
 				onchange={clampDay}
 			/>
 		</div>
-		{#if birthdayError}
-			<p class="error" role="alert">{birthdayError}</p>
+		{#if aboutBirthday}
+			<p class="error" role="alert">{submit.error}</p>
 		{/if}
 
-		<Button type="submit" disabled={submitting || !name.trim()}>{m.common.saveChanges}</Button>
+		<Button type="submit" disabled={submit.busy || !name.trim()}>{m.common.saveChanges}</Button>
 	</form>
 </BottomSheet>
 

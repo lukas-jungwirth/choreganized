@@ -20,7 +20,9 @@
 	import Avatar from '$lib/components/ui/Avatar.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import CenterModal from '$lib/components/ui/CenterModal.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import Mascot from '$lib/components/ui/Mascot.svelte';
+	import { failureMessage } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { HouseholdMember } from '$lib/server/services/household';
 	import type { CompletionResult } from '$lib/server/services/tasks';
@@ -95,7 +97,7 @@
 				return;
 			}
 			if (result.type === 'failure') {
-				error = typeof result.data?.error === 'string' ? result.data.error : m.tasks.done.whoFailed;
+				error = failureMessage(result, m.tasks.done.whoFailed);
 			}
 		};
 	};
@@ -182,7 +184,7 @@
 			{/if}
 
 			<!-- Either form's rejection, outside both so it belongs to neither. -->
-			{#if error}<p class="error" role="alert">{error}</p>{/if}
+			<FormError message={error} margin="0 0 12px" />
 
 			<Button type="button" onclick={() => (open = false)}>{m.tasks.done.close}</Button>
 
@@ -198,10 +200,7 @@
 						// A rejected undo keeps the modal — and the points it is offering
 						// to take back — on screen, rather than closing as if it had worked.
 						if (result.type === 'failure') {
-							error =
-								typeof result.data?.error === 'string'
-									? result.data.error
-									: m.tasks.done.undoFailed;
+							error = failureMessage(result, m.tasks.done.undoFailed);
 							return;
 						}
 						open = false;
@@ -425,12 +424,6 @@
 	.due span {
 		min-width: 0;
 		overflow-wrap: anywhere;
-	}
-
-	.error {
-		margin: 0 0 12px;
-		font-size: var(--fs-15);
-		color: var(--danger-deep);
 	}
 
 	.undo {

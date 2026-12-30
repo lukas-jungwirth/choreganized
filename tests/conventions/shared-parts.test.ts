@@ -25,6 +25,26 @@ const RULES: Rule[] = [
 			'src/lib/components/settings/ManageMemberSheet.svelte': 'converted after fix/security-*',
 			'src/lib/components/expenses/GuestSheet.svelte': 'converted after fix/security-*'
 		}
+	},
+	{
+		what: 'reading the sentence a form was refused with',
+		copy: /typeof result\.data\?\.error === 'string'/,
+		use: '`sheetSubmit`, or `failureMessage` for a flow of its own (→ lib/form-submit.svelte.ts)',
+		allow: {
+			'src/lib/components/settings/ManageMemberSheet.svelte': 'converted after fix/security-*',
+			'src/lib/components/expenses/GuestSheet.svelte': 'converted after fix/security-*'
+		}
+	},
+	{
+		what: 'a confirm that only its buttons answer',
+		copy: /\bdismissible=\{false\}/,
+		use: '`ui/ConfirmModal`: the well, the question, the button, the way back',
+		allow: {
+			'src/lib/components/ui/ConfirmModal.svelte': 'the home',
+			'src/lib/components/settings/FeaturesSheet.svelte': 'drawn larger and calmer on purpose',
+			'src/lib/components/settings/ManageMemberSheet.svelte': 'converted after fix/security-*',
+			'src/lib/components/expenses/GuestSheet.svelte': 'converted after fix/security-*'
+		}
 	}
 ];
 

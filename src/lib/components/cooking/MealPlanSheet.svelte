@@ -23,11 +23,13 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Chip from '$lib/components/ui/Chip.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import SearchField from '$lib/components/ui/SearchField.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
 	import type { HouseholdMember } from '$lib/server/services/household';
 	import type { PlannedMeal } from '$lib/server/services/meals';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { RecipeSummary } from '$lib/server/services/recipes';
 	import type { CalendarDate } from '$lib/utils/dates';
@@ -101,9 +103,7 @@
 	let cookId = $state<string | null>(untrack(() => meal?.cook?.id ?? null));
 	let addToList = $state(true);
 	let search = $state('');
-	let submitting = $state(false);
-	/** This form's own rejection — see TaskFormSheet for why not `$page.form`. */
-	let error = $state<string | undefined>();
+	const submit = sheetSubmit({ onsuccess: () => (open = false) });
 
 	const weekday = $derived(m.date.weekdayLong(date));
 	const selected = $derived(recipes.find((recipe) => recipe.id === selectedId) ?? null);
@@ -191,23 +191,7 @@
 	title="{weekday} · {m.date.short(date)}"
 	eyebrow={m.cooking.plan.eyebrow}
 >
-	<form
-		method="POST"
-		action="?/plan"
-		use:enhance={() => {
-			submitting = true;
-			error = undefined;
-			return async ({ result, update }) => {
-				await update({ reset: false });
-				submitting = false;
-				if (result.type === 'failure') {
-					error = typeof result.data?.error === 'string' ? result.data.error : undefined;
-					return;
-				}
-				if (result.type === 'success') open = false;
-			};
-		}}
-	>
+	<form method="POST" action="?/plan" use:enhance={submit.enhance}>
 		<input type="hidden" name="date" value={date} />
 		<!-- Which dish is being edited: with it the service rewrites that row, without
 			 it adds a new one (→ `services/meals.ts`). -->
@@ -360,28 +344,17 @@
 			</div>
 		{/if}
 
-		{#if error}<p class="error">{error}</p>{/if}
+		<FormError message={submit.error} margin="0 4px 12px" />
 
-		<Button type="submit" disabled={submitting || (custom ? !title.trim() : !selectedId)}>
+		<Button type="submit" disabled={submit.busy || (custom ? !title.trim() : !selectedId)}>
 			{m.cooking.plan.addTo(weekday)}
 		</Button>
 	</form>
 
 	{#if meal}
-		<form
-			method="POST"
-			action="?/remove"
-			use:enhance={() => {
-				submitting = true;
-				return async ({ result, update }) => {
-					await update({ reset: false });
-					submitting = false;
-					if (result.type === 'success') open = false;
-				};
-			}}
-		>
+		<form method="POST" action="?/remove" use:enhance={submit.enhance}>
 			<input type="hidden" name="mealId" value={meal.id} />
-			<button type="submit" class="remove" disabled={submitting}>{m.cooking.plan.remove}</button>
+			<button type="submit" class="remove" disabled={submit.busy}>{m.cooking.plan.remove}</button>
 		</form>
 	{/if}
 </BottomSheet>
@@ -577,13 +550,6 @@
 		margin-top: 2px;
 		font-size: var(--fs-14);
 		color: var(--text-5);
-	}
-
-	.error {
-		margin: 0 0 12px;
-		padding: 0 4px;
-		font-size: var(--fs-15);
-		color: var(--danger-deep);
 	}
 
 	.remove {

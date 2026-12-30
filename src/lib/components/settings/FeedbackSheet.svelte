@@ -15,7 +15,9 @@
 	import { enhance } from '$app/forms';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import { FEEDBACK_BODY_MAX, type FeedbackKind } from '$lib/utils/feedback';
 
@@ -32,8 +34,7 @@
 	let open = $state(true);
 	let kind = $state<FeedbackKind>('bug');
 	let body = $state('');
-	let submitting = $state(false);
-	let error = $state<string | undefined>();
+	const submit = sheetSubmit({ onsuccess: () => (open = false) });
 
 	const id = $props.id();
 
@@ -54,23 +55,7 @@
 	title={m.settings.feedback.title}
 	eyebrow={m.settings.feedback.eyebrow}
 >
-	<form
-		method="POST"
-		action="?/sendFeedback"
-		use:enhance={() => {
-			submitting = true;
-			error = undefined;
-			return async ({ result, update }) => {
-				await update({ reset: false });
-				submitting = false;
-				if (result.type === 'failure') {
-					error = typeof result.data?.error === 'string' ? result.data.error : undefined;
-					return;
-				}
-				if (result.type === 'success') open = false;
-			};
-		}}
-	>
+	<form method="POST" action="?/sendFeedback" use:enhance={submit.enhance}>
 		<SegmentedControl options={kinds} bind:value={kind} label={m.settings.feedback.kindLabel} />
 
 		<!-- The control is a pair of `type="button"`s bound to `kind`; it posts
@@ -83,21 +68,19 @@
 				{id}
 				name="body"
 				bind:value={body}
-				class:invalid={!!error}
-				aria-invalid={error ? 'true' : undefined}
-				aria-describedby={error ? `${id}-error` : undefined}
+				class:invalid={!!submit.error}
+				aria-invalid={submit.error ? 'true' : undefined}
+				aria-describedby={submit.error ? `${id}-error` : undefined}
 				rows="6"
 				{placeholder}
 				maxlength={FEEDBACK_BODY_MAX}></textarea>
-			{#if error}
-				<p class="error" id="{id}-error">{error}</p>
-			{/if}
+			<FormError message={submit.error} id="{id}-error" />
 		</div>
 
 		<p class="note">{m.settings.feedback.attached(versionLabel)}</p>
 
-		<Button type="submit" disabled={submitting || !body.trim()}>
-			{submitting ? m.settings.feedback.sending : m.settings.feedback.send}
+		<Button type="submit" disabled={submit.busy || !body.trim()}>
+			{submit.busy ? m.settings.feedback.sending : m.settings.feedback.send}
 		</Button>
 	</form>
 </BottomSheet>
@@ -143,12 +126,6 @@
 
 	.invalid {
 		border-color: var(--danger-border);
-	}
-
-	.error {
-		margin: 8px 0 0;
-		font-size: var(--fs-15);
-		color: var(--danger-deep);
 	}
 
 	.note {

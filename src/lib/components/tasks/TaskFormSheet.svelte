@@ -18,6 +18,7 @@
 	import Stepper from '$lib/components/ui/Stepper.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { HouseholdMember } from '$lib/server/services/household';
 	import type { TaskListItem } from '$lib/server/services/tasks';
@@ -76,13 +77,7 @@
 	// Off for a new task: counting from the day it's done stays the default (→ SPEC §5.2).
 	let keepSchedule = $state(untrack(() => Boolean(task?.schedule)));
 	let scheduleBy = $state<ScheduleBy>(untrack(() => task?.schedule?.by ?? 'weekday'));
-	let submitting = $state(false);
-	/**
-	 * This form's own rejection, not `$page.form` — the page-wide one belongs to
-	 * whichever form posted last, and would paint a stale complaint onto a
-	 * perfectly good task.
-	 */
-	let error = $state<string | undefined>();
+	const submit = sheetSubmit({ onsuccess: () => (open = false) });
 
 	/** What the two hidden fields post: the dropdown's row, or the custom pair. */
 	const recurrence = $derived.by((): { unit: RecurUnit; interval: number } => {
@@ -176,31 +171,14 @@
 </script>
 
 <BottomSheet bind:open {onclose} title={task ? m.tasks.form.edit : m.tasks.form.new}>
-	<form
-		method="POST"
-		action={task ? '?/update' : '?/create'}
-		use:enhance={() => {
-			submitting = true;
-			error = undefined;
-			return async ({ result, update }) => {
-				await update({ reset: false });
-				submitting = false;
-				// A rejected name keeps the sheet — and the typing — on screen.
-				if (result.type === 'failure') {
-					error = typeof result.data?.error === 'string' ? result.data.error : undefined;
-					return;
-				}
-				if (result.type === 'success') open = false;
-			};
-		}}
-	>
+	<form method="POST" action={task ? '?/update' : '?/create'} use:enhance={submit.enhance}>
 		{#if task}<input type="hidden" name="id" value={task.id} />{/if}
 
 		<TextField
 			label={m.tasks.form.name}
 			name="name"
 			bind:value={name}
-			{error}
+			error={submit.error}
 			placeholder={m.tasks.form.namePlaceholder}
 			maxlength={TASK_NAME_MAX}
 			autocomplete="off"
@@ -351,7 +329,7 @@
 		</div>
 		<input type="hidden" name="points" value={points} />
 
-		<Button type="submit" disabled={submitting || !name.trim()}>
+		<Button type="submit" disabled={submit.busy || !name.trim()}>
 			{task ? m.common.saveChanges : m.tasks.form.create}
 		</Button>
 	</form>

@@ -21,8 +21,7 @@
 	import { goto } from '$app/navigation';
 	import AiCookingLoader from '$lib/components/cooking/AiCookingLoader.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import CenterModal from '$lib/components/ui/CenterModal.svelte';
+	import ConfirmModal from '$lib/components/ui/ConfirmModal.svelte';
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
 	import { messages } from '$lib/i18n';
 	import type { RecipeDetail } from '$lib/server/services/recipes';
@@ -221,17 +220,17 @@
 
 	{#if tidying}<AiCookingLoader />{/if}
 
-	<CenterModal bind:open={confirming} label={m.cooking.menu.delete} dismissible={false}>
-		<div class="well" aria-hidden="true"><Trash2 size={26} strokeWidth={1.9} /></div>
-		<h3>{m.cooking.menu.deleteConfirm(recipe.name)}</h3>
-		<p class="copy">{m.cooking.menu.deleteCopy}</p>
-		<form method="POST" action="?/delete" use:enhance>
-			<Button type="submit" variant="danger">{m.cooking.menu.delete}</Button>
-		</form>
-		<button type="button" class="cancel" onclick={() => (confirming = false)}>
-			{m.cooking.menu.keep}
-		</button>
-	</CenterModal>
+	<ConfirmModal
+		bind:open={confirming}
+		label={m.cooking.menu.delete}
+		title={m.cooking.menu.deleteConfirm(recipe.name)}
+		copy={m.cooking.menu.deleteCopy}
+		confirm={m.cooking.menu.delete}
+		cancel={m.cooking.menu.keep}
+		action="?/delete"
+	>
+		{#snippet icon()}<Trash2 size={26} strokeWidth={1.9} />{/snippet}
+	</ConfirmModal>
 </BottomSheet>
 
 <style>
@@ -294,30 +293,5 @@
 		font-size: var(--fs-17);
 		font-weight: 700;
 		color: var(--text-2);
-	}
-
-	.well {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 60px;
-		height: 60px;
-		margin: 0 auto 18px;
-		border-radius: 50%;
-		background: var(--danger-tint);
-		color: var(--danger);
-	}
-
-	h3 {
-		margin-bottom: 10px;
-		font-size: var(--fs-24);
-		overflow-wrap: anywhere;
-	}
-
-	.copy {
-		margin: 0 0 24px;
-		font-size: var(--fs-16);
-		line-height: 1.5;
-		color: var(--text-4);
 	}
 </style>

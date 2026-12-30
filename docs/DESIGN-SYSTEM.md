@@ -220,6 +220,10 @@ amount in `--gold-deep` (new, light and dark), its switch a `--gold-tint` pill (
   without moving anything, so keep 3px clear of other controls (→ DECISIONS #281).
 - **TextField** — uppercase micro-label + white field, `--r-input`, sage border on focus,
   `error` prop for the message a failed form action sends back.
+- **FormError** — why a form was refused: `--fs-15` in `--danger-deep`, `role="alert"`, nothing at
+  all without a `message`. `id` ties it to a field's `aria-describedby`, `margin` is the caller's
+  gap, `box` puts it on `--danger-tint`. The state behind it (busy, the sentence, the field it is
+  about) is `sheetSubmit` in `lib/form-submit.svelte.ts`, which every plain sheet form uses.
 - **CodeInput** — a one-time code as a row of boxes, one digit each, with TextField's micro-label
   (the sign-in code [5a]). One real input laid invisibly over the boxes, so iOS code autofill,
   pasting "123 456" and screen readers all see one field; digits only; `oncomplete` fires on the
@@ -259,7 +263,12 @@ amount in `--gold-deep` (new, light and dark), its switch a `--gold-tint` pill (
   springs back with an overshoot; the body never starts a drag (→ [DECISIONS #205](DECISIONS.md)).
 - **CenterModal** — completion celebration & confirms; same mechanics, `--r-sheet`,
   `--shadow-modal`, `dismissible={false}` for confirms.
-- Both take `onclose`, heard once the dialog is closed, whichever way. A sheet the page mounts
+- **ConfirmModal** — "really?" before anything that can't be taken back: `title`, `copy`, an `icon`
+  snippet in a 60px round well, the button, and a quiet way back. `tone="calm"` (sage) for a question
+  that destroys nothing. The button posts `action` with `fields`, or calls `onconfirm`, or leads to
+  `href`; `error` says why it was refused under the question, which stays up. Every confirm in the
+  app is this one but the tab switch in Features, drawn larger (64px) and without red.
+- BottomSheet and CenterModal take `onclose`, heard once the dialog is closed, whichever way. A sheet the page mounts
   only while it is open needs nothing else; `bind:open` is for closing it from the inside, after
   a save, or for one that stays mounted. How a dialog opens, closes, answers Escape and locks the
   page behind it is **`ui/dialog.svelte.ts`**, once for both.

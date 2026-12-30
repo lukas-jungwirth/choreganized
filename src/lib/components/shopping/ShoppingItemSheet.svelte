@@ -15,6 +15,7 @@
 	import Select from '$lib/components/ui/Select.svelte';
 	import Stepper from '$lib/components/ui/Stepper.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import { itemSuggest } from '$lib/item-suggest.svelte';
 	import type { ShoppingListItem } from '$lib/server/services/shopping';
@@ -76,14 +77,13 @@
 	const quantityMax = untrack(() => Math.max(QUANTITY_MAX, Math.ceil(item?.quantity ?? 0)));
 	let unit = $state(untrack(() => item?.unit ?? DEFAULT_UNIT));
 	let storeId = $state(untrack(() => (item ? item.storeId : defaultStoreId)));
-	let submitting = $state(false);
-	/**
-	 * This form's own rejection, not `$page.form`. The page-wide one belongs to
-	 * whichever form posted last — reading it here would paint "Give the item a
-	 * name." onto a perfectly good item just because the quick field was rejected
-	 * a minute ago.
-	 */
-	let error = $state<string | undefined>();
+	const submit = sheetSubmit({
+		onsuccess: () => {
+			// Adding is the only path that consumed the quick field's text.
+			if (!item) onadded?.();
+			open = false;
+		}
+	});
 
 	/**
 	 * The same completions the quick field offers, with one difference: here a
@@ -126,27 +126,7 @@
 </script>
 
 <BottomSheet bind:open {onclose} title={item ? m.shopping.sheet.edit : m.shopping.sheet.add}>
-	<form
-		method="POST"
-		action={item ? '?/update' : '?/add'}
-		use:enhance={() => {
-			submitting = true;
-			error = undefined;
-			return async ({ result, update }) => {
-				await update({ reset: false });
-				submitting = false;
-				// A rejected name keeps the sheet (and the typing) on screen.
-				if (result.type === 'failure') {
-					error = typeof result.data?.error === 'string' ? result.data.error : undefined;
-					return;
-				}
-				if (result.type !== 'success') return;
-				// Adding is the only path that consumed the quick field's text.
-				if (!item) onadded?.();
-				open = false;
-			};
-		}}
-	>
+	<form method="POST" action={item ? '?/update' : '?/add'} use:enhance={submit.enhance}>
 		{#if item}<input type="hidden" name="id" value={item.id} />{/if}
 
 		<!-- Relative, so the list floats under the field rather than shoving the
@@ -156,7 +136,7 @@
 				label={m.shopping.sheet.name}
 				name="name"
 				bind:value={name}
-				{error}
+				error={submit.error}
 				placeholder={m.shopping.sheet.namePlaceholder}
 				maxlength={ITEM_NAME_MAX}
 				autocomplete="off"
@@ -224,7 +204,7 @@
 		</div>
 		<input type="hidden" name="storeId" value={storeId ?? ''} />
 
-		<Button type="submit" disabled={submitting || !name.trim()}>{cta}</Button>
+		<Button type="submit" disabled={submit.busy || !name.trim()}>{cta}</Button>
 
 		{#if item}
 			<div class="danger">
@@ -233,7 +213,7 @@
 					class="delete"
 					formaction="?/delete"
 					formnovalidate
-					disabled={submitting}
+					disabled={submit.busy}
 				>
 					<Trash2 size={19} strokeWidth={1.8} />
 					<span>{m.shopping.sheet.delete}</span>

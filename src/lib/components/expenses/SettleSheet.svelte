@@ -19,6 +19,8 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import DateField from '$lib/components/ui/DateField.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { ExpenseItem, ExpensePerson } from '$lib/server/services/expenses';
 	import type { CalendarDate } from '$lib/utils/dates';
@@ -69,8 +71,7 @@
 		})
 	);
 	let date = $state(untrack(() => item?.date ?? today));
-	let submitting = $state(false);
-	let error = $state<string | undefined>();
+	const submit = sheetSubmit({ onsuccess: () => (open = false) });
 
 	const amountMinor = $derived(parseAmount(amount, currency));
 	const valid = $derived(amountMinor !== null && fromId !== toId && date !== '');
@@ -119,23 +120,7 @@
 {/snippet}
 
 <BottomSheet bind:open {onclose} title={item ? m.expenses.settle.edit : m.expenses.settle.title}>
-	<form
-		method="POST"
-		action="?/pay"
-		use:enhance={() => {
-			submitting = true;
-			error = undefined;
-			return async ({ result, update }) => {
-				await update({ reset: false });
-				submitting = false;
-				if (result.type === 'failure') {
-					error = typeof result.data?.error === 'string' ? result.data.error : undefined;
-					return;
-				}
-				if (result.type === 'success') open = false;
-			};
-		}}
-	>
+	<form method="POST" action="?/pay" use:enhance={submit.enhance}>
 		{#if item}<input type="hidden" name="id" value={item.id} />{/if}
 
 		<div class="who">
@@ -164,12 +149,12 @@
 		</div>
 
 		{#if fromId === toId}
-			<p class="error" role="alert">{m.expenses.errors.samePerson}</p>
-		{:else if error}
-			<p class="error" role="alert">{error}</p>
+			<FormError message={m.expenses.errors.samePerson} margin="0 0 12px" box />
+		{:else}
+			<FormError message={submit.error} margin="0 0 12px" box />
 		{/if}
 
-		<Button type="submit" disabled={!valid || submitting}>
+		<Button type="submit" disabled={!valid || submit.busy}>
 			{item ? m.common.saveChanges : m.expenses.settle.record}
 		</Button>
 	</form>
@@ -285,14 +270,5 @@
 
 	.date {
 		margin: 18px 0 20px;
-	}
-
-	.error {
-		margin: 0 0 12px;
-		padding: 10px 14px;
-		border-radius: var(--r-input);
-		background: var(--danger-tint);
-		font-size: var(--fs-15);
-		color: var(--danger);
 	}
 </style>

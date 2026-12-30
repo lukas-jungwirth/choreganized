@@ -6,6 +6,7 @@
 	import Avatar from '$lib/components/ui/Avatar.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import ColorPicker from '$lib/components/ui/ColorPicker.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
 	import { messages } from '$lib/i18n';
 	import { MEMBER_COLORS } from '$lib/member-colors';
@@ -78,9 +79,7 @@
 				<Avatar name={displayName} {color} size={52} />
 				<ColorPicker bind:value={color} />
 			</div>
-			{#if form?.errors.color}
-				<p class="error">{form.errors.color}</p>
-			{/if}
+			<FormError message={form?.errors.color} />
 		</div>
 
 		<input type="hidden" name="timezone" value={timezone} />
@@ -118,12 +117,6 @@
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		color: var(--text-5);
-	}
-
-	.error {
-		margin: 8px 0 0;
-		font-size: var(--fs-15);
-		color: var(--danger-deep);
 	}
 
 	.cta {

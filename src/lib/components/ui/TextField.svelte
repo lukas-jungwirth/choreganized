@@ -3,6 +3,7 @@
 	focus, danger outline when the action came back with an error.
 -->
 <script lang="ts">
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 
 	type Props = HTMLInputAttributes & {
@@ -30,9 +31,7 @@
 		bind:value
 		{...rest}
 	/>
-	{#if error}
-		<p class="error" id="{id}-error">{error}</p>
-	{/if}
+	<FormError message={error} id="{id}-error" />
 </div>
 
 <style>
@@ -72,12 +71,6 @@
 
 	.invalid {
 		border-color: var(--danger-border);
-	}
-
-	.error {
-		margin: 8px 0 0;
-		font-size: var(--fs-15);
-		color: var(--danger-deep);
 	}
 
 	/* Cook mode's palette [7b], the same override Stepper's dark tone makes —

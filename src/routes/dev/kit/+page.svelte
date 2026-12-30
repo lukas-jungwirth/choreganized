@@ -32,10 +32,13 @@
 	import CenterModal from '$lib/components/ui/CenterModal.svelte';
 	import CheckCircle from '$lib/components/ui/CheckCircle.svelte';
 	import Chip from '$lib/components/ui/Chip.svelte';
+	import CodeInput from '$lib/components/ui/CodeInput.svelte';
+	import ConfirmModal from '$lib/components/ui/ConfirmModal.svelte';
 	import DateField from '$lib/components/ui/DateField.svelte';
 	import DragGrip from '$lib/components/ui/DragGrip.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import FAB from '$lib/components/ui/FAB.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import MoveArrows from '$lib/components/ui/MoveArrows.svelte';
 	import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
@@ -44,7 +47,6 @@
 	import Select from '$lib/components/ui/Select.svelte';
 	import Stepper from '$lib/components/ui/Stepper.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
-	import CodeInput from '$lib/components/ui/CodeInput.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
 	import CookStepText from '$lib/components/cooking/CookStepText.svelte';
 	import type { NextChore } from '$lib/server/services/home';
@@ -59,6 +61,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import Send from '@lucide/svelte/icons/send';
 	import Store from '@lucide/svelte/icons/store';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { untrack } from 'svelte';
 	import type { PageProps } from './$types';
 
@@ -252,6 +255,16 @@
 		<h2>TextField</h2>
 		<TextField label="Household name" name="demo-name" value="Sonnengasse 12" />
 		<TextField label="Display name" name="demo-error" value="" error="Enter a name" />
+	</section>
+
+	<section>
+		<h2>FormError</h2>
+		<FormError message="Somebody else deleted it already." />
+		<FormError message="From and To are the same person." margin="12px 0 0" box />
+		<p class="note">
+			Why a form was refused, announced as it appears. `margin` is the caller's; `box` for the
+			expense sheets, where it stands between large blocks. TextField draws its `error` with it.
+		</p>
 	</section>
 
 	<section>
@@ -560,7 +573,7 @@
 	</section>
 
 	<section>
-		<h2>BottomSheet · CenterModal</h2>
+		<h2>BottomSheet · CenterModal · ConfirmModal</h2>
 		<div class="col">
 			<Button variant="secondary" onclick={() => (sheetOpen = true)}>Open bottom sheet</Button>
 			<Button variant="secondary" onclick={() => (leadSheetOpen = true)}>
@@ -689,11 +702,17 @@
 		sheet. Keep it here: it is the case that exercises the ref-counted scroll
 		lock and the Escape-stops-at-the-topmost-dialog rule.
 	-->
-	<CenterModal bind:open={confirmOpen} label="Delete item" dismissible={false}>
-		<h3>Delete this item?</h3>
-		<p class="pop-sub">It disappears from everyone's list.</p>
-		<Button variant="danger" onclick={() => (confirmOpen = false)}>Delete</Button>
-	</CenterModal>
+	<ConfirmModal
+		bind:open={confirmOpen}
+		label="Delete item"
+		title="Delete this item?"
+		copy="It disappears from everyone's list."
+		confirm="Delete"
+		error="Somebody else deleted it already."
+		onconfirm={() => (confirmOpen = false)}
+	>
+		{#snippet icon()}<Trash2 size={26} strokeWidth={1.9} />{/snippet}
+	</ConfirmModal>
 </BottomSheet>
 
 <!-- The manage-member header [6c]: an avatar beside a two-line title. -->

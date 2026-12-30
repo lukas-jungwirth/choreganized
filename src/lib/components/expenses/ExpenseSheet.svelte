@@ -22,6 +22,8 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Chip from '$lib/components/ui/Chip.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { SeriesItem } from '$lib/server/services/expense-recurrences';
 	import type { ExpenseItem, ExpensePerson, SplitDefault } from '$lib/server/services/expenses';
@@ -108,8 +110,7 @@
 	/** The payer picker's "Someone else…" [G2]: the new guest becomes the payer. */
 	let addingPayer = $state(false);
 	let describing = $state(false);
-	let submitting = $state(false);
-	let error = $state<string | undefined>();
+	const submit = sheetSubmit({ onsuccess: () => (open = false) });
 
 	const money = (minor: number) => m.expenses.money(minor, currency);
 	const amountMinor = $derived(parseAmount(amount, currency));
@@ -189,23 +190,7 @@
 	{onclose}
 	title={series ? m.expenses.form.editSeries : item ? m.expenses.form.edit : m.expenses.form.new}
 >
-	<form
-		method="POST"
-		action={series ? '?/saveSeries' : '?/save'}
-		use:enhance={() => {
-			submitting = true;
-			error = undefined;
-			return async ({ result, update }) => {
-				await update({ reset: false });
-				submitting = false;
-				if (result.type === 'failure') {
-					error = typeof result.data?.error === 'string' ? result.data.error : undefined;
-					return;
-				}
-				if (result.type === 'success') open = false;
-			};
-		}}
-	>
+	<form method="POST" action={series ? '?/saveSeries' : '?/save'} use:enhance={submit.enhance}>
 		{#if source}<input type="hidden" name="id" value={source.id} />{/if}
 
 		<div class="what">
@@ -280,9 +265,9 @@
 		<input type="hidden" name="splitMode" value={draft.mode} />
 		<input type="hidden" name="split" value={splitJson} />
 
-		{#if error}<p class="error" role="alert">{error}</p>{/if}
+		<FormError message={submit.error} margin="0 0 12px" box />
 
-		<Button type="submit" disabled={!valid || submitting}>
+		<Button type="submit" disabled={!valid || submit.busy}>
 			{source ? m.common.saveChanges : m.expenses.form.save}
 		</Button>
 	</form>
@@ -428,15 +413,6 @@
 	}
 
 	.row-value.invalid {
-		color: var(--danger);
-	}
-
-	.error {
-		margin: 0 0 12px;
-		padding: 10px 14px;
-		border-radius: var(--r-input);
-		background: var(--danger-tint);
-		font-size: var(--fs-15);
 		color: var(--danger);
 	}
 </style>
