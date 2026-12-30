@@ -303,7 +303,7 @@ describe('setNotificationPrefs', () => {
 
 /**
  * Someone who is gone keeps nothing that still opens the house (→ DECISIONS
- * #373): not the code, not a guest's link, not a timer that pushes them a
+ * #381): not the code, not a guest's link, not a timer that pushes them a
  * recipe's name.
  */
 describe('what somebody who has gone still knows', () => {

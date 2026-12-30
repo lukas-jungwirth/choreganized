@@ -1,4 +1,4 @@
-/** Which addresses a device may hand us to send to (→ `push-services.ts`, DECISIONS #375). */
+/** Which addresses a device may hand us to send to (→ `push-services.ts`, DECISIONS #383). */
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import { isPushEndpoint } from './push-services.ts';

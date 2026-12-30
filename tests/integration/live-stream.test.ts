@@ -1,5 +1,5 @@
 /**
- * Who the live stream goes on talking to (→ `api/live`, DECISIONS #373). It is
+ * Who the live stream goes on talking to (→ `api/live`, DECISIONS #381). It is
  * let in once and then stays open for up to half an hour, in which its member
  * can be shown the door, move to another household or sign out.
  */

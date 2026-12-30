@@ -296,7 +296,7 @@ const ENDPOINTS: Record<string, Ask> = {
 
 const OTHER_ENDPOINTS: Record<string, string> = {
 	'GET /api/live': 'names nothing; tests/integration/live-stream.test.ts',
-	'POST /api/push/subscribe': 'hands a device over on purpose (→ DECISIONS #374)',
+	'POST /api/push/subscribe': 'hands a device over on purpose (→ DECISIONS #382)',
 	'POST /api/e2e/recurring-expenses': 'names nothing, and is a 404 outside E2E mode',
 	'GET /api/health': 'public, names nothing',
 	'GET /api/auth/[...all]': 'Better Auth',

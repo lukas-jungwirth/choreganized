@@ -170,7 +170,7 @@ same form means the same thing wherever it is posted from.
   `requireMemberApi` caller, filtered by `?topics=`, with a 25 s heartbeat and a 30 min cap
   (the reconnect is the re-auth). Before every write it also asks the database whether the
   session and the membership it was opened with are still there, and closes if not
-  (→ [DECISIONS #373](DECISIONS.md)). In the browser
+  (→ [DECISIONS #381](DECISIONS.md)). In the browser
   `lib/live.ts` owns the `EventSource` — open only while the screen is mounted _and_ the tab
   visible — and `lib/live-shopping.svelte.ts` turns an event into a debounced
   `invalidate('app:shopping')` plus the animation.

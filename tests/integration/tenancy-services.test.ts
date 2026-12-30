@@ -1,6 +1,6 @@
 /**
  * No household reaches another through a service (CLAUDE.md "Household scoping",
- * DECISIONS #373). Two full households; every service function that takes a
+ * DECISIONS #381). Two full households; every service function that takes a
  * household id is called as one of them with the other's ids. Nothing the other
  * has may change, and nothing of it may turn up in the answer or in the caller's
  * own rows (→ tests/helpers/crossing.ts).

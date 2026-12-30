@@ -63,7 +63,7 @@ export const GET: RequestHandler = (event) => {
 			 * Every write goes through here. Whoever has been removed, has left or
 			 * has signed out since the stream opened hears nothing more: asked at
 			 * the one door out rather than told by each way of leaving, so a new
-			 * one can't forget it (→ DECISIONS #373). One indexed read a write.
+			 * one can't forget it (→ DECISIONS #381). One indexed read a write.
 			 *
 			 * Nothing may throw: this also runs from a timer, and enqueueing a
 			 * closed stream does.

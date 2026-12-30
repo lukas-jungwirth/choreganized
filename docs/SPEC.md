@@ -164,7 +164,7 @@ back Home), and a × that is for good on this device.
 - One household per user in v1. Leaving (or being removed) returns you to create-or-join.
 - Invite code: single active code per household, revocable/regenerable (→ §7.2). It is replaced
   whenever somebody leaves or is removed, so nobody comes back in with a code they remember; a
-  revoked one stays revoked (→ [DECISIONS #373](DECISIONS.md)).
+  revoked one stays revoked (→ [DECISIONS #381](DECISIONS.md)).
 
 ---
 
@@ -525,7 +525,7 @@ sketch is `design/sketches/lists.html`, frames [L1]–[L7]. A list is one of two
   section. Their adds, edits, deletes and drags land too; only ticks and adds are announced.
   The connection is open only while this screen is and only while the tab is visible; coming
   back refetches whatever was missed. It ends with the membership and the session: somebody who
-  was removed, left or signed out hears nothing further (→ [DECISIONS #373](DECISIONS.md)).
+  was removed, left or signed out hears nothing further (→ [DECISIONS #381](DECISIONS.md)).
 - **Live notice**: for ~4 s, the same dark toast slot says "{member} got **{item}**" (or
   "{member} added **{item}**"), with their avatar and no button. Several in a row from the same
   person become "{member} got **3 things**" rather than a queue of toasts. It earns its place
@@ -1747,7 +1747,7 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
   working."). **Signing out also ends this device's notifications**, here and from the start of
   onboarding; without a connection to the server it signs out all the same after two seconds.
   An app start hands a device that still gets notifications to whoever is signed in on it
-  (→ [DECISIONS #374](DECISIONS.md)).
+  (→ [DECISIONS #382](DECISIONS.md)).
 
 ## 7. Members [6b, 6c]
 
@@ -1762,7 +1762,7 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
 - Removing/leaving: memberships deleted; their completions keep name snapshots; their assigned
   tasks become **Anyone**; owner leaving requires transferring ownership first (or is blocked
   as last member — last member leaving deletes the household after confirm). Their running cook
-  timers stop, and the invite code is replaced (→ [DECISIONS #373](DECISIONS.md)).
+  timers stop, and the invite code is replaced (→ [DECISIONS #381](DECISIONS.md)).
 
 ## 8. Cross-cutting rules
 
@@ -2237,7 +2237,7 @@ nothing more. No account, no membership, no chores, lists or points. Frames:
   browser allows neither, the link shows in a field to copy by hand. **Make a new link**
   replaces it after one confirm ("The old link stops working."). Removing the guest clears it. **Removing a member** clears every
   guest's link, because the member may have kept them; leaving doesn't
-  (→ [DECISIONS #373](DECISIONS.md)).
+  (→ [DECISIONS #381](DECISIONS.md)).
 - **The guest's page** [G6] [G7], `/g/<token>`, for whoever holds the link, no sign-in: the
   app's icon and name at the top (the deploy's own icon set, as in the tab), "Hi Jonas", the members' avatars and "Shared with Lukas and Elisabeth", then the balance as the
   app's own sentence from the guest's side ("You owe Lukas **€132.20**", one line per payment,

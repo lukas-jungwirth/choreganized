@@ -1342,7 +1342,7 @@ function newToken(): string {
  * The guest's link token, made the first time their sheet is opened [G5].
  * Stored readable rather than hashed, so the link can be shown and copied
  * again by any member (→ DECISIONS #288). Only the sheet asks for it: it is the
- * key to the page, so it travels with no other screen (→ DECISIONS #373).
+ * key to the page, so it travels with no other screen (→ DECISIONS #381).
  */
 export function guestShareToken(householdId: string, guestId: string): string {
 	return db.transaction((tx) => {
@@ -1359,7 +1359,7 @@ export function guestShareToken(householdId: string, guestId: string): string {
 	});
 }
 
-/** The guests whose link works right now, by name: removing a member closes them (→ #373). */
+/** The guests whose link works right now, by name: removing a member closes them (→ #381). */
 export function guestsWithLink(householdId: string): string[] {
 	return db
 		.select({ name: ledgerPeople.name })

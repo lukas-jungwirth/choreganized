@@ -1,5 +1,5 @@
 /**
- * Whose notifications a device gets (→ DECISIONS #374): none once its person
+ * Whose notifications a device gets (→ DECISIONS #382): none once its person
  * has signed out, and those of whoever signs in after a session that ran out.
  */
 import Database from 'better-sqlite3';

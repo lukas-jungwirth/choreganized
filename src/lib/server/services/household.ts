@@ -313,7 +313,7 @@ export function listMembers(householdId: string): HouseholdMember[] {
 /**
  * Whether this member still belongs here and the session is still signed in. A
  * request learns both from the hook; the live stream outlives its request, so it
- * asks again before everything it sends (→ `api/live`, DECISIONS #373).
+ * asks again before everything it sends (→ `api/live`, DECISIONS #381).
  */
 export function isStillSignedIn(householdId: string, memberId: string, sessionId: string): boolean {
 	return (
@@ -593,7 +593,7 @@ export function stopSeriesOf(tx: Transaction, householdId: string, personId: str
  * alternate from once a task is anyone's, which is the same call `reassignTask`
  * makes when it hands one to Anyone.
  *
- * What they knew closes with them (→ DECISIONS #373): the invite code is
+ * What they knew closes with them (→ DECISIONS #381): the invite code is
  * replaced, and their cook timers here go, which would otherwise push them a
  * recipe's name from a house they have left.
  */
@@ -674,7 +674,7 @@ function otherMemberCount(tx: Transaction, householdId: string, memberId: string
  * Owner-only [6c]. Their next request finds no membership and lands in onboarding.
  *
  * Unlike leaving, this also closes every guest's link: any member could read
- * them, and the page behind one goes on showing new expenses (→ DECISIONS #373).
+ * them, and the page behind one goes on showing new expenses (→ DECISIONS #381).
  */
 export function removeMember(
 	householdId: string,

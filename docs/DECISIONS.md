@@ -5541,7 +5541,7 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - The budget stays 120 s, because the wait was the model's thinking, not a budget that was too
        short. The Settings connection test (1 024 tokens) benefits too: a high-thinking model could
        spend all of it before answering.
-373. **Removing someone closes what they knew** (security audit 2026-12-30). Losing the membership
+381. **Removing someone closes what they knew** (security audit 2026-12-30). Losing the membership
      was enough for every page, and not for what works without one: the invite code, a guest's
      link, a stream already open, a timer already set.
      - **The invite code is replaced on every departure**, leaving included: whoever has gone knew
@@ -5556,7 +5556,7 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        that removes a member, would need the same call in every way out there is or will be
        (leaving, starting over, signing out). An idle stream notices at its next heartbeat, 25 s.
      - Running cook timers of the one who left are deleted; they would have gone on ringing.
-374. **A device's notifications belong to whoever is signed in on it** (2026-12-30). Signing out left
+382. **A device's notifications belong to whoever is signed in on it** (2026-12-30). Signing out left
      the subscription alive, so a handed-on phone kept showing the household on its lock screen.
      - **Signing out lets go in two halves**: the server's row first, because deleting it needs the
        session, and the browser's own subscription only after the sign-out worked, so one that
@@ -5564,7 +5564,7 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - **Every app start posts an existing subscription once**, and the upsert moves the row. This
        is for sessions that ran out, where nothing signed out. It never asks for permission.
      - Leaving a household changes nothing here: pushes go to a household's members.
-375. **Push goes only to the push services browsers use** (2026-12-30). The endpoint comes from the
+383. **Push goes only to the push services browsers use** (2026-12-30). The endpoint comes from the
      browser and the server later posts to it, so any address would do as a way to make the
      server call hosts of somebody's choosing. `server/push-services.ts` lists Google, Mozilla,
      Apple and Microsoft, from their own documentation; https, the default port, no credentials.

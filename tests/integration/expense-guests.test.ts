@@ -359,7 +359,7 @@ describe('the guest’s link and page (→ plan 38 step 2)', () => {
 		assert.match(token, /^[A-Za-z0-9_-]{43}$/);
 		assert.equal(guestShareToken(householdId, jonas), token);
 		// Whoever holds it can read the page, so no screen carries it: the guest's
-		// sheet asks for it (→ DECISIONS #373).
+		// sheet asks for it (→ DECISIONS #381).
 		assert.ok(!JSON.stringify(listPeople(householdId)).includes(token));
 	});
 

@@ -1,7 +1,7 @@
 /**
  * The push services browsers use, as their makers name them. A subscription is
  * an address the browser gives us and we later POST to, so anything else would
- * let an account aim this server at a host of its choice (→ DECISIONS #375).
+ * let an account aim this server at a host of its choice (→ DECISIONS #383).
  *
  * - Chrome and everything built on it: Chromium's `push_messaging_constants.cc`.
  *   `jmt17` is what its non-stable channels use.

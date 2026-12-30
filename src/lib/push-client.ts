@@ -114,7 +114,7 @@ export async function disablePush(): Promise<PushState> {
 	return Notification.permission === 'denied' ? 'denied' : 'prompt';
 }
 
-/* ── Whose device this is (→ DECISIONS #374) ──────────────────────────────── */
+/* ── Whose device this is (→ DECISIONS #382) ──────────────────────────────── */
 
 /** Who this device was last registered for since the app was opened. */
 let claimedFor: string | null = null;
