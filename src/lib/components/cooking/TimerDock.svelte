@@ -28,7 +28,7 @@
 	const timer = $derived(cookTimers.next);
 	const rang = $derived(timer?.phase === 'rang');
 	/** The ones this row isn't showing — "+2". */
-	const others = $derived(Math.max(0, cookTimers.all.length - 1));
+	const others = $derived(Math.max(0, cookTimers.unpaused.length - 1));
 
 	/**
 	 * Spelled out rather than left to the contents: read aloud, "2:41 · Mushrooms

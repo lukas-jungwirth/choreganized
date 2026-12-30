@@ -46,7 +46,7 @@ import type { ImportSource } from '$lib/utils/recipes';
 import { formatQuantity, type UnitLabels } from '$lib/utils/shopping';
 import type { RecurUnit, TaskSchedule } from '$lib/utils/tasks';
 import type { DaySlot, Weekday } from '$lib/assets/mascot/everyday';
-import type { Messages, RichText, SentencePart, offlinePage as offlinePageEn } from './en';
+import type { Messages, RichText, SentencePart, workerCopy as workerCopyEn } from './en';
 
 const L = 'de';
 
@@ -3168,7 +3168,9 @@ export const de: Messages = {
 };
 
 /** Was der Service Worker selbst sagt (→ `en.ts`). */
-export const offlinePage: typeof offlinePageEn = {
+export const workerCopy: typeof workerCopyEn = {
+	push: 'Zu Hause braucht dich etwas.',
+	pageTitle: 'Offline · Haushaltsheld',
 	title: 'Du bist offline',
 	copy: 'Diese Seite ist nicht auf deinem Handy gespeichert. Sobald du wieder online bist, ist sie da.',
 	retry: 'Nochmal versuchen',

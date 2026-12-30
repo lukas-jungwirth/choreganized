@@ -3866,7 +3866,11 @@ export type Messages = typeof en;
  * the catalog rather than in it: the worker takes these words alone, and the
  * rest stays out of its file.
  */
-export const offlinePage = {
+export const workerCopy = {
+	/** On the notification for a push that arrives unreadable. */
+	push: 'Something at home needs you.',
+	/** The page for a screen the phone has no copy of. */
+	pageTitle: 'Offline · Haushaltsheld',
 	title: 'You’re offline',
 	copy: 'This screen isn’t saved on your phone. It’ll be right here when you’re back.',
 	retry: 'Try again',

@@ -88,6 +88,11 @@ const RULES: Rule[] = [
 		copy: /settings\?\/addUnit/,
 		use: '`unitSubmit` (→ cooking/unit-word.svelte.ts)',
 		allow: { 'src/lib/components/cooking/unit-word.svelte.ts': 'the home' }
+	},
+	{
+		what: 'copy in the service worker, which has the catalogs',
+		copy: /^\s*(body: '|<title>)[A-Za-z]/,
+		use: '`workerCopy` (→ messages/en.ts)'
 	}
 ];
 

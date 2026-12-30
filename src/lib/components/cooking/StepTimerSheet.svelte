@@ -9,8 +9,8 @@
 	until the stepper is touched**: an imported "90 Sekunden" must not come back
 	from an unrelated rename as two minutes.
 
-	Mounted outside the recipe `<form>` and carrying no field `name`, like
-	`StepIngredientsSheet` (→ DECISIONS #100): the step's timer posts through the
+	Mounted outside the recipe `<form>` and carrying no field `name`
+	(→ DECISIONS #100): the step's timer posts through the
 	one hidden field the row owns.
 -->
 <script lang="ts">
@@ -44,8 +44,7 @@
 	/** A round default that is long enough to be worth walking away from. */
 	const FALLBACK_MINUTES = 5;
 
-	// Mounted per opening, so these initialisers are the reset (the
-	// `StepIngredientsSheet` contract).
+	// Mounted per opening, so these initialisers are the reset.
 	const seedSeconds = untrack(() => timer?.seconds ?? suggestedSeconds);
 	const seedMinutes = seedSeconds ? Math.max(1, Math.round(seedSeconds / 60)) : FALLBACK_MINUTES;
 
