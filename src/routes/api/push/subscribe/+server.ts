@@ -12,20 +12,17 @@
  * browser on a device, and the same person keeps theirs when they move house
  * (→ DATA-MODEL.md `push_subscriptions`).
  */
-import { error, json } from '@sveltejs/kit';
+import { error, json, type RequestEvent } from '@sveltejs/kit';
 import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { catalog } from '$lib/i18n';
 import { db } from '$lib/server/db';
 import { pushSubscriptions } from '$lib/server/db/schema';
 import { requireUserApi } from '$lib/server/guards';
+import { readJsonBody } from '$lib/server/json-body';
 import { DEVICES_MAX, isPushEndpoint } from '$lib/server/push-services';
 import type { RequestHandler } from './$types';
 
-/**
- * A cheap early-out, not the real bound: a body sent without `content-length`
- * (chunked) reads as 0 and sails past. adapter-node's `bodySizeLimit` is what
- * actually caps this; the three strings are then length-checked individually,
- * which is what keeps a 4 MB "endpoint" out of the database.
- */
+/** Three short strings; anything bigger is not a subscription. */
 const MAX_BODY_BYTES = 4096;
 
 /** Long enough for any real push endpoint; a subscription is three short strings. */
@@ -36,15 +33,8 @@ type SubscriptionBody = {
 	keys: { p256dh: string; auth: string };
 };
 
-async function readBody(request: Request): Promise<unknown> {
-	const length = Number(request.headers.get('content-length') ?? '0');
-	if (length > MAX_BODY_BYTES) error(413, 'Body too large');
-
-	try {
-		return await request.json();
-	} catch {
-		error(400, 'Expected JSON');
-	}
+function readBody({ request, locals }: RequestEvent): Promise<unknown> {
+	return readJsonBody(request, MAX_BODY_BYTES, catalog(locals.locale));
 }
 
 function isNonEmptyString(value: unknown): value is string {
@@ -90,7 +80,7 @@ function parseSubscription(body: unknown): SubscriptionBody {
 export const POST: RequestHandler = async (event) => {
 	const { request } = event;
 	const user = requireUserApi(event).id;
-	const { endpoint, keys } = parseSubscription(await readBody(request));
+	const { endpoint, keys } = parseSubscription(await readBody(event));
 	const userAgent = request.headers.get('user-agent')?.slice(0, 512) ?? null;
 
 	db.transaction((tx) => {
@@ -141,7 +131,7 @@ export const POST: RequestHandler = async (event) => {
  */
 export const DELETE: RequestHandler = async (event) => {
 	const user = requireUserApi(event).id;
-	const body = (await readBody(event.request)) as { endpoint?: unknown } | null;
+	const body = (await readBody(event)) as { endpoint?: unknown } | null;
 
 	if (!isNonEmptyString(body?.endpoint)) error(400, 'Expected { endpoint }');
 

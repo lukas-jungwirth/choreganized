@@ -2680,6 +2680,10 @@ export const de: Messages = {
 
 	errors: {
 		keepUnder: (max: number) => `Höchstens ${max} Zeichen.`,
+		unreadable: 'So lässt sich das nicht speichern. Schau es dir noch einmal an.',
+		numberBetween: (min: number, max: number, whole: boolean) =>
+			`Gib eine ${whole ? 'ganze ' : ''}Zahl von ${min} bis ${max} ein.`,
+		dateBetween: (from: string, to: string) => `Wähle ein Datum vom ${from} bis zum ${to}.`,
 
 		notSignedIn: 'Nicht angemeldet',
 		notInHousehold: 'In keinem Haushalt',

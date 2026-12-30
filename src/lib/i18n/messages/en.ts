@@ -3351,6 +3351,11 @@ export const en = {
 	errors: {
 		/** Shared by every length-capped field. */
 		keepUnder: (max: number) => `Keep it under ${max} characters.`,
+		/** A field the server can't read or won't take (→ `server/form.ts`). */
+		unreadable: 'That can’t be saved like this. Check it and try again.',
+		numberBetween: (min: number, max: number, whole: boolean) =>
+			`Enter a ${whole ? 'whole ' : ''}number from ${min} to ${max}.`,
+		dateBetween: (from: string, to: string) => `Pick a date from ${from} to ${to}.`,
 
 		/** The API guards (→ `server/guards.ts`) and the uploads endpoint. */
 		notSignedIn: 'Not signed in',
