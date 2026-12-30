@@ -152,6 +152,22 @@ describe('fetchRecipePage', () => {
 		}
 	});
 
+	it('reports a page that breaks off, or isn’t packed the way it says', async () => {
+		const site = await serve((request, response) => {
+			response.writeHead(200, { 'content-type': 'text/html', 'content-encoding': 'gzip' });
+			if (request.url === '/broken') response.end('<h1>Curry</h1>');
+			else response.write(gzipSync('<h1>Curry</h1>').subarray(0, 12), () => response.destroy());
+		});
+		resolveTo(PUBLIC);
+		for (const path of ['broken', 'cut-off']) {
+			await assert.rejects(
+				fetchRecipePage(`http://recipes.test:${site.port}/${path}`),
+				failsWith('unreachable'),
+				path
+			);
+		}
+	});
+
 	it('gives up on a page that never finishes', async () => {
 		const timeout = AbortSignal.timeout.bind(AbortSignal);
 		vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => timeout(200));
@@ -160,7 +176,10 @@ describe('fetchRecipePage', () => {
 			response.write('<h1>Cur');
 		});
 		resolveTo(PUBLIC);
-		await assert.rejects(fetchRecipePage(`http://recipes.test:${site.port}/`));
+		await assert.rejects(
+			fetchRecipePage(`http://recipes.test:${site.port}/`),
+			failsWith('unreachable')
+		);
 	});
 
 	it('reports a site that isn’t there, one that hangs up, and one that refuses', async () => {

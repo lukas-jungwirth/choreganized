@@ -487,7 +487,10 @@ async function readCapped(response: Response, maxBytes: number): Promise<Buffer>
 	let total = 0;
 
 	for (;;) {
-		const { done, value } = await reader.read();
+		const { done, value } = await reader.read().catch(() => {
+			// The site hung up halfway, took too long, or packed it wrongly.
+			throw new RecipeImportError('unreachable');
+		});
 		if (done) break;
 		if (!value) continue;
 
