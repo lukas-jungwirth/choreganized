@@ -3,7 +3,8 @@
 	code, plan 31). It is ONE real input laid over the boxes, not one per digit:
 	iOS's "from Mail" autofill, pasting the whole code, and a screen reader all
 	see a single field, which six inputs would each break. The boxes only draw
-	what the input holds; the box after the last digit shows where typing goes.
+	what the input holds; the box after the last digit shows where typing goes, and once
+	all are filled the last one, so a whole code still shows its focus.
 -->
 <script lang="ts">
 	import type { HTMLInputAttributes } from 'svelte/elements';
@@ -25,7 +26,7 @@
 		length = 6,
 		invalid = false,
 		oncomplete,
-		disabled,
+		readonly,
 		...rest
 	}: Props = $props();
 
@@ -33,8 +34,8 @@
 	let focused = $state(false);
 
 	const slots = $derived(Array.from({ length }, (_, i) => value[i] ?? ''));
-	/** The box typing goes into next; none once the code is whole. */
-	const current = $derived(value.length < length ? value.length : -1);
+	/** The box typing goes into next; the last one once the code is whole. */
+	const current = $derived(Math.min(value.length, length - 1));
 
 	function oninput(event: Event & { currentTarget: HTMLInputElement }) {
 		// Digits only, whatever was typed, pasted or autofilled ("123 456" too).
@@ -47,7 +48,7 @@
 
 <div class="field">
 	<label class="micro-label label" for={id}>{label}</label>
-	<div class="boxes" class:disabled>
+	<div class="boxes" class:busy={readonly}>
 		{#each slots as digit, i (i)}
 			<span
 				class="box"
@@ -66,7 +67,7 @@
 			pattern="[0-9]*"
 			aria-invalid={invalid ? 'true' : undefined}
 			{value}
-			{disabled}
+			{readonly}
 			{oninput}
 			onfocus={() => (focused = true)}
 			onblur={() => (focused = false)}
@@ -106,15 +107,16 @@
 		color: var(--ink);
 	}
 
-	.box.current {
-		border-color: var(--sage);
-	}
-
 	.box.invalid {
 		border-color: var(--danger-border);
 	}
 
-	.disabled .box {
+	/* After `invalid`: a refused code still says where the focus is. */
+	.box.current {
+		border-color: var(--sage);
+	}
+
+	.busy .box {
 		color: var(--text-4);
 	}
 
