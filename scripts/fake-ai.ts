@@ -22,7 +22,7 @@
  * step. A saved recipe sent to be tidied (→ plan 48) is a card too, and the
  * fake also does what a tidy is for: what follows a comma in a line is the
  * note ("Hackfleisch, gemischtes" → Hackfleisch, note "gemischtes"). Given
- * text or photos, it answers `FAKE_PANCAKES`: two parts, a note,
+ * text or photos, it answers `fakePancakes`: two parts, a note,
  * an either/or and links with their words, for the paste the journeys type in
  * (`FAKE_PANCAKE_TEXT`).
  *

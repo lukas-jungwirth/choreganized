@@ -20,16 +20,13 @@
  * the open page ringing it first, costs nothing. Whoever loses the conditional
  * update sees `changes === 0` and stops.
  *
- * Up to `TIMERS_MAX` per person (→ SPEC §4.6, DECISIONS #102). It used to be
- * one, enforced by a blanket `UPDATE … SET canceled_at` over every live row of
- * this person's before the insert. That was fine while the screen could only
- * show one and actively harmful once it can show three: cancelling a timer
- * somebody is still watching is *silent*, and silence is the one thing a kitchen
- * timer must not be. So the blanket cancel is now a counted **refusal** inside
- * the same transaction, and a start that genuinely replaces a row says which one
- * — `replaces`, which is what "+1:00" and resume are (→ DECISIONS #15). A
- * replacement therefore never spends a slot and never orphans the row it grew
- * out of.
+ * Up to `TIMERS_MAX` per person (→ SPEC §4.6, DECISIONS #102), counted in the
+ * insert's own transaction. One more is **refused**, never made room for:
+ * cancelling a timer somebody is still watching is *silent*, and silence is the
+ * one thing a kitchen timer must not be. A start that genuinely replaces a row
+ * says which one — `replaces`, which is what "+1:00" and resume are
+ * (→ DECISIONS #15) — so it never spends a slot and never orphans the row it
+ * grew out of.
  *
  * Nothing at the SQL level enforces the count: a cap is not a uniqueness rule.
  * Counting inside the transaction is enough because better-sqlite3 is
@@ -39,10 +36,6 @@
  * cooking is the one who wants the buzz — but `householdId` is still the first
  * argument and still in every WHERE clause, because a timer id from another
  * household must find nothing.
- *
- * Untouched by any of that: `markTimerRung`, `claim`, `ring`, `sweepCookTimers`,
- * the `alarms` map and every validator. The change is only ever about *how many*
- * rows may be live at once.
  *
  * **A rung timer stays until somebody stops it** (→ DECISIONS #251). Whoever
  * comes back to a phone that was on silent has to be able to see how long the

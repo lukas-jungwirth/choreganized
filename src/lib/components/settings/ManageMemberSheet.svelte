@@ -53,7 +53,7 @@
 
 	/**
 	 * [6c] writes "210 pts" flat, but points here are this month's — the same
-	 * number the podium shows (→ DECISIONS #9) — so the line says which month it
+	 * number the points board shows (→ DECISIONS #9) — so the line says which month it
 	 * is talking about.
 	 */
 	const meta = $derived(m.settings.manage.meta(joined, points));

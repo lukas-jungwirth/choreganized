@@ -1,5 +1,5 @@
 <!--
-	The running timer [7h] — a 220px ring, the remainder in Fraunces 52px, and
+	The running timer [7h] — a 220px ring, the remainder in Fraunces 56px, and
 	the three things you do to a timer with one hand.
 
 	The stroke is drawn from `timer.fraction`, which is remaining ÷ *what you set

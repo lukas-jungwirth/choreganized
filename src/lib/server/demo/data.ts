@@ -56,7 +56,7 @@ export const SEED_RECIPE_NAMES = {
  * different count rewrites, and "180 °C" and "5 - 7 Min." are not.
  *
  * `links` name ingredients by their `key`; a link without a phrase is used
- * without being named. Written as the AI import (plan 44) will write one.
+ * without being named. Written as the AI import (plan 44) writes one.
  */
 export type SeedLasagneIngredient = {
 	key: string;

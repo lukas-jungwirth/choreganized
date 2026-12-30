@@ -9,7 +9,7 @@
  * sign up without Google (→ DECISIONS #139).
  *
  * Projects:
- *   setup   signs up the two test accounts, seeds a household for each, saves
+ *   setup   signs up the test accounts, seeds a household for each, saves
  *           their cookies to tests/.auth
  *   e2e     user journeys, as the `owner` household — free to mutate it
  *   visual  screenshots of the `visual` household, which nothing mutates, so the

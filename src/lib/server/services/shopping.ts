@@ -53,7 +53,7 @@ export type ShoppingListItem = {
 	storeId: string | null;
 	/**
 	 * ms epoch, not a Date: these two cross to the browser, which re-sorts the
-	 * group itself while a check is in flight (→ `compareItems`).
+	 * group itself while a check is in flight (→ `$lib/utils/shopping.ts`).
 	 */
 	checkedAt: number | null;
 	createdAt: number;

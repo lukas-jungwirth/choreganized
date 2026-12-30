@@ -1,11 +1,12 @@
 /**
  * E2E mode (→ docs/TESTING.md, DECISIONS #139).
  *
- * `E2E_MODE=true` turns on the two things a browser test — or a verification
+ * `E2E_MODE=true` turns on what a browser test — or a verification
  * session with no Google account to hand — needs and production must never
  * have: password sign-in through Better Auth's own `/api/auth/sign-up/email`
- * endpoint (→ `auth.ts`), and the `/dev/kit` gallery on a production build
- * (→ `routes/dev/kit`). Everything else is the real app, which is the point:
+ * endpoint (→ `auth.ts`), the `/dev/kit` gallery on a production build
+ * (→ `routes/dev/kit`) and the recurring-expense sweep on demand
+ * (→ `routes/api/e2e`). Everything else is the real app, which is the point:
  * the tests run against `node build/index.js`, the same server Coolify runs.
  *
  * Read per call rather than at import (→ `version.ts` for why: the env is empty

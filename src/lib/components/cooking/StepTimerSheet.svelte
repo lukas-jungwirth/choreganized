@@ -1,6 +1,6 @@
 <!--
 	A step's own timer [3c] (→ plan 21, SPEC §4.4): how long, and what cook mode
-	calls it. Opened from the timer chip under a step in the recipe form.
+	calls it. Opened from the Timer row of a step in the recipe form.
 
 	It opens on whatever the step already says — its saved timer, else the
 	duration its text names, else five minutes — so for most steps "Save" is the
