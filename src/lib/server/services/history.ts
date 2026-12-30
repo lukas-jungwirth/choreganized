@@ -9,10 +9,6 @@
  * whereas "Show June" is a page you can picture before you tap it. The window
  * lives in the URL (`?from=YYYY-MM-01`), so it survives a refresh, a share and a
  * back button, and works with no JavaScript at all.
- *
- * The `Podium` types below outlived the podium's place on screen: it's now a
- * design-kit component only (the points board took the History screen), and the
- * kit renders it from mock data — so no producer lives here any more.
  */
 import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import { catalog } from '$lib/i18n';
@@ -27,34 +23,6 @@ import {
 import { db } from '../db';
 import { members, taskCompletions } from '../db/schema';
 import { type TaskContext } from './tasks';
-
-/* ── Podium ───────────────────────────────────────────────────────────────── */
-
-export type PodiumEntry = {
-	memberId: string;
-	displayName: string;
-	color: string;
-	points: number;
-	/** Competition rank, 1-based: equal scores share a rank and the next one skips. */
-	rank: number;
-	/** Where the column stands left-to-right — 1st in the middle [8a]. */
-	position: number;
-	/** The crown. Exactly one per podium, and none while nobody has scored. */
-	crowned: boolean;
-};
-
-export type Podium = {
-	/** Every member, best first. Order is the ranking; `position` is the layout. */
-	entries: PodiumEntry[];
-	/** "resets Aug 1" — the first of next month, when the count starts over. */
-	resetsOn: CalendarDate;
-	/**
-	 * Nobody has scored this month yet — the 1st, or a quiet household. The
-	 * podium still stands (the members and their zeroes are the honest answer),
-	 * but there is no winner to crown and no ranking to imply.
-	 */
-	leaderless: boolean;
-};
 
 /* ── Completed feed ───────────────────────────────────────────────────────── */
 

@@ -1049,14 +1049,6 @@ export const en = {
 			create: 'Create task'
 		},
 
-		/** The month's standings [8a] and the tiles under the list [05]. */
-		podium: {
-			thisMonth: 'This month',
-			resets: (date: string) => `resets ${date}`,
-			/** The list is in rank order, which is what a screen reader reads out. */
-			standings: 'Standings, best first'
-		},
-
 		/** The full feed [8a]. */
 		historyScreen: {
 			emptyTitle: 'Nothing done yet',
@@ -1235,8 +1227,7 @@ export const en = {
 			back: 'Back to the week',
 			emptyTitle: 'Build your cookbook',
 			emptyCopy: 'Save the meals you cook often. Then drop them onto any day of the week in a tap.',
-			emptyCta: 'Add a recipe',
-			newRecipe: 'New recipe'
+			emptyCta: 'Add a recipe'
 		},
 
 		/**
@@ -1255,9 +1246,7 @@ export const en = {
 			suggestedMark: (name: string) => `${name}, suggested`,
 			/** Under the chips: where the dotted ones came from. */
 			suggestedFrom: {
-				page: 'The dotted ones came from the website. Tap one to change it.',
 				ai: 'The dotted ones are the AI’s suggestion. Tap one to change it.',
-				both: 'The dotted ones came from the website and the AI. Tap one to change it.',
 				guess: 'Dotted: our guess from the ingredients.'
 			},
 			kinds: {
@@ -1827,12 +1816,9 @@ export const en = {
 					'Letting it simmer…',
 					'Plating it up…'
 				],
-				pasteToggle: 'Paste the recipe text instead',
 				pasteLabel: 'Recipe text',
 				pastePlaceholder: 'Paste the whole recipe, ingredients and steps.',
 				pasteSubmit: 'Extract recipe',
-				photoToggle: 'Import from a photo',
-				photoLabel: 'Photos of the recipe',
 				photoHint: 'Up to 3 photos of a cookbook or magazine page.',
 				photoSubmit: 'Extract from photos',
 				hintLead: 'No recipe data on that page. ',
@@ -2106,7 +2092,6 @@ export const en = {
 			edit: 'Edit expense',
 			amount: 'Amount',
 			whatFor: 'What for?',
-			whatForPlaceholder: 'Weekly shop, rent, pizza…',
 			/**
 			 * Who paid, the amount and the description as one sentence [10b]: "You ⌄
 			 * paid €42.10 for what?". Words between the fields; the language decides
@@ -2127,7 +2112,6 @@ export const en = {
 			suggestions: 'Past expenses',
 			category: 'Category',
 			paidBy: 'Paid by',
-			you: 'you',
 			split: 'Split',
 			date: 'Date',
 			today: 'Today',
@@ -2371,8 +2355,7 @@ export const en = {
 			currencyLocked: 'Can’t be changed once expenses are added.',
 			ownerOnly: 'Only the owner can change the currency.',
 			defaultSplit: 'Default split',
-			equalEveryone: 'Equally between everyone',
-			saved: 'Saved'
+			equalEveryone: 'Equally between everyone'
 		},
 
 		/** Guests: people outside the household in the tally (→ SPEC §11.15) [G1]–[G5]. */
@@ -3343,7 +3326,6 @@ export const en = {
 		/** The live stream's two protocol refusals (→ `api/live/+server.ts`). */
 		noTopic: 'Name at least one topic',
 		unknownTopic: (topics: string) => `Unknown topic: ${topics}`,
-		endpointMustBeHttps: 'Endpoint must be https',
 
 		/** The FK cascaded out from under the request (→ `(app)/+layout.server.ts`). */
 		householdMissing: 'Your household record is missing. Please contact support.',
@@ -3394,7 +3376,6 @@ export const en = {
 		/** `HouseholdError`, keyed by its own codes (→ `services/household.ts`). */
 		household: {
 			'color-taken': 'A housemate already has that colour.',
-			'household-full': 'This household is full.',
 			'not-owner': 'Only the owner can do that.',
 			'not-member': 'You’re not a member of this household any more.',
 			'transfer-first': 'Make someone else the owner first. A household needs one.',
@@ -3881,7 +3862,7 @@ export const en = {
 export type Messages = typeof en;
 
 /**
- * The service worker's own page, for a screen with no copy (→ SPEC §8). Beside
+ * What the service worker says by itself (→ SPEC §8). Beside
  * the catalog rather than in it: the worker takes these words alone, and the
  * rest stays out of its file.
  */

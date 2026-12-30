@@ -46,11 +46,6 @@ export function messages(): Messages {
 	return current().m;
 }
 
-/** This request's language — for `Intl` and for the switcher's own checkmark. */
-export function locale(): Locale {
-	return current().locale;
-}
-
 /**
  * Falling back rather than throwing keeps a component usable outside the app
  * shell — an error page rendered before the layout ran, a component mounted in

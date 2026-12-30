@@ -1,8 +1,8 @@
 # Haushaltsheld
 
 _Little helpers for every day._ A warm, minimal household app for two — shared shopping list, weekly
-meal plan with a hands-free cook mode, and recurring chores with effort points, a monthly
-podium, and gentle reminders. Installable PWA (Android-first), self-hosted.
+meal plan with a hands-free cook mode, and recurring chores with effort points, monthly
+standings, and gentle reminders. Installable PWA (Android-first), self-hosted.
 
 **Stack:** SvelteKit 2 (Svelte 5 runes) · SQLite (better-sqlite3 + Drizzle) · Better Auth
 (Google) · Web Push + node-cron · adapter-node in a single Docker container (Coolify).
