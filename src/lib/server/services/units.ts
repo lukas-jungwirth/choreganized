@@ -46,6 +46,11 @@ export function listUnits(householdId: string): HouseholdUnit[] {
 		.all();
 }
 
+/** The household's words as added, for the unit panel and the reader. */
+export function unitWords(householdId: string): string[] {
+	return listUnits(householdId).map((unit) => unit.word);
+}
+
 /** The household's words as the reader's `known` set: lowercased. */
 export function knownUnitWords(householdId: string): Set<string> {
 	return new Set(listUnits(householdId).map((unit) => unitWordKey(unit.word)));

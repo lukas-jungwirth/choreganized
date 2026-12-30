@@ -42,8 +42,8 @@ const IMAGE_TIMEOUT_MS = 10_000;
 const MAX_PAGE_BYTES = 3 * 1024 * 1024;
 /** A hero photo, not a poster — capped well below the upload limit. */
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-/** A page stripped to text for the AI fallback; past this it isn't a recipe (→ plan 13). */
-const MAX_READABLE_CHARS = 40_000;
+/** The most text the AI is sent, of a page or a paste; past this it isn't a recipe (→ plan 13). */
+export const MAX_READABLE_CHARS = 40_000;
 
 /**
  * An honest, generic User-Agent in the `compatible` form crawlers use
@@ -166,7 +166,7 @@ function withPageSections(card: RecipeJsonLd | null, html: string): RecipeJsonLd
  */
 export function cardSuggestion(card: Pick<RecipeJsonLd, 'labels'>): TagSuggestion | null {
 	const { tags, diet } = tagsFromLabels(card.labels);
-	return tags.length || diet ? { tags, diet, from: 'page' } : null;
+	return tags.length || diet ? { tags, diet } : null;
 }
 
 /** The page's photo, downloaded and re-encoded — or null, never an error (→ SPEC §4.7). */

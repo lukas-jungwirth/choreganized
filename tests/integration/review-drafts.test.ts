@@ -18,7 +18,8 @@ import { describe, it } from 'vitest';
 import { readFetchedPage } from '$lib/server/recipe-import';
 import { validateRecipeDraft, type SourceRecipe } from '$lib/utils/recipe-draft';
 import type { ImportDraft } from '$lib/utils/recipe-review';
-import { keepSaved, savedCard, type SavedRecipe } from '$lib/utils/tidy-draft';
+import type { SavedRecipe } from '$lib/utils/recipes';
+import { keepSaved, savedCard } from '$lib/utils/tidy-draft';
 
 const DIR = 'tests/fixtures/review-drafts';
 const LABELS = { tbsp: 'EL', tsp: 'TL', pcs: 'Stk.', pack: 'Pkg.' };
