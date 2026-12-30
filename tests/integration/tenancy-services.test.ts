@@ -376,6 +376,7 @@ const PROBES: Record<string, Record<string, Probe | Probe[]>> = {
 		getHousehold: (me) => household.getHousehold(me.householdId),
 		isTabOff: (me) => household.isTabOff(me.householdId, 'tasks'),
 		listMembers: (me) => household.listMembers(me.householdId),
+		resolveMemberId: (me, them) => household.resolveMemberId(me.householdId, them.ids.member),
 		isStillSignedIn: (me, them) =>
 			household.isStillSignedIn(me.householdId, them.owner.id, them.ids.session),
 		regenerateInviteCode: (me) => household.regenerateInviteCode(me.householdId, me.owner.id),

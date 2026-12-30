@@ -328,6 +328,27 @@ export function listMembers(householdId: string): HouseholdMember[] {
 }
 
 /**
+ * A member id, but only if this household owns it. Anything else — forged, or
+ * a housemate who left a second ago — becomes null: "Anyone" for a task, which
+ * is what happens to theirs anyway (→ DECISIONS #12), and nobody cooking.
+ */
+export function resolveMemberId(
+	householdId: string,
+	memberId: string | null,
+	tx: Transaction | typeof db = db
+): string | null {
+	if (!memberId) return null;
+
+	const member = tx
+		.select({ id: members.id })
+		.from(members)
+		.where(and(eq(members.id, memberId), eq(members.householdId, householdId)))
+		.get();
+
+	return member?.id ?? null;
+}
+
+/**
  * Whether this member still belongs here and the session is still signed in. A
  * request learns both from the hook; the live stream outlives its request, so it
  * asks again before everything it sends (→ `api/live`, DECISIONS #381).

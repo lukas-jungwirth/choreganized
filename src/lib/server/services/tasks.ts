@@ -37,7 +37,7 @@ import {
 import { db } from '../db';
 import { members, taskCompletions, tasks, type Member } from '../db/schema';
 import { isAway } from './away';
-import type { Transaction } from './household';
+import { resolveMemberId, type Transaction } from './household';
 
 /**
  * The household clock every function here answers to — and, for the handful of
@@ -366,27 +366,6 @@ function scheduleColumns(
 function clamp(value: number, min: number, max: number): number {
 	if (!Number.isFinite(value)) return min;
 	return Math.min(Math.max(Math.round(value), min), max);
-}
-
-/**
- * A member id, but only if this household owns it. Anything else — forged, or
- * a housemate who left a second ago — becomes "Anyone", which is exactly what
- * happens to their tasks anyway (→ DECISIONS #12).
- */
-function resolveMemberId(
-	householdId: string,
-	memberId: string | null,
-	tx: Transaction | typeof db = db
-): string | null {
-	if (!memberId) return null;
-
-	const member = tx
-		.select({ id: members.id })
-		.from(members)
-		.where(and(eq(members.id, memberId), eq(members.householdId, householdId)))
-		.get();
-
-	return member?.id ?? null;
 }
 
 export function createTask(

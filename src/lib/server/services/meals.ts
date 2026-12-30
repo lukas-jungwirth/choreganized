@@ -21,6 +21,7 @@ import { mealSlotOrder, type MealSlot } from '$lib/utils/meals';
 import type { PlanMealInput } from '$lib/utils/recipes';
 import { db } from '../db';
 import { meals, members, recipes } from '../db/schema';
+import { resolveMemberId } from './household';
 import { buildIngredientPick, type IngredientPick } from './recipe-shopping';
 
 export type PlannedMeal = {
@@ -225,7 +226,7 @@ export type PlanResult = {
  */
 export function planMeal(householdId: string, memberId: string, input: PlanMealInput): PlanResult {
 	const recipe = input.recipeId ? findRecipe(householdId, input.recipeId) : null;
-	const cookMemberId = findMember(householdId, input.cookMemberId);
+	const cookMemberId = resolveMemberId(householdId, input.cookMemberId);
 
 	// With a recipe, `title` is its live name as the snapshot (→ the file header);
 	// without one it's what was typed, which for a vanished recipe is the name the
@@ -290,16 +291,4 @@ function findRecipe(householdId: string, recipeId: string): { id: string; name: 
 			.where(and(eq(recipes.id, recipeId), eq(recipes.householdId, householdId)))
 			.get() ?? null
 	);
-}
-
-function findMember(householdId: string, memberId: string | null): string | null {
-	if (!memberId) return null;
-
-	const member = db
-		.select({ id: members.id })
-		.from(members)
-		.where(and(eq(members.id, memberId), eq(members.householdId, householdId)))
-		.get();
-
-	return member?.id ?? null;
 }
