@@ -21,7 +21,7 @@
  * posts what this module would post.
  */
 import { parseIngredient } from './ingredients.ts';
-import type { RecipePrefill, StepTimer } from './recipes.ts';
+import type { RecipePrefill, SavedRecipe, StepTimer } from './recipes.ts';
 import {
 	occurrences,
 	offeredLinks,
@@ -102,33 +102,11 @@ export function newStep(key: () => string, text = ''): EditorStep {
 	return { id: key(), text, links: [], timer: null, suggest: true, opened: text, dismissed: [] };
 }
 
-/** What a saved recipe brings to the editor (the service's `RecipeDetail`, structurally). */
-export type SavedRecipe = {
-	ingredients: {
-		id: string;
-		name: string;
-		quantity: number | null;
-		unit: string | null;
-		note: string | null;
-		section: string | null;
-	}[];
-	steps: {
-		text: string;
-		section: string | null;
-		uses:
-			| {
-					ingredientId: string;
-					quantity: number | null;
-					phrase?: string | null;
-					amountPhrase?: string | null;
-			  }[]
-			| null;
-		timer: StepTimer | null;
-	}[];
-};
-
 /** A saved recipe, opened (→ plan 46). Nothing it stores is dropped on the way in. */
-export function fromRecipe(recipe: SavedRecipe, key: () => string): EditorState {
+export function fromRecipe(
+	recipe: Pick<SavedRecipe, 'ingredients' | 'steps'>,
+	key: () => string
+): EditorState {
 	const byId = new Map<string, string>();
 	const ingredients = toParts(
 		recipe.ingredients.map((row) => {

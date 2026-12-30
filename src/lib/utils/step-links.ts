@@ -32,13 +32,13 @@
 import {
 	canonical,
 	clampAmount,
-	COUNTING_WORDS,
 	FRACTION_CHARS,
 	NUMBER_PATTERN,
 	parseQuantity,
-	UNIT_WORDS
+	UNIT_PATTERN
 } from './amounts.ts';
 import { scaleQuantity } from './ingredients.ts';
+import { escapeRegExp } from './regexp.ts';
 import { formatLike, rewrite, scaleStepAmounts } from './step-amounts.ts';
 import {
 	highlightStep,
@@ -316,7 +316,7 @@ export function occurrences(text: string, phrase: string): [number, number][] {
 	if (!words.length) return [];
 
 	const pattern = new RegExp(
-		`(?<![\\p{L}\\p{N}])${words.map(escape).join('\\s+')}(?![\\p{L}\\p{N}]|-(?:\\s|$))`,
+		`(?<![\\p{L}\\p{N}])${words.map(escapeRegExp).join('\\s+')}(?![\\p{L}\\p{N}]|-(?:\\s|$))`,
 		'giu'
 	);
 
@@ -373,7 +373,7 @@ function amountOccurrences(text: string, amount: string): [number, number][] {
 	const words = amount.trim().split(/\s+/).filter(Boolean);
 	if (!words.length) return [];
 	const pattern = new RegExp(
-		`(?<![\\p{L}\\p{N}.,/])${words.map(escape).join('\\s+')}(?![\\p{L}\\p{N}])`,
+		`(?<![\\p{L}\\p{N}.,/])${words.map(escapeRegExp).join('\\s+')}(?![\\p{L}\\p{N}])`,
 		'giu'
 	);
 	return [...text.matchAll(pattern)].map(
@@ -440,12 +440,11 @@ const RANGE = String.raw`(?:${NUMBER_PATTERN})(?:\s*(?:[-–—]|bis|to)\s*(?:${
 /** What makes a number a time, a temperature or a length rather than an amount. */
 const FIXED_WORDS = String.raw`°\s*[CF]?|grad|degrees?|min(?:uten?|utes?|s)?\.?|std\.?|stunden?|hours?|hrs?|h|sek(?:unden?)?\.?|seconds?|secs?|cm|mm`;
 
-/** Unit and counting-word spellings, longest first, escaped ("stk." has a dot). */
+/** Every unit word as pattern source, the household's own first. */
 function unitAlternation(known: ReadonlySet<string> | undefined): string {
 	// A household's word in its plural too ("Ringe" for "Ring"), as the reader takes it.
-	const own = [...(known ?? [])].map((word) => `${escape(word)}(?:en|e|n|s)?`);
-	const words = [...UNIT_WORDS, ...COUNTING_WORDS].sort((a, b) => b.length - a.length).map(escape);
-	return [...own, ...words].join('|');
+	const own = [...(known ?? [])].map((word) => `${escapeRegExp(word)}(?:en|e|n|s)?`);
+	return [...own, UNIT_PATTERN].join('|');
 }
 
 /**
@@ -776,9 +775,4 @@ function merge<T>(segments: StepSegment<T>[]): StepSegment<T>[] {
 	}
 	const kept = out.filter((segment) => segment.text);
 	return kept.length ? kept : [{ text: '', ingredient: null }];
-}
-
-/** `-` stays unescaped: an identity escape is invalid under the `u` flag. */
-function escape(value: string): string {
-	return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

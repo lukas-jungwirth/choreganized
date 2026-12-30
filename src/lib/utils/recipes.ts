@@ -13,6 +13,7 @@ import { clampAmount, parseQuantity, UNIT_WORD_MAX } from './amounts';
 import { isCalendarDate, type CalendarDate } from './dates';
 import { readMealSlot, type MealSlot } from './meals';
 import { readRecipeDiet, readRecipeTags, type RecipeDiet, type RecipeTag } from './recipe-tags';
+import type { StepUse } from './step-highlight';
 import { MAX_TIMER_SECONDS, MIN_TIMER_SECONDS, TIMER_LABEL_MAX } from './timer-parse';
 
 /* ── Field limits ─────────────────────────────────────────────────────────── */
@@ -322,11 +323,34 @@ export const IMPORT_CHECK_KINDS = [
 
 export type ImportCheckKind = (typeof IMPORT_CHECK_KINDS)[number];
 
-/** Suggested tags and diet, and where they came from — the form says which. */
+/**
+ * A saved recipe as the editor and a tidy read it: the recipe view's own shape
+ * (the service's `RecipeDetail`, structurally).
+ */
+export type SavedRecipe = {
+	name: string;
+	timeMinutes: number | null;
+	servings: number | null;
+	ingredients: {
+		id: string;
+		name: string;
+		quantity: number | null;
+		unit: string | null;
+		note: string | null;
+		section: string | null;
+	}[];
+	steps: {
+		text: string;
+		section: string | null;
+		uses: StepUse[] | null;
+		timer: StepTimer | null;
+	}[];
+};
+
+/** Suggested tags and diet. */
 export type TagSuggestion = {
 	tags: RecipeTag[];
 	diet: RecipeDiet | null;
-	from: 'page' | 'ai' | 'both';
 };
 
 /**
@@ -345,11 +369,7 @@ export function mergeSuggestions(
 	const pick = (prefix: string) =>
 		group(page.tags, prefix).length ? group(page.tags, prefix) : group(ai.tags, prefix);
 	const tags = readRecipeTags([...pick('meal:'), ...pick('kind:'), ...pick('free:')]);
-	const diet = page.diet ?? ai.diet;
-
-	const fromAi = tags.some((tag) => !page.tags.includes(tag)) || (!page.diet && diet !== null);
-	const fromPage = page.tags.length > 0 || page.diet !== null;
-	return { tags, diet, from: fromAi && fromPage ? 'both' : fromAi ? 'ai' : 'page' };
+	return { tags, diet: page.diet ?? ai.diet };
 }
 
 /**

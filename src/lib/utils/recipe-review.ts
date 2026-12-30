@@ -43,6 +43,7 @@ import type {
 	RecipePrefill,
 	StepTimer
 } from './recipes.ts';
+import { escapeRegExp } from './regexp.ts';
 import { occurrences, type EditorLink } from './step-links.ts';
 
 /** What an import hands the review: the gate's draft, the line above it, the page's site. */
@@ -440,7 +441,7 @@ export function chooseOther(review: Review, itemId: string): Review {
 	if (!found?.ingredient || !found.alternative) return review;
 	const alternative = found.alternative;
 	const next = withRow(review, found.ingredient, (row) => {
-		const escaped = alternative.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		const escaped = escapeRegExp(alternative);
 		const said = new RegExp(`^(\\S+)\\s+${escaped}(?:,\\s*)?`, 'iu').exec(row.note ?? '');
 		const joiner = said?.[1] ?? 'oder';
 		const rest = said ? (row.note ?? '').slice(said[0].length).trim() : (row.note ?? '');
@@ -554,7 +555,7 @@ export function addUnitWord(review: Review, itemId: string, added: string): Revi
 		const word = one.word ?? '';
 		const id = one.ingredient!;
 		next = withRow(next, id, (row) => {
-			const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+			const escaped = escapeRegExp(word);
 			const note = (row.note ?? '').replace(new RegExp(`^${escaped}(?:,\\s*)?`, 'iu'), '').trim();
 			return {
 				...row,

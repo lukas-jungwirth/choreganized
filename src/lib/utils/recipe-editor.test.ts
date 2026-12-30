@@ -24,12 +24,11 @@ import {
 	suggestionsFor,
 	linkTargets,
 	linkedNames,
-	type EditorPart,
-	type SavedRecipe
+	type EditorPart
 } from './recipe-editor';
-import { readRecipeForm } from './recipes';
+import { readRecipeForm, type SavedRecipe } from './recipes';
 
-const lasagne: SavedRecipe = {
+const lasagne: Pick<SavedRecipe, 'ingredients' | 'steps'> = {
 	ingredients: [
 		{ id: 'i1', name: 'Zwiebel', quantity: 1, unit: null, note: null, section: 'Bolognese' },
 		{

@@ -166,7 +166,7 @@ function withPageSections(card: RecipeJsonLd | null, html: string): RecipeJsonLd
  */
 export function cardSuggestion(card: Pick<RecipeJsonLd, 'labels'>): TagSuggestion | null {
 	const { tags, diet } = tagsFromLabels(card.labels);
-	return tags.length || diet ? { tags, diet, from: 'page' } : null;
+	return tags.length || diet ? { tags, diet } : null;
 }
 
 /** The page's photo, downloaded and re-encoded — or null, never an error (→ SPEC §4.7). */

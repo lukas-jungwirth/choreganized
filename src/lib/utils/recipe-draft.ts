@@ -294,7 +294,7 @@ export function validateRecipeDraft(raw: unknown, context: DraftContext): DraftC
 			),
 			ingredientDetails: rows.map((row) => ({ note: row.note, section: row.section })),
 			steps,
-			suggested: tags.length || diet ? { tags, diet, from: 'ai' } : null,
+			suggested: tags.length || diet ? { tags, diet } : null,
 			checks,
 			leftOut: omitted
 		}

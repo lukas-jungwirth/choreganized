@@ -29,10 +29,15 @@ import {
 	type TagGuess
 } from '$lib/utils/recipe-draft';
 import { RECIPE_DIETS, RECIPE_TAGS } from '$lib/utils/recipe-tags';
-import { INGREDIENTS_MAX, STEPS_MAX, type RecipePrefill } from '$lib/utils/recipes';
+import {
+	INGREDIENTS_MAX,
+	STEPS_MAX,
+	type RecipePrefill,
+	type SavedRecipe
+} from '$lib/utils/recipes';
 import { draftInCelsius } from '$lib/utils/fahrenheit';
 import { ruleDraft } from '$lib/utils/rule-draft';
-import { keepSaved, savedCard, type SavedRecipe } from '$lib/utils/tidy-draft';
+import { keepSaved, savedCard } from '$lib/utils/tidy-draft';
 import type { UnitLabels } from '$lib/utils/shopping';
 import { generateWithFallback, type Answered, type Connection, type RunOptions } from '../ai/run';
 import { array, integer, nullable, number, object, string } from '../ai/schema';

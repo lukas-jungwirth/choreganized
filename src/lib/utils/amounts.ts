@@ -20,6 +20,8 @@
  * Pure, no `$lib`, relative imports with their extension (→ `ingredients.ts`).
  */
 
+import { escapeRegExp } from './regexp.ts';
+
 /** Units a recipe line may name. `L` is capitalised the way the design writes it. */
 export const RECIPE_UNITS = ['g', 'kg', 'ml', 'L', 'pcs', 'pack', 'tbsp', 'tsp'] as const;
 
@@ -108,11 +110,6 @@ const UNIT_ALIASES = new Map<string, RecipeUnit>(
 export function unitFromWord(word: string): RecipeUnit | null {
 	return UNIT_ALIASES.get(word.toLowerCase()) ?? null;
 }
-
-/** Every spelling `unitFromWord` knows, longest first, for building a pattern. */
-export const UNIT_WORDS: readonly string[] = [...UNIT_ALIASES.keys()].sort(
-	(a, b) => b.length - a.length
-);
 
 /** The Austrian deli counter: a Deka is ten grams ("20 dag Extrawurst" → 200 g). */
 const DEKA = new Set(['dag', 'dkg', 'deka']);
@@ -206,10 +203,15 @@ export function isContainerWord(word: string): boolean {
 	return key !== null && CONTAINERS.has(key);
 }
 
-/** Every counting-word spelling, longest first, for building a pattern. */
-export const COUNTING_WORDS: readonly string[] = [...COUNTING.keys()].sort(
-	(a, b) => b.length - a.length
-);
+/**
+ * Every unit and counting-word spelling ("EL", "Zehen"), as pattern source for
+ * the readers that meet an amount inside a sentence: longest first, escaped
+ * ("stk." has a dot).
+ */
+export const UNIT_PATTERN = [...UNIT_ALIASES.keys(), ...COUNTING.keys()]
+	.sort((a, b) => b.length - a.length)
+	.map(escapeRegExp)
+	.join('|');
 
 /** One spelling per counting word, as a list for a person or a prompt: "zehe", "bund", … */
 export const COUNTING_KEYS: readonly string[] = [...new Set(COUNTING.values())];
