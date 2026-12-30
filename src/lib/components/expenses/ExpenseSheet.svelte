@@ -111,10 +111,6 @@
 	let submitting = $state(false);
 	let error = $state<string | undefined>();
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	const money = (minor: number) => m.expenses.money(minor, currency);
 	const amountMinor = $derived(parseAmount(amount, currency));
 	const preview = $derived(previewSplit(draft, amountMinor ?? 0, currency));
@@ -190,6 +186,7 @@
 
 <BottomSheet
 	bind:open
+	{onclose}
 	title={series ? m.expenses.form.editSeries : item ? m.expenses.form.edit : m.expenses.form.new}
 >
 	<form

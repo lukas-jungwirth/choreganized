@@ -49,10 +49,6 @@
 	let notified = $state(false);
 
 	$effect(() => {
-		if (!open) onclose();
-	});
-
-	$effect(() => {
 		readPushState(env.PUBLIC_VAPID_PUBLIC_KEY ?? '').then(
 			(state) => (notified = state === 'subscribed'),
 			() => (notified = false)
@@ -78,6 +74,7 @@
 
 <BottomSheet
 	bind:open
+	{onclose}
 	title={m.cooking.cook.warning.title}
 	subtitle={m.cooking.cook.warning.subtitle}
 	tone="dark"

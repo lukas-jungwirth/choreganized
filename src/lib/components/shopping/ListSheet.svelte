@@ -72,14 +72,14 @@
 		{ value: 'checklist', label: m.shopping.lists.kinds.checklist, icon: ListChecks }
 	]);
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	const iconsId = $props.id();
 </script>
 
-<BottomSheet bind:open title={list ? m.shopping.lists.editTitle : m.shopping.lists.newList}>
+<BottomSheet
+	bind:open
+	{onclose}
+	title={list ? m.shopping.lists.editTitle : m.shopping.lists.newList}
+>
 	<form
 		bind:this={form}
 		method="POST"

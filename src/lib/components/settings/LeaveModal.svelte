@@ -34,13 +34,9 @@
 	let open = $state(true);
 	let submitting = $state(false);
 	let error = $state<string | undefined>();
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 </script>
 
-<CenterModal bind:open label={m.settings.leave.label} dismissible={false}>
+<CenterModal bind:open {onclose} label={m.settings.leave.label} dismissible={false}>
 	<div class="well" class:calm={mode === 'blocked'} aria-hidden="true">
 		{#if mode === 'blocked'}
 			<CrownIcon size={30} />

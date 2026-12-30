@@ -60,10 +60,6 @@
 	let pending = $state(false);
 	let field: HTMLInputElement | undefined = $state();
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	/** What a word is for comparing: the unit's key, a counting word's key, or itself. */
 	function sameAs(a: string | null, b: string | null): boolean {
 		if (!a || !b) return a === b;
@@ -106,7 +102,7 @@
 	}
 </script>
 
-<BottomSheet bind:open eyebrow={t.eyebrow(name, number)} title={t.title}>
+<BottomSheet bind:open {onclose} eyebrow={t.eyebrow(name, number)} title={t.title}>
 	<p class="label" id="{uid}-units">{t.units}</p>
 	<div class="grid four" role="group" aria-labelledby="{uid}-units">
 		{#each RECIPE_UNITS as unit (unit)}

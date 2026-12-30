@@ -25,14 +25,11 @@
 	let name = $state(untrack(() => householdName));
 	let submitting = $state(false);
 	let error = $state<string | undefined>();
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 </script>
 
 <BottomSheet
 	bind:open
+	{onclose}
 	title={m.settings.householdName.title}
 	eyebrow={m.settings.householdName.eyebrow}
 >

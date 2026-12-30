@@ -34,10 +34,6 @@
 	let submitting = $state(false);
 	let error = $state<string | undefined>();
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	function forgetThisBrowser() {
 		try {
 			localStorage.clear();
@@ -49,7 +45,7 @@
 	}
 </script>
 
-<CenterModal bind:open label={t.row} dismissible={false}>
+<CenterModal bind:open {onclose} label={t.row} dismissible={false}>
 	<div class="well" aria-hidden="true"><RotateCcw size={28} strokeWidth={1.9} /></div>
 	<h2>{t.title}</h2>
 	<p class="copy">{t.copy(household.name)}</p>

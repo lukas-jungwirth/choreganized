@@ -46,13 +46,14 @@
 	const placeholder = $derived(
 		kind === 'bug' ? m.settings.feedback.bugPlaceholder : m.settings.feedback.ideaPlaceholder
 	);
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 </script>
 
-<BottomSheet bind:open title={m.settings.feedback.title} eyebrow={m.settings.feedback.eyebrow}>
+<BottomSheet
+	bind:open
+	{onclose}
+	title={m.settings.feedback.title}
+	eyebrow={m.settings.feedback.eyebrow}
+>
 	<form
 		method="POST"
 		action="?/sendFeedback"

@@ -81,10 +81,6 @@
 	let refused = $state(false);
 	let choosing = $state(false);
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	/** What the number field holds, read; null for empty or unreadable. */
 	const quantity = $derived.by(() => {
 		const read = parseQuantity(number);
@@ -141,6 +137,7 @@
 <!-- A new row reads "Ingredient · New ingredient" until it has a name, then "New ingredient · Mehl". -->
 <BottomSheet
 	bind:open
+	{onclose}
 	eyebrow={fresh && name.trim() ? t.newEyebrow : t.eyebrow}
 	title={name.trim() || (fresh ? t.newEyebrow : ingredient.name || t.eyebrow)}
 >

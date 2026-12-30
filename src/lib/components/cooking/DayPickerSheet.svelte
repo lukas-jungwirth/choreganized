@@ -29,15 +29,9 @@
 	const m = messages();
 
 	const uid = $props.id();
-
-	let open = $state(true);
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 </script>
 
-<BottomSheet bind:open title={m.cooking.dayPicker.title} eyebrow={m.cooking.dayPicker.eyebrow}>
+<BottomSheet {onclose} title={m.cooking.dayPicker.title} eyebrow={m.cooking.dayPicker.eyebrow}>
 	{#each weeks as week (week.start)}
 		{@const labelId = `${uid}-week-${week.offset}`}
 		<section aria-labelledby={labelId}>

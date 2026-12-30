@@ -102,10 +102,6 @@
 	/** What the last tap was refused with, a face's or Undo's. */
 	let error = $state<string | undefined>();
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	/** "Due again 15 Dec · Lukas": when it comes round, and whose it is then. */
 	const due = $derived(
 		completion.nextDueDate
@@ -114,7 +110,7 @@
 	);
 </script>
 
-<CenterModal bind:open label={m.tasks.done.label} bare>
+<CenterModal bind:open {onclose} label={m.tasks.done.label} bare>
 	<div class="stage">
 		<Mascot name="task-done" height={148} class="raccoon" />
 

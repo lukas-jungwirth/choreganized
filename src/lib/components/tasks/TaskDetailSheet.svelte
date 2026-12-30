@@ -81,10 +81,6 @@
 		else opener?.focus();
 	}
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	const overdue = $derived(!task.paused && task.dueDate !== null && task.dueDate < today);
 	const turn = $derived(
 		m.task.turnLabel(task.assignee?.displayName ?? null, task.assignee?.id === currentMemberId)
@@ -121,7 +117,7 @@
 	};
 </script>
 
-<BottomSheet bind:open title={picking ? m.tasks.detail.pickTitle : task.name}>
+<BottomSheet bind:open {onclose} title={picking ? m.tasks.detail.pickTitle : task.name}>
 	{#if picking}
 		<p class="picked">{task.name}</p>
 		<div class="menu" bind:this={list}>

@@ -55,10 +55,6 @@
 	 */
 	let serves = $state<number | null>(untrack(() => cookingFor ?? pick.writtenFor));
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	const factor = $derived(servingsFactor(pick.writtenFor, serves ?? 0));
 
 	/**
@@ -133,6 +129,7 @@
 
 <BottomSheet
 	bind:open
+	{onclose}
 	title={pick.recipeName}
 	eyebrow={m.cooking.pick.eyebrow}
 	subtitle={m.cooking.pick.subtitle}

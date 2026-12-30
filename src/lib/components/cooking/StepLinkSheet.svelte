@@ -119,10 +119,6 @@
 	/** What a tap on an amount that cannot follow says, until the next tap. */
 	let notice = $state<string | null>(null);
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	const toks = $derived(tokens(text, known));
 	const byKey = $derived(new Map(targets.map((row) => [row.key, row])));
 
@@ -358,7 +354,7 @@
 	);
 </script>
 
-<BottomSheet bind:open eyebrow={t.eyebrow(index)} title={t.title}>
+<BottomSheet bind:open {onclose} eyebrow={t.eyebrow(index)} title={t.title}>
 	{#if servings}
 		<div class="portions">
 			<span>{t.showFor}</span>

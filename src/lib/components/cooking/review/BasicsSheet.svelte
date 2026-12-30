@@ -28,10 +28,6 @@
 	let time = $state(untrack(() => basics.timeMinutes?.toString() ?? ''));
 	let servings = $state(untrack(() => basics.servings?.toString() ?? ''));
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	function count(value: string, max: number): number | null {
 		const read = Math.trunc(Number(value));
 		return value.trim() && Number.isFinite(read) && read > 0 ? Math.min(read, max) : null;
@@ -48,7 +44,7 @@
 	}
 </script>
 
-<BottomSheet bind:open title={t.basics}>
+<BottomSheet bind:open {onclose} title={t.basics}>
 	<div class="field">
 		<label class="label" for="{uid}-name">{t.name}</label>
 		<input id="{uid}-name" class="input" bind:value={name} maxlength={RECIPE_NAME_MAX} />

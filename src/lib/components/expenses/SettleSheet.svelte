@@ -72,10 +72,6 @@
 	let submitting = $state(false);
 	let error = $state<string | undefined>();
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	const amountMinor = $derived(parseAmount(amount, currency));
 	const valid = $derived(amountMinor !== null && fromId !== toId && date !== '');
 	const byId = $derived(new Map(people.map((person) => [person.id, person])));
@@ -122,7 +118,7 @@
 	</div>
 {/snippet}
 
-<BottomSheet bind:open title={item ? m.expenses.settle.edit : m.expenses.settle.title}>
+<BottomSheet bind:open {onclose} title={item ? m.expenses.settle.edit : m.expenses.settle.title}>
 	<form
 		method="POST"
 		action="?/pay"

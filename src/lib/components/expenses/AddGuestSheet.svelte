@@ -30,13 +30,14 @@
 	let name = $state('');
 	let submitting = $state(false);
 	let error = $state<string | undefined>();
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 </script>
 
-<BottomSheet bind:open title={m.expenses.guests.addTitle} subtitle={m.expenses.guests.addSubtitle}>
+<BottomSheet
+	bind:open
+	{onclose}
+	title={m.expenses.guests.addTitle}
+	subtitle={m.expenses.guests.addSubtitle}
+>
 	<form
 		method="POST"
 		action="?/addGuest"

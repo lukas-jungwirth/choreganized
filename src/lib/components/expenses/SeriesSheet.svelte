@@ -35,10 +35,6 @@
 	let open = $state(true);
 	let stopping = $state(false);
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	const payer = $derived(people.find((person) => person.id === series.paidById));
 	const summary = $derived(
 		m.expenses.recurring.summary(
@@ -55,7 +51,7 @@
 	);
 </script>
 
-<BottomSheet bind:open title={series.description} subtitle={summary}>
+<BottomSheet bind:open {onclose} title={series.description} subtitle={summary}>
 	{#snippet lead()}<CategoryIcon category={series.category} size={44} />{/snippet}
 
 	<div class="next">

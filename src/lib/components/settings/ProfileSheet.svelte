@@ -74,13 +74,14 @@
 		const max = daysInBirthdayMonth(Number(event.currentTarget.value) || 1);
 		if (Number(day) > max) day = String(max);
 	}
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 </script>
 
-<BottomSheet bind:open title={m.settings.profile.title} eyebrow={m.settings.profile.eyebrow}>
+<BottomSheet
+	bind:open
+	{onclose}
+	title={m.settings.profile.title}
+	eyebrow={m.settings.profile.eyebrow}
+>
 	<form
 		method="POST"
 		action="?/profile"

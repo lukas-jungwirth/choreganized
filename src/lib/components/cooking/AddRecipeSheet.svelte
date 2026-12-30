@@ -24,14 +24,9 @@
 	let { aiEnabled, onclose }: Props = $props();
 
 	const m = messages();
-
-	let open = $state(true);
-	$effect(() => {
-		if (!open) onclose();
-	});
 </script>
 
-<BottomSheet bind:open title={m.cooking.add.title}>
+<BottomSheet {onclose} title={m.cooking.add.title}>
 	<nav class="options">
 		<a class="option" href="/cooking/recipes/import">
 			<span class="tile" aria-hidden="true"><Link size={19} strokeWidth={1.9} /></span>

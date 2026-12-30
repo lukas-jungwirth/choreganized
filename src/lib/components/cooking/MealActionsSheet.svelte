@@ -41,14 +41,11 @@
 
 	let open = $state(true);
 	let submitting = $state(false);
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 </script>
 
 <BottomSheet
 	bind:open
+	{onclose}
 	eyebrow="{m.date.weekdayLong(day.date)} · {m.date.short(day.date)}"
 	title={meal.name}
 	subtitle={m.cooking.slots[meal.slot]}

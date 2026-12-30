@@ -85,12 +85,6 @@
 	 */
 	let error = $state<string | undefined>();
 
-	// Closing is the sheet's own business (scrim, Escape, the X) — the page just
-	// hears about it and unmounts us.
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	/**
 	 * The same completions the quick field offers, with one difference: here a
 	 * pick fills the field and stops. This sheet exists to say *how much* and
@@ -131,7 +125,7 @@
 	);
 </script>
 
-<BottomSheet bind:open title={item ? m.shopping.sheet.edit : m.shopping.sheet.add}>
+<BottomSheet bind:open {onclose} title={item ? m.shopping.sheet.edit : m.shopping.sheet.add}>
 	<form
 		method="POST"
 		action={item ? '?/update' : '?/add'}

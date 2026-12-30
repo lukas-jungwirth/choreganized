@@ -80,10 +80,6 @@
 	let saved = $state<{ label: string; key: string } | null>(null);
 	let error = $state<string | undefined>();
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	const forDefault = $derived(purpose === 'default');
 	const comma = m.expenses.decimalComma;
 	const money = (minor: number) => m.expenses.money(minor, currency);
@@ -217,6 +213,7 @@
 
 <BottomSheet
 	bind:open
+	{onclose}
 	title={forDefault ? m.expenses.split.defaultTitle : m.expenses.split.title}
 	{subtitle}
 >

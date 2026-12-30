@@ -53,17 +53,12 @@
 
 	const m = messages();
 
-	let open = $state(true);
 	let editingSplit = $state(false);
 	let addingGuest = $state(false);
 	/** The guest whose sheet [G5] is open, by id: their row may change under it. */
 	let guestId = $state<string | null>(null);
 	let error = $state<string | undefined>();
 	let form: HTMLFormElement | undefined = $state();
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 
 	const members = $derived(people.filter((person) => person.memberId !== null));
 	const guests = $derived(people.filter((person) => person.guest && !person.removed));
@@ -106,7 +101,7 @@
 	);
 </script>
 
-<BottomSheet bind:open title={m.expenses.settings.title}>
+<BottomSheet {onclose} title={m.expenses.settings.title}>
 	<form
 		bind:this={form}
 		method="POST"

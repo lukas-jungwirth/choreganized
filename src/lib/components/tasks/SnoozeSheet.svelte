@@ -61,14 +61,11 @@
 	let snoozing = $state(false);
 	/** This form's own rejection, not `$page.form` (as in TaskFormSheet). */
 	let error = $state<string | undefined>();
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 </script>
 
 <BottomSheet
 	bind:open
+	{onclose}
 	title={rescheduling ? m.tasks.snooze.rescheduleTitle : m.tasks.snooze.title}
 	eyebrow={task.name}
 >

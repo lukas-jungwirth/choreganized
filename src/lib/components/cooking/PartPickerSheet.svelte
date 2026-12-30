@@ -32,10 +32,6 @@
 	let name = $state('');
 	let field: HTMLInputElement | undefined = $state();
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	function pick(part: string | null) {
 		onpick(part);
 		open = false;
@@ -54,7 +50,7 @@
 	}
 </script>
 
-<BottomSheet bind:open {eyebrow} title={t.title}>
+<BottomSheet bind:open {onclose} {eyebrow} title={t.title}>
 	<div class="list" role="radiogroup" aria-label={t.title}>
 		<!-- First, where such steps stand: above every part's heading. -->
 		<button type="button" role="radio" aria-checked={current === null} onclick={() => pick(null)}>

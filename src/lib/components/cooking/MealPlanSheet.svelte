@@ -105,10 +105,6 @@
 	/** This form's own rejection — see TaskFormSheet for why not `$page.form`. */
 	let error = $state<string | undefined>();
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	const weekday = $derived(m.date.weekdayLong(date));
 	const selected = $derived(recipes.find((recipe) => recipe.id === selectedId) ?? null);
 
@@ -189,7 +185,12 @@
 	}
 </script>
 
-<BottomSheet bind:open title="{weekday} · {m.date.short(date)}" eyebrow={m.cooking.plan.eyebrow}>
+<BottomSheet
+	bind:open
+	{onclose}
+	title="{weekday} · {m.date.short(date)}"
+	eyebrow={m.cooking.plan.eyebrow}
+>
 	<form
 		method="POST"
 		action="?/plan"

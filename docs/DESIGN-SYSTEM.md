@@ -259,6 +259,10 @@ amount in `--gold-deep` (new, light and dark), its switch a `--gold-tint` pill (
   springs back with an overshoot; the body never starts a drag (→ [DECISIONS #205](DECISIONS.md)).
 - **CenterModal** — completion celebration & confirms; same mechanics, `--r-sheet`,
   `--shadow-modal`, `dismissible={false}` for confirms.
+- Both take `onclose`, heard once the dialog is closed, whichever way. A sheet the page mounts
+  only while it is open needs nothing else; `bind:open` is for closing it from the inside, after
+  a save, or for one that stays mounted. How a dialog opens, closes, answers Escape and locks the
+  page behind it is **`ui/dialog.svelte.ts`**, once for both.
 - **Avatar** — circle, member colour bg, white initial, sizes 20/26/32/36/44/52; `ring` +
   `ringColor` for the cut-out ring (`--bg` on screen, `--card` on a card); "empty" variant
   dashed `--border-dashed`, optionally wrapping an icon (the + on "waiting to join" [5d]);

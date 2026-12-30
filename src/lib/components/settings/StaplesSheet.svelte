@@ -33,14 +33,9 @@
 	const uid = $props.id();
 	const listId = `${uid}-suggestions`;
 
-	let open = $state(true);
 	let name = $state('');
 	let error = $state<string | undefined>();
 	let submitting = $state(false);
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 
 	/** Entered already is nothing to offer; a learned one can still be kept for good. */
 	const offered = $derived.by(() => {
@@ -61,7 +56,7 @@
 	}
 </script>
 
-<BottomSheet bind:open eyebrow={m.settings.household} title={t.title} subtitle={t.subtitle}>
+<BottomSheet {onclose} eyebrow={m.settings.household} title={t.title} subtitle={t.subtitle}>
 	<div class="body">
 		<form
 			class="add"

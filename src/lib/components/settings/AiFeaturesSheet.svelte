@@ -35,17 +35,12 @@
 	const m = messages();
 	const t = m.settings.ai;
 
-	let open = $state(true);
 	/** Which slot's set-up form is showing, or null for the overview. */
 	let editing = $state<AiSlot | null>(null);
 
 	/** The live test, per slot — handled in the sheet so nothing else on the page moves. */
 	let testing = $state<AiSlot | null>(null);
 	let tested = $state<{ slot: AiSlot; ok: boolean; message: string } | null>(null);
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 
 	/** The standing instructions as typed — seeded once, owned by the field after. */
 	let instructions = $state(untrack(() => status.instructions ?? ''));
@@ -61,7 +56,7 @@
 	);
 </script>
 
-<BottomSheet bind:open {title} eyebrow={t.eyebrow}>
+<BottomSheet {onclose} {title} eyebrow={t.eyebrow}>
 	{#if editing}
 		<button type="button" class="back" onclick={() => (editing = null)}>
 			<ChevronLeft size={16} strokeWidth={2.2} />{t.back}

@@ -53,10 +53,6 @@
 	let minutes = $state<number | null>(seedMinutes);
 	let name = $state(untrack(() => timer?.label ?? ''));
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	function save() {
 		const whole = Math.min(minutes ?? FALLBACK_MINUTES, Math.floor(MAX_TIMER_SECONDS / 60));
 		// Untouched, the exact seconds it was opened on stand; moved, it's minutes.
@@ -71,7 +67,7 @@
 	}
 </script>
 
-<BottomSheet bind:open title={t.title} eyebrow={t.eyebrow(index)} subtitle={t.subtitle}>
+<BottomSheet bind:open {onclose} title={t.title} eyebrow={t.eyebrow(index)} subtitle={t.subtitle}>
 	<div class="body">
 		<TimerFields bind:minutes bind:name defaultName={m.cooking.cook.timerForStep(index)} {names} />
 

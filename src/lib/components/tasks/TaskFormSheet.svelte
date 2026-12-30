@@ -84,12 +84,6 @@
 	 */
 	let error = $state<string | undefined>();
 
-	// Closing is the sheet's own business (scrim, Escape, the X) — the page just
-	// hears about it and unmounts us.
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	/** What the two hidden fields post: the dropdown's row, or the custom pair. */
 	const recurrence = $derived.by((): { unit: RecurUnit; interval: number } => {
 		if (repeat === CUSTOM_REPEAT) return { unit: customUnit, interval: customInterval ?? 1 };
@@ -181,7 +175,7 @@
 	const dueLabelId = `${uid}-due`;
 </script>
 
-<BottomSheet bind:open title={task ? m.tasks.form.edit : m.tasks.form.new}>
+<BottomSheet bind:open {onclose} title={task ? m.tasks.form.edit : m.tasks.form.new}>
 	<form
 		method="POST"
 		action={task ? '?/update' : '?/create'}
