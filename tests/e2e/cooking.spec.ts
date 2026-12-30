@@ -2,9 +2,9 @@
  * Library → recipe → cook mode (→ SPEC §4.3, §4.5, §4.6): the deep-linkable
  * routes, stepped through the way a phone on the counter does.
  */
-import Database from 'better-sqlite3';
 import { expect, test, type Page } from './test';
-import { ACCOUNTS, DATABASE_PATH, SEED, storageStateFor } from './accounts';
+import { SEED, storageStateFor } from './accounts';
+import { runningTimers } from './helpers';
 import { at, carry } from './drag';
 import { finger } from './touch';
 
@@ -13,21 +13,6 @@ function withStep(address: string, n: number): string {
 	const url = new URL(address);
 	url.searchParams.set('step', String(n));
 	return url.href;
-}
-
-/** The timers still running for the e2e account, straight from the database. */
-function runningTimers(): { id: string }[] {
-	const db = new Database(DATABASE_PATH, { readonly: true });
-	try {
-		return db
-			.prepare(
-				`select cook_timers.id from cook_timers join user on user.id = cook_timers.user_id
-				 where user.email = ? and cook_timers.canceled_at is null`
-			)
-			.all(ACCOUNTS[0].email) as { id: string }[];
-	} finally {
-		db.close();
-	}
 }
 
 /**
