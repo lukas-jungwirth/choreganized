@@ -219,7 +219,7 @@ describe('undoCompletion', () => {
 
 	/** The snapshot as the Undo form posts it, with some of it changed on the way. */
 	const posted = (snapshot: object, forged: object) =>
-		parseSnapshot(JSON.stringify({ ...snapshot, ...forged }));
+		parseSnapshot(JSON.parse(JSON.stringify({ ...snapshot, ...forged })));
 
 	it('never touches, or trips over, another household’s task named in the snapshot', () => {
 		const [ours, theirs] = [makeHousehold(), makeHousehold()];
@@ -253,12 +253,28 @@ describe('undoCompletion', () => {
 			{ recurInterval: 0 },
 			{ recurInterval: 100 },
 			{ recurUnit: 'fortnight' },
+			// It repeats, so it has a date; and one from the time of the app.
+			{ dueDate: null },
+			{ dueDate: '2026-02-31' },
+			{ dueDate: '1000-01-01' },
+			{ createdAt: -1 },
+			{ createdAt: Date.now() + 1e9 },
 			// Past what a Date can hold: it would be stored as nothing, or fail to be.
 			{ createdAt: 1e300 },
 			{ dueReminderSentAt: -1e300 }
 		]) {
 			assert.equal(posted(snapshot, forged), null, JSON.stringify(forged).slice(0, 60));
 		}
+	});
+
+	it('takes back a chore that was years overdue', () => {
+		const { householdId, owner } = makeHousehold();
+		const old = addDays(TODAY, -900);
+		const taskId = createTask(householdId, owner.id, weekly({ dueDate: old }), TODAY);
+		const done = completeTask(householdId, taskId, owner.id, TODAY)!;
+
+		undoCompletion(householdId, done.completionId, posted(done.snapshot, {})!);
+		assert.equal(rowOf(taskId)?.dueDate, old);
 	});
 });
 

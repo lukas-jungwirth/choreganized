@@ -470,6 +470,16 @@ export function updateTask(
 	});
 }
 
+/** The date a task is on now; null for an undated one, and for one that isn't theirs. */
+export function dueDateOf(householdId: string, taskId: string): CalendarDate | null {
+	const task = db
+		.select({ dueDate: tasks.dueDate })
+		.from(tasks)
+		.where(and(eq(tasks.id, taskId), eq(tasks.householdId, householdId)))
+		.get();
+	return task?.dueDate ?? null;
+}
+
 /** History keeps its snapshots — deleting a task never costs anybody points. */
 export function deleteTask(householdId: string, taskId: string): boolean {
 	const result = db
@@ -515,20 +525,11 @@ export type TaskSnapshot = {
  * A snapshot back off the form that carried it to the browser. It lives here
  * rather than in a route because the shape is this file's contract and two
  * pages now offer Undo (Tasks [4d] and Home's next-chore card): one parser, so
- * they can't drift. Read field by field rather than trusted — it arrives as
- * text like any other input — and refused whole when a value is one no task
- * could have had. `undoCompletion` still scopes every id in it to the household.
+ * they can't drift. Read field by field rather than trusted — it is the
+ * browser's word like any other input — and refused whole when a value is one no
+ * task could have had. `undoCompletion` still scopes every id in it to the household.
  */
-export function parseSnapshot(raw: unknown): TaskSnapshot | null {
-	if (typeof raw !== 'string') return null;
-
-	let parsed: unknown;
-	try {
-		parsed = JSON.parse(raw);
-	} catch {
-		return null;
-	}
-
+export function parseSnapshot(parsed: unknown): TaskSnapshot | null {
 	if (!parsed || typeof parsed !== 'object') return null;
 	const value = parsed as Record<string, unknown>;
 
@@ -539,9 +540,16 @@ export function parseSnapshot(raw: unknown): TaskSnapshot | null {
 	if (!isWhole(points, 0, POINTS_MAX)) return null;
 	if (!isWhole(recurInterval, 1, RECUR_INTERVAL_MAX)) return null;
 
+	// A repeating task always has a date to repeat from (→ `normalize`). How old
+	// one can be is anybody's guess; before the app it can't.
+	const { dueDate } = value;
+	const undated = dueDate === null && recurUnit === 'none';
+	if (!undated && !(isCalendarDate(dueDate) && dueDate >= '2000-01-01')) return null;
+
 	const { createdAt, dueReminderSentAt, overdueReminderSentAt } = value;
 	const stamps = [createdAt, dueReminderSentAt, overdueReminderSentAt];
-	if (stamps.some((at) => typeof at === 'number' && instantOf(at) === null)) return null;
+	const latest = Date.now() + 24 * 60 * 60 * 1000;
+	if (stamps.some((at) => typeof at === 'number' && !(at >= 0 && at <= latest))) return null;
 
 	return {
 		id,
@@ -549,7 +557,7 @@ export function parseSnapshot(raw: unknown): TaskSnapshot | null {
 		points,
 		recurUnit,
 		recurInterval,
-		dueDate: isCalendarDate(value.dueDate) ? value.dueDate : null,
+		dueDate: undated ? null : (dueDate as CalendarDate),
 		assigneeMemberId: typeof value.assigneeMemberId === 'string' ? value.assigneeMemberId : null,
 		rotate: value.rotate === true,
 		createdByMemberId: typeof value.createdByMemberId === 'string' ? value.createdByMemberId : null,
