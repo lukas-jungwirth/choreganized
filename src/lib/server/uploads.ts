@@ -106,8 +106,10 @@ function resolveUpload(relativePath: string): string | null {
  * from storing it so an action can reject a bad file **before** it writes
  * anything else: everything that can go wrong with the picture goes wrong here,
  * where the answer is still "try another photo" rather than a half-saved recipe.
+ * The AI photo import (→ SPEC §4.7) sends up to three to the model this way and
+ * keeps at most one.
  */
-async function processImage(file: File): Promise<Buffer> {
+export async function reencodeUpload(file: File): Promise<Buffer> {
 	if (file.size > UPLOAD_MAX_BYTES) {
 		throw new UploadError('too-large');
 	}
@@ -144,8 +146,8 @@ async function reencode(input: Buffer): Promise<Buffer> {
 	}
 }
 
-/** Write processed bytes and hand back the path to store in `imagePath`. */
-function storeImage(data: Buffer): string {
+/** Write processed WebP bytes and hand back the path to store in `imagePath`. */
+export function storeRecipePhoto(data: Buffer): string {
 	return writeUpload(newImagePath(), data);
 }
 
@@ -154,16 +156,15 @@ function storeImage(data: Buffer): string {
  * and on disk — or `null` when no file was picked. Throws `UploadError` for
  * everything the person choosing the file can do something about.
  *
- * One function rather than an exported `processImage`/`storeImage` pair because
- * both callers compose them identically, and the order matters: nothing is
- * written until the image has been read, so a rejected photo leaves no litter.
+ * The order matters: nothing is written until the image has been read, so a
+ * rejected photo leaves no litter.
  */
 export async function storePhotoFromForm(form: FormData, field = 'photo'): Promise<string | null> {
 	const photo = form.get(field);
 	// An empty file input still posts a File — with no bytes in it.
 	if (!(photo instanceof File) || photo.size === 0) return null;
 
-	return storeImage(await processImage(photo));
+	return storeRecipePhoto(await reencodeUpload(photo));
 }
 
 /**
@@ -182,26 +183,7 @@ export async function storePhotoFromBytes(
 	if (input.byteLength > UPLOAD_MAX_BYTES) throw new UploadError('too-large');
 
 	const webp = await reencode(input);
-	return { imagePath: storeImage(webp), webp };
-}
-
-/**
- * Validate and re-encode a picked file to WebP **without** storing it — the AI
- * photo import (→ plan 13, SPEC §4.7) sends up to three photos to the model but
- * keeps at most one, so re-encoding (the size + type check, EXIF stripped, ≤1200
- * px) is split from writing. Throws `UploadError` exactly as a stored pick does.
- */
-export function reencodeUpload(file: File): Promise<Buffer> {
-	return processImage(file);
-}
-
-/**
- * Write already-processed WebP bytes and hand back the path — the AI photo path's
- * "keep this one as the recipe photo" step, where the bytes were re-encoded by
- * `reencodeUpload` a moment earlier and mustn't be run through sharp twice.
- */
-export function storeRecipePhoto(webp: Buffer): string {
-	return storeImage(webp);
+	return { imagePath: storeRecipePhoto(webp), webp };
 }
 
 /**

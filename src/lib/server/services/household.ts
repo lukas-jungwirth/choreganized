@@ -40,6 +40,7 @@ import {
 	type Household,
 	type Member
 } from '../db/schema';
+import { sendToMembers } from '../push';
 
 export type HouseholdErrorCode =
 	/** No household has this code (never existed, or it was revoked). */
@@ -237,7 +238,7 @@ export function joinHousehold(
 ): Member {
 	const inviteCode = normalizeInviteCode(code);
 
-	return db.transaction((tx) => {
+	const { member, householdName } = db.transaction((tx) => {
 		const household =
 			inviteCode.length === INVITE_CODE_LENGTH
 				? tx.select().from(households).where(eq(households.inviteCode, inviteCode)).get()
@@ -251,15 +252,31 @@ export function joinHousehold(
 			throw new HouseholdError('color-taken');
 		}
 
-		return insertMember(tx, {
+		const member = insertMember(tx, {
 			householdId: household.id,
 			userId,
 			displayName: profile.displayName,
 			color: profile.color,
 			role: 'member'
 		});
+		return { member, householdName: household.name };
 	});
+
+	// Without a switch of its own, and for days rather than hours: it is how a household
+	// finds out that its code got into the wrong hands (→ DECISIONS #379).
+	void sendToMembers(
+		member.householdId,
+		(m) => ({
+			title: m.push.memberJoined(member.displayName, householdName),
+			tag: `member-joined-${member.id}`,
+			url: '/settings/members'
+		}),
+		{ except: member.id, ttlSeconds: JOIN_NOTICE_TTL_SECONDS }
+	);
+	return member;
 }
+
+const JOIN_NOTICE_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 export function getHousehold(householdId: string): Household | undefined {
 	return db.select().from(households).where(eq(households.id, householdId)).get();

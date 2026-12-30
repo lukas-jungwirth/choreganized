@@ -3,7 +3,7 @@
  * empty it, and start over from onboarding with the AI key still there. On an
  * account and a household of its own, since it deletes the household.
  */
-import { expect, request, test, type Page, type Route } from '@playwright/test';
+import { expect, request, test, type Page, type Route } from './test';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 

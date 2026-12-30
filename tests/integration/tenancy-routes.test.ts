@@ -79,10 +79,6 @@ const ACTIONS: Record<string, Ask | Ask[]> = {
 		(me, them) => ({ params: { id: them.ids.recipe }, form: RECIPE }),
 		(me, them) => ({ params: { id: them.ids.recipe }, form: { ...RECIPE, removePhoto: '1' } })
 	],
-	'/cooking/recipes/[id]/tidy?/save': (me, them) => ({
-		params: { id: them.ids.recipe },
-		form: { ...RECIPE, removePhoto: '1' }
-	}),
 	'/cooking/recipes/import?/save': [
 		post((me, them) => ({ ...RECIPE, importedPhoto: them.imagePath })),
 		post((me, them) => ({ ...RECIPE, importedPhoto: them.imagePath, removePhoto: '1' }))

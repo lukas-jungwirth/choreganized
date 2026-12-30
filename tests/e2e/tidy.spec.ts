@@ -9,7 +9,7 @@
  * a recipe imported before the rebuild looks: the note still in the name.
  */
 import Database from 'better-sqlite3';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { DATABASE_PATH } from './accounts';
 
 const NAME = 'Chili vom Blech';

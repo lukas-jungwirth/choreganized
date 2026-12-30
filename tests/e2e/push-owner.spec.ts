@@ -3,11 +3,10 @@
  * has signed out, and those of whoever signs in after a session that ran out.
  */
 import Database from 'better-sqlite3';
-import type { Page } from '@playwright/test';
-import { expect, test } from '@playwright/test';
 import { freshAccount } from '../visual/screens';
 import { DATABASE_PATH } from './accounts';
 import { canGetPush, pushEndpoint } from './push-device';
+import { expect, test, type Page } from './test';
 
 const SUBSCRIBE = '**/api/push/subscribe';
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });

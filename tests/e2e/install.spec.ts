@@ -3,7 +3,7 @@
  * makes a real offer (its contexts are private ones), so each test hands the
  * page a stand-in for Chromium's `beforeinstallprompt`.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { freshAccount } from '../visual/screens';
 
 const IPHONE =
@@ -54,11 +54,9 @@ test('an offer made on another tab reaches Home, and survives leaving it', async
 });
 
 test('an offer made before the app’s code has loaded is not lost', async ({ page }) => {
-	await page.addInitScript((fire) => {
-		document.addEventListener('readystatechange', () => new Function(`(${fire})('dismissed')`)(), {
-			once: true
-		});
-	}, offerInstall.toString());
+	await page.addInitScript(
+		`document.addEventListener('readystatechange', () => (${offerInstall})('dismissed'), { once: true })`
+	);
 	await page.goto('/home');
 	await expect(card(page)).toBeVisible();
 });

@@ -428,10 +428,49 @@ describe('linkWord', () => {
 });
 
 describe('amountFits', () => {
+	it('takes the amount with the word on a row in the bigger unit', () => {
+		const text = '500 g Mehl sieben.';
+		const row = { key: 'mehl', name: 'Mehl', quantity: 1, unit: 'kg' };
+		const made = linkWord(text, tokens(text), 6, 10, row);
+		assert.equal(made.amountPhrase, '500 g');
+		assert.equal(made.quantity, 0.5);
+	});
+
 	it('compares a unit by what it measures', () => {
 		assert.deepEqual(amountFits('1 Esslöffel', target('oel')), { fits: true, share: 1 });
 		assert.deepEqual(amountFits('2', target('eier')), { fits: true, share: null });
 		assert.equal(amountFits('2 Stk.', target('eier')).fits, true);
+	});
+
+	it('reads g on a kg row and ml on a litre row, the share in the row’s unit', () => {
+		const mehl = { quantity: 1, unit: 'kg' };
+		assert.deepEqual(amountFits('500 g', mehl), { fits: true, share: 0.5 });
+		assert.deepEqual(amountFits('1000 g', mehl), { fits: true, share: null });
+		assert.deepEqual(amountFits('1200 g', mehl), { fits: false, share: null });
+		assert.deepEqual(amountFits('250 ml', { quantity: 1, unit: 'L' }), { fits: true, share: 0.25 });
+		// The other way round, and never across weight and volume.
+		assert.deepEqual(amountFits('0,5 kg', { quantity: 800, unit: 'g' }), {
+			fits: true,
+			share: 500
+		});
+		assert.deepEqual(amountFits('500 ml', mehl), { fits: false, share: null });
+	});
+
+	it('never gives a share of nothing: a pinch of a big row is the smallest amount stored', () => {
+		assert.deepEqual(amountFits('2 g', { quantity: 1, unit: 'kg' }), { fits: true, share: 0.01 });
+	});
+
+	it('measures a range by its first number, as a row stores one', () => {
+		// "1 - 2 EL Öl" is a row of 1 EL, so the same words in a step are all of it.
+		assert.deepEqual(amountFits('1 - 2 EL', { quantity: 1, unit: 'tbsp' }), {
+			fits: true,
+			share: null
+		});
+		assert.deepEqual(amountFits('300 - 400 g', { quantity: 1, unit: 'kg' }), {
+			fits: true,
+			share: null
+		});
+		assert.equal(amountFits('2 - 3 EL', { quantity: 1, unit: 'tbsp' }).fits, false);
 	});
 });
 

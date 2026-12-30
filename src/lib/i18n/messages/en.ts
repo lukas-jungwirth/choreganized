@@ -1408,6 +1408,8 @@ export const en = {
 		menu: {
 			edit: 'Edit recipe',
 			duplicate: 'Duplicate',
+			/** Behind a duplicated recipe's name: "Gulasch (copy)". */
+			copySuffix: '(copy)',
 			share: 'Share',
 			copy: 'Copy recipe',
 			copied: 'Copied to clipboard',
@@ -3056,6 +3058,8 @@ export const en = {
 			code: 'Invite code',
 			submit: 'Join household',
 			badCode: 'That code doesn’t match a household. Check it with whoever invited you.',
+			/** This address tried too many wrong codes (→ `server/invite-limit.ts`). */
+			tooManyTries: 'Too many tries. Wait a few minutes, then try again.',
 			nameTooLong: (max: number) => `Keep your name under ${max} characters.`,
 			/** Every colour is worn, so nobody else fits (→ `MAX_MEMBERS`). */
 			full: (max: number) =>
@@ -3068,6 +3072,9 @@ export const en = {
 			notFound: 'Invite not found',
 			copy: 'You’ll share everything in this household. Sign in to join.',
 			gone: 'This invite link isn’t valid any more. The code may have been replaced or revoked. Ask your housemate for a fresh one.',
+			/** …and here, where the code came with the link. */
+			limitedTitle: 'Too many tries',
+			limited: 'Wait a few minutes, then open the link again.',
 			accept: 'Accept invitation',
 			goToSignIn: 'Go to sign in',
 			/** The preview card [5e]. */
@@ -3268,6 +3275,9 @@ export const en = {
 			lastCall
 				? 'The shops are closed until then, so get what you need today.'
 				: birthdayDate(date),
+
+		/** Somebody used the invite code (→ SPEC §1.5), to everybody already there. */
+		memberJoined: (who: string, household: string) => `👋 ${who} joined ${household}`,
 
 		/** "Does this actually work?", answered on the device that asks (→ SPEC §6). */
 		testTitle: '🔔 Notifications are on',

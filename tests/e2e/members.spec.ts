@@ -1,7 +1,7 @@
 /**
  * The roster (→ SPEC §7): the owner wears the crown, the invite lives here.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { SEED, storageStateFor } from './accounts';
 
 test('members lists the household in join order and crowns the owner', async ({ page }) => {

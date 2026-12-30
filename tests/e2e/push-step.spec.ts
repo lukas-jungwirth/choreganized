@@ -3,7 +3,7 @@
  * leads there later (→ SPEC §1.5b, DECISIONS #369). Each test has an account of
  * its own: the answers belong to the member.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { freshAccount } from '../visual/screens';
 import { answerPush, canGetPush, pushAsked } from './push-device';
 

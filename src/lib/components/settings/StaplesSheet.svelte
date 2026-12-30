@@ -16,7 +16,7 @@
 	import { messages } from '$lib/i18n';
 	import { itemSuggest } from '$lib/item-suggest.svelte';
 	import type { Staple } from '$lib/server/services/pantry';
-	import { suggestionKey } from '$lib/utils/shopping';
+	import { STAPLES_TYPED_MAX, suggestionKey } from '$lib/utils/shopping';
 	import X from '@lucide/svelte/icons/x';
 
 	type Props = {
@@ -91,7 +91,7 @@
 					bind:value={name}
 					{error}
 					placeholder={t.placeholder}
-					maxlength={200}
+					maxlength={STAPLES_TYPED_MAX}
 					autocomplete="off"
 					enterkeyhint="done"
 					role="combobox"

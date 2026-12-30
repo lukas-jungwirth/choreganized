@@ -453,12 +453,11 @@ const PROBES: Record<string, Record<string, Probe | Probe[]>> = {
 	recipes: {
 		listRecipes: (me) => recipes.listRecipes(me.householdId, { search: 'a', today: TODAY }),
 		readRecipeImage: (me, them) => recipes.readRecipeImage(me.householdId, them.imagePath),
-		countRecipes: (me) => recipes.countRecipes(me.householdId),
 		getRecipe: (me, them) => recipes.getRecipe(me.householdId, them.ids.recipe),
 		createRecipe: (me) => recipes.createRecipe(me.householdId, me.owner.id, recipe),
 		updateRecipe: (me, them) => recipes.updateRecipe(me.householdId, them.ids.recipe, recipe),
 		duplicateRecipe: (me, them) =>
-			recipes.duplicateRecipe(me.householdId, me.owner.id, them.ids.recipe),
+			recipes.duplicateRecipe(me.householdId, me.owner.id, them.ids.recipe, '(copy)'),
 		deleteRecipe: (me, them) => recipes.deleteRecipe(me.householdId, them.ids.recipe),
 		listUntaggedRecipes: (me) => recipes.listUntaggedRecipes(me.householdId),
 		setRecipeTags: (me, them) =>
@@ -605,6 +604,7 @@ const PROBES: Record<string, Record<string, Probe | Probe[]>> = {
 	},
 	units: {
 		listUnits: (me) => units.listUnits(me.householdId),
+		unitWords: (me) => units.unitWords(me.householdId),
 		knownUnitWords: (me) => units.knownUnitWords(me.householdId),
 		unitSpellings: (me) => units.unitSpellings(me.householdId),
 		existingUnit: (me) => units.existingUnit(me.householdId, 'Kübel'),

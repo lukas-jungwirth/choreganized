@@ -32,9 +32,11 @@ import {
 	RecipeImportError,
 	type RecipePage
 } from '$lib/server/recipe-import';
+import { readRecipeSave } from '$lib/server/recipe-actions';
 import { getAiConnections, getAiInstructions, isAiEnabled } from '$lib/server/services/ai';
 import {
 	aiImportErrorMessage,
+	backupNotice,
 	importPage,
 	importRecipe,
 	type Extracted,
@@ -45,20 +47,10 @@ import {
 	createRecipe,
 	discardImportedPhoto
 } from '$lib/server/services/recipes';
-import { listUnits } from '$lib/server/services/units';
-import {
-	reencodeUpload,
-	storePhotoFromForm,
-	storeRecipePhoto,
-	uploadErrorMessage
-} from '$lib/server/uploads';
+import { unitWords } from '$lib/server/services/units';
+import { reencodeUpload, storeRecipePhoto, uploadErrorMessage } from '$lib/server/uploads';
 import { readDraftId } from '$lib/utils/recipe-review';
-import {
-	mergeSuggestions,
-	readRecipeForm,
-	readSourceUrl,
-	type RecipePrefill
-} from '$lib/utils/recipes';
+import { mergeSuggestions, readSourceUrl, type RecipePrefill } from '$lib/utils/recipes';
 import type { Actions, PageServerLoad } from './$types';
 
 /** A cookbook spread is a page or two — more than three photos is a different job. */
@@ -78,7 +70,7 @@ export const load: PageServerLoad = (event) => {
 		aiInstructions: getAiInstructions(householdId),
 		// The household's own unit words: the draft's lines are read with them,
 		// and the unit panel offers them (→ plan 46).
-		units: listUnits(householdId).map((unit) => unit.word),
+		units: unitWords(householdId),
 		// An import under review (→ plan 45): its id names the draft this tab keeps
 		// in `sessionStorage`, so the address survives a reload; `edit` opens it in
 		// the full editor.
@@ -117,7 +109,7 @@ function contextFor(householdId: string, form: FormData, m: Messages): ImportCon
 			now: cleanInstructions(form.get('instructions'))
 		},
 		labels: m.units.labels,
-		units: listUnits(householdId).map((unit) => unit.word)
+		units: unitWords(householdId)
 	};
 }
 
@@ -127,19 +119,8 @@ function contextFor(householdId: string, form: FormData, m: Messages): ImportCon
  */
 function aiNotice(result: Extracted, context: ImportContext, m: Messages): string {
 	const t = m.cooking.import.ai;
-	const { fellBackFrom, used } = result;
-	return [
-		t.note,
-		context.instructions.now ? t.adapted(context.instructions.now) : '',
-		fellBackFrom
-			? t.usedBackup(
-					m.ai.providers[used.provider].short,
-					m.ai.providers[fellBackFrom.provider].short
-				)
-			: ''
-	]
-		.filter(Boolean)
-		.join(' ');
+	const { now } = context.instructions;
+	return [t.note, now ? t.adapted(now) : '', backupNotice(result, m)].filter(Boolean).join(' ');
 }
 
 export const actions: Actions = {
@@ -282,24 +263,13 @@ export const actions: Actions = {
 	/** Create the recipe — the new-recipe path, plus the imported/extracted photo. */
 	save: async (event) => {
 		const { householdId, member } = requireMember(event);
-		const form = await event.request.formData();
-
-		const parsed = readRecipeForm(form, catalog(event.locals.locale));
-		if ('error' in parsed) return fail(400, parsed);
+		// A rejected pick leaves the imported temp alone — the user still has it,
+		// and may drop the bad pick and keep it. The nightly sweep gets it if not.
+		const save = await readRecipeSave(event);
+		if (!('input' in save)) return save;
+		const { input, stored: picked, form } = save;
 
 		const imported = String(form.get('importedPhoto') ?? '');
-
-		let picked: string | null;
-		try {
-			picked = await storePhotoFromForm(form);
-		} catch (cause) {
-			// A rejected pick leaves the imported temp alone — the user still has it,
-			// and may drop the bad pick and keep it. The nightly sweep gets it if not.
-			return fail(400, {
-				error: uploadErrorMessage(cause, catalog(event.locals.locale)),
-				field: 'photo' as const
-			});
-		}
 
 		let imagePath: string | null;
 		if (picked) {
@@ -315,7 +285,7 @@ export const actions: Actions = {
 			imagePath = imported ? claimImportedPhoto(imported) : null;
 		}
 
-		const id = createRecipe(householdId, member.id, parsed.input, imagePath);
+		const id = createRecipe(householdId, member.id, input, imagePath);
 		redirect(303, `/cooking/recipes/${id}`);
 	}
 };

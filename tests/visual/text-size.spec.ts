@@ -16,7 +16,7 @@
  * English names. No screenshots, so it runs anywhere — the look at 100% is
  * screens.spec.ts's job. Dark twins are skipped: the theme moves colour, not size.
  */
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '../e2e/test';
 import { storageStateFor } from '../e2e/accounts';
 import {
 	COOK_WORDS,

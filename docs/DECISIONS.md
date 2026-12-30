@@ -865,7 +865,7 @@ reload`) so it can't silently regress.
      (DNS rebinding) is not defended against — a real hardening for a public multi-tenant service,
      but disproportionate for a two-person household app fetching recipe blogs, and it would mean
      a custom `undici` dispatcher. The address is resolved and checked immediately before the
-     fetch, and the residual TOCTOU window is accepted.
+     fetch, and the residual TOCTOU window is accepted. (Closed since: → #377.)
 
 110. **An imported photo is downloaded before Save, previewed as a data URL, and attached only if
      it's an unclaimed temp file.** The plan wanted the editor to show the _real_ photo it would
@@ -2620,7 +2620,7 @@ units | null, name}`, written back as editor lines in the reader's unit spelling
        (Cloudflare, say) ever adds a second address, Better Auth logs "Rate limiting could not
        determine a client IP" and every client shares one bucket. That fails safe against
        guessing, but anyone could use up the bucket for everyone. The fix then is
-       `advanced.ipAddress.trustedProxies` in `auth.ts`.
+       `advanced.ipAddress.trustedProxies` in `auth.ts`. (Changed since: → #378.)
      - **The sixth digit signs in**, with no button press, so iOS's code autofill is one tap. A new
        account has no name yet; onboarding says "Welcome" and asks for one.
 179. **Mail goes out over SMTP through nodemailer, as plain text** (`lib/server/mail.ts`, new
@@ -5541,6 +5541,113 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - The budget stays 120 s, because the wait was the model's thinking, not a budget that was too
        short. The Settings connection test (1 024 tokens) benefits too: a high-thinking model could
        spend all of it before answering.
+373. **An input is measured before it is read** (2026-12-30, from the input audit). The app is one
+     process on one thread, so a post that takes ten seconds to refuse stops every household for
+     ten seconds, and anyone can sign up. `maxlength` in the markup is no limit: a post needs no
+     form. So the server checks a text's length, and a list's, before a pattern, a loop or a
+     query sees it. The first three: an expense's amount (40 characters; 60,000 took 1.7 s in a
+     pattern whose time grows with the square), a split's people (100), "Always at home" (the 200
+     its field allows; one post had written 200,000 rows).
+
+374. **`npm audit fix`, and a check that warns** (2026-12-30, the security audit). The production
+     advisories that attacker-controlled bytes could reach are cleared without a major version:
+     sharp (every photo), Kit (the `Accept` header, unauthenticated), node-html-parser and its
+     selector libraries (every imported page), zod, nanoid, devalue. Better Auth went to 1.7 with
+     them; its tables are unchanged, so there is no migration.
+     - **What stays open** needs Kit 3 or a downgrade, and none of it reaches the app: remote
+       functions (a flag we don't set), prerendered pages (none), a catch-all page with a form
+       (none), cookie names from user input (ours are constants), and an old esbuild inside
+       drizzle-kit, which only runs on a developer's machine.
+     - **`npm run check:audit` in CI warns about new high and critical ones and never fails.** An
+       advisory appears on a random day, and a red gate would then hold back an unrelated fix. Not
+       Dependabot: its security PRs always target the default branch, `main`, and no agent or bot
+       opens a PR there (#161).
+375. **Every answer carries security headers, and a page runs only its own scripts** (2026-12-30).
+     There were none: the app could be framed by another site, and an injected script would have
+     run. One function wraps every answer of `handle`; the page's policy is Kit's own.
+     - **A nonce for `app.html`'s install script, not its hash.** Kit fills in
+       `%sveltekit.nonce%`, so editing the script can't silently stop the app from being
+       installable, which a forgotten hash would do. The tests' clock script borrows it.
+     - **`style-src` keeps `'unsafe-inline'`**: Svelte writes `style="…"` attributes, and a nonce
+       can't cover those. Injected style can't read or send the household's data here, since
+       pictures and requests only go to ourselves.
+     - **Pages are `no-store`.** The offline copies are untouched by it: the service worker fetches
+       and stores them itself. A copy now keeps the policy it was sent with, nonce included.
+     - **HSTS without `includeSubDomains` or preload**: other things live on that domain, and
+       preload is close to irreversible.
+     - **`Referrer-Policy: same-origin`**, because an address can hold an invite code. A guest's
+       page stays at `no-referrer` (#289). The whole app can't: a form's `Origin` would be `null`,
+       and Kit's cross-site check refuses that.
+     - The browser tests watch for refusals in every context they open, because a refused script or
+       picture says nothing in the app.
+
+376. **An imported page can't hold the server up** (2026-12-30; adds to #109). The server reads a
+     page somebody else wrote, in the one process that answers everybody. A 3 MB page made for it
+     kept that process busy for minutes: 27 of 103 hostile pages took over ten seconds, the rest up
+     to five. Now the slowest of 153 takes a third of a second, and all 22 fixture pages read
+     exactly as before.
+     - **No pattern may start over at every `<`.** The JSON-LD is found by a plain scan, tags are
+       only looked for up to the last `>`, and the patterns for a site's leftovers stop at the next
+       opening bracket.
+     - **The page is parsed once instead of up to four times, and only its content.** Scripts,
+       styles, drawings and comments go first, in a linear scan. What is left ends after 1 MB,
+       30,000 elements or 200 levels; real recipe pages have at most 250 KB, 2,300 and 32. It ends
+       there rather than being refused, because the recipe comes before the comments.
+     - **A card is at most 500 rows and 30,000 characters.** The import keeps 60 ingredients and 40
+       steps, and the longest real method has 5,800 characters.
+     - **The download cap stays at 3 MB.** Real pages reach 2 MB, nearly all of it script.
+     - **No worker thread with a time limit.** It would stop anything, but it needs a second bundle
+       that works in the dev server, the tests and the container, and the goal is met without.
+
+377. **The import connects to the address it checked** (2026-12-30; ends #109's exception for DNS
+     rebinding). #109 was written for two people. Sign-up is open now, so anybody could point a
+     name at a public address for the check and at `169.254.169.254` or the database next door a
+     moment later, for the connection. The check now sits in the connection's own name lookup
+     (`publicLookup`), on every hop, for pages and photos: one lookup, one answer, used for both.
+     - **`node:http` instead of `fetch`.** `fetch` can only be told how to look a name up through
+       `undici`, which would be a new dependency for one callback. The answer is still handed on as
+       a `Response`, unpacked and counted while it arrives, so the size cap holds for a small
+       download that unpacks into a huge one. Seven live recipe sites answered byte for byte as before.
+     - **Every connection is its own** (`agent: false`): a kept one may have been opened by other
+       code, without the check.
+
+378. **Ten wrong invite codes in ten minutes, and one answer to "who is asking"** (2026-12-30;
+     `server/invite-limit.ts`, `server/client-address.ts`). Finding a code opens a household, and
+     nothing stopped anybody from trying them all: 31^6 is 887 million codes, and our server
+     answers about 500 a second, so with 100 households one was found in about five hours.
+     - **Per address, and only failures count.** Every door asks through `lookUpInvite`: the link
+       `/j/<code>`, its button, and the join screen's address, form and submit. A household
+       joining from one Wi-Fi never gets near the limit. One address now needs 17 years for the same.
+     - **An IPv6 address counts by its /64**, which is what one home or one rented server has to
+       itself, and its /48 has 30 tries.
+     - **After 300 wrong codes from everybody within the window, an address has 3 tries instead of
+       10** and the log says that somebody may be guessing. That slows a thousand addresses down to
+       weeks. It never reaches zero, because then anybody could stop everybody from joining.
+     - **Codes keep their six characters and don't expire.** The design has six boxes, and people
+       read codes out to each other. A code can be replaced or revoked in Settings.
+     - **The address is the last one in `X-Forwarded-For`** (`ADDRESS_HEADER` and `XFF_DEPTH=1` in
+       the Dockerfile), because the proxy writes that one itself. A client can put anything before
+       it. Without the header it is the connection's own address, so a missing header is neither a
+       500 nor a shared limit.
+     - **Better Auth reads the same address**, from a header `hooks.server.ts` sets on every request
+       and drops when a client sent it. Before, it read `X-Forwarded-For` itself and put everybody
+       into one bucket as soon as that held two addresses (→ #178).
+     - **In memory**, for the reasons in #183. All addresses share one window that is thrown away
+       whole, so there is nothing to clean up.
+
+379. **A push when somebody joins, without a switch** (2026-12-30; `joinHousehold`, SPEC §1.5).
+     Whoever has the code is in, so the people already there should notice if it isn't who they
+     expected; the push opens Members, where the owner can remove them. No switch: it comes a
+     few times in a household's life, and one that is off would be off on the day it matters. It
+     also waits a week for a phone that is switched off, where a nudge waits twelve hours (→ #58).
+
+380. **GitHub Actions run at a fixed commit** (2026-12-30; all eight workflows). `@v6` is a tag its
+     owner, or whoever takes their account, can move to other code, and that code would run with
+     our tokens and the key for the agents. Each `uses:` names the commit now, with the version
+     beside it for people; `tests/conventions/ci.test.ts` refuses anything else. The price is that
+     updates no longer come by themselves: raising one is looking up the commit of its tag
+     (→ TESTING.md "The audit"). Nothing is built for that, a stale action still runs.
+
 381. **Removing someone closes what they knew** (security audit 2026-12-30). Losing the membership
      was enough for every page, and not for what works without one: the invite code, a guest's
      link, a stream already open, a timer already set.

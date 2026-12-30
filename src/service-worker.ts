@@ -42,6 +42,12 @@ const CACHE = `${ASSETS}${version}`;
 /** On a stored copy: when it was made. */
 const SAVED_AT = 'x-saved-at';
 
+/**
+ * On a stored copy: the content security policy it was sent with. It names the nonce
+ * inside that very document, so the two are kept together (→ vite.config.ts).
+ */
+const POLICY = 'content-security-policy';
+
 /** How long a screen with a copy waits for the server before the copy steps in. */
 const PATIENCE_MS = 3000;
 /** The same just after the network failed: the next tap shouldn't wait it out again. */
@@ -328,9 +334,13 @@ async function withAge(copy: Response): Promise<Response> {
 		/<html\b/,
 		`<html ${SAVED_AT_ATTRIBUTE}="${savedAt(copy)}"`
 	);
-	return new Response(html, {
-		headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }
-	});
+	return new Response(html, { headers: { ...pageHeaders(copy), 'cache-control': 'no-store' } });
+}
+
+/** What a copy keeps of the answer it was made from. */
+function pageHeaders(from: Response): Record<string, string> {
+	const policy = from.headers.get(POLICY);
+	return { 'content-type': 'text/html; charset=utf-8', ...(policy && { [POLICY]: policy }) };
 }
 
 /** One request at a time, so two screens in quick succession don't fetch the tabs twice. */
@@ -431,7 +441,7 @@ async function save(key: string): Promise<boolean> {
 	await cache.put(
 		key,
 		new Response(html, {
-			headers: { 'content-type': 'text/html; charset=utf-8', [SAVED_AT]: String(Date.now()) }
+			headers: { ...pageHeaders(response), [SAVED_AT]: String(Date.now()) }
 		})
 	);
 	await trim(cache);

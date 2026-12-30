@@ -6,7 +6,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import { validateRecipeDraft } from './recipe-draft';
-import { keepSaved, savedCard, stepCovers, stepOrigins, type SavedRecipe } from './tidy-draft';
+import type { SavedRecipe } from './recipes';
+import { keepSaved, savedCard, stepCovers } from './tidy-draft';
 
 const LABELS = { tbsp: 'EL', tsp: 'TL', pcs: 'Stk.', pack: 'Pkg.' };
 
@@ -121,22 +122,22 @@ describe('a saved recipe as a card', () => {
 	});
 });
 
-describe('stepOrigins', () => {
+describe('stepCovers', () => {
 	it('finds each draft step in the saved step it came from, in order', () => {
 		const steps = answer().steps.map((step) => ({ ...step, uses: null }));
 		assert.deepEqual(
-			stepOrigins(
+			stepCovers(
 				steps,
 				saved.steps.map((step) => step.text)
 			),
-			[0, 0, 1]
+			[[0], [0], [1]]
 		);
 	});
 
-	it('says -1 for a step that is not the saved text', () => {
+	it('finds none for a step that is not the saved text', () => {
 		assert.deepEqual(
-			stepOrigins([{ text: 'Alles gut verrühren.', uses: null, timer: null }], ['Rühren.']),
-			[-1]
+			stepCovers([{ text: 'Alles gut verrühren.', uses: null, timer: null }], ['Rühren.']),
+			[[]]
 		);
 	});
 });

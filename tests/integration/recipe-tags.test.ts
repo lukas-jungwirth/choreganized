@@ -104,7 +104,7 @@ describe('recipe tags', () => {
 		const id = createRecipe(householdId, owner.id, soup());
 		setFavourite(householdId, id, true);
 
-		const copyId = duplicateRecipe(householdId, owner.id, id)!;
+		const copyId = duplicateRecipe(householdId, owner.id, id, '(copy)')!;
 		const copy = getRecipe(householdId, copyId)!;
 		assert.deepEqual(copy.tags, ['meal:lunch', 'meal:dinner', 'kind:soup']);
 		assert.equal(copy.diet, 'vegan');

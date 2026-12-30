@@ -2,7 +2,7 @@
  * From a bare account to a household (→ SPEC §1.2–1.4). A brand-new sign-up
  * each run, so the journey starts where a real first sign-in does.
  */
-import { expect, request, test, type Page } from '@playwright/test';
+import { expect, request, test, type Page } from './test';
 import { ALPHABET } from '../../src/lib/utils/invite-code';
 import { freshAccount } from '../visual/screens';
 

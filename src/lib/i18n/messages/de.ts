@@ -1084,6 +1084,7 @@ export const de: Messages = {
 		menu: {
 			edit: 'Rezept bearbeiten',
 			duplicate: 'Duplizieren',
+			copySuffix: '(Kopie)',
 			share: 'Teilen',
 			copy: 'Rezept kopieren',
 			copied: 'In die Zwischenablage kopiert',
@@ -2458,6 +2459,7 @@ export const de: Messages = {
 			code: 'Einladungscode',
 			submit: 'Beitreten',
 			badCode: 'Zu diesem Code gibt es keinen Haushalt. Frag nach, wer dich eingeladen hat.',
+			tooManyTries: 'Zu viele Versuche. Warte ein paar Minuten und versuch es dann nochmal.',
 			nameTooLong: (max: number) => `Dein Name darf höchstens ${max} Zeichen haben.`,
 			full: (max: number) =>
 				`Dieser Haushalt ist voll: Er hat schon ${max} Mitglieder, eins pro Farbe. Frag, wer dich eingeladen hat, ob jemand Platz machen kann.`
@@ -2468,6 +2470,8 @@ export const de: Messages = {
 			notFound: 'Einladung nicht gefunden',
 			copy: 'Ihr teilt dann alles in diesem Haushalt. Melde dich an, um beizutreten.',
 			gone: 'Dieser Einladungslink gilt nicht mehr. Der Code wurde vielleicht ersetzt oder zurückgezogen. Frag nach einem neuen.',
+			limitedTitle: 'Zu viele Versuche',
+			limited: 'Warte ein paar Minuten und öffne den Link dann nochmal.',
 			accept: 'Einladung annehmen',
 			goToSignIn: 'Zur Anmeldung',
 			invitedBy: 'lädt dich ein zu',
@@ -2614,6 +2618,7 @@ export const de: Messages = {
 				? 'Bis dahin haben die Geschäfte zu. Besorg heute, was du brauchst.'
 				: birthdayDate(date),
 
+		memberJoined: (who: string, household: string) => `👋 ${who} ist jetzt bei ${household} dabei`,
 		testTitle: '🔔 Benachrichtigungen sind an',
 		testBody: 'So sieht ein Hinweis von Haushaltsheld aus.',
 
