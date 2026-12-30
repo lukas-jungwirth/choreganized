@@ -14,11 +14,14 @@ import {
 	getExpenseSettings,
 	listLedger,
 	listPeople,
-	personIdFor,
-	type HistoryFilters
+	personIdFor
 } from '$lib/server/services/expenses';
 import { isCalendarDate } from '$lib/utils/dates';
-import { isHistoryRange, parseHistoryCategories } from '$lib/utils/expense-history';
+import {
+	isHistoryRange,
+	parseHistoryCategories,
+	type HistoryFilters
+} from '$lib/utils/expense-history';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {

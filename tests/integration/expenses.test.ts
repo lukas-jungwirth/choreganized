@@ -30,8 +30,7 @@ import {
 	setSplitDefault,
 	spentThisMonth,
 	updateExpense,
-	type ExpenseInput,
-	type HistoryFilters
+	type ExpenseInput
 } from '$lib/server/services/expenses';
 import {
 	joinHousehold,
@@ -41,6 +40,7 @@ import {
 } from '$lib/server/services/household';
 import { catalog } from '$lib/i18n';
 import { MEMBER_COLORS } from '$lib/member-colors';
+import type { HistoryFilters } from '$lib/utils/expense-history';
 import { db, makeHousehold, readInviteCode, tables } from '../helpers/db';
 
 const TODAY = '2026-11-24';
