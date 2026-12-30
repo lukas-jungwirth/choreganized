@@ -36,6 +36,7 @@ import {
 } from '$lib/utils/tasks';
 import { db } from '../db';
 import { members, taskCompletions, tasks, type Member } from '../db/schema';
+import { checkRoom } from '../limits';
 import { isAway } from './away';
 import { resolveMemberId, type Transaction } from './household';
 
@@ -374,6 +375,7 @@ export function createTask(
 	input: TaskInput,
 	today: CalendarDate
 ): string {
+	checkRoom(db, 'tasks', tasks, eq(tasks.householdId, householdId));
 	const task = db
 		.insert(tasks)
 		.values({

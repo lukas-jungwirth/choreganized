@@ -9,6 +9,7 @@
 import { error, fail, type RequestEvent } from '@sveltejs/kit';
 import { catalog, type Messages } from '$lib/i18n';
 import { requireMember } from '$lib/server/guards';
+import { limitMessage } from '$lib/server/limits';
 import { getHousehold } from '$lib/server/services/household';
 import {
 	completeTask,
@@ -128,10 +129,15 @@ export const actions: Actions = {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
 
-		const parsed = readTaskInput(form, catalog(event.locals.locale));
+		const m = catalog(event.locals.locale);
+		const parsed = readTaskInput(form, m);
 		if ('error' in parsed) return fail(400, { error: parsed.error });
 
-		createTask(householdId, member.id, parsed.input, clockOf(event, householdId).today);
+		try {
+			createTask(householdId, member.id, parsed.input, clockOf(event, householdId).today);
+		} catch (cause) {
+			return fail(409, { error: limitMessage(cause, m) });
+		}
 
 		return { created: true };
 	},

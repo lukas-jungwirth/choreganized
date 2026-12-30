@@ -32,6 +32,7 @@ import {
 	type ShoppingItem,
 	type Store
 } from '../db/schema';
+import { checkRoom } from '../limits';
 import { publish, type LiveActor } from '../live';
 import { notifyShoppingAdd } from '../push';
 import type { Transaction } from './household';
@@ -428,6 +429,7 @@ export function addItem(householdId: string, memberId: string, input: AddItemInp
 	const shopping = listKind(householdId, values.storeId) === 'buy';
 
 	const item = db.transaction((tx) => {
+		checkRoom(tx, 'items', shoppingItems, eq(shoppingItems.householdId, householdId));
 		const row = tx
 			.insert(shoppingItems)
 			.values({
@@ -797,6 +799,8 @@ export function addIngredients(
 			sortOrder: start + index
 		}));
 
+		const ours = eq(shoppingItems.householdId, householdId);
+		checkRoom(tx, 'items', shoppingItems, ours, rows.length);
 		if (rows.length) tx.insert(shoppingItems).values(rows).run();
 
 		for (const update of plan.updates) {
@@ -978,6 +982,7 @@ export function createStore(
 	kind: ListKind = 'buy'
 ): Store {
 	return db.transaction((tx) => {
+		checkRoom(tx, 'lists', stores, eq(stores.householdId, householdId));
 		const next = tx
 			.select({ sortOrder: sql<number>`coalesce(max(${stores.sortOrder}), -1) + 1` })
 			.from(stores)

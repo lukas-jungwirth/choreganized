@@ -11,6 +11,7 @@
 import { fail, type RequestEvent } from '@sveltejs/kit';
 import { catalog, type Messages } from '$lib/i18n';
 import { requireMember } from '$lib/server/guards';
+import { limitMessage } from '$lib/server/limits';
 import {
 	createExpense,
 	createPayment,
@@ -73,8 +74,9 @@ const MESSAGE: Record<Exclude<ExpenseErrorCode, 'guest-name' | 'guest-limit'>, P
 };
 
 function failWith(event: RequestEvent, error: unknown) {
-	if (!(error instanceof ExpenseError)) throw error;
-	const errors = catalog(event.locals.locale).expenses.errors;
+	const m = catalog(event.locals.locale);
+	if (!(error instanceof ExpenseError)) return fail(409, { error: limitMessage(error, m) });
+	const errors = m.expenses.errors;
 	return fail(400, {
 		error:
 			error.code === 'guest-name'

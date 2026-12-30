@@ -23,6 +23,7 @@ import { isMemberColor } from '$lib/member-colors';
 import { adminMode, enterAdminMode, isAdmin, leaveAdminMode } from '$lib/server/admin';
 import { requireMember, requireTestTools } from '$lib/server/guards';
 import { legalLinks } from '$lib/server/legal';
+import { limitMessage } from '$lib/server/limits';
 import { pushConfigured, sendTestNotification } from '$lib/server/push';
 import {
 	aiErrorMessage,
@@ -523,7 +524,7 @@ export const actions: Actions = {
 		try {
 			return { unit: { word: addUnit(householdId, member.id, word).word, own: true } };
 		} catch (cause) {
-			if (!(cause instanceof UnitError)) throw cause;
+			if (!(cause instanceof UnitError)) return fail(409, { unitError: limitMessage(cause, m) });
 			const known = cause.code === 'known' ? existingUnit(householdId, word) : null;
 			if (known) return { unit: known };
 			return fail(400, { unitError: m.errors.units[cause.code](UNIT_WORD_MAX) });
@@ -542,8 +543,13 @@ export const actions: Actions = {
 	addStaple: async (event) => {
 		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
-		if (!pinStaples(householdId, String(form.get('name') ?? ''))) {
-			return fail(400, { stapleError: catalog(event.locals.locale).errors.shopping.itemName });
+		const m = catalog(event.locals.locale);
+		try {
+			if (!pinStaples(householdId, String(form.get('name') ?? ''))) {
+				return fail(400, { stapleError: m.errors.shopping.itemName });
+			}
+		} catch (cause) {
+			return fail(409, { stapleError: limitMessage(cause, m) });
 		}
 		return { stapleAdded: true };
 	},
@@ -609,7 +615,7 @@ export const actions: Actions = {
 			if (cause instanceof FeedbackError) {
 				return fail(404, { error: m.errors.household['not-member'] });
 			}
-			throw cause;
+			return fail(409, { error: limitMessage(cause, m) });
 		}
 
 		// Fire-and-forget (→ ARCHITECTURE "Notifications"): the service never

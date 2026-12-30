@@ -20,7 +20,13 @@ import { error } from '@sveltejs/kit';
 import { catalog, type Messages } from '$lib/i18n';
 import { requireMemberApi } from '$lib/server/guards';
 import { isStillSignedIn } from '$lib/server/services/household';
-import { isLiveTopic, subscribe, type LiveEvent, type LiveTopic } from '$lib/server/live';
+import {
+	holdStream,
+	isLiveTopic,
+	subscribe,
+	type LiveEvent,
+	type LiveTopic
+} from '$lib/server/live';
 import type { RequestHandler } from './$types';
 
 /**
@@ -42,6 +48,12 @@ const MAX_STREAM_MS = 30 * 60 * 1000;
 /** Retry hint for the client, in ms — `EventSource` backs off from here. */
 const RETRY_MS = 3000;
 
+/**
+ * And for a stream closed because its member opened too many (→ `holdStream`):
+ * coming back in three seconds would close the next one, and so on in a circle.
+ */
+const CROWDED_RETRY_MS = 10 * 60 * 1000;
+
 export const GET: RequestHandler = (event) => {
 	const { householdId, member } = requireMemberApi(event);
 	const { sessionId } = event.locals;
@@ -52,6 +64,7 @@ export const GET: RequestHandler = (event) => {
 	// Everything below closes over these so the two teardown paths — the stream's
 	// own `cancel`, and the request aborting — can both run, in either order.
 	let unsubscribe: (() => void) | null = null;
+	let release: (() => void) | null = null;
 	let heartbeat: ReturnType<typeof setInterval> | null = null;
 	let lifetime: ReturnType<typeof setTimeout> | null = null;
 
@@ -84,6 +97,8 @@ export const GET: RequestHandler = (event) => {
 			const close = () => {
 				unsubscribe?.();
 				unsubscribe = null;
+				release?.();
+				release = null;
 				if (heartbeat) clearInterval(heartbeat);
 				if (lifetime) clearTimeout(lifetime);
 				heartbeat = null;
@@ -107,6 +122,11 @@ export const GET: RequestHandler = (event) => {
 				send(`event: ${live.topic}\ndata: ${JSON.stringify(live)}\n\n`);
 			});
 
+			release = holdStream(member.id, () => {
+				send(`retry: ${CROWDED_RETRY_MS}\n\n`);
+				close();
+			});
+
 			heartbeat = setInterval(() => send(': ping\n\n'), HEARTBEAT_MS);
 			lifetime = setTimeout(close, MAX_STREAM_MS);
 
@@ -119,6 +139,8 @@ export const GET: RequestHandler = (event) => {
 		cancel() {
 			unsubscribe?.();
 			unsubscribe = null;
+			release?.();
+			release = null;
 			if (heartbeat) clearInterval(heartbeat);
 			if (lifetime) clearTimeout(lifetime);
 		}

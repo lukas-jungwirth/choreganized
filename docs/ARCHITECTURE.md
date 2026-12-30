@@ -57,6 +57,7 @@ src/
       version.ts               # appVersion(): package.json's version + the commit [plan 16]
       uploads.ts               # recipe photos: sharp → WebP, store/copy/read  [plan 07]
       recipe-import.ts         # SSRF-guarded fetch of a recipe page + its photo [plan 12]
+      limits.ts                # how many rows a household may make, checked beside each insert (#420)
       client-address.ts        # who a request is from, for every limit (#378)
       invite-limit.ts          # lookUpInvite: the only way to an invite code (#378)
       public-address.ts        # which addresses that fetch may open (#109, #377)
@@ -185,7 +186,8 @@ same story in `lib/server/recipe-actions.ts` (new, import, edit, a tidy's review
   `requireMemberApi` caller, filtered by `?topics=`, with a 25 s heartbeat and a 30 min cap
   (the reconnect is the re-auth). Before every write it also asks the database whether the
   session and the membership it was opened with are still there, and closes if not
-  (→ [DECISIONS #381](DECISIONS.md)). In the browser
+  (→ [DECISIONS #381](DECISIONS.md)). A member holds ten streams at most; one more closes the
+  oldest (→ [DECISIONS #420](DECISIONS.md)). In the browser
   `lib/live.ts` owns the `EventSource` — open only while the screen is mounted _and_ the tab
   visible — and `lib/live-shopping.svelte.ts` turns an event into a debounced
   `invalidate('app:shopping')` plus the animation.

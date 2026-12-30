@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
+import { LIMITS } from '$lib/server/limits';
 import { listenerCount } from '$lib/server/live';
 import { joinHousehold, leaveHousehold, removeMember } from '$lib/server/services/household';
 import { addItem } from '$lib/server/services/shopping';
@@ -43,7 +44,9 @@ async function open(member: Member) {
 			await vi.advanceTimersByTimeAsync(0);
 			return heard;
 		},
-		ended: () => ended
+		ended: () => ended,
+		/** The browser goes: the page is closed or the phone locked. */
+		leave: () => reader.cancel()
 	};
 }
 
@@ -104,5 +107,32 @@ describe('an open live stream', () => {
 		assert.equal(phone.ended(), true);
 		assert.match(await tablet.heard(), /Milk/);
 		assert.equal(tablet.ended(), false);
+	});
+
+	it('closes a member’s oldest one when they open more than ten, and asks it to stay away', async () => {
+		const { householdId, owner, members } = makeHousehold({ housemates: ['Mate'] });
+		const mate = await open(members[1]);
+		const mine = [];
+		for (let n = 0; n <= LIMITS.liveStreams; n += 1) mine.push(await open(owner));
+
+		// Or its reconnect would close the next one, whose reconnect closes the next.
+		assert.match(await mine[0].heard(), /retry: 600000\n\n$/);
+		assert.deepEqual(
+			mine.map((stream) => stream.ended()),
+			mine.map((_, n) => n === 0)
+		);
+		assert.equal(mate.ended(), false, 'a housemate’s streams are theirs');
+		assert.equal(listenerCount(householdId), LIMITS.liveStreams + 1);
+	});
+
+	it('makes room again when one is closed by its own browser', async () => {
+		const { householdId, owner } = makeHousehold();
+		const first = await open(owner);
+		for (let n = 0; n < LIMITS.liveStreams; n += 1) {
+			const gone = await open(owner);
+			await gone.leave();
+		}
+		assert.equal(first.ended(), false);
+		assert.equal(listenerCount(householdId), 1);
 	});
 });

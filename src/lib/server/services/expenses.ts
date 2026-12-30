@@ -63,6 +63,7 @@ import {
 	ledgerPeople,
 	members
 } from '../db/schema';
+import { checkRoom } from '../limits';
 import { notifyExpense, reminderNotices, sharesOf, type ReminderNotice } from './expense-notify';
 import { requireOwner, type Transaction } from './household';
 
@@ -831,6 +832,7 @@ export function createExpense(
 		const { description, shares } = template;
 		const now = new Date();
 
+		checkRoom(tx, 'expenses', expenses, eq(expenses.householdId, householdId));
 		const { id } = tx
 			.insert(expenses)
 			.values({
@@ -933,6 +935,7 @@ export function createPayment(
 		validPayment(tx, householdId, input, today);
 		const now = new Date();
 
+		checkRoom(tx, 'expenses', expenses, eq(expenses.householdId, householdId));
 		const { id } = tx
 			.insert(expenses)
 			.values({

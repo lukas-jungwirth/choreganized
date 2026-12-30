@@ -21,6 +21,7 @@ import { mealSlotOrder, type MealSlot } from '$lib/utils/meals';
 import type { PlanMealInput } from '$lib/utils/recipes';
 import { db } from '../db';
 import { meals, members, recipes } from '../db/schema';
+import { checkRoom } from '../limits';
 import { resolveMemberId } from './household';
 import { buildIngredientPick, type IngredientPick } from './recipe-shopping';
 
@@ -253,10 +254,13 @@ export function planMeal(householdId: string, memberId: string, input: PlanMealI
 		: false;
 
 	// A dish removed while its sheet was open is added again rather than lost.
-	if (!changed)
+	if (!changed) {
+		const thatDay = and(eq(meals.householdId, householdId), eq(meals.date, input.date));
+		checkRoom(db, 'mealsPerDay', meals, thatDay);
 		db.insert(meals)
 			.values({ householdId, ...values })
 			.run();
+	}
 
 	// The meal is planned either way. What the toggle buys is the *offer* — the
 	// picker sheet, which is where the household decides what a recipe actually
