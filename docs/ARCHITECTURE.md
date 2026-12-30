@@ -52,7 +52,7 @@ src/
       db/                      # index.ts (client+migrate), schema.ts, migrations/
       auth.ts                  # Better Auth instance                          [plan 00]
       guards.ts                # requireUser / requireMember helpers           [plan 00]
-      push.ts                  # sendToUser/sendToMembers, prune, payload types [plan 05]
+      push.ts                  # sendToUser/sendAll/sendToMembers, prune, payload types [plan 05]
       github.ts                # the one module that talks to api.github.com     [plan 16]
       version.ts               # appVersion(): package.json's version + the commit [plan 16]
       uploads.ts               # recipe photos: sharp → WebP, store/copy/read  [plan 07]
@@ -254,6 +254,7 @@ The API 06 and 08 build on (all of it never throws, all of it returns a delivere
 ```ts
 sendToUser(userId, payloadFor, { ttlSeconds? })                       // one person, every device
 sendToMembers(householdId, payloadFor, { except?, pref?, ttlSeconds? })  // the household
+sendAll([{ userId, payload }, …], { ttlSeconds? })                    // what a sweep collected
 ```
 
 `payloadFor` is `(m) => PushPayload`, not a finished payload: this is the one place the app

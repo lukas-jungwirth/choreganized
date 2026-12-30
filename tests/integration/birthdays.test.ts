@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, it, vi } from 'vitest';
 import { catalog } from '$lib/i18n';
-import type { PayloadFor, SendOptions } from '$lib/server/push';
+import type { Outbox, PayloadFor, SendOptions } from '$lib/server/push';
 import { birthdaysFor, sendBirthdayReminders } from '$lib/server/services/birthdays';
 import { setAway } from '$lib/server/services/away';
 import { db, makeHousehold, tables } from '../helpers/db';
@@ -20,9 +20,9 @@ const { sent } = vi.hoisted(() => ({
 
 vi.mock('$lib/server/push', async (original) => ({
 	...(await original<typeof import('$lib/server/push')>()),
-	sendToUser: async (userId: string, payload: PayloadFor, options?: SendOptions) => {
-		sent.push({ userId, payload, options });
-		return 1;
+	sendAll: async (outbox: Outbox, options?: SendOptions) => {
+		sent.push(...outbox.map((notice) => ({ ...notice, options })));
+		return outbox.length;
 	}
 }));
 

@@ -24,7 +24,7 @@ import {
 } from '$lib/utils/holidays';
 import { db } from '../db';
 import { holidayNotices, households, members } from '../db/schema';
-import { sendToUser, type PayloadFor } from '../push';
+import { sendAll, type Outbox, type PayloadFor } from '../push';
 import { isTabOff } from './household';
 import { isAway } from './away';
 
@@ -201,7 +201,7 @@ export async function sendClosureReminders(
 		.all();
 
 	const payload = payloadFor(closure, today);
-	const outbox: string[] = [];
+	const outbox: Outbox = [];
 
 	for (const member of roster) {
 		// Away is the one state that leaves the flag alone: a housemate who gets
@@ -217,16 +217,10 @@ export async function sendClosureReminders(
 		// notice open, which is why the claim above happens either way.
 		if (!member.notifyShopClosures) continue;
 
-		outbox.push(member.userId);
+		outbox.push({ userId: member.userId, payload });
 	}
 
-	// `sendToUser` never throws (→ push.ts).
-	const delivered = await Promise.all(outbox.map((userId) => sendToUser(userId, payload)));
-
-	return {
-		notices: outbox.length,
-		devices: delivered.reduce((total, count) => total + count, 0)
-	};
+	return { notices: outbox.length, devices: await sendAll(outbox) };
 }
 
 /**

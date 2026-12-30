@@ -175,9 +175,23 @@ export async function sendToUser(
 	}
 }
 
+export type Outbox = { userId: string; payload: PayloadFor }[];
+
+/**
+ * What a sweep has collected, everybody at once. `sendToUser` never throws, so
+ * one dead push service can't cost the others their notification.
+ */
+export async function sendAll(outbox: Outbox, options?: SendOptions): Promise<number> {
+	const delivered = await Promise.all(
+		outbox.map(({ userId, payload }) => sendToUser(userId, payload, options))
+	);
+	return delivered.reduce((total, devices) => total + devices, 0);
+}
+
 /**
  * Everyone in the household, minus `except`, minus anyone who switched `pref`
- * off. The workhorse for household events (shopping adds, task reminders).
+ * off: something happened that all of them should hear now. The sweeps pick
+ * their readers one by one and use `sendAll`.
  */
 export async function sendToMembers(
 	householdId: string,

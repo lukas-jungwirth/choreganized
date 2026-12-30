@@ -23,7 +23,7 @@
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 import { db } from '../db';
 import { expenseShares, expenses, households, ledgerPeople, members } from '../db/schema';
-import { hasDevice, sendToUser, type PayloadFor } from '../push';
+import { hasDevice, sendAll, type PayloadFor } from '../push';
 import type { Payment } from '$lib/utils/money';
 
 export type ExpenseEvent =
@@ -248,10 +248,7 @@ export function reminderNotices(
  * @returns how many devices took one; 0 is a normal answer
  */
 export async function sendNotices(notices: ExpenseNotice[]): Promise<number> {
-	const delivered = await Promise.all(
-		notices.map((notice) => sendToUser(notice.userId, notice.payload))
-	);
-	return delivered.reduce((total, count) => total + count, 0);
+	return sendAll(notices);
 }
 
 /** Each person's share of an expense, for the `changed` event's `before`. */
