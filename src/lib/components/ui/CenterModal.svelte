@@ -1,7 +1,7 @@
 <!--
 	Centred dialog: the completion celebration [4d] and the destructive confirms
-	([6d] "Leave household", delete task/recipe). Same native <dialog> mechanics
-	as BottomSheet — see there for why.
+	([6d] "Leave household", delete task/recipe → ConfirmModal). Same native
+	<dialog> as BottomSheet, and the same behaviour: dialog.svelte.ts.
 
 	`dismissible` is off for confirms, where a stray tap on the scrim shouldn't
 	answer the question. `bare` drops the white panel for content that is its
@@ -9,11 +9,14 @@
 	scroll stay.
 -->
 <script lang="ts">
-	import { lockBodyScroll } from '$lib/scroll-lock';
 	import type { Snippet } from 'svelte';
+	import { ModalDialog } from './dialog.svelte';
 
 	type Props = {
-		open: boolean;
+		/** As on BottomSheet: bind it, or mount the modal to be open. */
+		open?: boolean;
+		/** Heard once it is closed, whichever way. */
+		onclose?: () => void;
 		/** Announced as the dialog's name; the visible title lives in `children`. */
 		label: string;
 		dismissible?: boolean;
@@ -21,68 +24,34 @@
 		children: Snippet;
 	};
 
-	let { open = $bindable(), label, dismissible = true, bare = false, children }: Props = $props();
+	let {
+		open = $bindable(true),
+		onclose,
+		label,
+		dismissible = true,
+		bare = false,
+		children
+	}: Props = $props();
 
-	let dialog: HTMLDialogElement | undefined = $state();
-
-	$effect(() => {
-		if (!dialog) return;
-		if (open && !dialog.open) dialog.showModal();
-		else if (!open && dialog.open) dialog.close();
+	const dialog = new ModalDialog({
+		open: () => open,
+		close: () => (open = false),
+		onclose: () => onclose,
+		dismissible: () => dismissible
 	});
-
-	$effect(() => {
-		if (!open) return;
-		return lockBodyScroll();
-	});
-
-	/** Press must start on the scrim too — see BottomSheet for why. */
-	let pressedScrim = false;
-
-	function onPointerDown(event: MouseEvent) {
-		pressedScrim = event.target === dialog;
-	}
-
-	function onScrimClick(event: MouseEvent) {
-		if (dismissible && pressedScrim && event.target === dialog) open = false;
-	}
-
-	/**
-	 * Belt and braces alongside `close` — see BottomSheet for why, including the
-	 * innermost-dialog check and why the listener sits on the window. A confirm
-	 * raised from inside a sheet must not let Escape dismiss the sheet
-	 * underneath it, which is the very thing `dismissible={false}` exists to
-	 * prevent.
-	 */
-	function onKeydown(event: KeyboardEvent) {
-		if (!open || event.key !== 'Escape') return;
-		if (!ownsEscape(event.target)) return;
-		// Taken either way, so the browser's own Escape can't reach the sheet
-		// underneath once this one is gone (→ BottomSheet `onKeydown`).
-		event.preventDefault();
-		if (dismissible) open = false;
-	}
-
-	function ownsEscape(target: EventTarget | null): boolean {
-		const from = (target as Element | null)?.closest?.('dialog') ?? null;
-		if (from) return from === dialog;
-
-		const stack = document.querySelectorAll('dialog[open]');
-		return stack[stack.length - 1] === dialog;
-	}
 </script>
 
-<svelte:window onkeydown={onKeydown} />
+<svelte:window onkeydown={dialog.onkeydown} />
 
-<!-- svelte-ignore a11y_click_events_have_key_events (Escape is handled above) -->
+<!-- svelte-ignore a11y_click_events_have_key_events (Escape is handled in dialog.svelte.ts) -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <dialog
 	class="modal"
-	bind:this={dialog}
-	onclose={() => (open = false)}
-	oncancel={(event) => !dismissible && event.preventDefault()}
-	onmousedown={onPointerDown}
-	onclick={onScrimClick}
+	bind:this={dialog.element}
+	onclose={dialog.onclose}
+	oncancel={dialog.oncancel}
+	onmousedown={dialog.onmousedown}
+	onclick={dialog.onclick}
 	aria-label={label}
 >
 	{#if open}

@@ -57,7 +57,7 @@
 		<ol class="bars">
 			{#each data.weeks as week (week.start)}
 				<li class="week">
-					<span class="visually-hidden">
+					<span class="sr-only">
 						{m.admin.weekLabel(m.date.short(week.start), week.households, week.users)}
 					</span>
 					<span class="stack" aria-hidden="true">
@@ -156,16 +156,6 @@
 	.stack {
 		display: flex;
 		height: 100%;
-	}
-
-	/* Read out, never seen: the bars beside it are the picture of the same numbers. */
-	.visually-hidden {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	.stack {

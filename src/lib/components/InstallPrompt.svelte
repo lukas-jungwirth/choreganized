@@ -12,45 +12,23 @@
 	import Banner from '$lib/components/ui/Banner.svelte';
 	import { messages } from '$lib/i18n';
 	import { install } from '$lib/install.svelte';
+	import { dismiss, isDismissed } from '$lib/remembered';
 	import HousePlus from '@lucide/svelte/icons/house-plus';
 
 	const m = messages();
-
-	/** Waved away once per device and remembered, like the push prompt beside it. */
-	const DISMISSED_KEY = 'choreganized.install-prompt-dismissed';
 
 	/** True until storage is read, so the card can't flash before we know. */
 	let dismissed = $state(true);
 
 	$effect(() => {
-		dismissed = remembered();
+		dismissed = isDismissed('install');
 	});
 
 	const visible = $derived(install.way === 'offer' && !dismissed && !install.postponed);
 
-	function dismiss() {
+	function waveAway() {
 		dismissed = true;
-		remember();
-	}
-
-	/**
-	 * Storage can be off entirely (private browsing, a locked-down profile);
-	 * losing the memory only means the offer can return next visit.
-	 */
-	function remember() {
-		try {
-			localStorage.setItem(DISMISSED_KEY, '1');
-		} catch {
-			/* empty */
-		}
-	}
-
-	function remembered(): boolean {
-		try {
-			return localStorage.getItem(DISMISSED_KEY) === '1';
-		} catch {
-			return false;
-		}
+		dismiss('install');
 	}
 </script>
 
@@ -62,7 +40,7 @@
 		action={install.asking ? m.install.opening : m.install.add}
 		disabled={install.asking}
 		onclick={() => install.ask()}
-		ondismiss={dismiss}
+		ondismiss={waveAway}
 		dismissLabel={m.install.notNow}
 	>
 		{#snippet icon()}<HousePlus size={18} strokeWidth={1.9} />{/snippet}

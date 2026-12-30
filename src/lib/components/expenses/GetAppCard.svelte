@@ -14,31 +14,19 @@
 	import HousePlus from '@lucide/svelte/icons/house-plus';
 	import Banner from '$lib/components/ui/Banner.svelte';
 	import { messages } from '$lib/i18n';
+	import { dismiss, isDismissed } from '$lib/remembered';
 
 	const m = messages();
-	const DISMISSED_KEY = 'choreganized.guest-app-card-dismissed';
 
 	let shown = $state(false);
 
 	$effect(() => {
-		shown = !remembered();
+		shown = !isDismissed('guestApp');
 	});
 
-	function dismiss() {
+	function close() {
 		shown = false;
-		try {
-			localStorage.setItem(DISMISSED_KEY, '1');
-		} catch {
-			/* storage off: the card returns next visit */
-		}
-	}
-
-	function remembered(): boolean {
-		try {
-			return localStorage.getItem(DISMISSED_KEY) === '1';
-		} catch {
-			return false;
-		}
+		dismiss('guestApp');
 	}
 </script>
 
@@ -53,7 +41,7 @@
 					label: m.expenses.guestPage.getApp.action,
 					onclick: () => window.location.assign('/login')
 				},
-				{ label: m.expenses.guestPage.getApp.dismiss, onclick: dismiss }
+				{ label: m.expenses.guestPage.getApp.dismiss, onclick: close }
 			]}
 		>
 			{#snippet icon()}<HousePlus size={18} strokeWidth={1.9} />{/snippet}

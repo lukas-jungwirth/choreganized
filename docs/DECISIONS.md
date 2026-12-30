@@ -5678,6 +5678,22 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      A refused host is logged by name only: that is how a browser with a new service shows up.
      A row from before the list is dropped, not called, the next time something would be sent to
      it. At most 20 devices a person, the oldest goes.
+
+384. **One copy of every shared part, and the podium is gone** (the code review of 2026-12-29; adds
+     to #75 and #296). Forty-three sheets each told their page they had closed, thirty wrote out the
+     same submit callback, sixteen files hid text from the eye under four names. A fix to any of
+     them had to be found and made as often.
+     - **The homes:** `ui/dialog.svelte.ts`, `ui/ConfirmModal`, `ui/FormError`, `ui/RichText`,
+       `ui/ToastShell`, `cooking/WordField`, `lib/form-submit.svelte.ts`, `lib/copy.svelte.ts`,
+       `lib/remembered.ts`, and the classes `.sr-only` and `.micro-label` in `app.css`.
+       `tests/conventions/shared-parts.test.ts` refuses a second copy.
+     - **A refused form is always announced** (`role="alert"` in FormError). Half of them were and
+       half were silent, and one part can't do both.
+     - **Features keeps a confirm of its own**: it is drawn larger and without red.
+     - **The podium is deleted**, component, types and copy. The points board replaced it in the
+       app long ago, and only the design gallery still drew it. #75 stays as the record of how it
+       ranked, in case it is wanted again.
+
 385. **A household has room for a lot, not for everything** (security audit 2026-12-30). One account
      could write tasks, items or expenses until the disk was full, and each feedback report became
      a public issue. `server/limits.ts` holds one table of numbers no household reaches by living

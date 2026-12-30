@@ -14,7 +14,7 @@
 	import Calendar from '@lucide/svelte/icons/calendar';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 
-	type Props = HTMLInputAttributes & {
+	type Props = Omit<HTMLInputAttributes, 'class'> & {
 		label: string;
 		/** 'YYYY-MM-DD', or '' for no date. */
 		value?: string;
@@ -22,19 +22,17 @@
 		caption?: string;
 	};
 
-	// `class` is destructured out rather than left in `rest`: spreading it would
-	// replace the base class instead of adding to it (as in Chip, Select, Button).
-	let { label, value = $bindable(''), caption, class: className = '', ...rest }: Props = $props();
+	let { label, value = $bindable(''), caption, ...rest }: Props = $props();
 
 	const id = $props.id();
 </script>
 
 <div class="field">
-	<label class="label" for={id}>{label}</label>
+	<label class="micro-label label" for={id}>{label}</label>
 	<div class="row">
 		<span class="icon" aria-hidden="true"><Calendar size={17} strokeWidth={1.9} /></span>
 		<!-- Spread first: `bind:value` must win over a stray `value` in `rest`. -->
-		<input {id} type="date" {...rest} class="date {className}" bind:value />
+		<input {id} type="date" {...rest} class="date" bind:value />
 		{#if caption}<span class="caption">{caption}</span>{/if}
 	</div>
 </div>
@@ -48,11 +46,6 @@
 
 	.label {
 		margin-bottom: 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	/* The caption drops under the date when the reader's text size leaves no

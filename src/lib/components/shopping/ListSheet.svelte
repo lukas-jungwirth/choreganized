@@ -22,15 +22,17 @@
 	import ListIcon from '$lib/components/shopping/ListIcon.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
-	import CenterModal from '$lib/components/ui/CenterModal.svelte';
+	import ConfirmModal from '$lib/components/ui/ConfirmModal.svelte';
 	import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
+	import { failureMessage } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import { DEFAULT_LIST_ICON, LIST_ICONS, listIcon, type ListKind } from '$lib/utils/lists';
 	import { STORE_NAME_MAX } from '$lib/utils/shopping';
 	import ListChecks from '@lucide/svelte/icons/list-checks';
 	import ShoppingBasket from '@lucide/svelte/icons/shopping-basket';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import type { SubmitFunction } from '@sveltejs/kit';
 	import { untrack } from 'svelte';
 
 	type Props = {
@@ -72,14 +74,33 @@
 		{ value: 'checklist', label: m.shopping.lists.kinds.checklist, icon: ListChecks }
 	]);
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	const iconsId = $props.id();
+
+	/** What becomes of the rows. */
+	function deleteCopy(kind: ListKind): string {
+		if (itemCount === 0) return m.shopping.stores.deleteEmpty;
+		return kind === 'checklist'
+			? m.shopping.stores.deleteChecklist(itemCount)
+			: m.shopping.stores.deleteMoves(itemCount);
+	}
+
+	const remove: SubmitFunction =
+		() =>
+		async ({ result }) => {
+			// No `update` here: on an opened list the page's own load would 404
+			// before the page could leave. The page refreshes or navigates.
+			if (result.type !== 'success') return;
+			deleting = false;
+			open = false;
+			ondeleted?.();
+		};
 </script>
 
-<BottomSheet bind:open title={list ? m.shopping.lists.editTitle : m.shopping.lists.newList}>
+<BottomSheet
+	bind:open
+	{onclose}
+	title={list ? m.shopping.lists.editTitle : m.shopping.lists.newList}
+>
 	<form
 		bind:this={form}
 		method="POST"
@@ -99,7 +120,7 @@
 				submitting = false;
 				if (result.type === 'failure') {
 					await update({ reset: false });
-					error = typeof result.data?.error === 'string' ? result.data.error : undefined;
+					error = failureMessage(result);
 					return;
 				}
 				if (result.type !== 'success') return;
@@ -129,7 +150,7 @@
 			<SegmentedControl options={kinds} bind:value={kind} label={m.shopping.lists.kinds.label} />
 		</div>
 
-		<p class="label" id={iconsId}>{m.shopping.lists.icon}</p>
+		<p class="micro-label label" id={iconsId}>{m.shopping.lists.icon}</p>
 		<div class="icons" role="radiogroup" aria-labelledby={iconsId}>
 			{#each LIST_ICONS as key (key)}
 				<button
@@ -160,59 +181,36 @@
 </BottomSheet>
 
 {#if list}
-	<CenterModal bind:open={deleting} label={m.shopping.stores.deleteLabel} dismissible={false}>
-		<div class="bin" aria-hidden="true"><Trash2 size={26} strokeWidth={1.9} /></div>
-		<h2>{m.shopping.stores.deleteConfirm(list.name)}</h2>
-		<p class="copy">
-			{#if itemCount > 0 && list.kind === 'checklist'}
-				{m.shopping.stores.deleteChecklist(itemCount)}
-			{:else if itemCount > 0}
-				{m.shopping.stores.deleteMoves(itemCount)}
-			{:else}
-				{m.shopping.stores.deleteEmpty}
-			{/if}
-		</p>
-		<form
-			method="POST"
-			action="?/deleteList"
-			use:enhance={() =>
-				async ({ result }) => {
-					// No `update` here: on an opened list the page's own load would 404
-					// before the page could leave. The page refreshes or navigates.
-					if (result.type !== 'success') return;
-					deleting = false;
-					open = false;
-					ondeleted?.();
-				}}
-		>
-			<input type="hidden" name="id" value={list.id} />
-			<Button type="submit" variant="danger">{m.shopping.stores.deleteLabel}</Button>
-		</form>
-		<button type="button" class="cancel" onclick={() => (deleting = false)}>
-			{m.common.cancel}
-		</button>
-	</CenterModal>
+	<ConfirmModal
+		bind:open={deleting}
+		label={m.shopping.stores.deleteLabel}
+		title={m.shopping.stores.deleteConfirm(list.name)}
+		copy={deleteCopy(list.kind)}
+		confirm={m.shopping.stores.deleteLabel}
+		action="?/deleteList"
+		fields={{ id: list.id }}
+		enhance={remove}
+	>
+		{#snippet icon()}<Trash2 size={26} strokeWidth={1.9} />{/snippet}
+	</ConfirmModal>
 {/if}
 
 {#if list}
 	{@const change =
 		kind === 'checklist' ? m.shopping.lists.toChecklist : m.shopping.lists.toShopping}
-	<CenterModal bind:open={confirming} label={change.title(list.name)} dismissible={false}>
-		<h2>{change.title(list.name)}</h2>
-		<p class="copy">{change.copy(ticked)}</p>
-		<Button
-			onclick={() => {
-				confirming = false;
-				confirmed = true;
-				form?.requestSubmit();
-			}}
-		>
-			{change.confirm}
-		</Button>
-		<button type="button" class="cancel" onclick={() => (confirming = false)}>
-			{m.common.cancel}
-		</button>
-	</CenterModal>
+	<ConfirmModal
+		bind:open={confirming}
+		label={change.title(list.name)}
+		title={change.title(list.name)}
+		copy={change.copy(ticked)}
+		tone="calm"
+		confirm={change.confirm}
+		onconfirm={() => {
+			confirming = false;
+			confirmed = true;
+			form?.requestSubmit();
+		}}
+	/>
 {/if}
 
 <style>
@@ -222,11 +220,6 @@
 
 	.label {
 		margin: 18px 0 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.icons {
@@ -258,40 +251,6 @@
 		font-size: var(--fs-17);
 		font-weight: 500;
 		color: var(--danger);
-	}
-
-	.bin {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 60px;
-		height: 60px;
-		margin: 0 auto 18px;
-		border-radius: 50%;
-		background: var(--danger-tint);
-		color: var(--danger);
-	}
-
-	/* The confirm a kind change raises, set like the other confirms ([7g]). */
-	h2 {
-		margin-bottom: 10px;
-		font-size: var(--fs-24);
-		overflow-wrap: anywhere;
-	}
-
-	.copy {
-		margin: 0 0 24px;
-		font-size: var(--fs-16);
-		line-height: 1.5;
-		color: var(--text-4);
-	}
-
-	.cancel {
-		width: 100%;
-		padding: 13px;
-		font-size: var(--fs-17);
-		font-weight: 700;
-		color: var(--text-2);
 	}
 
 	.icon.on {

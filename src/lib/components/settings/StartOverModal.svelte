@@ -11,11 +11,12 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import Button from '$lib/components/ui/Button.svelte';
-	import CenterModal from '$lib/components/ui/CenterModal.svelte';
+	import ConfirmModal from '$lib/components/ui/ConfirmModal.svelte';
+	import { failureMessage } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import { UNFOLD_ALL_COOKIE } from '$lib/utils/lists';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import type { SubmitFunction } from '@sveltejs/kit';
 
 	type Props = {
 		/** The household this confirm is about; the server deletes no other. */
@@ -30,13 +31,8 @@
 	const m = messages();
 	const t = m.settings.testTools.startOver;
 
-	let open = $state(true);
 	let submitting = $state(false);
 	let error = $state<string | undefined>();
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 
 	function forgetThisBrowser() {
 		try {
@@ -47,86 +43,47 @@
 		}
 		document.cookie = UNFOLD_ALL_COOKIE;
 	}
+
+	const startOver: SubmitFunction = () => {
+		submitting = true;
+		error = undefined;
+		return async ({ result }) => {
+			if (result.type === 'redirect') {
+				// Anywhere else is the sign-in page, with the household still there.
+				if (result.location === '/onboarding') forgetThisBrowser();
+				location.assign(result.location);
+				return;
+			}
+			submitting = false;
+			error = failureMessage(result, t.failed);
+		};
+	};
 </script>
 
-<CenterModal bind:open label={t.row} dismissible={false}>
-	<div class="well" aria-hidden="true"><RotateCcw size={28} strokeWidth={1.9} /></div>
-	<h2>{t.title}</h2>
-	<p class="copy">{t.copy(household.name)}</p>
-	<p class="copy">
+<ConfirmModal
+	{onclose}
+	label={t.row}
+	title={t.title}
+	copy={t.copy(household.name)}
+	confirm={t.confirm}
+	action="?/startOver"
+	fields={{ household: household.id }}
+	enhance={startOver}
+	busy={submitting}
+	{error}
+>
+	{#snippet icon()}<RotateCcw size={28} strokeWidth={1.9} />{/snippet}
+	<p class="stays">
 		{t.stays}{#if hasAiKey}{' '}{t.aiKey}{/if}
 	</p>
-
-	{#if error}<p class="error" role="alert">{error}</p>{/if}
-
-	<form
-		method="POST"
-		action="?/startOver"
-		use:enhance={() => {
-			submitting = true;
-			error = undefined;
-			return async ({ result }) => {
-				if (result.type === 'redirect') {
-					// Anywhere else is the sign-in page, with the household still there.
-					if (result.location === '/onboarding') forgetThisBrowser();
-					location.assign(result.location);
-					return;
-				}
-				submitting = false;
-				error =
-					result.type === 'failure' && typeof result.data?.error === 'string'
-						? result.data.error
-						: t.failed;
-			};
-		}}
-	>
-		<input type="hidden" name="household" value={household.id} />
-		<Button type="submit" variant="danger" disabled={submitting}>{t.confirm}</Button>
-	</form>
-
-	<button type="button" class="cancel" onclick={() => (open = false)}>{m.common.cancel}</button>
-</CenterModal>
+</ConfirmModal>
 
 <style>
-	.well {
-		display: grid;
-		place-items: center;
-		width: 60px;
-		height: 60px;
-		margin: 0 auto 18px;
-		border-radius: 50%;
-		background: var(--danger-tint);
-		color: var(--danger);
-	}
-
-	h2 {
-		margin-bottom: 10px;
-		font-size: var(--fs-24);
-	}
-
-	.copy {
-		margin: 0 0 12px;
+	/* The copy's second paragraph: 12px under the first. */
+	.stays {
+		margin: -12px 0 24px;
 		font-size: var(--fs-16);
 		line-height: 1.5;
 		color: var(--text-4);
-		overflow-wrap: anywhere;
-	}
-
-	form {
-		margin-top: 24px;
-	}
-
-	.error {
-		margin: 0;
-		font-size: var(--fs-15);
-		color: var(--danger-deep);
-	}
-
-	.cancel {
-		width: 100%;
-		padding: 13px;
-		font-size: var(--fs-17);
-		font-weight: 700;
-		color: var(--text-2);
 	}
 </style>

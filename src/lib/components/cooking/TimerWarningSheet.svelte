@@ -15,7 +15,7 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import { messages } from '$lib/i18n';
 	import { readPushState } from '$lib/push-client';
-	import { dismissTimerWarning } from '$lib/timer-warning';
+	import { dismiss } from '$lib/remembered';
 	import BellOff from '@lucide/svelte/icons/bell-off';
 	import BellRing from '@lucide/svelte/icons/bell-ring';
 	import Check from '@lucide/svelte/icons/check';
@@ -49,10 +49,6 @@
 	let notified = $state(false);
 
 	$effect(() => {
-		if (!open) onclose();
-	});
-
-	$effect(() => {
 		readPushState(env.PUBLIC_VAPID_PUBLIC_KEY ?? '').then(
 			(state) => (notified = state === 'subscribed'),
 			() => (notified = false)
@@ -60,7 +56,7 @@
 	});
 
 	function understood() {
-		if (never) dismissTimerWarning();
+		if (never) dismiss('timerWarning');
 		open = false;
 	}
 </script>
@@ -78,6 +74,7 @@
 
 <BottomSheet
 	bind:open
+	{onclose}
 	title={m.cooking.cook.warning.title}
 	subtitle={m.cooking.cook.warning.subtitle}
 	tone="dark"

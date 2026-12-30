@@ -22,7 +22,6 @@
 	import ChoreSplit from '$lib/components/tasks/ChoreSplit.svelte';
 	import HistoryRow from '$lib/components/tasks/HistoryRow.svelte';
 	import PointsBoard from '$lib/components/tasks/PointsBoard.svelte';
-	import Podium from '$lib/components/tasks/Podium.svelte';
 	import Avatar from '$lib/components/ui/Avatar.svelte';
 	import AvatarStack from '$lib/components/ui/AvatarStack.svelte';
 	import Banner from '$lib/components/ui/Banner.svelte';
@@ -32,23 +31,27 @@
 	import CenterModal from '$lib/components/ui/CenterModal.svelte';
 	import CheckCircle from '$lib/components/ui/CheckCircle.svelte';
 	import Chip from '$lib/components/ui/Chip.svelte';
+	import CodeInput from '$lib/components/ui/CodeInput.svelte';
+	import ConfirmModal from '$lib/components/ui/ConfirmModal.svelte';
 	import DateField from '$lib/components/ui/DateField.svelte';
 	import DragGrip from '$lib/components/ui/DragGrip.svelte';
 	import EmptyState from '$lib/components/ui/EmptyState.svelte';
 	import FAB from '$lib/components/ui/FAB.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import MoveArrows from '$lib/components/ui/MoveArrows.svelte';
 	import ProgressBar from '$lib/components/ui/ProgressBar.svelte';
+	import RichText from '$lib/components/ui/RichText.svelte';
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
 	import SearchField from '$lib/components/ui/SearchField.svelte';
 	import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import Stepper from '$lib/components/ui/Stepper.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
-	import CodeInput from '$lib/components/ui/CodeInput.svelte';
+	import ToastShell from '$lib/components/ui/ToastShell.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
 	import CookStepText from '$lib/components/cooking/CookStepText.svelte';
 	import type { NextChore } from '$lib/server/services/home';
-	import type { FeedEntry, Podium as PodiumData } from '$lib/server/services/history';
+	import type { FeedEntry } from '$lib/server/services/history';
 	import { messages } from '$lib/i18n';
 	import { addDays } from '$lib/utils/dates';
 	import { highlightStep } from '$lib/utils/step-highlight';
@@ -59,6 +62,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import Send from '@lucide/svelte/icons/send';
 	import Store from '@lucide/svelte/icons/store';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { untrack } from 'svelte';
 	import type { PageProps } from './$types';
 
@@ -75,43 +79,6 @@
 	];
 
 	const BOARD_POINTS: Record<string, number> = { l: 520, e: 500, m: 470 };
-
-	/**
-	 * Podiums as the service hands them over — `entries` in rank order,
-	 * `position` doing the arranging (→ services/history.ts).
-	 */
-	const PODIUM_THREE: PodiumData = {
-		entries: [
-			{ ...column('l', 240), rank: 1, position: 1, crowned: true },
-			{ ...column('e', 210), rank: 2, position: 0, crowned: false },
-			{ ...column('m', 160), rank: 3, position: 2, crowned: false }
-		],
-		resetsOn: '2026-08-01',
-		leaderless: false
-	};
-
-	const PODIUM_TIED: PodiumData = {
-		entries: [
-			{ ...column('l', 180), rank: 1, position: 0, crowned: true },
-			{ ...column('e', 180), rank: 1, position: 1, crowned: false }
-		],
-		resetsOn: '2026-08-01',
-		leaderless: false
-	};
-
-	const PODIUM_LEADERLESS: PodiumData = {
-		entries: [
-			{ ...column('l', 0), rank: 1, position: 0, crowned: false },
-			{ ...column('e', 0), rank: 1, position: 1, crowned: false }
-		],
-		resetsOn: '2026-08-01',
-		leaderless: true
-	};
-
-	function column(id: string, points: number) {
-		const member = MEMBERS.find((entry) => entry.id === id) ?? MEMBERS[0];
-		return { memberId: member.id, displayName: member.displayName, color: member.color, points };
-	}
 
 	const FEED: FeedEntry[] = [
 		{
@@ -172,6 +139,7 @@
 	let leadSheetOpen = $state(false);
 	let darkSheetOpen = $state(false);
 	let modalOpen = $state(false);
+	let toastOpen = $state(false);
 	let cookMinutes = $state<number | null>(8);
 
 	/** The design's own step [7b], so the underlines can be checked against it. */
@@ -252,6 +220,27 @@
 		<h2>TextField</h2>
 		<TextField label="Household name" name="demo-name" value="Sonnengasse 12" />
 		<TextField label="Display name" name="demo-error" value="" error="Enter a name" />
+	</section>
+
+	<section>
+		<h2>FormError</h2>
+		<FormError message="Somebody else deleted it already." />
+		<FormError message="From and To are the same person." margin="12px 0 0" box />
+		<p class="note">
+			Why a form was refused, announced as it appears. `margin` is the caller's; `box` for the
+			expense sheets, where it stands between large blocks. TextField draws its `error` with it.
+		</p>
+	</section>
+
+	<section>
+		<h2>RichText · ToastShell</h2>
+		<p class="rich"><RichText parts={m.shopping.undo.checked('Avocado')} /></p>
+		<Button variant="secondary" onclick={() => (toastOpen = !toastOpen)}>Toggle a toast</Button>
+		{#if toastOpen}<ToastShell message={m.shopping.undo.checked('Avocado')} />{/if}
+		<p class="note">
+			A sentence from the catalog with its strong words, and the pill that says one above the tab
+			bar. UndoToast, LiveNotice and OfflineNotice raise it.
+		</p>
 	</section>
 
 	<section>
@@ -560,7 +549,7 @@
 	</section>
 
 	<section>
-		<h2>BottomSheet · CenterModal</h2>
+		<h2>BottomSheet · CenterModal · ConfirmModal</h2>
 		<div class="col">
 			<Button variant="secondary" onclick={() => (sheetOpen = true)}>Open bottom sheet</Button>
 			<Button variant="secondary" onclick={() => (leadSheetOpen = true)}>
@@ -607,19 +596,6 @@
 				complete={noSubmit}
 				onsnooze={() => (sheetOpen = true)}
 			/>
-		</div>
-	</section>
-
-	<section>
-		<h2>Podium [8a]</h2>
-		<p class="note">
-			Three members as the design draws them, then the two-member tie (equal columns, crown to the
-			earlier joiner → DECISIONS #75) and the 1st of the month, before anybody has scored.
-		</p>
-		<div class="col">
-			<Podium podium={PODIUM_THREE} />
-			<Podium podium={PODIUM_TIED} />
-			<Podium podium={PODIUM_LEADERLESS} />
 		</div>
 	</section>
 
@@ -689,11 +665,17 @@
 		sheet. Keep it here: it is the case that exercises the ref-counted scroll
 		lock and the Escape-stops-at-the-topmost-dialog rule.
 	-->
-	<CenterModal bind:open={confirmOpen} label="Delete item" dismissible={false}>
-		<h3>Delete this item?</h3>
-		<p class="pop-sub">It disappears from everyone's list.</p>
-		<Button variant="danger" onclick={() => (confirmOpen = false)}>Delete</Button>
-	</CenterModal>
+	<ConfirmModal
+		bind:open={confirmOpen}
+		label="Delete item"
+		title="Delete this item?"
+		copy="It disappears from everyone's list."
+		confirm="Delete"
+		error="Somebody else deleted it already."
+		onconfirm={() => (confirmOpen = false)}
+	>
+		{#snippet icon()}<Trash2 size={26} strokeWidth={1.9} />{/snippet}
+	</ConfirmModal>
 </BottomSheet>
 
 <!-- The manage-member header [6c]: an avatar beside a two-line title. -->

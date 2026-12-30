@@ -192,7 +192,7 @@
 	<input type="hidden" name="model" value={model} />
 	<input type="hidden" name="vision" value={vision} />
 
-	<h3 class="label">{t.provider}</h3>
+	<h3 class="micro-label label">{t.provider}</h3>
 	<RowGroup surface="sunken">
 		{#each AI_PROVIDERS as option (option)}
 			<SheetOption
@@ -276,13 +276,7 @@
 
 <style>
 	.label {
-		font-family: var(--font-body);
 		margin: 0 2px 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.get {

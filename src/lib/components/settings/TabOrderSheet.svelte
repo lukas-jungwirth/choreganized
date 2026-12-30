@@ -16,6 +16,7 @@
 	import DragGrip from '$lib/components/ui/DragGrip.svelte';
 	import MoveArrows from '$lib/components/ui/MoveArrows.svelte';
 	import { connection } from '$lib/connection.svelte';
+	import { failureMessage } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { TabKey } from '$lib/utils/tabs';
 	import { tick, untrack } from 'svelte';
@@ -169,7 +170,7 @@
 			if (more) return void save();
 			if (result.type === 'success') return;
 			if (result.type === 'failure') {
-				error = typeof result.data?.error === 'string' ? result.data.error : undefined;
+				error = failureMessage(result);
 			}
 			rows = rowsOf(tabs);
 		};

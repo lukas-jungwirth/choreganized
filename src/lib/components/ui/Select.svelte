@@ -12,7 +12,7 @@
 
 	type Option = { value: string; label: string };
 
-	type Props = HTMLSelectAttributes & {
+	type Props = Omit<HTMLSelectAttributes, 'class'> & {
 		label: string;
 		options: Option[];
 		value?: string;
@@ -20,32 +20,16 @@
 		hint?: string;
 	};
 
-	// `class` is destructured out rather than left in `rest`: spreading it would
-	// replace the base class instead of adding to it, silently stripping the
-	// field's background, radius and chevron room (Chip and Button do the same).
-	let {
-		label,
-		options,
-		value = $bindable(''),
-		hint,
-		class: className = '',
-		...rest
-	}: Props = $props();
+	let { label, options, value = $bindable(''), hint, ...rest }: Props = $props();
 
 	const id = $props.id();
 	const hintId = `${id}-hint`;
 </script>
 
 <div class="field">
-	<label class="label" for={id}>{label}</label>
+	<label class="micro-label label" for={id}>{label}</label>
 	<div class="shell">
-		<select
-			{id}
-			aria-describedby={hint ? hintId : undefined}
-			{...rest}
-			class="select {className}"
-			bind:value
-		>
+		<select {id} aria-describedby={hint ? hintId : undefined} {...rest} class="select" bind:value>
 			{#each options as option (option.value)}
 				<option value={option.value}>{option.label}</option>
 			{/each}
@@ -66,11 +50,6 @@
 
 	.label {
 		margin-bottom: 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.shell {

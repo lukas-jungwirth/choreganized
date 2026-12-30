@@ -20,7 +20,7 @@
  * ```
  */
 export { catalog, type Messages } from './messages';
-export { locale, messages, setI18nContext } from './context';
+export { messages, setI18nContext } from './context';
 export {
 	DEFAULT_LOCALE,
 	isLocale,

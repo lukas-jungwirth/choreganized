@@ -1,7 +1,6 @@
 <!-- Create or join a household [5b] — the first screen after signing in. -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { goto } from '$app/navigation';
 	import Screen from '$lib/components/shell/Screen.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { messages } from '$lib/i18n';
@@ -44,9 +43,7 @@
 		} catch {
 			switchFailed = true;
 			switching = false;
-			return;
 		}
-		await goto('/login', { invalidateAll: true });
 	}
 </script>
 

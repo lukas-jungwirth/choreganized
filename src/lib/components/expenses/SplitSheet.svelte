@@ -17,6 +17,7 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
+	import { failureMessage } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { ExpensePerson } from '$lib/server/services/expenses';
 	import {
@@ -79,10 +80,6 @@
 	 */
 	let saved = $state<{ label: string; key: string } | null>(null);
 	let error = $state<string | undefined>();
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 
 	const forDefault = $derived(purpose === 'default');
 	const comma = m.expenses.decimalComma;
@@ -217,6 +214,7 @@
 
 <BottomSheet
 	bind:open
+	{onclose}
 	title={forDefault ? m.expenses.split.defaultTitle : m.expenses.split.title}
 	{subtitle}
 >
@@ -305,7 +303,7 @@
 				return async ({ result, update }) => {
 					await update({ reset: false });
 					if (result.type === 'failure') {
-						error = typeof result.data?.error === 'string' ? result.data.error : undefined;
+						error = failureMessage(result);
 						return;
 					}
 					if (result.type === 'success') done();
@@ -334,7 +332,7 @@
 						return async ({ result, update }) => {
 							await update({ reset: false, invalidateAll: true });
 							if (result.type === 'failure') {
-								error = typeof result.data?.error === 'string' ? result.data.error : undefined;
+								error = failureMessage(result);
 								return;
 							}
 							if (result.type === 'success') saved = { label, key };

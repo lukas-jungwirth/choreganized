@@ -24,14 +24,9 @@
 	const m = messages();
 	const t = m.settings.testTools.data;
 
-	let open = $state(true);
 	let busy = $state(false);
 	let note = $state('');
 	let failed = $state(false);
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 
 	const nameOf = (tab: unknown) => (isTabKey(tab) ? m.nav[tab] : t.everything);
 </script>
@@ -62,7 +57,7 @@
 	</span>
 {/snippet}
 
-<BottomSheet bind:open eyebrow={m.settings.testTools.title} title={t.row} subtitle={t.subtitle}>
+<BottomSheet {onclose} eyebrow={m.settings.testTools.title} title={t.row} subtitle={t.subtitle}>
 	<form
 		method="POST"
 		use:enhance={({ formData }) => {

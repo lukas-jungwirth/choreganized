@@ -69,7 +69,7 @@
 
 	/** A part with no rows and no name has nothing to show, unless it is all there is. */
 	const shown = $derived(
-		parts.filter((part, at) => part.name !== null || part.rows.length > 0 || parts.length === 1)
+		parts.filter((part) => part.name !== null || part.rows.length > 0 || parts.length === 1)
 	);
 
 	function consider(partId: string, event: CustomEvent<DndEvent<EditorIngredient>>) {

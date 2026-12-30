@@ -47,10 +47,6 @@
 	);
 	let name = $state('');
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	function start() {
 		// The stepper hands back `null` for an emptied field; it isn't `clearable`
 		// here, so this is only a floor for the moment before its blur normalises.
@@ -61,6 +57,7 @@
 
 <BottomSheet
 	bind:open
+	{onclose}
 	title={m.cooking.cook.timerTitle}
 	subtitle={m.cooking.cook.timerSubtitle}
 	tone="dark"

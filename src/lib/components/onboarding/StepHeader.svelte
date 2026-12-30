@@ -5,11 +5,12 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import { messages } from '$lib/i18n';
 
-	type Props = { step?: number; total?: number; back?: string; backLabel?: string };
+	type Props = { step?: number; back?: string; backLabel?: string };
 
-	let { step, total = 3, back, backLabel }: Props = $props();
+	let { step, back, backLabel }: Props = $props();
 
 	const m = messages();
+	const TOTAL = 3;
 </script>
 
 <div class="step-header">
@@ -18,7 +19,7 @@
 			<ChevronLeft size={20} strokeWidth={2.4} />
 		</a>
 	{/if}
-	{#if step}<span class="step">{m.onboarding.step(step, total)}</span>{/if}
+	{#if step}<span class="step">{m.onboarding.step(step, TOTAL)}</span>{/if}
 </div>
 
 <style>

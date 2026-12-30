@@ -1652,8 +1652,7 @@ The **History** tab is a stats landing; the full feed sits one level below it (â
   {time}", and a neutral chip "+{share} each". Home's activity card shows the same line, and
   "{n} done this week" counts it once. "Load more" by
   month; skips are not shown. Opens with a **Back to history** link.
-- The month podium [8a] was replaced by the Points card; it lives on only as a design-kit
-  component.
+- The month podium [8a] was replaced by the Points card.
 
 ---
 

@@ -463,13 +463,4 @@
 		border-radius: var(--r-input);
 		font-size: var(--fs-17);
 	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
 </style>

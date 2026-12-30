@@ -20,9 +20,9 @@
 	import ShoppingBasket from '@lucide/svelte/icons/shopping-basket';
 	import Tent from '@lucide/svelte/icons/tent';
 
-	type Props = { icon: string | null | undefined; size?: number; strokeWidth?: number };
+	type Props = { icon: string | null | undefined; size?: number };
 
-	let { icon, size = 18, strokeWidth = 1.9 }: Props = $props();
+	let { icon, size = 18 }: Props = $props();
 
 	const GLYPHS = {
 		basket: ShoppingBasket,
@@ -42,4 +42,4 @@
 	const Glyph = $derived(icon === OTHER_ICON ? Ellipsis : GLYPHS[listIcon(icon)]);
 </script>
 
-<Glyph {size} {strokeWidth} aria-hidden="true" />
+<Glyph {size} strokeWidth={1.9} aria-hidden="true" />

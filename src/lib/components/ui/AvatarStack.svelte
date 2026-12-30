@@ -14,13 +14,6 @@
 		size?: number;
 		/** What the rings cut out of: the screen by default, `--card` on a card. */
 		ringColor?: string;
-		/**
-		 * Set when the stack is the only place these people are named — the Home
-		 * header and the standings strip both are, so a screen reader would
-		 * otherwise never mention the housemates at all. Leave unset where the
-		 * names are already on screen as text.
-		 */
-		label?: string;
 		/** A party hat on everybody: it's their birthday today (→ SPEC §15). */
 		hats?: boolean;
 		/**
@@ -31,22 +24,15 @@
 		max?: number;
 	};
 
-	let { members, size = 36, ringColor = 'var(--bg)', label, hats = false, max }: Props = $props();
+	let { members, size = 36, ringColor = 'var(--bg)', hats = false, max }: Props = $props();
 
 	const overlap = $derived(Math.round(size / 3));
 	const overflowing = $derived(max !== undefined && members.length > max);
 	const shown = $derived(overflowing ? members.slice(0, Math.max(max! - 1, 0)) : members);
 	const rest = $derived(members.length - shown.length);
-	const names = $derived(members.map((member) => member.displayName).join(', '));
 </script>
 
-<span
-	class="stack"
-	style:--overlap="{overlap}px"
-	role={label ? 'img' : undefined}
-	aria-label={label ? `${label}: ${names}` : undefined}
-	aria-hidden={label ? undefined : 'true'}
->
+<span class="stack" style:--overlap="{overlap}px" aria-hidden="true">
 	{#each shown as member (member.id)}
 		<Avatar
 			name={member.displayName}

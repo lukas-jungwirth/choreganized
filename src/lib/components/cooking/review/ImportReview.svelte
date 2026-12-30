@@ -60,7 +60,6 @@
 		leaveOut,
 		notes,
 		openCount,
-		openChecks,
 		pageName,
 		putBack,
 		readStored,
@@ -183,7 +182,6 @@
 				: null
 			: (prefill?.photo?.preview ?? null)
 	);
-	const open = $derived(review ? openChecks(review) : []);
 	/** What the banner counts: for a tidy, a sentence left out too (→ `openLeftOut`). */
 	const count = $derived(review ? openCount(review, from) : 0);
 	const asked = $derived(review ? askedAny(review, from) : false);
@@ -470,7 +468,7 @@
 	<CheckBanner open={count} {asked} title={t.auto(from)} {line} onshow={showFirst} />
 
 	{#if recipeItems.some((item) => item.kind === 'servings')}
-		<h2 class="label">{t.recipe}</h2>
+		<h2 class="micro-label label">{t.recipe}</h2>
 		<Card radius="md">
 			<div class="recipe-items">
 				{#each recipeItems.filter((item) => item.kind === 'servings') as item (item.id)}
@@ -481,7 +479,7 @@
 	{/if}
 
 	{#if review.editor.ingredients.some((part) => part.rows.length)}
-		<h2 class="label">{t.ingredients}</h2>
+		<h2 class="micro-label label">{t.ingredients}</h2>
 		{#each review.editor.ingredients.filter((part) => part.rows.length) as part (part.id)}
 			{#if part.name}<h3 class="part">{part.name}</h3>{/if}
 			<Card radius="md">
@@ -506,7 +504,7 @@
 
 	{#if stepParts.length || recipeItems.some((item) => item.kind === 'no-steps')}
 		<div class="steps-head">
-			<h2 class="label">{t.steps}</h2>
+			<h2 class="micro-label label">{t.steps}</h2>
 			{#if order.length > 1}
 				<button type="button" class="walk" aria-label={t.walkLabel} onclick={walk}>{t.walk}</button>
 			{/if}
@@ -540,7 +538,7 @@
 	{@const quiet = notes(review)}
 	<!-- A tidy's left-out sentences are the household's own: open, and asked about. -->
 	{#if from === 'recipe' && left.length}
-		<h2 class="label">{t.leftOut}</h2>
+		<h2 class="micro-label label">{t.leftOut}</h2>
 		<LeftOutChecks
 			entries={left}
 			onback={(one) => answer((r) => putBack(r, one, key))}
@@ -548,7 +546,7 @@
 		/>
 	{/if}
 	{#if (from !== 'recipe' && left.length) || quiet.length}
-		<h2 class="label">{t.also}</h2>
+		<h2 class="micro-label label">{t.also}</h2>
 		{#if from !== 'recipe' && left.length}
 			<FoldList
 				title={t.leftOut}
@@ -805,12 +803,6 @@
 	.label {
 		display: flex;
 		margin: 24px 4px 8px;
-		font-family: var(--font-body);
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	/* A part of the dish over its ingredients and its steps, as the recipe shows it. */

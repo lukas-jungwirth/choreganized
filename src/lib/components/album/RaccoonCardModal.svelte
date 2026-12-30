@@ -35,16 +35,12 @@
 
 	let open = $state(true);
 
-	$effect(() => {
-		if (!open) onclose();
-	});
-
 	const entry = $derived(entries[index]);
 	const previous = $derived(entries[index - 1] ?? null);
 	const next = $derived(entries[index + 1] ?? null);
 </script>
 
-<CenterModal bind:open label={m.album.title} bare>
+<CenterModal bind:open {onclose} label={m.album.title} bare>
 	<div
 		class="holder"
 		use:swipe={(direction) => {

@@ -454,7 +454,7 @@
 		<input type="hidden" name="importedPhoto" value={prefill.photo.path} />
 	{/if}
 
-	<h2 class="label">{m.cooking.form.ingredients}</h2>
+	<h2 class="micro-label label">{m.cooking.form.ingredients}</h2>
 	<IngredientList
 		parts={editor.ingredients}
 		{showParts}
@@ -468,7 +468,7 @@
 		onaddsheet={openNew}
 	/>
 
-	<h2 class="label">{m.cooking.form.steps}</h2>
+	<h2 class="micro-label label">{m.cooking.form.steps}</h2>
 	<StepList
 		parts={editor.steps}
 		{showParts}
@@ -623,11 +623,5 @@
 
 	.label {
 		margin: 26px 4px 8px;
-		font-family: var(--font-body);
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 </style>

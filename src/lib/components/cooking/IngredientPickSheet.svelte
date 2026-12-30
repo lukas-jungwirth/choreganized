@@ -17,6 +17,8 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import CheckCircle from '$lib/components/ui/CheckCircle.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import type { IngredientPick, IngredientPickRow } from '$lib/server/services/recipe-shopping';
 	import { scaleIngredients, servingsFactor } from '$lib/utils/ingredients';
@@ -36,9 +38,7 @@
 	const m = messages();
 
 	let open = $state(true);
-	let submitting = $state(false);
-	/** This form's own rejection — see MealPlanSheet for why not `$page.form`. */
-	let error = $state<string | undefined>();
+	const submit = sheetSubmit({ onsuccess: () => (open = false) });
 
 	/**
 	 * Seeded once from this opening's rows — `$state` on an object is a deep
@@ -54,10 +54,6 @@
 	 * recipe recorded what it was written for (→ SPEC §4.5).
 	 */
 	let serves = $state<number | null>(untrack(() => cookingFor ?? pick.writtenFor));
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 
 	const factor = $derived(servingsFactor(pick.writtenFor, serves ?? 0));
 
@@ -133,30 +129,12 @@
 
 <BottomSheet
 	bind:open
+	{onclose}
 	title={pick.recipeName}
 	eyebrow={m.cooking.pick.eyebrow}
 	subtitle={m.cooking.pick.subtitle}
 >
-	<form
-		method="POST"
-		action="?/addToList"
-		use:enhance={() => {
-			submitting = true;
-			error = undefined;
-			return async ({ result, update }) => {
-				await update({ reset: false });
-				submitting = false;
-				// The recipe can go while the sheet is up — a housemate deleting it
-				// answers 409, and a button that simply becomes clickable again is
-				// indistinguishable from a tap that didn't register.
-				if (result.type === 'failure') {
-					error = typeof result.data?.error === 'string' ? result.data.error : undefined;
-					return;
-				}
-				if (result.type === 'success') open = false;
-			};
-		}}
-	>
+	<form method="POST" action="?/addToList" use:enhance={submit.enhance}>
 		<input type="hidden" name="recipeId" value={pick.recipeId} />
 
 		{#if pick.writtenFor !== null}
@@ -169,7 +147,7 @@
 		{/if}
 
 		<div class="head">
-			<p class="count">{m.cooking.pick.chosen(chosen.length, rows.length)}</p>
+			<p class="micro-label count">{m.cooking.pick.chosen(chosen.length, rows.length)}</p>
 			<button type="button" class="link" onclick={() => setAll(!allOn)}>
 				{allOn ? m.cooking.pick.none : m.cooking.pick.all}
 			</button>
@@ -203,9 +181,9 @@
 			{/each}
 		</ul>
 
-		{#if error}<p class="error">{error}</p>{/if}
+		<FormError message={submit.error} margin="0 4px 12px" />
 
-		<Button type="submit" disabled={submitting || chosen.length === 0}>
+		<Button type="submit" disabled={submit.busy || chosen.length === 0}>
 			{chosen.length === 0 ? m.cooking.pick.nothing : m.cooking.pick.submit(chosen.length)}
 		</Button>
 	</form>
@@ -223,11 +201,6 @@
 	/* The uppercase micro-label the sheets group a list under [3b]. */
 	.count {
 		margin: 0;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.link {
@@ -318,13 +291,6 @@
 		flex: none;
 		font-size: var(--fs-15);
 		color: var(--text-disabled);
-	}
-
-	.error {
-		margin: 0 0 12px;
-		padding: 0 4px;
-		font-size: var(--fs-15);
-		color: var(--danger-deep);
 	}
 
 	.on .amount {

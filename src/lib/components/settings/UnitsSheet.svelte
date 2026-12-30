@@ -20,15 +20,9 @@
 
 	const m = messages();
 	const t = m.settings.units;
-
-	let open = $state(true);
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 </script>
 
-<BottomSheet bind:open eyebrow={m.settings.household} title={t.title} subtitle={t.subtitle}>
+<BottomSheet {onclose} eyebrow={m.settings.household} title={t.title} subtitle={t.subtitle}>
 	{#if units.length}
 		<ul class="list">
 			{#each units as unit (unit.id)}

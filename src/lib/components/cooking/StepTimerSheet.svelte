@@ -9,8 +9,8 @@
 	until the stepper is touched**: an imported "90 Sekunden" must not come back
 	from an unrelated rename as two minutes.
 
-	Mounted outside the recipe `<form>` and carrying no field `name`, like
-	`StepIngredientsSheet` (→ DECISIONS #100): the step's timer posts through the
+	Mounted outside the recipe `<form>` and carrying no field `name`
+	(→ DECISIONS #100): the step's timer posts through the
 	one hidden field the row owns.
 -->
 <script lang="ts">
@@ -44,18 +44,13 @@
 	/** A round default that is long enough to be worth walking away from. */
 	const FALLBACK_MINUTES = 5;
 
-	// Mounted per opening, so these initialisers are the reset (the
-	// `StepIngredientsSheet` contract).
+	// Mounted per opening, so these initialisers are the reset.
 	const seedSeconds = untrack(() => timer?.seconds ?? suggestedSeconds);
 	const seedMinutes = seedSeconds ? Math.max(1, Math.round(seedSeconds / 60)) : FALLBACK_MINUTES;
 
 	let open = $state(true);
 	let minutes = $state<number | null>(seedMinutes);
 	let name = $state(untrack(() => timer?.label ?? ''));
-
-	$effect(() => {
-		if (!open) onclose();
-	});
 
 	function save() {
 		const whole = Math.min(minutes ?? FALLBACK_MINUTES, Math.floor(MAX_TIMER_SECONDS / 60));
@@ -71,7 +66,7 @@
 	}
 </script>
 
-<BottomSheet bind:open title={t.title} eyebrow={t.eyebrow(index)} subtitle={t.subtitle}>
+<BottomSheet bind:open {onclose} title={t.title} eyebrow={t.eyebrow(index)} subtitle={t.subtitle}>
 	<div class="body">
 		<TimerFields bind:minutes bind:name defaultName={m.cooking.cook.timerForStep(index)} {names} />
 

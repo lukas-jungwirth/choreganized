@@ -16,6 +16,7 @@
 	import { enhance } from '$app/forms';
 	import Button from '$lib/components/ui/Button.svelte';
 	import DateField from '$lib/components/ui/DateField.svelte';
+	import RichText from '$lib/components/ui/RichText.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
 	import { connection } from '$lib/connection.svelte';
 	import { messages } from '$lib/i18n';
@@ -96,10 +97,7 @@
 		<div class="copy">
 			<span class="title">{m.away.title}</span>
 			<span class="detail">
-				<!-- The emphasis is part of the copy, so each language decides where it
-					 falls (→ `RichText` in `$lib/i18n/messages/en.ts`). -->
-				{#each m.away.detail as part}{#if part.strong}<b>{part.text}</b
-						>{:else}{part.text}{/if}{/each}
+				<RichText parts={m.away.detail} />
 			</span>
 		</div>
 		<Toggle bind:checked={away} label={m.away.toggle} onchange={onAwayChange} />
@@ -179,7 +177,7 @@
 		color: var(--text-4);
 	}
 
-	.detail b {
+	.detail :global(strong) {
 		font-weight: 600;
 		color: var(--text-2);
 	}

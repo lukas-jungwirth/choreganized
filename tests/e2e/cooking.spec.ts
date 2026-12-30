@@ -701,6 +701,37 @@ test('tapping a finished timer’s bar goes to look at it, and doesn’t stop it
 	await expect(page.getByRole('timer')).toHaveCount(0);
 });
 
+test('the timer bar counts only the timers it speaks for: a paused one is not "+1"', async ({
+	page
+}) => {
+	await page.goto('/cooking/recipes');
+	await page
+		.getByRole('link', { name: new RegExp(SEED.recipes.curry) })
+		.first()
+		.click();
+	await page.getByRole('link', { name: 'Cook', exact: true }).click();
+	await page.getByRole('button', { name: 'Start cooking' }).click();
+	const gotIt = page.getByRole('button', { name: 'Got it' });
+
+	await page.getByRole('button', { name: 'Start 2:00 timer' }).click();
+	await gotIt.click();
+	await page.getByRole('button', { name: 'Pause' }).click();
+	await page.getByRole('button', { name: /^Next/ }).click();
+	await page.getByRole('button', { name: 'Set a timer', exact: true }).click();
+	await page.getByRole('button', { name: /^Start \d+-minute timer$/ }).click();
+	await gotIt.click();
+
+	// Out by the button, not a reload: the paused one lives in this page.
+	await page.getByRole('link', { name: 'Close cook mode' }).click();
+	const dock = page.getByRole('link', { name: /back to cooking$/ });
+	await expect(dock).toBeVisible();
+	await expect(dock).not.toContainText('+1');
+	await expect(dock).not.toHaveAccessibleName(/more timer/);
+
+	await dock.click();
+	await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+});
+
 /** The warning over a timer just started (→ DECISIONS #360). */
 test.describe('the timer warning', () => {
 	const warning = (page: Page) => page.getByRole('dialog', { name: 'Your timer is running' });
