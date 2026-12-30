@@ -155,6 +155,11 @@ function list(items: string[]): string {
 	return new Intl.ListFormat(INTL_LOCALE[L], { style: 'long', type: 'conjunction' }).format(items);
 }
 
+/** "Rent, Netflix and 4 more": a sentence that names things stays one line or two. */
+function few(names: string[]): string {
+	return list(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names);
+}
+
 /**
  * The last day to shop, named the way you'd say it out loud: "today" while
  * there is still time today, "tomorrow", else the weekday. Never a bare date —
@@ -1392,6 +1397,8 @@ export const en = {
 		menu: {
 			edit: 'Edit recipe',
 			duplicate: 'Duplicate',
+			/** Behind a duplicated recipe's name: "Gulasch (copy)". */
+			copySuffix: '(copy)',
 			share: 'Share',
 			copy: 'Copy recipe',
 			copied: 'Copied to clipboard',
@@ -2405,7 +2412,8 @@ export const en = {
 				share: 'Share link',
 				copy: 'Copy',
 				copied: 'Link copied',
-				failed: 'The link couldn’t be made. Try again.',
+				failed: 'The link couldn’t be loaded. Check your connection and try again.',
+				retry: 'Try again',
 				/** Neither share nor copy was allowed: the link to copy by hand. */
 				manual: 'Copy the link from here:',
 				/** The system share sheet's text, before the link. */
@@ -2480,10 +2488,7 @@ export const en = {
 		 * Leaving or removing someone who is in a recurring expense: those series
 		 * stop (→ SPEC §11.13). Up to three by name; past that, two and a count.
 		 */
-		leaveSeries: (names: string[]) => {
-			const shown = names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names;
-			return `${list(shown)} will stop repeating.`;
-		},
+		leaveSeries: (names: string[]) => `${few(names)} will stop repeating.`,
 
 		/** Leaving or removing someone who isn't square (→ SPEC §11.13). */
 		leaveBalance: (who: string | null, owes: boolean, amount: string) =>
@@ -2847,7 +2852,7 @@ export const en = {
 			title: (household: string) => `Leave ${household}?`,
 			lastCopy: (household: string) =>
 				`You're the only one here, so leaving deletes ${household} for good: the shopping list, the meal plan, every task and all the points logged so far. This can't be undone.`,
-			copy: "You'll lose access to the shared shopping list, tasks and meal plan. Your points stay with the household.",
+			copy: "You'll lose access to the shared shopping list, tasks and meal plan. Your points stay with the household. Old invites stop working.",
 			deleteAndLeave: 'Delete household & leave',
 			failed: "That didn't work. Try again."
 		},
@@ -2885,7 +2890,12 @@ export const en = {
 			removeLabel: 'Remove member',
 			removeConfirm: (name: string) => `Remove ${name}?`,
 			removeCopy:
-				'They lose access to the shopping list, tasks and meal plan straight away. Anything assigned to them becomes Anyone’s, and every point they’ve scored stays with the house.',
+				'They lose access to the shopping list, tasks and meal plan straight away. Anything assigned to them becomes Anyone’s, and every point they’ve scored stays with the house. Old invites stop working.',
+			/** The guests whose links the removal closes (→ SPEC §11.13). */
+			guestLinks: (names: string[]) =>
+				names.length === 1
+					? `The link you sent ${names[0]} stops working too. Share it again afterwards.`
+					: `The links you sent ${few(names)} stop working too. Share them again afterwards.`,
 			ownerConfirm: (name: string) => `Make ${name} the owner?`,
 			ownerCopy:
 				'They’ll be able to rename the household, manage the invite and remove members, including you. You stay a member of the house.',
@@ -3031,6 +3041,8 @@ export const en = {
 			code: 'Invite code',
 			submit: 'Join household',
 			badCode: 'That code doesn’t match a household. Check it with whoever invited you.',
+			/** This address tried too many wrong codes (→ `server/invite-limit.ts`). */
+			tooManyTries: 'Too many tries. Wait a few minutes, then try again.',
 			nameTooLong: (max: number) => `Keep your name under ${max} characters.`,
 			/** Every colour is worn, so nobody else fits (→ `MAX_MEMBERS`). */
 			full: (max: number) =>
@@ -3043,6 +3055,9 @@ export const en = {
 			notFound: 'Invite not found',
 			copy: 'You’ll share everything in this household. Sign in to join.',
 			gone: 'This invite link isn’t valid any more. The code may have been replaced or revoked. Ask your housemate for a fresh one.',
+			/** …and here, where the code came with the link. */
+			limitedTitle: 'Too many tries',
+			limited: 'Wait a few minutes, then open the link again.',
 			accept: 'Accept invitation',
 			goToSignIn: 'Go to sign in',
 			/** The preview card [5e]. */
@@ -3243,6 +3258,9 @@ export const en = {
 			lastCall
 				? 'The shops are closed until then, so get what you need today.'
 				: birthdayDate(date),
+
+		/** Somebody used the invite code (→ SPEC §1.5), to everybody already there. */
+		memberJoined: (who: string, household: string) => `👋 ${who} joined ${household}`,
 
 		/** "Does this actually work?", answered on the device that asks (→ SPEC §6). */
 		testTitle: '🔔 Notifications are on',

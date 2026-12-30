@@ -32,14 +32,7 @@ import { unitLabel, type UnitLabels } from './shopping.ts';
 
 // The reading of numbers and units lives in `amounts.ts` (→ plan 42); these are
 // handed on so the recipe code keeps one place to import from.
-export {
-	parseQuantity,
-	RECIPE_QUANTITY_MAX,
-	RECIPE_UNITS,
-	UNIT_WORDS,
-	unitFromWord,
-	type RecipeUnit
-} from './amounts.ts';
+export { parseQuantity, RECIPE_QUANTITY_MAX, RECIPE_UNITS } from './amounts.ts';
 
 /** Written back out for the few values that have a glyph — see `formatAmount`. */
 const FRACTION_GLYPHS: [number, string][] = [

@@ -18,7 +18,7 @@
  * excused in tests/conventions/visual-coverage.test.ts, which fails for any page
  * that is neither here nor excused. Each screen names its `route` for that test.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../e2e/test';
 import { storageStateFor } from '../e2e/accounts';
 import { masksFor, SCREENS, scrolledToBottom, settle, type Screen } from './screens';
 

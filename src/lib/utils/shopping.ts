@@ -220,6 +220,9 @@ export function splitList<T extends OrderedItem>(
 /** How many suggestions a field offers at once — a glance, not a catalogue. */
 export const SUGGESTIONS_SHOWN = 6;
 
+/** What the "Always at home" field takes at once: "Salz, Öl, Pfeffer". */
+export const STAPLES_TYPED_MAX = 200;
+
 /**
  * One household, one row per *thing*, however it was capitalised: the key the
  * `shopping_suggestions` unique index is built on. Written by the server,

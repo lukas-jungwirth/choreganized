@@ -12,10 +12,10 @@ import {
 	fetchRecipePage,
 	htmlToReadableText,
 	IMPORT_UA,
-	isBlockedAddress,
 	readFetchedPage,
 	RecipeImportError
 } from './recipe-import';
+import { isBlockedAddress } from './public-address';
 
 const article = `
 	<h1>Linsencurry</h1>
@@ -225,7 +225,7 @@ describe('cardSuggestion (→ plan 41)', () => {
 	it('suggests what the page’s category, keywords and diet name', () => {
 		assert.deepEqual(
 			cardSuggestion({ labels: ['Suppe', 'vegan, schnell', 'https://schema.org/GlutenFreeDiet'] }),
-			{ tags: ['kind:soup', 'free:gluten'], diet: 'vegan', from: 'page' }
+			{ tags: ['kind:soup', 'free:gluten'], diet: 'vegan' }
 		);
 	});
 

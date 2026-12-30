@@ -17,8 +17,8 @@ import { mealPlanActions } from '$lib/server/meal-actions';
 import { getPlan } from '$lib/server/services/meals';
 import { pickFor } from '$lib/server/services/recipe-shopping';
 import { getAiConnections, isAiEnabled } from '$lib/server/services/ai';
-import { aiImportErrorMessage, tidyRecipe } from '$lib/server/services/ai-import';
-import { listUnits } from '$lib/server/services/units';
+import { aiImportErrorMessage, backupNotice, tidyRecipe } from '$lib/server/services/ai-import';
+import { unitWords } from '$lib/server/services/units';
 import type { RecipePrefill } from '$lib/utils/recipes';
 import {
 	deleteRecipe,
@@ -68,9 +68,11 @@ export const actions: Actions = {
 
 	duplicate: async (event) => {
 		const { householdId, member } = requireMember(event);
+		const m = catalog(event.locals.locale);
 
-		const copyId = duplicateRecipe(householdId, member.id, event.params.id);
-		if (!copyId) error(404, catalog(event.locals.locale).errors.recipes.gone);
+		const suffix = m.cooking.menu.copySuffix;
+		const copyId = duplicateRecipe(householdId, member.id, event.params.id, suffix);
+		if (!copyId) error(404, m.errors.recipes.gone);
 
 		// Land on the copy: it's the one being worked on now, and its "(copy)"
 		// name says plainly what happened.
@@ -110,9 +112,8 @@ export const actions: Actions = {
 		try {
 			const result = await tidyRecipe(connections, recipe, {
 				labels: m.units.labels,
-				units: listUnits(householdId).map((unit) => unit.word)
+				units: unitWords(householdId)
 			});
-			const { fellBackFrom, used } = result;
 			// The link to the original goes through the review with it, so Save keeps it.
 			const draft: RecipePrefill = {
 				...result.value,
@@ -124,17 +125,7 @@ export const actions: Actions = {
 				tidy: {
 					recipeId: recipe.id,
 					draft,
-					notice: [
-						m.cooking.tidy.note,
-						fellBackFrom
-							? m.cooking.import.ai.usedBackup(
-									m.ai.providers[used.provider].short,
-									m.ai.providers[fellBackFrom.provider].short
-								)
-							: ''
-					]
-						.filter(Boolean)
-						.join(' ')
+					notice: [m.cooking.tidy.note, backupNotice(result, m)].filter(Boolean).join(' ')
 				}
 			};
 		} catch (cause) {

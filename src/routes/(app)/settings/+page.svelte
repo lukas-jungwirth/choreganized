@@ -14,10 +14,6 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { goto } from '$app/navigation';
-	import { signOut } from '$lib/auth-client';
-	import { forgetCopies } from '$lib/offline-copies';
-	import { cookTimers } from '$lib/cook-timer.svelte';
 	import AwayControl from '$lib/components/AwayControl.svelte';
 	import EnablePush from '$lib/components/EnablePush.svelte';
 	import HomeIcon from '$lib/components/icons/HomeIcon.svelte';
@@ -43,9 +39,11 @@
 	import Card from '$lib/components/ui/Card.svelte';
 	import Mascot from '$lib/components/ui/Mascot.svelte';
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
+	import { copier } from '$lib/copy.svelte';
 	import { LOCALE_NAMES, isLocale, messages } from '$lib/i18n';
 	import { install } from '$lib/install.svelte';
 	import { preloadData } from '$lib/preload';
+	import { endSession } from '$lib/sign-out';
 	import { legalHref } from '$lib/utils/legal';
 	import { notificationsFor } from '$lib/utils/notifications';
 	import { TAB_KEYS } from '$lib/utils/tabs';
@@ -124,7 +122,10 @@
 	const takenColors = $derived(
 		data.members
 			.filter((member) => member.id !== me.id)
-			.map((member) => ({ color: member.color, initial: member.displayName.trim().charAt(0) }))
+			.map((member) => ({
+				color: member.color,
+				initial: ([...member.displayName.trim()][0] ?? '').toUpperCase()
+			}))
 	);
 
 	/**
@@ -136,10 +137,6 @@
 		data.members.length === 1 ? 'last' : owner ? 'blocked' : 'leave'
 	);
 
-	/**
-	 * `form` is a union of every action's result, so the key has to be proven
-	 * present before it can be read — the same narrowing `testResult` does below.
-	 */
 	/** "Gemini · gemini-flash-latest" — which provider and model the house's AI runs on. */
 	const aiValue = $derived(
 		data.ai.primary
@@ -147,6 +144,10 @@
 			: m.settings.ai.notSet
 	);
 
+	/**
+	 * `form` is a union of every action's result, so the key has to be proven
+	 * present before it can be read — the same narrowing `testResult` does below.
+	 */
 	const feedbackSent = $derived(!!form && 'feedbackSent' in form && form.feedbackSent);
 
 	const testResult = $derived.by(() => {
@@ -178,56 +179,23 @@
 
 	/**
 	 * Sign-out is the one action here that isn't a form: Better Auth owns the
-	 * session cookie. If the round-trip fails the session is still live, and
-	 * `/login` would bounce a signed-in user straight back — so say what happened
-	 * and give the button back rather than navigating into a loop.
+	 * session cookie. If the round-trip fails the session is still live, so the
+	 * button comes back with what happened rather than leading to `/login`.
 	 */
-	async function endSession() {
+	async function leaveSession() {
 		signingOut = true;
 		signOutFailed = false;
-
 		try {
-			const { error } = await signOut();
-			if (error) throw new Error(error.message);
+			await endSession();
 		} catch {
 			signOutFailed = true;
 			signingOut = false;
-			return;
-		}
-
-		// The timers are a module singleton, so `invalidateAll` doesn't reach them:
-		// signing out is a client-side navigation, and a machine left running would
-		// keep ticking on the login screen — and beep there, since a claim against
-		// a 401 answers "I own this". Clear them with the rest of the session.
-		cookTimers.reset();
-		await forgetCopies();
-
-		// `invalidateAll` so nothing of this household is left in the client cache.
-		await goto('/login', { invalidateAll: true });
-	}
-
-	/**
-	 * What the version row says for ~2s instead of the number: "Copied" after a
-	 * tap, "Admin mode on" after the seventh.
-	 */
-	let versionNote = $state<string | null>(null);
-	let versionNoteTimer: ReturnType<typeof setTimeout>;
-
-	function noteOnVersion(note: string) {
-		versionNote = note;
-		clearTimeout(versionNoteTimer);
-		versionNoteTimer = setTimeout(() => (versionNote = null), 2000);
-	}
-
-	/** Tap the version to copy it — the same shape as `copyLink` in the invite screen. */
-	async function copyVersion() {
-		try {
-			await navigator.clipboard.writeText(data.appVersion);
-			noteOnVersion(m.settings.version.copied);
-		} catch {
-			// Clipboard blocked (insecure context, permission) — nothing to confirm.
 		}
 	}
+
+	/** What the version row says for two seconds instead of the number: "Copied", or this. */
+	let adminEntered = $state(false);
+	const version = copier();
 
 	/**
 	 * Seven taps in a row, none more than two seconds apart, ask the server for
@@ -241,7 +209,7 @@
 	let adminForm: HTMLFormElement;
 
 	function tapVersion() {
-		copyVersion();
+		void version.copy(data.appVersion);
 		if (data.adminMode) return;
 
 		clearTimeout(versionTapTimer);
@@ -550,7 +518,13 @@
 	<button type="button" class="row" onclick={tapVersion}>
 		<span class="tile" aria-hidden="true"><Info size={18} strokeWidth={1.9} /></span>
 		<span class="label">{m.settings.version.row}</span>
-		<span class="value">{versionNote ?? data.appVersion}</span>
+		<span class="value">
+			{adminEntered
+				? m.admin.entered
+				: version.copied
+					? m.settings.version.copied
+					: data.appVersion}
+		</span>
 	</button>
 
 	{#if data.adminMode}
@@ -572,7 +546,8 @@
 	use:enhance={() =>
 		async ({ result, update }) => {
 			if (result.type !== 'success') return;
-			noteOnVersion(m.admin.entered);
+			adminEntered = true;
+			setTimeout(() => (adminEntered = false), 2000);
 			await update();
 		}}
 ></form>
@@ -604,7 +579,7 @@
 		<Mascot name="move-out" height={104} class="perched" />
 	</div>
 	<RowGroup>
-		<button type="button" class="row action quiet" onclick={endSession} disabled={signingOut}>
+		<button type="button" class="row action quiet" onclick={leaveSession} disabled={signingOut}>
 			<LogOut size={17} strokeWidth={1.9} />
 			{signingOut ? m.settings.signingOut : m.settings.signOut}
 		</button>

@@ -527,6 +527,39 @@ describe('the token view, after the second code review', () => {
 		assert.equal(draft.steps[0].uses?.find((use) => use.ingredient === 1)?.amountPhrase, '200 g');
 	});
 
+	it('fits an amount to its row as the link sheet does: g on a kg row, a range by its first number', () => {
+		const text = '500 g Mehl mit 1 - 2 EL Öl verkneten.';
+		const draft = gate(
+			{
+				name: 'x',
+				servings: 2,
+				timeMinutes: null,
+				ingredientLines: ['1 kg Mehl', '1 - 2 EL Öl'],
+				steps: [text]
+			},
+			{
+				name: 'x',
+				ingredients: [
+					{ source: 0, quantity: 1, unit: 'kg', name: 'Mehl' },
+					{ source: 1, quantity: 1, unit: 'tbsp', name: 'Öl' }
+				],
+				steps: [
+					{
+						text,
+						uses: [
+							{ ingredient: 0, phrase: 'Mehl', amountPhrase: '500 g', quantity: 0.5 },
+							{ ingredient: 1, phrase: 'Öl', amountPhrase: '1 - 2 EL', quantity: null }
+						]
+					}
+				]
+			}
+		);
+		assert.deepEqual(draft.steps[0].uses, [
+			{ ingredient: 0, phrase: 'Mehl', amountPhrase: '500 g', quantity: 0.5 },
+			{ ingredient: 1, phrase: 'Öl', amountPhrase: '1 - 2 EL', quantity: null }
+		]);
+	});
+
 	it('gives a long step’s pieces each link once, and each its card step’s part', () => {
 		const long = `${'Die Butter rühren und warten. '.repeat(21)}Den Teig ruhen lassen.`;
 		const card: SourceRecipe = {

@@ -39,7 +39,11 @@ export function pageIngredientSections(
 		return null;
 	}
 
-	for (const groups of [wprmGroups(root), tastyGroups(root), ...tableRuns(root, lines.length)]) {
+	for (const groups of [
+		wprmGroups(root, lines.length),
+		tastyGroups(root),
+		...tableRuns(root, lines.length)
+	]) {
 		const sections = groups && sectionsFor(groups, lines);
 		if (sections) return sections;
 	}
@@ -82,13 +86,21 @@ function wordsOf(text: string): Set<string> {
 
 /* ── WP Recipe Maker ──────────────────────────────────────────────────────── */
 
-function wprmGroups(root: HTMLElement): IngredientGroup[] | null {
+function wprmGroups(root: HTMLElement, count: number): IngredientGroup[] | null {
 	// A page can hold the card twice (a jump-to copy, a print copy): the first one.
 	const card = root.querySelector('.wprm-recipe-ingredients-container') ?? root;
-	const groups = card.querySelectorAll('.wprm-recipe-ingredient-group').map((group) => ({
-		name: textName(group.querySelector('.wprm-recipe-group-name')),
-		rows: group.querySelectorAll('.wprm-recipe-ingredient').map(rowText)
-	}));
+	const groups: IngredientGroup[] = [];
+	let total = 0;
+	for (const group of card.querySelectorAll('.wprm-recipe-ingredient-group')) {
+		const rows = group.querySelectorAll('.wprm-recipe-ingredient');
+		// More rows than the card has lines: they won't agree, so don't read them all.
+		total += rows.length;
+		if (total > count) return null;
+		groups.push({
+			name: textName(group.querySelector('.wprm-recipe-group-name')),
+			rows: rows.map(rowText)
+		});
+	}
 	return groups.length ? groups : null;
 }
 
@@ -109,19 +121,25 @@ function tastyGroups(root: HTMLElement): IngredientGroup[] | null {
 
 /* ── A table per part ─────────────────────────────────────────────────────── */
 
+/** Tables looked at: every one costs a search of its own. */
+const MAX_TABLES = 100;
+
 /**
  * Every run of consecutive tables whose rows add up to the card's line count:
  * a page has other tables too (nutrition, timings), so the run is found by
  * count and then checked word by word.
  */
 function tableRuns(root: HTMLElement, count: number): IngredientGroup[][] {
-	const tables = root.querySelectorAll('table').map((table) => ({
-		name: tableHeading(table),
-		rows: table
-			.querySelectorAll('tr')
-			.filter((row) => row.querySelector('td') && clean(row.text))
-			.map(rowText)
-	}));
+	const tables = root
+		.querySelectorAll('table')
+		.slice(0, MAX_TABLES)
+		.map((table) => ({
+			name: tableHeading(table),
+			rows: table
+				.querySelectorAll('tr')
+				.filter((row) => row.querySelector('td') && clean(row.text))
+				.map(rowText)
+		}));
 
 	const runs: IngredientGroup[][] = [];
 	for (let start = 0; start < tables.length; start++) {
@@ -141,7 +159,9 @@ function tableHeading(table: HTMLElement): string | null {
 
 	let previous = table.previousElementSibling;
 	// servus.com puts an empty rule between the title and the table.
-	while (previous && !clean(previous.text)) previous = previous.previousElementSibling;
+	for (let step = 0; step < 3 && previous && !clean(previous.text); step++) {
+		previous = previous.previousElementSibling;
+	}
 	if (!previous) return null;
 	const tag = previous.tagName.toLowerCase();
 	const titled = /title|headline|heading/i.test(previous.getAttribute('class') ?? '');

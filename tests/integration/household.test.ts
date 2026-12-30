@@ -9,6 +9,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import { MAX_MEMBERS, MEMBER_COLORS } from '$lib/member-colors';
+import { listActiveTimers, startTimer } from '$lib/server/services/cook-timers';
+import {
+	addGuest,
+	guestPage,
+	guestShareToken,
+	guestsWithLink
+} from '$lib/server/services/expenses';
 import {
 	createHousehold,
 	getHousehold,
@@ -26,7 +33,7 @@ import {
 	updateProfile
 } from '$lib/server/services/household';
 import { notificationPrefs } from '$lib/utils/notifications';
-import { insertUser, makeHousehold, memberRow } from '../helpers/db';
+import { insertUser, makeHousehold, memberRow, readInviteCode } from '../helpers/db';
 
 function codeOf(error: unknown): string {
 	assert.ok(error instanceof HouseholdError, `expected a HouseholdError, got ${String(error)}`);
@@ -291,5 +298,89 @@ describe('setNotificationPrefs', () => {
 			false
 		);
 		assert.equal(memberRow(here.owner.id).notifyExpenses, true);
+	});
+});
+
+/**
+ * Someone who is gone keeps nothing that still opens the house (→ DECISIONS
+ * #381): not the code, not a guest's link, not a timer that pushes them a
+ * recipe's name.
+ */
+describe('what somebody who has gone still knows', () => {
+	const rejoin = (userId: string, code: string) =>
+		joinHousehold(userId, code, { displayName: 'Ex', color: MEMBER_COLORS[3].value });
+
+	it('the invite code, replaced when they are removed', () => {
+		const { householdId, owner, members, inviteCode } = makeHousehold({ housemates: ['Ex'] });
+		removeMember(householdId, owner.id, members[1].id);
+
+		assert.throws(
+			() => rejoin(members[1].userId, inviteCode),
+			(error) => codeOf(error) === 'invalid-code'
+		);
+		// A code was live and one still is: whoever is asked back gets the new one.
+		assert.equal(rejoin(members[1].userId, readInviteCode(householdId)).householdId, householdId);
+	});
+
+	it('and when they leave', () => {
+		const { householdId, members, inviteCode } = makeHousehold({ housemates: ['Ex'] });
+		leaveHousehold(householdId, members[1].id);
+
+		assert.throws(
+			() => rejoin(members[1].userId, inviteCode),
+			(error) => codeOf(error) === 'invalid-code'
+		);
+		assert.notEqual(readInviteCode(householdId), inviteCode);
+	});
+
+	it('a revoked invite stays revoked', () => {
+		const { householdId, owner, members } = makeHousehold({ housemates: ['A', 'B'] });
+		revokeInviteCode(householdId, owner.id);
+
+		removeMember(householdId, owner.id, members[1].id);
+		leaveHousehold(householdId, members[2].id);
+		assert.equal(getHousehold(householdId)?.inviteCode, null);
+	});
+
+	it('a guest’s link: closed by a removal, kept when they leave, made anew when asked for', () => {
+		const { householdId, owner, members } = makeHousehold({ housemates: ['Left', 'Ex'] });
+		const other = makeHousehold();
+		const jonas = addGuest(householdId, 'Jonas');
+		addGuest(householdId, 'Unshared');
+		const token = guestShareToken(householdId, jonas);
+		const elsewhere = guestShareToken(other.householdId, addGuest(other.householdId, 'Marco'));
+		assert.deepEqual(guestsWithLink(householdId), ['Jonas']);
+
+		leaveHousehold(householdId, members[1].id);
+		assert.ok(guestPage(token), 'leaving is no falling-out');
+
+		removeMember(householdId, owner.id, members[2].id);
+		assert.equal(guestPage(token), null);
+		assert.deepEqual(guestsWithLink(householdId), []);
+		assert.ok(guestPage(elsewhere), 'another household’s guests are none of this');
+
+		const fresh = guestShareToken(householdId, jonas);
+		assert.notEqual(fresh, token);
+		assert.ok(guestPage(fresh));
+	});
+
+	it('their running timers, which stop with the membership', () => {
+		const { householdId, owner, members } = makeHousehold({ housemates: ['Left', 'Ex'] });
+		for (const { userId } of members) {
+			startTimer(householdId, userId, {
+				label: 'Rice',
+				seconds: 600,
+				recipeId: null,
+				stepIndex: null,
+				replaces: null
+			});
+		}
+		leaveHousehold(householdId, members[1].id);
+		removeMember(householdId, owner.id, members[2].id);
+
+		assert.deepEqual(
+			members.map(({ userId }) => listActiveTimers(householdId, userId).length),
+			[1, 0, 0]
+		);
 	});
 });

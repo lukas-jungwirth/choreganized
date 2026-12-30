@@ -16,20 +16,7 @@
  * that reach the children through their recipe — a forged recipe id from
  * another household finds nothing (→ docs/ARCHITECTURE.md "Server patterns").
  */
-import {
-	and,
-	asc,
-	count,
-	desc,
-	eq,
-	inArray,
-	isNotNull,
-	isNull,
-	lte,
-	max,
-	or,
-	sql
-} from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, max, or, sql } from 'drizzle-orm';
 import type { CalendarDate } from '$lib/utils/dates';
 import {
 	countingBase,
@@ -71,9 +58,15 @@ import {
 	recipeTags,
 	recipes
 } from '../db/schema';
-import { copyImage, deleteUpload, readUpload, uploadContentType, uploadExists } from '../uploads';
-
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+import type { Transaction } from './household';
+import {
+	copyImage,
+	deleteUpload,
+	isStoredPhotoPath,
+	readUpload,
+	uploadContentType,
+	uploadExists
+} from '../uploads';
 
 export type RecipeSummary = {
 	id: string;
@@ -160,7 +153,6 @@ export type ListOptions = {
 	 * the library's search field, so "lemon" finds the salmon (→ plan 40).
 	 */
 	search?: string | null;
-	limit?: number;
 	/**
 	 * Household-local today. Given, each summary carries `lastPlanned` — the
 	 * library's "Not cooked lately" — counting days up to and including today;
@@ -170,10 +162,10 @@ export type ListOptions = {
 };
 
 /**
- * Newest first, which is what both callers want: "Recently added" is this list
- * cut to two [04], and the library grid reads as a cookbook you keep adding to
- * [7e]. Search narrows the same list rather than reordering it by relevance —
- * a household has tens of recipes, not thousands.
+ * Newest first, which is what every caller wants: the tab's "Recently added"
+ * [04] is the first of this list, and the library grid reads as a cookbook you
+ * keep adding to [7e]. Search narrows the same list rather than reordering it
+ * by relevance — a household has tens of recipes, not thousands.
  */
 export function listRecipes(householdId: string, options: ListOptions = {}): RecipeSummary[] {
 	const search = options.search?.trim();
@@ -185,8 +177,6 @@ export function listRecipes(householdId: string, options: ListOptions = {}): Rec
 		// `id` breaks ties for a bulk insert (the seed writes both recipes in the
 		// same millisecond), so the order never flickers between renders.
 		.orderBy(desc(recipes.createdAt), desc(recipes.id))
-		// SQLite reads a negative LIMIT as "no limit" — the unlimited case.
-		.limit(options.limit ?? -1)
 		.all();
 
 	const stocked = idsWithIngredients(householdId);
@@ -336,9 +326,12 @@ export function allReferencedImagePaths(): Set<string> {
  * nothing is persisted before Save (→ DECISIONS) — so it passes; a forged or
  * already-attached path does not. The random-UUID filename is what makes guessing
  * an in-flight temp file a non-threat for a two-person app.
+ *
+ * Only the exact shape we write is looked up at all: a second spelling of an
+ * owned file would match no row and pass as a temp (→ `resolveUpload`).
  */
 export function claimImportedPhoto(imagePath: string): string | null {
-	if (!imagePath || !uploadExists(imagePath)) return null;
+	if (!isStoredPhotoPath(imagePath) || !uploadExists(imagePath)) return null;
 
 	const owned = db
 		.select({ id: recipes.id })
@@ -357,17 +350,6 @@ export function claimImportedPhoto(imagePath: string): string | null {
 export function discardImportedPhoto(imagePath: string): void {
 	const temp = claimImportedPhoto(imagePath);
 	if (temp) deleteUpload(temp);
-}
-
-/** The "Browse all · {n}" count [04]. */
-export function countRecipes(householdId: string): number {
-	const row = db
-		.select({ n: count() })
-		.from(recipes)
-		.where(eq(recipes.householdId, householdId))
-		.get();
-
-	return row?.n ?? 0;
 }
 
 export function getRecipe(householdId: string, recipeId: string): RecipeDetail | null {
@@ -597,7 +579,9 @@ export function updateRecipe(
 export function duplicateRecipe(
 	householdId: string,
 	memberId: string,
-	recipeId: string
+	recipeId: string,
+	/** What tells the copy apart, in the reader's language: "(copy)". */
+	suffix: string
 ): string | null {
 	const source = getRecipe(householdId, recipeId);
 	if (!source) return null;
@@ -612,7 +596,7 @@ export function duplicateRecipe(
 			.insert(recipes)
 			.values({
 				householdId,
-				name: copyName(source.name),
+				name: copyName(source.name, suffix),
 				imagePath,
 				timeMinutes: source.timeMinutes,
 				servings: source.servings,
@@ -697,9 +681,8 @@ export function duplicateRecipe(
 }
 
 /** "{name} (copy)", with the *name* trimmed to make room rather than the suffix. */
-function copyName(name: string): string {
-	const suffix = ' (copy)';
-	return `${name.slice(0, RECIPE_NAME_MAX - suffix.length)}${suffix}`;
+function copyName(name: string, suffix: string): string {
+	return `${name.slice(0, RECIPE_NAME_MAX - suffix.length - 1)} ${suffix}`;
 }
 
 /**

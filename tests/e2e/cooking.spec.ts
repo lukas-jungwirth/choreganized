@@ -3,7 +3,7 @@
  * routes, stepped through the way a phone on the counter does.
  */
 import Database from 'better-sqlite3';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { ACCOUNTS, DATABASE_PATH, SEED, storageStateFor } from './accounts';
 import { at, carry } from './drag';
 import { finger } from './touch';

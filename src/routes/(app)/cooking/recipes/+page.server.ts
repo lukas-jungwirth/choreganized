@@ -13,7 +13,7 @@
  */
 import { requireMember } from '$lib/server/guards';
 import { isAiEnabled } from '$lib/server/services/ai';
-import { countRecipes, listRecipes, listUntaggedRecipes } from '$lib/server/services/recipes';
+import { listRecipes } from '$lib/server/services/recipes';
 import {
 	applyRecipeFilter,
 	parseRecipeFilter,
@@ -35,7 +35,7 @@ export const load: PageServerLoad = async (event) => {
 	return {
 		recipes: applyRecipeFilter(searched, filter, new Intl.Collator(event.locals.locale)),
 		/** The whole library, so "no matches" and "no recipes" can differ [7e]. */
-		total: countRecipes(householdId),
+		total: library.length,
 		search,
 		filter,
 		/** What the sheet counts against: the search applied, the filters not. */
@@ -54,6 +54,6 @@ export const load: PageServerLoad = async (event) => {
 		/** Whether the "Add a recipe" chooser offers the AI options (→ plan 14). */
 		aiEnabled: isAiEnabled(householdId),
 		/** Recipes with no tag and no diet — the "Sort your recipes" row (→ plan 41). */
-		untagged: listUntaggedRecipes(householdId).length
+		untagged: library.filter((recipe) => !recipe.tags.length && !recipe.diet).length
 	};
 };

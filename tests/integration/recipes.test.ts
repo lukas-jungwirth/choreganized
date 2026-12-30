@@ -8,8 +8,11 @@
  * a real unclaimed temp, never a recipe's photo named by a forged form field.
  */
 import assert from 'node:assert/strict';
+import { existsSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it } from 'vitest';
 import {
+	claimImportedPhoto,
 	createRecipe,
 	discardImportedPhoto,
 	duplicateRecipe,
@@ -18,7 +21,7 @@ import {
 } from '$lib/server/services/recipes';
 import { addRecipeIngredients, buildIngredientPick } from '$lib/server/services/recipe-shopping';
 import { listOpenItems } from '$lib/server/services/shopping';
-import { storeRecipePhoto, uploadExists } from '$lib/server/uploads';
+import { deleteUpload, readUpload, storeRecipePhoto, uploadExists } from '$lib/server/uploads';
 import type { RecipeInput } from '$lib/utils/recipes';
 import { MAX_TIMER_SECONDS } from '$lib/utils/timer-parse';
 import { makeHousehold } from '../helpers/db';
@@ -155,7 +158,7 @@ describe('step timers', () => {
 			input([{ text: 'Backen.', uses: null, timer: { seconds: 1500, label: 'Ofen' } }])
 		);
 
-		const copy = duplicateRecipe(householdId, owner.id, id)!;
+		const copy = duplicateRecipe(householdId, owner.id, id, '(copy)')!;
 		assert.deepEqual(getRecipe(householdId, copy)!.steps[0].timer, {
 			seconds: 1500,
 			label: 'Ofen'
@@ -196,5 +199,54 @@ describe('discardImportedPhoto', () => {
 
 		discardImportedPhoto(photo);
 		assert.equal(uploadExists(photo), true);
+	});
+});
+
+/**
+ * One file, one name: ownership is an exact match on `recipes.imagePath`, so a
+ * second spelling of the same file would belong to nobody.
+ */
+describe('a photo under a second spelling', () => {
+	/** All of them the same file to the disk. */
+	const aliases = (photo: string) => {
+		const file = photo.slice('recipes/'.length);
+		return [
+			`recipes//${file}`,
+			`recipes/./${file}`,
+			`./recipes/${file}`,
+			`recipes/x/../${file}`,
+			`${photo}/`
+		];
+	};
+
+	it('can’t be claimed from another household, and the file survives', () => {
+		const theirs = makeHousehold();
+		const photo = storeRecipePhoto(Buffer.from('webp'));
+		createRecipe(theirs.householdId, theirs.owner.id, input([]), photo);
+
+		// The last ones aren't aliases: the bare directory, and a disk that ignores case.
+		for (const path of [...aliases(photo), 'recipes', 'recipes/', photo.toUpperCase()]) {
+			assert.equal(claimImportedPhoto(path), null, `${path} was claimed`);
+			discardImportedPhoto(path);
+			assert.equal(uploadExists(photo), true, `${path} deleted the file`);
+		}
+	});
+
+	it('reaches no file, even where a row already holds it', async () => {
+		const photo = storeRecipePhoto(Buffer.from('webp'));
+		for (const path of aliases(photo)) {
+			assert.equal(await readUpload(path), null, `${path} was read`);
+			deleteUpload(path);
+			assert.equal(uploadExists(photo), true, `${path} deleted the file`);
+		}
+	});
+
+	it('leaves names from before the UUID ones readable, only not claimable', async () => {
+		const older = join(process.env.UPLOADS_DIR!, 'recipes', 'chili.webp');
+		writeFileSync(older, 'chili');
+		assert.equal((await readUpload('recipes/chili.webp'))?.toString(), 'chili');
+		assert.equal(claimImportedPhoto('recipes/chili.webp'), null);
+		deleteUpload('recipes/chili.webp');
+		assert.equal(existsSync(older), false);
 	});
 });

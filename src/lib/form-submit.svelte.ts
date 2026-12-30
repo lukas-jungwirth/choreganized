@@ -60,6 +60,11 @@ export function sheetSubmit({ fallback, onsuccess }: Options = {}) {
 		get field() {
 			return field;
 		},
+		/** For a form that is put away and shown again: without its last refusal. */
+		clear() {
+			error = undefined;
+			field = undefined;
+		},
 		enhance
 	};
 }

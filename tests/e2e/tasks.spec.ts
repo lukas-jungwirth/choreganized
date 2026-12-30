@@ -2,7 +2,7 @@
  * Completing a chore and taking it back (→ SPEC §5.4, DECISIONS #16–#19): the
  * modal names the doer, the points, and offers the undo that restores the row.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { finger } from './touch';
 
 test('mark a chore done, then undo it from the modal', async ({ page }) => {

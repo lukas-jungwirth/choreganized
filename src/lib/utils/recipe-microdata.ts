@@ -31,10 +31,10 @@ import {
 /** `itemtype` is a space-separated list of type URLs. */
 const RECIPE_TYPE = /(?:^|\s)https?:\/\/schema\.org\/Recipe(?:\s|$)/i;
 
-export function parseRecipeMicrodata(html: string): RecipeJsonLd | null {
+export function parseRecipeMicrodata(html: HTMLElement | string): RecipeJsonLd | null {
 	let root: HTMLElement;
 	try {
-		root = parse(html);
+		root = typeof html === 'string' ? parse(html) : html;
 	} catch {
 		return null;
 	}
@@ -123,7 +123,8 @@ function ownProperties(scope: HTMLElement): Map<string, HTMLElement[]> {
 		}
 		if (parent !== scope) continue;
 
-		for (const name of (element.getAttribute('itemprop') ?? '').split(/\s+/).filter(Boolean)) {
+		const names = new Set((element.getAttribute('itemprop') ?? '').split(/\s+/).filter(Boolean));
+		for (const name of names) {
 			const list = props.get(name);
 			if (list) list.push(element);
 			else props.set(name, [element]);

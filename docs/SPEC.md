@@ -107,6 +107,8 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
 
 ### 1.5 Join [5e]
 
+- **Wrong codes run out**: ten in ten minutes per address, then "Too many tries. Wait a few
+  minutes, then try again.", on the link's page too. Right ones never count (DECISIONS #378).
 - Via link `/j/{code}`: public landing shows inviter avatar + "**Lukas** invited you to
   **Sonnengasse 12**", then sign-in, then join.
 - Via code: 6-box code input (letters/digits, dash ignored, case-insensitive).
@@ -118,6 +120,8 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
   server-side too (`household-full`).
 - Invalid/revoked code → inline error, stay on screen.
 - The landing has the same **Privacy · Imprint** pair at the bottom as sign-in (→ §13).
+- Everybody already in the household gets a push, "👋 Eve joined Sonnengasse 12", which opens
+  Members (§7). It has no switch in Settings (DECISIONS #379).
 - **Join household** leads to notifications (§1.5b), then installing the app (§1.5a).
 
 ### 1.5a Install the app (no design frame → [DECISIONS #366](DECISIONS.md))
@@ -162,7 +166,9 @@ back Home), and a × that is for good on this device.
 ### 1.6 Rules
 
 - One household per user in v1. Leaving (or being removed) returns you to create-or-join.
-- Invite code: single active code per household, revocable/regenerable (→ §7.2).
+- Invite code: single active code per household, revocable/regenerable (→ §7.2). It is replaced
+  whenever somebody leaves or is removed, so nobody comes back in with a code they remember; a
+  revoked one stays revoked (→ [DECISIONS #381](DECISIONS.md)).
 
 ---
 
@@ -522,7 +528,8 @@ sketch is `design/sketches/lists.html`, frames [L1]–[L7]. A list is one of two
   got the tomatoes", where the tomatoes were, rather than a number quietly changing on a folded
   section. Their adds, edits, deletes and drags land too; only ticks and adds are announced.
   The connection is open only while this screen is and only while the tab is visible; coming
-  back refetches whatever was missed.
+  back refetches whatever was missed. It ends with the membership and the session: somebody who
+  was removed, left or signed out hears nothing further (→ [DECISIONS #381](DECISIONS.md)).
 - **Live notice**: for ~4 s, the same dark toast slot says "{member} got **{item}**" (or
   "{member} added **{item}**"), with their avatar and no button. Several in a row from the same
   person become "{member} got **3 things**" rather than a queue of toasts. It earns its place
@@ -892,16 +899,18 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
     linked word → pick another. **Linked in this step** lists each link ("“Zwiebelwürfel” →
     Zwiebel") with ✕; a link whose words are no longer in the text says so until it is
     re-linked or removed.
-  - **An amount is linked with its word**: a number, with or without a unit, standing beside
-    the linked word (before it with at most three words between, else right after it, never
-    across a sentence end: `locateAmounts`) becomes the link's amount automatically when its
-    unit is the ingredient's, it is not more than the ingredient's total, and **no other word
-    has a better claim to it** (DECISIONS #355): an amount has one owner; standing before a
-    word beats standing after one, then the nearer word wins, and an amount another link holds
-    is taken by nobody else. "2 TL Senf, Schmand" gives the 2 TL to Senf alone. A linked amount
-    also stores the step's share: "200 g of 400 g", and for twice as many "400 g of 800 g". Its
-    row carries a switch, "follows the number of people" or "stays as written", and tapping the
-    amount in the text keeps it as written.
+  - **An amount is linked with its word**: a number, with or without a unit, standing beside the
+    linked word (before it with at most three words between, else right after it, never across a
+    sentence end: `locateAmounts`) becomes the link's amount automatically when it measures what
+    the ingredient does (g beside a kg row and ml beside a litre row included), it is not more
+    than the ingredient's total (a range counts by its first number), and **no other word has a
+    better claim to it** (DECISIONS #355): an amount has one owner; standing before a word beats
+    standing after one, then the nearer word wins, and an amount another link holds is taken by
+    nobody else. "2 TL Senf, Schmand" gives the 2 TL to Senf alone. A linked amount also stores
+    the step's share, in the ingredient's unit: "200 g of 400 g", and for twice as many "400 g
+    of 800 g". Changing the ingredient's amount or unit keeps the share the text gives (500 g of
+    1 kg is still 500 g of 2 kg). Its row carries a switch, "follows the number of people" or
+    "stays as written", and tapping the amount in the text keeps it as written.
   - **Any other amount is linked by tapping it**: "“150 g” belongs to" lists the step's own
     ingredients first, those in its unit before the rest. The amount goes to that ingredient
     wherever it stands, also past a line break or far from the word, and cook mode rewrites it
@@ -989,7 +998,8 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
     numbers that could be read two ways ("1.200"). Only the number changes: "2 EL" becomes
     "4 EL", a decimal comma stays a comma, a fraction stays a fraction. The editor always shows
     the text as written.
-- ••• menu [7c]: Edit recipe, **Tidy with AI** (only with a provider set up, below), Duplicate,
+- ••• menu [7c]: Edit recipe, **Tidy with AI** (only with a provider set up, below), Duplicate
+  (the copy is named "Gulasch (copy)", in German "Gulasch (Kopie)", and opens),
   Share (v1: share plain-text recipe via Web Share API), Delete (confirm; meal-plan entries keep
   the name via snapshot).
 - **Tidy with AI** (→ plan 48, DECISIONS #340): a recipe imported before the rebuild (notes in
@@ -1328,7 +1338,8 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
     ordinary editor, as before.
 - **Fetching is guarded** (the server fetches a user-supplied URL): `http(s)` only,
   loopback / private / link-local hosts refused _before any request_ — including an IPv4 one
-  wrapped in IPv6 (`[::ffff:127.0.0.1]`, NAT64, 6to4) — and re-checked on every redirect hop,
+  wrapped in IPv6 (`[::ffff:127.0.0.1]`, NAT64, 6to4) — checked on every redirect hop, as part
+  of the connection itself so a name can't change its answer in between (DECISIONS #377),
   redirects capped (~5), ~10 s timeout, ~3 MB page cap, `text/html` only. The request says
   what it is (a generic `Mozilla/5.0 (compatible; recipe-importer)`, DECISIONS #322): claiming
   to be Chrome is what Cloudflare challenged. Each failure has its
@@ -1739,19 +1750,26 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
   for two seconds (→ [DECISIONS #145](DECISIONS.md)).
 - **Sign out** · **Leave household**, with a raccoon carrying its bundle on a stick perched on
   the group's top edge at the right (DECISIONS #217) (danger, confirm [6d]: "You'll lose access to the shared
-  shopping list, tasks and meal plan. Your points stay with the household.").
+  shopping list, tasks and meal plan. Your points stay with the household. Old invites stop
+  working."). **Signing out also ends this device's notifications**, here and from the start of
+  onboarding; without a connection to the server it signs out all the same after two seconds.
+  An app start hands a device that still gets notifications to whoever is signed in on it
+  (→ [DECISIONS #382](DECISIONS.md)).
 
 ## 7. Members [6b, 6c]
 
 - List: avatar, name (+"(you)"), "Owner" badge / "Member · joined {date}". Owner sees ••• per
   member → sheet [6c]: **Make owner** ("They'll also be able to manage members" — transfers or
   adds? → single owner, transfers; → [DECISIONS.md #11](DECISIONS.md)) and **Remove from
-  household** ("Loses access · points stay with the house").
+  household** ("Loses access · points stay with the house"). Its confirm says that old invites
+  stop working and, when a guest has a link, that the link stops too and has to be shared again
+  (→ §11.15).
 - **Pending invite** row: active code + **Revoke** (owner only). **Invite housemate** →
   invite screen (same as [5d]; any member can invite, → [DECISIONS.md #10](DECISIONS.md)).
 - Removing/leaving: memberships deleted; their completions keep name snapshots; their assigned
   tasks become **Anyone**; owner leaving requires transferring ownership first (or is blocked
-  as last member — last member leaving deletes the household after confirm).
+  as last member — last member leaving deletes the household after confirm). Their running cook
+  timers stop, and the invite code is replaced (→ [DECISIONS #381](DECISIONS.md)).
 
 ## 8. Cross-cutting rules
 
@@ -2218,11 +2236,15 @@ nothing more. No account, no membership, no chores, lists or points. Frames:
 - **One guest** [G5], from [G4] or by tapping them on the balance card: the name as title,
   "Guest · owes €132.20" under it, the **Name** field (with **Save name** once changed), the
   switch ("Added to every new expense automatically."), the link box ("Jonas's page", below), and **Remove guest**.
-- **The link** [G5]: `/g/<token>`, the token 32 random bytes as base64url, made when the guest's sheet first opens (so Share and Copy never wait on the network inside the tap, → DECISIONS #292), stored on the guest's row and the
-  same after that. **Share link** opens the system share sheet where the browser has one (text
+- **The link** [G5]: `/g/<token>`, the token 32 random bytes as base64url, made when the guest's sheet first opens, stored on the guest's row and the same after that.
+  The sheet asks for it each time it opens, so Share and Copy never wait on the network inside
+  the tap (→ DECISIONS #292); they are off until it is there, and if it can't be loaded the box
+  says so and offers "Try again". **Share link** opens the system share sheet where the browser has one (text
   "Here is what we shared:" and the link), else it copies; Copy says "Link copied". If the
   browser allows neither, the link shows in a field to copy by hand. **Make a new link**
-  replaces it after one confirm ("The old link stops working."). Removing the guest clears it.
+  replaces it after one confirm ("The old link stops working."). Removing the guest clears it. **Removing a member** clears every
+  guest's link, because the member may have kept them; leaving doesn't
+  (→ [DECISIONS #381](DECISIONS.md)).
 - **The guest's page** [G6] [G7], `/g/<token>`, for whoever holds the link, no sign-in: the
   app's icon and name at the top (the deploy's own icon set, as in the tab), "Hi Jonas", the members' avatars and "Shared with Lukas and Elisabeth", then the balance as the
   app's own sentence from the guest's side ("You owe Lukas **€132.20**", one line per payment,

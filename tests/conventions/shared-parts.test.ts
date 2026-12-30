@@ -20,20 +20,12 @@ const RULES: Rule[] = [
 	{
 		what: 'an effect that tells the page a sheet closed',
 		copy: /if \(!open\) onclose\(\)/,
-		use: 'pass `onclose` to BottomSheet or CenterModal (→ ui/dialog.svelte.ts)',
-		allow: {
-			'src/lib/components/settings/ManageMemberSheet.svelte': 'converted after fix/security-*',
-			'src/lib/components/expenses/GuestSheet.svelte': 'converted after fix/security-*'
-		}
+		use: 'pass `onclose` to BottomSheet or CenterModal (→ ui/dialog.svelte.ts)'
 	},
 	{
 		what: 'reading the sentence a form was refused with',
 		copy: /typeof result\.data\?\.error === 'string'/,
-		use: '`sheetSubmit`, or `failureMessage` for a flow of its own (→ lib/form-submit.svelte.ts)',
-		allow: {
-			'src/lib/components/settings/ManageMemberSheet.svelte': 'converted after fix/security-*',
-			'src/lib/components/expenses/GuestSheet.svelte': 'converted after fix/security-*'
-		}
+		use: '`sheetSubmit`, or `failureMessage` for a flow of its own (→ lib/form-submit.svelte.ts)'
 	},
 	{
 		what: 'a confirm that only its buttons answer',
@@ -41,9 +33,7 @@ const RULES: Rule[] = [
 		use: '`ui/ConfirmModal`: the well, the question, the button, the way back',
 		allow: {
 			'src/lib/components/ui/ConfirmModal.svelte': 'the home',
-			'src/lib/components/settings/FeaturesSheet.svelte': 'drawn larger and calmer on purpose',
-			'src/lib/components/settings/ManageMemberSheet.svelte': 'converted after fix/security-*',
-			'src/lib/components/expenses/GuestSheet.svelte': 'converted after fix/security-*'
+			'src/lib/components/settings/FeaturesSheet.svelte': 'drawn larger and calmer on purpose'
 		}
 	},
 	{
@@ -78,9 +68,7 @@ const RULES: Rule[] = [
 		copy: /navigator\.clipboard/,
 		use: '`copier` (→ lib/copy.svelte.ts), which clears its own timer',
 		allow: {
-			'src/lib/copy.svelte.ts': 'the home',
-			'src/lib/components/expenses/GuestSheet.svelte': 'converted after fix/security-*',
-			'src/routes/(app)/settings/+page.svelte': 'converted after fix/security-*'
+			'src/lib/copy.svelte.ts': 'the home'
 		}
 	},
 	{

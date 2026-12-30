@@ -86,6 +86,15 @@ title shows the result before Lukas merges. A merge to `main` whose version alre
 (docs only) tags nothing. The test environment shows the upcoming number (`0.4.0+abc1234`)
 before it is released; the dev server says `0.4.0-dev`.
 
+**The audit** (DECISIONS #374). `npm run check:audit`, in CI's static job, prints a warning for
+every high or critical advisory in what production installs. It never fails the job. To clear one:
+`npm audit fix` (never `--force`), then the whole gate. If it can't reach the app, add it to
+`ACCEPTED` in `scripts/check-audit.ts` with the reason.
+
+**The workflows' actions** (DECISIONS #380) are pinned to a commit with the version as a comment.
+To raise one: `gh api repos/<owner>/<action>/commits/<tag> --jq .sha`, then the same commit in every
+workflow that uses it.
+
 **The agent lane** (→ [plan 18](plans/18-agent-build.md), DECISIONS #143,
 [plan 26](plans/26-agent-reproduce-review.md), DECISIONS #164). Triage runs as three jobs, and
 the agent decides while the workflow acts:
@@ -189,6 +198,20 @@ const item = addItem(householdId, owner.id, { name: 'Tomatoes' });
 assert.equal(setChecked(otherHousehold.householdId, item.id, …), false);
 ```
 
+**Three files hold the whole app to the household boundary**, and find new code by themselves:
+
+- `signed-out.test.ts` calls every load, action and endpoint signed out and as an account
+  without a household. There is nothing to add for a new one; it passes once the guard is there.
+- `tenancy-services.test.ts` and `tenancy-routes.test.ts` build two full households and call every
+  service function, action, page and endpoint that takes an id as one of them with the other's
+  ids. Nothing of the other may change, nothing of it may turn up in the answer or in the
+  caller's rows, and the outcome has to be the one there would be if the other household didn't
+  exist. Every table is compared, found through the schema. A function or action the files don't
+  know fails with the line to add; an exception gets its reason beside it. The machinery is
+  `tests/helpers/tenants.ts` (the households) and `tests/helpers/crossing.ts` (the comparison).
+
+`tests/helpers/request.ts` is how a test calls a load, an action or an endpoint without a server.
+
 Push and the GitHub mirror are off (`TEST_ENV` in `vite.config.ts` blanks the keys and the
 token) and the tests for those paths assert exactly that.
 
@@ -222,6 +245,9 @@ birthday today and a third's tomorrow (→ SPEC §15); `e2e/birthdays.spec.ts`
 only reads it. No screenshot has a
 running timer: `settle` waits for an idle network and timed out with a ring running. Tests are
 serial (`workers: 1`) because they share a server and, within `e2e`, a household.
+
+Specs import `test` and `expect` from `tests/e2e/test.ts`, not from `@playwright/test`: it also
+fails a test whose pages were refused something by the content security policy (DECISIONS #375).
 
 Find things the way a user does — `getByRole`, `getByLabel`, `getByPlaceholder` — with the
 English copy from `en.ts`. A test that switches language switches it back in a `finally`. The

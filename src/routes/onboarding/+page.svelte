@@ -1,15 +1,16 @@
 <!-- Create or join a household [5b] — the first screen after signing in. -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { goto } from '$app/navigation';
-	import { signOut } from '$lib/auth-client';
 	import Screen from '$lib/components/shell/Screen.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { messages } from '$lib/i18n';
+	import { cookTimers } from '$lib/cook-timer.svelte';
 	import { forgetCopies } from '$lib/offline-copies';
+	import { endSession } from '$lib/sign-out';
 	import Check from '@lucide/svelte/icons/check';
 	import House from '@lucide/svelte/icons/house';
 	import Plus from '@lucide/svelte/icons/plus';
+	import { untrack } from 'svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -17,7 +18,10 @@
 	const m = messages();
 
 	// In no household (any more): nothing of the last one stays on the phone.
-	$effect(() => void forgetCopies());
+	$effect(() => {
+		untrack(() => cookTimers.reset());
+		void forgetCopies();
+	});
 
 	let choice = $state<'create' | 'join'>('create');
 
@@ -35,14 +39,11 @@
 		switching = true;
 		switchFailed = false;
 		try {
-			const { error } = await signOut();
-			if (error) throw new Error(error.message);
+			await endSession();
 		} catch {
 			switchFailed = true;
 			switching = false;
-			return;
 		}
-		await goto('/login', { invalidateAll: true });
 	}
 </script>
 

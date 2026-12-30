@@ -73,6 +73,8 @@ const checks: [string, () => Promise<void>][] = [
 			if (response.status !== 200) throw new Error(`status ${response.status}`);
 			const html = await response.text();
 			if (!/Haushaltsheld/i.test(html)) throw new Error('page does not mention Haushaltsheld');
+			const policy = response.headers.get('content-security-policy') ?? '';
+			if (!policy.includes("frame-ancestors 'none'")) throw new Error('no content security policy');
 		}
 	],
 	[

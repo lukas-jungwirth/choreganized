@@ -45,6 +45,9 @@ import {
 } from '$lib/utils/expenses';
 import { parseAmount, type SplitRow } from '$lib/utils/money';
 
+/** Far past eight members and ten guests, former ones included. */
+const SPLIT_ROWS_MAX = 100;
+
 type Errors = Messages['expenses']['errors'];
 /** The messages that are plain text; the two with a limit in them are below. */
 type PlainError = { [K in keyof Errors]: Errors[K] extends string ? K : never }[keyof Errors];
@@ -94,13 +97,14 @@ function context(event: RequestEvent) {
 
 /**
  * `[{ "id": "…", "input": 3000 }, …]` — everyone in the split and what was typed
- * for them. Anything that isn't that shape is an empty split, which the service
+ * for them. Anything that isn't that shape, or holds more people than a
+ * household and its guests ever are, is an empty split, which the service
  * refuses with the sentence for it.
  */
 function readRows(raw: FormDataEntryValue | null): SplitRow[] {
 	try {
 		const parsed: unknown = JSON.parse(String(raw ?? '[]'));
-		if (!Array.isArray(parsed)) return [];
+		if (!Array.isArray(parsed) || parsed.length > SPLIT_ROWS_MAX) return [];
 		return parsed
 			.filter(
 				(row): row is { id: string; input: unknown } =>
@@ -295,8 +299,8 @@ export async function updateGuestAction(event: RequestEvent) {
 }
 
 /**
- * The guest's link [G5]: the token, made on the first Share link or Copy and
- * the same one after that. The sheet builds the address from it.
+ * The guest's link [G5]: the token, asked for as the guest's sheet opens, made
+ * the first time and the same one after that. The sheet builds the address from it.
  */
 export async function guestLinkAction(event: RequestEvent) {
 	const form = await event.request.formData();

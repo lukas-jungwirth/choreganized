@@ -182,7 +182,7 @@ describe('a recipe with parts, notes and links', () => {
 	it('is carried whole by a duplicate', () => {
 		const { householdId, owner } = makeHousehold();
 		const id = createRecipe(householdId, owner.id, lasagne());
-		const copy = getRecipe(householdId, duplicateRecipe(householdId, owner.id, id)!)!;
+		const copy = getRecipe(householdId, duplicateRecipe(householdId, owner.id, id, '(copy)')!)!;
 
 		assert.equal(copy.ingredients[2].note, 'gemischt');
 		assert.equal(copy.ingredients[5].section, 'Béchamel');
