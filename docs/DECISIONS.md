@@ -5693,3 +5693,29 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - **The podium is deleted**, component, types and copy. The points board replaced it in the
        app long ago, and only the design gallery still drew it. #75 stays as the record of how it
        ranked, in case it is wanted again.
+
+<!-- Placeholder numbers from feat/a11y-reader: the comment keeps Prettier from renumbering them. -->
+
+440. **One place says what happened** (accessibility audit 2026-12-30; `lib/announce.svelte.ts`,
+     DESIGN-SYSTEM "Said aloud"). Fifteen components had a `role="status"` of their own and most
+     saves had nothing.
+     - **A region has to be there before its words.** One that arrives together with them is often
+       read by nobody, and nearly all of ours did. So there is one, and it is filled.
+     - **Every open sheet has its own**, and the innermost speaks: a modal dialog makes the page
+       behind it inert, its live region included. The words wait 150 ms, so what a closing sheet
+       has to say comes from the page.
+     - **`sheetSubmit` asks for the sentence** (`said`), so a new form can't forget it. `null` is
+       an answer, for a form whose result is heard some other way.
+     - **Rows lose their `aria-label`.** "Edit Milk" hid the amount and the note from a reader, and
+       from voice control what is on the screen. The content speaks, "Edit" follows it.
+441. **Error pages of our own, and none of them says why** (2026-12-30; `shell/ErrorPage`). An
+     unknown address was SvelteKit's bare "404 Not Found": no title, no way back, in English.
+     There are two texts, gone and broken, since that is all a reader can act on; the error's own
+     message is for the log. One `+error.svelte` in `(app)` keeps the tab bar, one at the root
+     serves the rest, and `src/error.html` has both languages because it can't know which.
+442. **axe-core on every screen, with the known contrast listed** (2026-12-30; a development
+     dependency, nothing of it ships). It runs in the visual project because that has the table of
+     screens. The design's greys, sage and terracotta miss AA in many places, and changing them is
+     Lukas's decision; until then each failing pair of colours is written down in
+     `tests/visual/known-contrast.ts`, by colour and not by screen, so that a new bad pair fails
+     and an old one on a new screen doesn't hold up work.

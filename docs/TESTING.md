@@ -24,6 +24,7 @@ npm run test:visual # the screenshots, in Docker — only when a screen changed 
 | Conventions     | `tests/conventions/`          | Vitest + `fs`                | the house rules from CLAUDE.md as tests: tokens only, type scale, runes, guards, workflow drift                | `npm test`                                 |
 | End-to-end      | `tests/e2e/`                  | Playwright, production build | user journeys on a 390px phone: sign-in doors, onboarding, shopping, chores, cook mode, language, feedback     | `npm run test:e2e`                         |
 | Visual          | `tests/visual/`               | Playwright, Linux container  | a screen that changed when it shouldn't have — light and dark, every tab, the component kit                    | `npm run test:visual`                      |
+| Accessibility   | `tests/visual/a11y.spec.ts`   | Playwright, axe-core         | WCAG 2.2 A and AA on every screen: names, roles, labels, target size, contrast in light and dark               | `npm run test:visual`                      |
 | Smoke           | `scripts/smoke.ts`            | plain `fetch`                | the deploy that came up: right commit, sign-in page, guards, manifest, `E2E_MODE` off                          | `npm run smoke -- <url>`                   |
 
 The first five are what `npm test` and the `static` / `unit` CI jobs run; they take seconds.
@@ -369,6 +370,27 @@ words are the longest. Each screen must double its body text (17 → 34px), not
 scroll sideways, and not cut one-line text off without an ellipsis (visually hidden text is
 skipped). A failure names the screen and the clipped element; the fix is a layout that wraps,
 or — for a box that genuinely can't grow — a capped step (DESIGN-SYSTEM "Type scale").
+
+#### Accessibility
+
+`tests/visual/a11y.spec.ts` walks the same table with axe-core (→ DECISIONS #442): every rule for
+WCAG 2.2 A and AA, on each screen as it stands, open sheets included. A new row in `screens.ts`
+is covered without doing anything. Each screen is opened once: all rules in light, then the
+theme is switched in place and only the colours are measured again, so a `-dark` or a language
+twin of another row is skipped. That is about a second a screen, a minute and a half for all of
+them on the one worker. No pixels, so it runs on a Mac:
+
+```bash
+npx playwright test --project=visual visual/a11y
+```
+
+- A failure names the theme, the rule, the element and what is wrong with it.
+- **`known-contrast.ts` lists the contrast that is known to fail**, colour on ground, and waits
+  for a decision about the colours. A pair that isn't in it fails. Don't add to it to get a new
+  screen through; when the colours are decided the file goes.
+- axe can't hear. That something is said when it happens, that an error belongs to its field and
+  that a wrong address has a page are in `tests/e2e/reader.spec.ts`, and the rules for the code
+  in `tests/conventions/announce.test.ts`.
 
 #### The fixed clock
 

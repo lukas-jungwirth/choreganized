@@ -143,7 +143,7 @@ a tap was refused. Offline every button that would change something is faded to 
 Work after the twelve plans added three more feature components in `components/cooking/`, none of
 them `ui/` primitives, so `/dev/kit` is unchanged. **`TimerDock`** — no props; it reads the
 `cookTimers` singleton and renders one row however many are running, fixed above the tab bar at
-`z-index: 11` with the tab bar's own `left: 50%` / `max-width: 480px` framing, `role="status"`,
+`z-index: 11` with the tab bar's own `left: 50%` / `max-width: 480px` framing,
 sage while running and terracotta with a separate dismiss button once it rings
 (→ [DECISIONS #104](DECISIONS.md)). **`CookTimerBar`** grew a `recipeId` prop and split into a
 wrapper holding a jump control (a `<button>` for this recipe, an `<a>` for another) plus its own
@@ -178,7 +178,7 @@ Shopping later gained three more feature components in `components/shopping/`, a
 primitives. **`UndoBar`** — "**Tomatoes** checked off · Undo" for five seconds after a tick
 (→ [DECISIONS #107](DECISIONS.md)): `TimerDock`'s framing (the 480px column, the `rise` keyframe),
 sitting above it at `z-index: 12` and reading `--timer-dock-h` the way the FAB does, with
-`role="status"` and its own `?/toggle` form. It is **the app's one inverted surface** — a toast
+its own `?/toggle` form. It is **the app's one inverted surface** — a toast
 must not read as a row, and in an all-cream UI only inverted ink does that; the `--toast*` tokens
 are `--ink` warmed with cook mode's off-white text and a sage lifted to clear AA on the dark.
 **`ListCard`** (plan 36, [L1] [L5] [L7], → [DECISIONS #264](DECISIONS.md)) replaced the store
@@ -381,6 +381,29 @@ borrowing `TextField`'s field/label/error shape so a sheet holding both doesn't 
 design systems. There is no `ui/TextArea` — the app's other two textareas are local for the same
 reason — so `/dev/kit` and this inventory are unchanged. Note `SegmentedControl` posts nothing of
 its own: a form that needs its value needs a hidden input alongside it.
+
+## Said aloud
+
+What a screen reader needs beyond the pixels (→ [DECISIONS #440](DECISIONS.md), SPEC §8).
+
+- **It happened → `announce()`** (`lib/announce.svelte.ts`), in words from the catalog's `said`.
+  `announceWhen` is for a line that appears, `announceChange` for one that was there and changes.
+  `sheetSubmit` won't compile without `said`: the sentence, or `null` when something else says it.
+  The words end up in `ui/LiveRegion`; the root layout has one and so has every open `BottomSheet`
+  and `CenterModal`, because a modal dialog silences the page behind it. No `role="status"` or
+  `aria-live` anywhere else (`tests/conventions/announce.test.ts`).
+- **It was refused → `FormError`**, or `role="alert"` on the line. When it is about one field, the
+  field has `aria-invalid` and `aria-describedby` with the error's id.
+- **A name starts with what is on the screen.** Leave a row's content to speak and add the rest in
+  an `.sr-only` span ("Edit"). An `aria-label` replaces everything inside it, and somebody who
+  says "tap Milk" to their phone is no longer understood when Milk isn't in it.
+- **A colour that means something is also a word**: the turn behind a chore's stripe, the
+  ingredient a word in a step is linked to.
+- **A switch says the line under it**: `Toggle` takes that line's id as `describedby`.
+- **`shell/ErrorPage`** is what both `+error.svelte` show, on the page's own ground: the raccoon's
+  head at 96px, the title as `h1` at `--fs-24`, one line in `--text-3`, the buttons
+  (→ [DECISIONS #441](DECISIONS.md)). `src/error.html` is the last resort: no tokens, no files,
+  both languages.
 
 ## Icons
 

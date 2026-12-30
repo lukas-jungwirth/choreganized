@@ -428,8 +428,8 @@ sketch is `design/sketches/lists.html`, frames [L1]–[L7]. A list is one of two
   - **It remembers** [L3]: each name the household knows keeps the list it last went to. Typing
     a known name moves the icon there by itself and a line under the field says so, list
     first: "Goes on **Drugstore**, like last time." / "Kommt auf **Drugstore**, wie letztes
-    Mal.", followed on the same line by a text button **Keep here** / **Hier lassen** ("Keep on
-    Grocery" to a screen reader, 44 px target, next in the tab order after the field). It puts
+    Mal.", followed on the same line by a text button **Keep here** / **Hier lassen** ("Keep here,
+    on Grocery" to a screen reader, 44 px target, next in the tab order after the field). It puts
     the field back on the list it was on and hides the line, for this line only: once the
     field is emptied (an add empties it) the next known name moves the icon again. Nothing is
     remembered until the add, which then remembers the kept list, so the same name typed again
@@ -572,7 +572,7 @@ sketch is `design/sketches/lists.html`, frames [L1]–[L7]. A list is one of two
 
 - Each row shows the list's icon (sage well, terracotta for a checklist), its name and its item
   count, and ends in a right-pointing chevron: **tapping the row opens the list's sheet**
-  (below), "Edit {list}" to a screen reader. A hairline sets the reorder arrows apart ("in the
+  (below), "{list} {n} items Edit" to a screen reader. A hairline sets the reorder arrows apart ("in the
   order the overview follows); they stay on the row and work without JavaScript. When the
   sheet closes, focus goes back to the row. At 200% a long name wraps. **Add a list** opens the
   same sheet to create one. Any member may manage lists. "Other" is not a list and has no row
@@ -676,7 +676,7 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
   the rows in their own order.
 - **A tick is immediate and in place**: no settle, no undo bar, no "{n} bought". The row is
   struck and wears the small avatar of whoever ticked it (to a screen reader the row reads
-  "Edit Passports, ticked by Elisabeth"); tap the circle again to untick. Order
+  "Passports ticked by Elisabeth Edit"); tap the circle again to untick. Order
   never changes on a tick; drag moves ticked rows as well as open ones. A row tapped again
   before the first tap is answered keeps what the last tap said: an earlier answer never shows
   through ([DECISIONS #278](DECISIONS.md)).
@@ -1808,6 +1808,17 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
     server hears of later; starting, pausing and "+1:00" wait for a connection. A
     paused one stays paused from screen to screen.
   - Signing out, or a session that has ended, deletes every copy on that device.
+- **What a screen reader hears** (→ [DECISIONS #440](DECISIONS.md)). A row is read as it looks,
+  with what only the eye gets (whose turn, who ticked it, "Edit") added at the end. What happens
+  is said: "Milk added.", "Saved.", "Rent deleted.", the step cook mode turned to with its text,
+  the number of recipes or entries a search leaves, a timer that is up. A refusal is said at once,
+  and again with the field it is about. Not said: a new page, a field that takes the focus, a
+  switch's own "on", which are heard anyway.
+- **An address that leads nowhere** (→ [DECISIONS #441](DECISIONS.md)) is a page in the reader's
+  language with the raccoon, a title and **Back to home**: "This page isn’t there · It may have
+  been deleted, or the link is wrong." Anything else that fails is "Something went wrong · It
+  wasn’t you. Try again in a moment." with **Try again** above it. Inside the app the tab bar
+  stays, cook mode's address included.
 
 ---
 
