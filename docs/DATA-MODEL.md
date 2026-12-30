@@ -52,6 +52,7 @@ user ─┬─ session / account / verification        (Better Auth)
 - `inviteCode`: the single active invite (`NULL` = revoked). Generated from a non-ambiguous
   alphabet (`ABCDEFGHJKMNPQRSTUVWXYZ23456789`, 6 chars, `crypto.getRandomValues`). Displayed
   with a dash (`7K4-P2`), stored/compared without, case-insensitive (store uppercase).
+  Replaced, unless `NULL`, in the transaction of every departure (→ [DECISIONS #373](DECISIONS.md)).
 - `timezone`: IANA name; drives "today", reminder mornings, and the leaderboard month.
 - `aiInstructions` (migration 0015, → plan 22): the household's standing instructions for every
   AI import, ≤ 300 chars, whitespace collapsed and control/bidi characters stripped on write
@@ -420,7 +421,11 @@ household (or the household going) takes the album with it.
 ### `push_subscriptions`
 
 - One row per browser/device (`endpoint` unique, upsert on re-subscribe). Send failures with
-  status 404/410 delete the row (pruning). A user may have several (phone + laptop).
+  status 404/410 delete the row (pruning). A user may have several (phone + laptop), at most 20;
+  one more drops the oldest. `endpoint` is an address the server calls, so only those of the
+  known push services are taken (`server/push-services.ts`, → [DECISIONS #375](DECISIONS.md)).
+- The row follows the person signed in on the device: signing out deletes it, and the first
+  app start of somebody else moves it to them by the upsert (→ [DECISIONS #374](DECISIONS.md)).
 - `locale`: the language _this device_ was reading in when it subscribed. A push goes to a
   device, so this is what makes "follow the system language" true for notifications and not
   just for pages; an explicit `members.locale` outranks it, and `deliver` encodes one payload
@@ -435,6 +440,7 @@ household (or the household going) takes the album with it.
   `canceledAt` is a rung timer still on screen, counting past zero, listed for 3 hours
   (→ [DECISIONS #251](DECISIONS.md)). Precision: in-process `setTimeout` scheduled at creation + the minute cron as
   catch-up after restarts (→ ARCHITECTURE.md).
+- Deleted with the membership: whoever leaves a household keeps no timer in it.
 - Up to `TIMERS_MAX` (3) live rows per `(household_id, user_id)`, counted inside `startTimer`'s
   transaction; a start may name **one** row it replaces, cancelled in the same transaction
   (that is what "+1:00" and resume are). Nothing at the SQL level enforces the cap, because a
@@ -489,8 +495,9 @@ household (or the household going) takes the album with it.
   `removedAt` marks a guest removed once settled: they leave the pickers and stay named in
   history, and no write but an edit of a row that already names them may name them again.
   `shareToken` (unique, NULL) is the guest's read-only link, `/g/<token>`: 32 random bytes as
-  base64url, made on the first Share or Copy (`guestShareToken`), replaced by "Make a new link"
-  (`renewGuestShareToken`), cleared on removal. Stored readable, not hashed, so the link can be
+  base64url, made when the guest's sheet first opens (`guestShareToken`), replaced by "Make a new
+  link" (`renewGuestShareToken`), cleared on removal and whenever a member is removed. No load
+  carries it: the sheet asks for the one it shows (→ DECISIONS #373). Stored readable, not hashed, so the link can be
   shown again (→ DECISIONS #288); `guestPage(token)` looks it up by the unique index alone. **Former members and guests are both `memberId IS NULL`**: read `kind` (and `removedAt`)
   to tell them apart. The service (`services/expenses.ts` `addGuest` · `renameGuest` ·
   `setGuestIncludeInNew` · `removeGuest`) checks the name, the cap of 10 and the balance inside

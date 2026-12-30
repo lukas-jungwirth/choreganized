@@ -162,7 +162,9 @@ back Home), and a × that is for good on this device.
 ### 1.6 Rules
 
 - One household per user in v1. Leaving (or being removed) returns you to create-or-join.
-- Invite code: single active code per household, revocable/regenerable (→ §7.2).
+- Invite code: single active code per household, revocable/regenerable (→ §7.2). It is replaced
+  whenever somebody leaves or is removed, so nobody comes back in with a code they remember; a
+  revoked one stays revoked (→ [DECISIONS #373](DECISIONS.md)).
 
 ---
 
@@ -522,7 +524,8 @@ sketch is `design/sketches/lists.html`, frames [L1]–[L7]. A list is one of two
   got the tomatoes", where the tomatoes were, rather than a number quietly changing on a folded
   section. Their adds, edits, deletes and drags land too; only ticks and adds are announced.
   The connection is open only while this screen is and only while the tab is visible; coming
-  back refetches whatever was missed.
+  back refetches whatever was missed. It ends with the membership and the session: somebody who
+  was removed, left or signed out hears nothing further (→ [DECISIONS #373](DECISIONS.md)).
 - **Live notice**: for ~4 s, the same dark toast slot says "{member} got **{item}**" (or
   "{member} added **{item}**"), with their avatar and no button. Several in a row from the same
   person become "{member} got **3 things**" rather than a queue of toasts. It earns its place
@@ -1740,19 +1743,26 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
   for two seconds (→ [DECISIONS #145](DECISIONS.md)).
 - **Sign out** · **Leave household**, with a raccoon carrying its bundle on a stick perched on
   the group's top edge at the right (DECISIONS #217) (danger, confirm [6d]: "You'll lose access to the shared
-  shopping list, tasks and meal plan. Your points stay with the household.").
+  shopping list, tasks and meal plan. Your points stay with the household. Old invites stop
+  working."). **Signing out also ends this device's notifications**, here and from the start of
+  onboarding; without a connection to the server it signs out all the same after two seconds.
+  An app start hands a device that still gets notifications to whoever is signed in on it
+  (→ [DECISIONS #374](DECISIONS.md)).
 
 ## 7. Members [6b, 6c]
 
 - List: avatar, name (+"(you)"), "Owner" badge / "Member · joined {date}". Owner sees ••• per
   member → sheet [6c]: **Make owner** ("They'll also be able to manage members" — transfers or
   adds? → single owner, transfers; → [DECISIONS.md #11](DECISIONS.md)) and **Remove from
-  household** ("Loses access · points stay with the house").
+  household** ("Loses access · points stay with the house"). Its confirm says that old invites
+  stop working and, when a guest has a link, that the link stops too and has to be shared again
+  (→ §11.15).
 - **Pending invite** row: active code + **Revoke** (owner only). **Invite housemate** →
   invite screen (same as [5d]; any member can invite, → [DECISIONS.md #10](DECISIONS.md)).
 - Removing/leaving: memberships deleted; their completions keep name snapshots; their assigned
   tasks become **Anyone**; owner leaving requires transferring ownership first (or is blocked
-  as last member — last member leaving deletes the household after confirm).
+  as last member — last member leaving deletes the household after confirm). Their running cook
+  timers stop, and the invite code is replaced (→ [DECISIONS #373](DECISIONS.md)).
 
 ## 8. Cross-cutting rules
 
@@ -2219,11 +2229,15 @@ nothing more. No account, no membership, no chores, lists or points. Frames:
 - **One guest** [G5], from [G4] or by tapping them on the balance card: the name as title,
   "Guest · owes €132.20" under it, the **Name** field (with **Save name** once changed), the
   switch ("Added to every new expense automatically."), the link box ("Jonas's page", below), and **Remove guest**.
-- **The link** [G5]: `/g/<token>`, the token 32 random bytes as base64url, made when the guest's sheet first opens (so Share and Copy never wait on the network inside the tap, → DECISIONS #292), stored on the guest's row and the
-  same after that. **Share link** opens the system share sheet where the browser has one (text
+- **The link** [G5]: `/g/<token>`, the token 32 random bytes as base64url, made when the guest's sheet first opens, stored on the guest's row and the same after that.
+  The sheet asks for it each time it opens, so Share and Copy never wait on the network inside
+  the tap (→ DECISIONS #292); they are off until it is there, and if it can't be loaded the box
+  says so and offers "Try again". **Share link** opens the system share sheet where the browser has one (text
   "Here is what we shared:" and the link), else it copies; Copy says "Link copied". If the
   browser allows neither, the link shows in a field to copy by hand. **Make a new link**
-  replaces it after one confirm ("The old link stops working."). Removing the guest clears it.
+  replaces it after one confirm ("The old link stops working."). Removing the guest clears it. **Removing a member** clears every
+  guest's link, because the member may have kept them; leaving doesn't
+  (→ [DECISIONS #373](DECISIONS.md)).
 - **The guest's page** [G6] [G7], `/g/<token>`, for whoever holds the link, no sign-in: the
   app's icon and name at the top (the deploy's own icon set, as in the tab), "Hi Jonas", the members' avatars and "Shared with Lukas and Elisabeth", then the balance as the
   app's own sentence from the guest's side ("You owe Lukas **€132.20**", one line per payment,

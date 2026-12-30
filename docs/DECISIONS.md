@@ -5541,3 +5541,33 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - The budget stays 120 s, because the wait was the model's thinking, not a budget that was too
        short. The Settings connection test (1 024 tokens) benefits too: a high-thinking model could
        spend all of it before answering.
+373. **Removing someone closes what they knew** (security audit 2026-12-30). Losing the membership
+     was enough for every page, and not for what works without one: the invite code, a guest's
+     link, a stream already open, a timer already set.
+     - **The invite code is replaced on every departure**, leaving included: whoever has gone knew
+       it, and could walk back in as a new member. A revoked code stays revoked.
+     - **Guest links are cleared only on a removal.** Somebody who leaves by choice is no reason to
+       break the links a household has sent to its friends. The confirm names the guests whose link
+       stops, since somebody has to share it again.
+     - **Guest links are no longer part of any page's data** (supersedes the last sentence of #288):
+       the token was in every load that lists people. The sheet asks for the one it shows.
+     - **The live stream checks at its one door**, before every write, that the session and the
+       membership it was opened with still exist. The alternative, closing streams from the code
+       that removes a member, would need the same call in every way out there is or will be
+       (leaving, starting over, signing out). An idle stream notices at its next heartbeat, 25 s.
+     - Running cook timers of the one who left are deleted; they would have gone on ringing.
+374. **A device's notifications belong to whoever is signed in on it** (2026-12-30). Signing out left
+     the subscription alive, so a handed-on phone kept showing the household on its lock screen.
+     - **Signing out lets go in two halves**: the server's row first, because deleting it needs the
+       session, and the browser's own subscription only after the sign-out worked, so one that
+       failed doesn't cost anybody their notifications. Two seconds for each, then it goes on.
+     - **Every app start posts an existing subscription once**, and the upsert moves the row. This
+       is for sessions that ran out, where nothing signed out. It never asks for permission.
+     - Leaving a household changes nothing here: pushes go to a household's members.
+375. **Push goes only to the push services browsers use** (2026-12-30). The endpoint comes from the
+     browser and the server later posts to it, so any address would do as a way to make the
+     server call hosts of somebody's choosing. `server/push-services.ts` lists Google, Mozilla,
+     Apple and Microsoft, from their own documentation; https, the default port, no credentials.
+     A refused host is logged by name only: that is how a browser with a new service shows up.
+     Rows from before the list are left alone; they came from browsers. At most 20 devices a
+     person, the oldest goes.

@@ -189,6 +189,20 @@ const item = addItem(householdId, owner.id, { name: 'Tomatoes' });
 assert.equal(setChecked(otherHousehold.householdId, item.id, …), false);
 ```
 
+**Three files hold the whole app to the household boundary**, and find new code by themselves:
+
+- `signed-out.test.ts` calls every load, action and endpoint signed out and as an account
+  without a household. There is nothing to add for a new one; it passes once the guard is there.
+- `tenancy-services.test.ts` and `tenancy-routes.test.ts` build two full households and call every
+  service function, action, page and endpoint that takes an id as one of them with the other's
+  ids. Nothing of the other may change, nothing of it may turn up in the answer or in the
+  caller's rows, and the outcome has to be the one there would be if the other household didn't
+  exist. Every table is compared, found through the schema. A function or action the files don't
+  know fails with the line to add; an exception gets its reason beside it. The machinery is
+  `tests/helpers/tenants.ts` (the households) and `tests/helpers/crossing.ts` (the comparison).
+
+`tests/helpers/request.ts` is how a test calls a load, an action or an endpoint without a server.
+
 Push and the GitHub mirror are off (`TEST_ENV` in `vite.config.ts` blanks the keys and the
 token) and the tests for those paths assert exactly that.
 
