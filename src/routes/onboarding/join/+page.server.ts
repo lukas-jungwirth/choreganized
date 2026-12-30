@@ -1,10 +1,11 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { catalog } from '$lib/i18n';
-import { isMemberColor, MAX_MEMBERS } from '$lib/member-colors';
+import { MAX_MEMBERS } from '$lib/member-colors';
+import { formAction, readId } from '$lib/server/form';
 import { requireUser } from '$lib/server/guards';
+import { readProfile } from '$lib/server/household-actions';
 import { lookUpInvite } from '$lib/server/invite-limit';
 import { HouseholdError, joinHousehold } from '$lib/server/services/household';
-import { DISPLAY_NAME_MAX } from '$lib/utils/household';
 import { INVITE_CODE_COOKIE, normalizeInviteCode } from '$lib/utils/invite-code';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -28,39 +29,29 @@ export const load: PageServerLoad = (event) => {
 
 export const actions: Actions = {
 	/** Step 1 → step 2: resolve the code, then show the household it belongs to. */
-	verify: async (event) => {
-		const { request } = event;
-		const form = await request.formData();
-		const code = normalizeInviteCode(String(form.get('code') ?? ''));
+	verify: formAction(async (event) => {
+		requireUser(event);
+		const form = await event.request.formData();
+		const code = normalizeInviteCode(readId(form, 'code'));
 		const invite = lookUpInvite(event, code);
 		const m = catalog(event.locals.locale).onboarding.join;
 
 		if (invite === 'limited') return fail(429, { error: m.tooManyTries, code });
 		if (!invite) return fail(400, { error: m.badCode, code });
 		redirect(303, `/onboarding/join?code=${invite.code}`);
-	},
+	}),
 
 	/** Step 2: create the membership. */
-	join: async (event) => {
+	join: formAction(async (event) => {
 		const user = requireUser(event);
 		const form = await event.request.formData();
 
-		const code = normalizeInviteCode(String(form.get('code') ?? ''));
-		const displayName = String(form.get('displayName') ?? '').trim();
-		const color = String(form.get('color') ?? '');
-
+		const code = normalizeInviteCode(readId(form, 'code'));
 		const m = catalog(event.locals.locale);
 
-		if (!displayName || displayName.length > DISPLAY_NAME_MAX || !isMemberColor(color)) {
-			return fail(400, {
-				error: !displayName
-					? m.errors.displayName
-					: displayName.length > DISPLAY_NAME_MAX
-						? m.onboarding.join.nameTooLong(DISPLAY_NAME_MAX)
-						: m.errors.pickColour,
-				code
-			});
-		}
+		const { displayName, color, errors } = readProfile(form, m);
+		const wrong = errors.displayName ?? errors.color;
+		if (wrong) return fail(400, { error: wrong, code });
 
 		const invite = lookUpInvite(event, code);
 		if (invite === 'limited') return fail(429, { error: m.onboarding.join.tooManyTries, code });
@@ -85,5 +76,5 @@ export const actions: Actions = {
 
 		event.cookies.delete(INVITE_CODE_COOKIE, { path: '/' });
 		redirect(303, '/onboarding/notifications');
-	}
+	})
 };

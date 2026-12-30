@@ -207,3 +207,20 @@ test('what is entered under Always at home starts unticked, and ticks again once
 	row = await openPicker();
 	await expect(row.getByRole('checkbox')).toBeChecked();
 });
+
+test('a return date years away is refused beside its field, and stays to be corrected', async ({
+	page
+}) => {
+	await page.goto('/settings');
+	const away = page.locator('form[action="?/away"]');
+	const pause = away.getByRole('switch');
+	await pause.click();
+	const back = away.getByLabel('Back on');
+	await back.fill('2099-01-01');
+	await away.getByRole('button', { name: /^Pause/ }).click();
+	await expect(away.getByRole('alert')).toContainText('Pick a date from');
+	await expect(back).toHaveValue('2099-01-01');
+	// Nothing was saved, and nothing is left behind.
+	await page.reload();
+	await expect(pause).not.toBeChecked();
+});

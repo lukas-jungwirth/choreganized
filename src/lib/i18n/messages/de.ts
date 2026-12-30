@@ -2460,7 +2460,6 @@ export const de: Messages = {
 			submit: 'Beitreten',
 			badCode: 'Zu diesem Code gibt es keinen Haushalt. Frag nach, wer dich eingeladen hat.',
 			tooManyTries: 'Zu viele Versuche. Warte ein paar Minuten und versuch es dann nochmal.',
-			nameTooLong: (max: number) => `Dein Name darf höchstens ${max} Zeichen haben.`,
 			full: (max: number) =>
 				`Dieser Haushalt ist voll: Er hat schon ${max} Mitglieder, eins pro Farbe. Frag, wer dich eingeladen hat, ob jemand Platz machen kann.`
 		},
@@ -2715,7 +2714,6 @@ export const de: Messages = {
 
 		recipes: {
 			name: 'Gib dem Rezept einen Namen.',
-			nameTooLong: (max: number) => `Der Name darf höchstens ${max} Zeichen haben.`,
 			sourceUrl:
 				'Der Link sieht nicht richtig aus. Füg die ganze Adresse ein, mit https:// am Anfang.',
 			gone: 'Das Rezept gibt es nicht mehr.',

@@ -3060,7 +3060,6 @@ export const en = {
 			badCode: 'That code doesn’t match a household. Check it with whoever invited you.',
 			/** This address tried too many wrong codes (→ `server/invite-limit.ts`). */
 			tooManyTries: 'Too many tries. Wait a few minutes, then try again.',
-			nameTooLong: (max: number) => `Keep your name under ${max} characters.`,
 			/** Every colour is worn, so nobody else fits (→ `MAX_MEMBERS`). */
 			full: (max: number) =>
 				`This household is full: it already has ${max} people, one for each colour. Ask whoever invited you to make room.`
@@ -3391,7 +3390,6 @@ export const en = {
 
 		recipes: {
 			name: 'Give the recipe a name.',
-			nameTooLong: (max: number) => `Keep the name under ${max} characters.`,
 			sourceUrl: 'That link does not look right. Paste the whole address, starting with https://',
 			gone: 'That recipe is gone.',
 			gonePickAnother: 'That recipe is gone. Pick another, or name what you’re cooking.',
