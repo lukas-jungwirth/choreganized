@@ -115,7 +115,7 @@
 		</form>
 
 		{#if staples.length}
-			<ul class="list" aria-label={t.title}>
+			<ul class="clips list" aria-label={t.title}>
 				{#each staples as staple (staple.id)}
 					<li>
 						<span class="name">{staple.name}</span>

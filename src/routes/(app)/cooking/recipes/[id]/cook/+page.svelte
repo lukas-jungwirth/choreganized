@@ -324,10 +324,14 @@
 	let scroller = $state<HTMLElement | null>(null);
 	let content = $state<HTMLElement | null>(null);
 	let more = $state(false);
+	/** Longer than its half of the screen: the arrow keys need it as a stop of its own. */
+	let scrolls = $state(false);
 
 	function measure() {
 		const el = scroller;
-		if (el) more = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+		if (!el) return;
+		more = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+		scrolls = el.scrollHeight > el.clientHeight + 1;
 	}
 
 	$effect(() => {
@@ -347,6 +351,8 @@
 		pane;
 		untrack(() => {
 			if (scroller) scroller.scrollTop = 0;
+			// In a low window the page is what scrolls (→ the styles).
+			window.scrollTo(0, 0);
 			measure();
 		});
 	});
@@ -465,7 +471,16 @@
 			</div>
 		{/if}
 
-		<div class="body" class:more bind:this={scroller} onscroll={measure}>
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex (a stop only while it scrolls) -->
+		<div
+			class="body"
+			class:more
+			role="region"
+			aria-label={step ? m.cooking.cook.step(position, steps.length) : recipe.name}
+			tabindex={scrolls ? 0 : undefined}
+			bind:this={scroller}
+			onscroll={measure}
+		>
 			<div bind:this={content}>
 				{#if step && pane === 'ingredients'}
 					<CookAllIngredients
@@ -669,8 +684,15 @@
 		min-height: 0;
 		overflow-y: auto;
 		padding: 22px 24px 20px;
+		/* What the keyboard focuses stops clear of the fade below. */
+		scroll-padding-block: 12px 32px;
 		/* No scrollbar: this screen is read from a metre away. */
 		scrollbar-width: none;
+	}
+
+	/* It fills the screen's width, so its ring goes inside. */
+	.body:focus-visible {
+		outline-offset: -4px;
 	}
 
 	/* The bottom edge fades only while there is more below (→ `more`), so a
@@ -817,5 +839,19 @@
 		font-size: var(--fs-17);
 		font-weight: 600;
 		color: var(--cook-text);
+	}
+
+	/* A phone lying down, or a zoomed-in window: with the header, the ring and Next
+	   pinned, the step had 110 to 140px left. The page scrolls as one instead
+	   (→ DECISIONS #432). */
+	@media (max-height: 450px) {
+		.cook {
+			height: auto;
+			min-height: 100dvh;
+		}
+
+		.body {
+			overflow: visible;
+		}
 	}
 </style>

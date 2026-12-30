@@ -135,12 +135,21 @@
 		width: 100%;
 		max-width: 480px;
 		height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
-		padding: 0 22px env(safe-area-inset-bottom);
+		/* 22px, down to 8px on a 320px screen, where a long label needs the room. */
+		padding: 0 clamp(8px, calc((100vw - 320px) * 0.3 + 8px), 22px) env(safe-area-inset-bottom);
 		border-top: 1px solid var(--tabbar-border);
 		background: var(--tabbar-bg);
 		box-shadow: var(--shadow-tabbar);
 		backdrop-filter: blur(18px) saturate(1.1);
 		-webkit-backdrop-filter: blur(18px) saturate(1.1);
+	}
+
+	/* A very low window: the bar ends the page instead of lying over it (→ app.css). */
+	@media (max-height: 320px) {
+		.tabbar {
+			position: relative;
+			height: calc(84px + env(safe-area-inset-bottom));
+		}
 	}
 
 	/* Two or three tabs pushed to the edges read as two ends, not as one bar. */

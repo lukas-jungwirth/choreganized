@@ -17,7 +17,8 @@
 	let { children }: Props = $props();
 </script>
 
-<div class="bar">
+<!-- `action-bar` is for the page: it scrolls a focused row clear of it (→ app.css). -->
+<div class="bar action-bar">
 	{@render children()}
 </div>
 
@@ -33,5 +34,12 @@
 		padding: 18px var(--page-pad) 12px;
 		/* The page fades out under it instead of ending on a hard line. */
 		background: linear-gradient(to bottom, transparent, var(--bg) 18px);
+	}
+
+	/* A very low window: it stays at the end of the page (→ app.css). */
+	@media (max-height: 320px) {
+		.bar {
+			position: static;
+		}
 	}
 </style>

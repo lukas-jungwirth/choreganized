@@ -24,7 +24,7 @@
 
 <BottomSheet {onclose} eyebrow={m.settings.household} title={t.title} subtitle={t.subtitle}>
 	{#if units.length}
-		<ul class="list">
+		<ul class="clips list">
 			{#each units as unit (unit.id)}
 				<li>
 					<span class="word">{unit.word}</span>

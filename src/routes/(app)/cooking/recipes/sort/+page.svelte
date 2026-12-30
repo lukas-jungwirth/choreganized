@@ -134,7 +134,7 @@
 	</p>
 {/if}
 
-<form method="POST" action={action('next')} class="card" use:enhance>
+<form method="POST" action={action('next')} class="clips card" use:enhance>
 	<input type="hidden" name="recipeId" value={data.recipe.id} />
 	<input type="hidden" name="total" value={data.total} />
 

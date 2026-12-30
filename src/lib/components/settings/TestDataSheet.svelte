@@ -79,7 +79,7 @@
 			};
 		}}
 	>
-		<ul class="list">
+		<ul class="clips list">
 			{#each TAB_KEYS as tab (tab)}
 				{@const Icon = TAB_ICONS[tab]}
 				<li>

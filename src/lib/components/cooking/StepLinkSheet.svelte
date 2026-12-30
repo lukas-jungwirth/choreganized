@@ -419,7 +419,7 @@
 		</div>
 	{:else}
 		<p class="micro-label label">{t.linked}</p>
-		<div class="links">
+		<div class="clips links">
 			{#if !named.length}
 				<p class="empty">{t.nothing}</p>
 			{/if}
@@ -471,7 +471,7 @@
 
 		<p class="micro-label label">{t.unnamed}</p>
 		{#if unnamed.length}
-			<div class="links">
+			<div class="clips links">
 				{#each unnamed as { link, at } (at)}
 					{@const row = byKey.get(link.ingredient)}
 					<div class="lrow">

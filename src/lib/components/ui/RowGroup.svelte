@@ -33,9 +33,9 @@
 </script>
 
 {#if list}
-	<ul class="group {surface}">{@render children()}</ul>
+	<ul class="clips group {surface}">{@render children()}</ul>
 {:else}
-	<div class="group {surface}">{@render children()}</div>
+	<div class="clips group {surface}">{@render children()}</div>
 {/if}
 
 <style>

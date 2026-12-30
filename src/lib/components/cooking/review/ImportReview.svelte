@@ -404,7 +404,7 @@
 	</form>
 
 	<!-- Discard and the title; Save is the bar at the bottom (Lukas, 2026-12-08). -->
-	<header>
+	<header class="sticky-top">
 		<button type="button" class="quiet" onclick={discard}>{t.discard}</button>
 		<h1>{t.title}</h1>
 	</header>
