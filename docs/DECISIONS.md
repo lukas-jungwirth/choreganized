@@ -865,7 +865,7 @@ reload`) so it can't silently regress.
      (DNS rebinding) is not defended against — a real hardening for a public multi-tenant service,
      but disproportionate for a two-person household app fetching recipe blogs, and it would mean
      a custom `undici` dispatcher. The address is resolved and checked immediately before the
-     fetch, and the residual TOCTOU window is accepted.
+     fetch, and the residual TOCTOU window is accepted. (Closed since: → #393.)
 
 110. **An imported photo is downloaded before Save, previewed as a data URL, and attached only if
      it's an unclaimed temp file.** The plan wanted the editor to show the _real_ photo it would
@@ -5593,3 +5593,15 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - **The download cap stays at 3 MB.** Real pages reach 2 MB, nearly all of it script.
      - **No worker thread with a time limit.** It would stop anything, but it needs a second bundle
        that works in the dev server, the tests and the container, and the goal is met without.
+
+393. **The import connects to the address it checked** (2026-12-30; ends #109's exception for DNS
+     rebinding). #109 was written for two people. Sign-up is open now, so anybody could point a
+     name at a public address for the check and at `169.254.169.254` or the database next door a
+     moment later, for the connection. The check now sits in the connection's own name lookup
+     (`publicLookup`), on every hop, for pages and photos: one lookup, one answer, used for both.
+     - **`node:http` instead of `fetch`.** `fetch` can only be told how to look a name up through
+       `undici`, which would be a new dependency for one callback. The answer is still handed on as
+       a `Response`, unpacked and counted while it arrives, so the size cap holds for a small
+       download that unpacks into a huge one. Seven live recipe sites answered byte for byte as before.
+     - **Every connection is its own** (`agent: false`): a kept one may have been opened by other
+       code, without the check.

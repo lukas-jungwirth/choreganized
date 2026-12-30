@@ -1328,7 +1328,8 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
     ordinary editor, as before.
 - **Fetching is guarded** (the server fetches a user-supplied URL): `http(s)` only,
   loopback / private / link-local hosts refused _before any request_ — including an IPv4 one
-  wrapped in IPv6 (`[::ffff:127.0.0.1]`, NAT64, 6to4) — and re-checked on every redirect hop,
+  wrapped in IPv6 (`[::ffff:127.0.0.1]`, NAT64, 6to4) — checked on every redirect hop, as part
+  of the connection itself so a name can't change its answer in between (DECISIONS #393),
   redirects capped (~5), ~10 s timeout, ~3 MB page cap, `text/html` only. The request says
   what it is (a generic `Mozilla/5.0 (compatible; recipe-importer)`, DECISIONS #322): claiming
   to be Chrome is what Cloudflare challenged. Each failure has its

@@ -57,6 +57,8 @@ src/
       version.ts               # appVersion(): package.json's version + the commit [plan 16]
       uploads.ts               # recipe photos: sharp → WebP, store/copy/read  [plan 07]
       recipe-import.ts         # SSRF-guarded fetch of a recipe page + its photo [plan 12]
+      public-address.ts        # which addresses that fetch may open (#109, #393)
+      security-headers.ts      # on every answer (#391)
       ai/                      # provider adapters (plain fetch), run.ts (primary → backup),
                                # schema.ts (strict JSON Schema + Gemini dialect)  [plan 20]
       backup.ts                # nightly SQLite online-backup + 14-day rotation [plan 11]

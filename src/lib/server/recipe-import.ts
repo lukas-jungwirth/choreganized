@@ -6,20 +6,22 @@
  * Whether a model then reads or improves it is `services/ai-import.ts`'s business.
  *
  * The one interesting risk is that **the server fetches a URL the user typed**,
- * so this is where the SSRF guard lives: `http(s)` only, the hostname resolved
- * and refused if it lands on a loopback / private / link-local address, every
- * redirect hop re-checked, redirects capped, and the response bounded in time and
- * size. DNS-rebinding-grade defences (pinning the connection to the vetted IP)
- * are out of scope for a two-person household app — the address is resolved and
- * checked immediately before the fetch, and the residual TOCTOU window is
- * accepted (→ DECISIONS #109).
+ * so this is where the SSRF guard lives: `http(s)` only, no loopback / private /
+ * link-local address, every redirect hop checked like the first, redirects capped, and
+ * the response bounded in time and size. The check sits in the connection's own name
+ * lookup, so the address that was checked is the one that is connected to, whatever the
+ * name's DNS server answers a moment later (→ DECISIONS #109, #393).
  *
  * Every failure is a typed `RecipeImportError`, so the UI can translate it into
  * the language the form was filled in (→ `importErrorMessage`).
  */
 import { parse, type HTMLElement, type Node } from 'node-html-parser';
-import { lookup } from 'node:dns/promises';
-import { isIPv4, isIPv6 } from 'node:net';
+import dns from 'node:dns';
+import http, { type IncomingMessage } from 'node:http';
+import https from 'node:https';
+import { isIP, type LookupFunction } from 'node:net';
+import { pipeline, Readable } from 'node:stream';
+import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
 import type { Messages } from '$lib/i18n';
 import { readableMarkup, stripTags } from '$lib/utils/recipe-html';
 import {
@@ -33,6 +35,7 @@ import { markedUpSteps, parseRecipeMicrodata } from '$lib/utils/recipe-microdata
 import { pageIngredientSections } from '$lib/utils/recipe-plugins';
 import { tagsFromLabels } from '$lib/utils/recipe-tag-words';
 import { type RecipePrefill, type TagSuggestion } from '$lib/utils/recipes';
+import { isBlockedAddress } from './public-address';
 import { storePhotoFromBytes } from './uploads';
 
 /** Enough hops for the usual `http → https → www` shuffle, not enough to loop. */
@@ -313,7 +316,7 @@ type FetchOptions = { accept: string; timeoutMs: number };
 
 /**
  * Fetch `rawUrl`, following redirects **by hand** so every hop's URL is vetted
- * and every hop's hostname re-resolved before a connection is made — a 302 to
+ * and every hop's address checked as it is connected to — a 302 to
  * `http://169.254.169.254/` (the cloud metadata endpoint) is refused as firmly as
  * the original URL would be. Returns the final, non-redirect response plus the URL
  * it came from (for resolving relative image links).
@@ -331,22 +334,13 @@ async function fetchGuarded(
 
 	for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
 		assertHttp(current);
-		await assertPublicHost(current);
 
 		let response: Response;
 		try {
-			response = await fetch(current, {
-				method: 'GET',
-				redirect: 'manual',
-				signal: AbortSignal.timeout(options.timeoutMs),
-				headers: {
-					'User-Agent': IMPORT_UA,
-					Accept: options.accept,
-					'Accept-Language': 'en,de;q=0.8'
-				}
-			});
-		} catch {
-			// DNS-at-connect, a refused connection, or the timeout firing.
+			response = await request(current, options);
+		} catch (cause) {
+			if (cause instanceof RecipeImportError) throw cause;
+			// No such name, a refused connection, or the timeout firing.
 			throw new RecipeImportError('unreachable');
 		}
 
@@ -396,31 +390,86 @@ function assertHttp(url: URL): void {
 }
 
 /**
- * Resolve a URL's hostname and refuse it if any address it answers with is one
- * the server shouldn't be pointed at (loopback, private, link-local, …). An IP
- * literal is checked directly, no lookup. Throws `blocked` before any request is
- * made — which is what makes `http://127.0.0.1/`, `http://192.168.1.1/` and
- * `localhost` refusals that never touch the target.
+ * The name lookup of every connection made here: all the addresses a name has, or the
+ * refusal if even one is an address the server shouldn't be pointed at. The connection
+ * takes its address from this answer and asks nobody again.
  */
-async function assertPublicHost(url: URL): Promise<void> {
-	// URL keeps IPv6 literals in brackets; DNS and the classifier want them bare.
-	const host = url.hostname.replace(/^\[|\]$/g, '');
-
-	let addresses: string[];
-	if (isIPv4(host) || isIPv6(host)) {
-		addresses = [host];
-	} else {
-		try {
-			addresses = (await lookup(host, { all: true })).map((record) => record.address);
-		} catch {
-			throw new RecipeImportError('unreachable');
+const publicLookup: LookupFunction = (hostname, options, done) => {
+	dns.lookup(hostname, { ...options, all: true }, (error, addresses) => {
+		if (error) return done(error, '');
+		if (!addresses.length || addresses.some(({ address }) => isBlockedAddress(address))) {
+			return done(new RecipeImportError('blocked'), '');
 		}
+		if (options.all) done(null, addresses);
+		else done(null, addresses[0].address, addresses[0].family);
+	});
+};
+
+/**
+ * One GET, no redirect followed. Not `fetch`, which has no way to say how a name is looked
+ * up without another dependency. A literal address is never looked up, so it is checked
+ * here: that is what makes `http://127.0.0.1/` a refusal which never touches the target.
+ */
+function request(url: URL, { accept, timeoutMs }: FetchOptions): Promise<Response> {
+	// URL keeps IPv6 literals in brackets; the classifier wants them bare.
+	const host = url.hostname.replace(/^\[|\]$/g, '');
+	if (isIP(host) && isBlockedAddress(host)) throw new RecipeImportError('blocked');
+
+	return new Promise((resolve, reject) => {
+		const { get } = url.protocol === 'https:' ? https : http;
+		get(
+			url,
+			{
+				lookup: publicLookup,
+				// Its own connection: a kept one from elsewhere was opened without this lookup.
+				agent: false,
+				signal: AbortSignal.timeout(timeoutMs),
+				headers: {
+					'User-Agent': IMPORT_UA,
+					Accept: accept,
+					'Accept-Language': 'en,de;q=0.8',
+					'Accept-Encoding': 'gzip, deflate, br'
+				}
+			},
+			(message) => {
+				try {
+					resolve(asResponse(message));
+				} catch (cause) {
+					// A status no `Response` may have.
+					message.destroy();
+					reject(cause);
+				}
+			}
+		).on('error', reject);
+	});
+}
+
+const DECODERS = new Map<string, () => NodeJS.ReadWriteStream>([
+	['gzip', createGunzip],
+	['x-gzip', createGunzip],
+	['deflate', createInflate],
+	['br', createBrotliDecompress]
+]);
+
+/** The answer the way `fetch` hands it over: unpacked, and read as it arrives. */
+function asResponse(message: IncomingMessage): Response {
+	const headers = new Headers();
+	for (const [name, value] of Object.entries(message.headers)) {
+		for (const one of [value ?? []].flat()) headers.append(name, one);
 	}
 
-	if (addresses.length === 0) throw new RecipeImportError('unreachable');
-	for (const address of addresses) {
-		if (isBlockedAddress(address)) throw new RecipeImportError('blocked');
+	const decoder = DECODERS.get(headers.get('content-encoding')?.trim().toLowerCase() ?? '');
+	// `readCapped` counts what comes out, so a small download can't unpack into a huge one;
+	// the size the site declared is the packed one.
+	if (decoder) headers.delete('content-length');
+	// An error on the way ends the stream it is read from, which is where it is noticed.
+	const body = decoder ? pipeline(message, decoder(), () => {}) : message;
+	const init = { status: message.statusCode, headers };
+	if (message.statusCode === 204 || message.statusCode === 304) {
+		message.resume();
+		return new Response(null, init);
 	}
+	return new Response(Readable.toWeb(body as Readable) as ReadableStream, init);
 }
 
 /** Read a response body up to `maxBytes`, aborting the download the moment it's exceeded. */
@@ -460,108 +509,4 @@ async function discard(response: Response): Promise<void> {
 	} catch {
 		// Already consumed or errored — nothing to release.
 	}
-}
-
-/* ── Address classification ───────────────────────────────────────────────── */
-
-/**
- * Whether an address is one the server must not be steered onto — the SSRF
- * blocklist. Covers loopback, RFC 1918 private, link-local, CGNAT and the
- * reserved/multicast ranges, for both families; an unrecognised string is
- * refused rather than trusted. Exported for its tests.
- */
-export function isBlockedAddress(ip: string): boolean {
-	if (isIPv4(ip)) return isBlockedV4(ip);
-	if (isIPv6(ip)) return isBlockedV6(ip.toLowerCase());
-	return true;
-}
-
-function isBlockedV4(ip: string): boolean {
-	const parts = ip.split('.').map(Number);
-	if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
-		return true;
-	}
-
-	const [a, b] = parts;
-	if (a === 0) return true; // 0.0.0.0/8   "this host"
-	if (a === 10) return true; // 10.0.0.0/8  private
-	if (a === 127) return true; // 127.0.0.0/8 loopback
-	if (a === 169 && b === 254) return true; // 169.254/16  link-local (incl. cloud metadata)
-	if (a === 172 && b >= 16 && b <= 31) return true; // 172.16/12   private
-	if (a === 192 && b === 168) return true; // 192.168/16  private
-	if (a === 192 && b === 0 && parts[2] === 0) return true; // 192.0.0/24  IETF protocol
-	if (a === 100 && b >= 64 && b <= 127) return true; // 100.64/10   CGNAT
-	if (a === 198 && (b === 18 || b === 19)) return true; // 198.18/15   benchmarking
-	if (a >= 224) return true; // 224/4 multicast, 240/4 reserved, 255.255.255.255
-
-	return false;
-}
-
-function isBlockedV6(ip: string): boolean {
-	const groups = expandV6(ip);
-	if (!groups) return true;
-
-	if (groups.every((g) => g === 0)) return true; // ::   unspecified
-	if (groups.slice(0, 7).every((g) => g === 0) && groups[7] === 1) return true; // ::1 loopback
-
-	// An IPv4 address carried inside an IPv6 one is routed as that IPv4, so it
-	// is classified as one. The WHATWG URL parser writes `[::ffff:127.0.0.1]` as
-	// `[::ffff:7f00:1]` — hex, no dots — so the dotted spelling can't be the test.
-	const embedded = embeddedV4(groups);
-	if (embedded) return isBlockedV4(embedded);
-
-	const first = groups[0];
-	if ((first & 0xfe00) === 0xfc00) return true; // fc00::/7  unique local
-	if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
-	if ((first & 0xff00) === 0xff00) return true; // ff00::/8  multicast
-
-	return false;
-}
-
-/**
- * The IPv4 address an IPv6 one wraps, if it is one of the forms that reach it:
- * mapped (`::ffff:a.b.c.d`), compatible (`::a.b.c.d`), translated
- * (`::ffff:0:a.b.c.d`), NAT64 (`64:ff9b::a.b.c.d`) and 6to4 (`2002:aabb:ccdd::`).
- */
-function embeddedV4(groups: number[]): string | null {
-	const zero = (from: number, to: number) => groups.slice(from, to).every((g) => g === 0);
-	const v4 = (high: number, low: number) =>
-		[high >> 8, high & 0xff, low >> 8, low & 0xff].join('.');
-
-	if (zero(0, 5) && (groups[5] === 0xffff || groups[5] === 0)) return v4(groups[6], groups[7]);
-	if (zero(0, 4) && groups[4] === 0xffff && groups[5] === 0) return v4(groups[6], groups[7]);
-	if (groups[0] === 0x64 && groups[1] === 0xff9b && zero(2, 6)) return v4(groups[6], groups[7]);
-	if (groups[0] === 0x2002) return v4(groups[1], groups[2]);
-	return null;
-}
-
-/**
- * A validated IPv6 string to its eight 16-bit groups, `::` expanded — and a
- * dotted IPv4 tail (`::ffff:1.2.3.4`) read as the two groups it stands for.
- */
-function expandV6(ip: string): number[] | null {
-	let text = ip.split('%')[0];
-
-	const dotted = /^(.*:)([^:]*\.[^:]*)$/.exec(text);
-	if (dotted) {
-		if (!isIPv4(dotted[2])) return null;
-		const [a, b, c, d] = dotted[2].split('.').map(Number);
-		text = `${dotted[1]}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
-	}
-
-	const halves = text.split('::');
-	if (halves.length > 2) return null;
-
-	const toGroups = (part: string) => (part ? part.split(':').map((h) => parseInt(h, 16)) : []);
-	const head = toGroups(halves[0]);
-	const tail = halves.length === 2 ? toGroups(halves[1]) : [];
-	if ([...head, ...tail].some((g) => !Number.isInteger(g) || g < 0 || g > 0xffff)) return null;
-
-	if (halves.length === 2) {
-		const fill = 8 - head.length - tail.length;
-		if (fill < 0) return null;
-		return [...head, ...Array(fill).fill(0), ...tail];
-	}
-
-	return head.length === 8 ? head : null;
 }

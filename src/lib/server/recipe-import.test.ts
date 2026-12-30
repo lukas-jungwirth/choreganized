@@ -12,10 +12,10 @@ import {
 	fetchRecipePage,
 	htmlToReadableText,
 	IMPORT_UA,
-	isBlockedAddress,
 	readFetchedPage,
 	RecipeImportError
 } from './recipe-import';
+import { isBlockedAddress } from './public-address';
 
 const article = `
 	<h1>Linsencurry</h1>
