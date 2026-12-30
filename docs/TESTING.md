@@ -16,7 +16,7 @@ npm run test:visual # the screenshots, in Docker — only when a screen changed 
 
 | Layer           | Where                         | Runner                       | What it catches                                                                                                | Command                                    |
 | --------------- | ----------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Static          | —                             | prettier · svelte-check      | formatting, types, a `de.ts` key missing against `en.ts`, `$props()` misuse                                    | `npm run lint` · `check`                   |
+| Static          | —                             | prettier · svelte-check      | formatting, types, unused names, a `de.ts` key missing against `en.ts`, `$props()` misuse                      | `npm run lint` · `check`                   |
 | Migration drift | `scripts/check-migrations.ts` | drizzle-kit, run by Vitest   | `schema.ts` edited without `npm run db:generate` — compiles, passes every test, fails in production            | `npm test` (or `npm run check:migrations`) |
 | Unit            | `src/**/*.test.ts`            | Vitest                       | the pure functions beside the module they pin: parsers, calendar maths, amounts, the i18n negotiation          | `npm test`                                 |
 | Unit (tooling)  | `scripts/**/*.test.ts`        | Vitest                       | the repo's own scripts: run summary, version check, release PR, import probe …                                 | `npm test`                                 |

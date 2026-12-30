@@ -10,7 +10,6 @@
 	a client navigation: timers and the rest of the app's memory start over with it.
 -->
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import ConfirmModal from '$lib/components/ui/ConfirmModal.svelte';
 	import { failureMessage } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';

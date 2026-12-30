@@ -299,7 +299,7 @@ describe('done together (setCompletionDoers)', () => {
 	}
 
 	it('splits the points between everyone who did it', () => {
-		const { fixture, householdId, owner, elisabeth, done, points } = shared();
+		const { householdId, owner, elisabeth, done, points } = shared();
 
 		const both = setCompletionDoers(
 			householdId,
@@ -319,7 +319,7 @@ describe('done together (setCompletionDoers)', () => {
 	});
 
 	it('rounds an uneven split to the nearest whole point for each', () => {
-		const { fixture, householdId, owner, elisabeth, jonas, done, points } = shared();
+		const { householdId, owner, elisabeth, jonas, done, points } = shared();
 
 		const all = setCompletionDoers(
 			householdId,
@@ -358,7 +358,7 @@ describe('done together (setCompletionDoers)', () => {
 	});
 
 	it('passes the turn on from the assignee when shared, from the doer when alone', () => {
-		const { fixture, householdId, owner, elisabeth, jonas, done } = shared();
+		const { householdId, owner, elisabeth, jonas, done } = shared();
 		const change = (ids: string[]) =>
 			setCompletionDoers(householdId, done.completionId, ids, done.snapshot);
 
@@ -413,7 +413,7 @@ describe('done together (setCompletionDoers)', () => {
 	});
 
 	it('leaves the completion standing when nobody valid is named', () => {
-		const { fixture, householdId, owner, done, points } = shared();
+		const { householdId, owner, done, points } = shared();
 		const stranger = makeHousehold().owner.id;
 
 		assert.equal(setCompletionDoers(householdId, done.completionId, [], done.snapshot), null);
@@ -425,7 +425,7 @@ describe('done together (setCompletionDoers)', () => {
 	});
 
 	it("cannot touch another household's completion", () => {
-		const { fixture, done, owner, points } = shared();
+		const { done, owner, points } = shared();
 		const other = makeHousehold();
 
 		assert.equal(

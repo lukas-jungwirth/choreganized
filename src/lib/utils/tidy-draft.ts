@@ -24,7 +24,6 @@ import { linkChecks, runAt, tokens, type DraftRow } from './recipe-draft';
 import type { RecipePrefill, SavedRecipe, StepInput, StepLinkInput, StepTimer } from './recipes';
 import type { SourceRecipe } from './rule-draft';
 import type { UnitLabels } from './shopping';
-import type { StepUse } from './step-highlight';
 import { occurrences } from './step-links';
 import { stepDurations } from './timer-parse';
 
