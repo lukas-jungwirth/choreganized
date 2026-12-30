@@ -18,6 +18,8 @@
  * successful mutation into a 500.
  */
 
+import { LIMITS } from './limits';
+
 /** Who did the thing — enough to name and colour them, nothing more. */
 export type LiveActor = { memberId: string; displayName: string; color: string };
 
@@ -120,7 +122,35 @@ export function publish(householdId: string, event: LiveEvent): void {
 	if (listeners.size === 0) hub().delete(householdId);
 }
 
-/** Open connections for a household — for tests and for the endpoint's logging. */
+/** Every member's open streams, oldest first, as the way to close each. Global like the hub. */
+const STREAMS: unique symbol = Symbol.for('haushaltsheld.live.streams');
+
+type StreamsGlobal = typeof globalThis & { [STREAMS]?: Map<string, Set<() => void>> };
+
+/**
+ * Count a stream as its member's. One more than `LIMITS.liveStreams` closes
+ * the oldest: a stream somebody forgot is worth less than the one just opened
+ * (→ DECISIONS #385). The returned teardown is idempotent, like `subscribe`'s.
+ */
+export function holdStream(memberId: string, close: () => void): () => void {
+	const scope = globalThis as StreamsGlobal;
+	const streams = (scope[STREAMS] ??= new Map());
+	const open = streams.get(memberId) ?? new Set<() => void>();
+	open.add(close);
+	streams.set(memberId, open);
+
+	for (const oldest of [...open].slice(0, -LIMITS.liveStreams)) {
+		open.delete(oldest);
+		oldest();
+	}
+
+	return () => {
+		open.delete(close);
+		if (open.size === 0 && streams.get(memberId) === open) streams.delete(memberId);
+	};
+}
+
+/** Open connections for a household. For tests. */
 export function listenerCount(householdId: string): number {
 	return hub().get(householdId)?.size ?? 0;
 }

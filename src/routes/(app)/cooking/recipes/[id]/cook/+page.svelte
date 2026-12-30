@@ -843,7 +843,7 @@
 
 	/* A phone lying down, or a zoomed-in window: with the header, the ring and Next
 	   pinned, the step had 110 to 140px left. The page scrolls as one instead
-	   (→ DECISIONS #432). */
+	   (→ DECISIONS #390). */
 	@media (max-height: 450px) {
 		.cook {
 			height: auto;

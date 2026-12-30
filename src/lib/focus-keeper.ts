@@ -1,5 +1,5 @@
 /**
- * Keyboard focus is never lost (→ SPEC §8, DECISIONS #430). A control that goes
+ * Keyboard focus is never lost (→ SPEC §8, DECISIONS #388). A control that goes
  * away while it is focused (a ticked row, the Next that turns into Finish, a
  * button switched off while its save is running) leaves the browser's focus on
  * the page itself, so the next Tab starts again from the top. This watches for

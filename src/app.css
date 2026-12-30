@@ -343,7 +343,7 @@
 /*
 	A window this low is a page at 400% zoom, not a phone lying down: the tab bar
 	and the Save bar would cover half of it, so both go to the end of the page
-	(→ TabBar, `ui/ActionBar`, DECISIONS #432).
+	(→ TabBar, `ui/ActionBar`, DECISIONS #390).
 */
 @media (max-height: 320px) {
 	:root {
@@ -415,7 +415,7 @@ html {
 	background: var(--bg);
 	/* The tab bar and the timer dock lie over the page's end: without this the
 	   browser takes a row under them for visible, and the keyboard's focus lands
-	   where nobody sees it (→ DECISIONS #431). The 16px leave room for the ring. */
+	   where nobody sees it (→ DECISIONS #389). The 16px leave room for the ring. */
 	scroll-padding: 16px 0
 		calc(var(--tabbar-h) + var(--timer-dock-h) + env(safe-area-inset-bottom) + 16px);
 }
@@ -501,7 +501,7 @@ textarea {
 	A block that cuts its children to its rounded corners cuts their ring as well,
 	so in one of those the ring is drawn inside the row. Every `overflow: hidden`
 	around something focusable wears this (→ `tests/conventions/focus-ring.test.ts`,
-	DECISIONS #431).
+	DECISIONS #389).
 */
 .clips :focus-visible {
 	outline-offset: -2px;

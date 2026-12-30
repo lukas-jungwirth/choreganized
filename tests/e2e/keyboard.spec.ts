@@ -1,6 +1,6 @@
 /**
  * The whole app from a keyboard (→ SPEC §8 "Keyboard and small windows",
- * DECISIONS #430–#434): every stop of the Tab key can be seen, no action drops
+ * DECISIONS #388–#392): every stop of the Tab key can be seen, no action drops
  * the focus, what can be dragged can be moved without it, and a low window still
  * shows its content. The rules every screen shares are walked in one loop.
  */

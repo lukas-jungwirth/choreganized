@@ -1,5 +1,5 @@
 /**
- * What every list sorted by its grips shares (→ `ui/DragGrip`, DECISIONS #434):
+ * What every list sorted by its grips shares (→ `ui/DragGrip`, DECISIONS #392):
  * the options of its `dragHandleZone`, and what is said while a row is moved from
  * the keyboard. `svelte-dnd-action` has sentences of its own, but only in English,
  * and it made every list a stop of the Tab key with nothing to do there.

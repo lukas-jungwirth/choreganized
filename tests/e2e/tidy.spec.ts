@@ -66,7 +66,7 @@ async function oldRecipe(page: Page, baseURL: string, steps = STEPS): Promise<st
 	});
 	expect(hearted.ok()).toBe(true);
 	const planned = await page.request.post(`/cooking/recipes/${id}?/plan`, {
-		form: { date: '2030-01-07', slot: 'dinner', recipeId: id },
+		form: { date: '2036-07-07', slot: 'dinner', recipeId: id },
 		headers: action(baseURL)
 	});
 	expect(planned.ok()).toBe(true);
@@ -92,7 +92,7 @@ function plannedRecipe(id: string): string | null {
 	const db = new Database(DATABASE_PATH, { readonly: true });
 	try {
 		const row = db
-			.prepare("select recipe_id from meals where date = '2030-01-07' and recipe_id = ?")
+			.prepare("select recipe_id from meals where date = '2036-07-07' and recipe_id = ?")
 			.get(id) as { recipe_id: string } | undefined;
 		return row?.recipe_id ?? null;
 	} finally {

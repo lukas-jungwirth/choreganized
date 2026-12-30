@@ -5,7 +5,8 @@
  * 404 at /admin, a poke rather than a picker, and a `?raccoon=` the server
  * ignores.
  */
-import { expect, request, test, type Page } from './test';
+import { expect, test, type Page } from './test';
+import { newPerson } from './helpers';
 
 async function tapVersion(page: Page, times: number) {
 	const version = page.getByRole('button', { name: /^Version/ });
@@ -83,18 +84,7 @@ test.describe('someone not on the list', () => {
 	test.use({ storageState: { cookies: [], origins: [] } });
 
 	test('gets nothing from the taps, the URL or the raccoon', async ({ browser, baseURL }) => {
-		const api = await request.newContext({ baseURL });
-		const signUp = await api.post('/api/auth/sign-up/email', {
-			data: {
-				name: 'Not Admin',
-				email: `not-admin-${Date.now()}@e2e.test`,
-				password: 'e2e-password-fresh'
-			}
-		});
-		expect(signUp.ok()).toBe(true);
-		const context = await browser.newContext({ storageState: await api.storageState() });
-		await api.dispose();
-		const page = await context.newPage();
+		const { context, page } = await newPerson(browser, baseURL, { name: 'Not Admin' });
 
 		await page.goto('/onboarding');
 		await page.getByText('Create a household').click();

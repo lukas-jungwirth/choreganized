@@ -128,42 +128,39 @@ const ACTIONS: Record<string, Ask | Ask[]> = {
 	'/expenses/recurring?/stop': post((me, them) => ({ id: them.ids.series })),
 
 	/* Home and Tasks */
-	...both((route) => ({
-		[`${route}?/complete`]: post((me, them) => ({ id: them.ids.task })),
-		[`${route}?/doers`]: [
-			post((me, them) => ({
-				completionId: them.ids.completion,
-				memberId: me.ids.member,
-				snapshot: JSON.stringify(me.snapshot)
-			})),
-			post((me, them) => ({
-				completionId: me.ids.completion,
-				memberId: [me.owner.id, them.ids.member],
-				snapshot: JSON.stringify(me.snapshot)
-			}))
-		],
-		[`${route}?/undo`]: [
-			post((me, them) => ({
-				completionId: them.ids.completion,
-				snapshot: JSON.stringify(me.snapshot)
-			})),
-			post((me, them) => ({
-				completionId: me.ids.completion,
-				snapshot: JSON.stringify(them.snapshot)
-			}))
-		],
-		[`${route}?/snooze`]: post((me, them) => ({ id: them.ids.task, dueDate: addDays(TODAY, 9) }))
-	})),
+	'/home?/complete': [
+		post((me, them) => ({ id: them.ids.task })),
+		post((me, them) => ({ id: me.ids.task, creditMemberId: them.ids.member }))
+	],
+	'/home?/doers': [
+		post((me, them) => ({
+			completionId: them.ids.completion,
+			memberId: me.ids.member,
+			snapshot: JSON.stringify(me.snapshot)
+		})),
+		post((me, them) => ({
+			completionId: me.ids.completion,
+			memberId: [me.owner.id, them.ids.member],
+			snapshot: JSON.stringify(me.snapshot)
+		}))
+	],
+	'/home?/undo': [
+		post((me, them) => ({
+			completionId: them.ids.completion,
+			snapshot: JSON.stringify(me.snapshot)
+		})),
+		post((me, them) => ({
+			completionId: me.ids.completion,
+			snapshot: JSON.stringify(them.snapshot)
+		}))
+	],
+	'/home?/snooze': post((me, them) => ({ id: them.ids.task, dueDate: addDays(TODAY, 9) })),
 	'/tasks?/create': post((me, them) => ({ ...TASK, assigneeMemberId: them.ids.member })),
 	'/tasks?/update': [
 		post((me, them) => ({ ...TASK, id: them.ids.task })),
 		post((me, them) => ({ ...TASK, id: me.ids.task, assigneeMemberId: them.ids.member }))
 	],
 	'/tasks?/delete': post((me, them) => ({ id: them.ids.task })),
-	'/tasks?/complete': [
-		post((me, them) => ({ id: them.ids.task })),
-		post((me, them) => ({ id: me.ids.task, creditMemberId: them.ids.member }))
-	],
 	'/tasks?/skip': post((me, them) => ({ id: them.ids.task })),
 	'/tasks?/reassign': [
 		post((me, them) => ({ id: them.ids.task })),
@@ -225,14 +222,11 @@ const WITHOUT_IDS = [
 	'/home?/holidayNotice',
 	'/home?/woke',
 	'/home?/away',
-	'/tasks?/away',
-	'/shopping?/holidayNotice',
 	'/shopping?/createList',
 	'/settings?/profile',
 	'/settings?/notify',
 	'/settings?/language',
 	'/settings?/theme',
-	'/settings?/away',
 	'/settings?/feature',
 	'/settings?/tabOrder',
 	'/settings?/renameHousehold',
@@ -253,10 +247,6 @@ const WITHOUT_IDS = [
 	'/settings/members?/revokeInvite',
 	'/settings/members?/newInvite'
 ];
-
-function both(actions: (route: string) => Record<string, Ask | Ask[]>) {
-	return { ...actions('/home'), ...actions('/tasks') };
-}
 
 /** What a page's address holds: every id in it, and the ids its query names. */
 const PAGES: Record<string, Ask> = {

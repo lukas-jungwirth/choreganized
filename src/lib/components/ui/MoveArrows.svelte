@@ -36,7 +36,7 @@
 	/**
 	 * The next press finds an arrow at once: the row's move can take the focus off
 	 * this one, and at the end of the list it is off, and the other takes over
-	 * (→ DECISIONS #430).
+	 * (→ DECISIONS #388).
 	 */
 	function keepOn() {
 		if (!pressed) return;

@@ -48,6 +48,17 @@ vi.mock('$lib/server/push', async (importOriginal) => {
 });
 
 describe('addItem', () => {
+	it('keeps a unit as long as the household may make one', () => {
+		const { householdId, owner } = makeHousehold();
+		const { id } = addItem(householdId, owner.id, {
+			name: 'Sugar',
+			quantity: 2,
+			unit: 'Suppenlöffelvoll'
+		});
+		const row = db.select().from(tables.shoppingItems).where(eq(tables.shoppingItems.id, id)).get();
+		assert.equal(row?.unit, 'Suppenlöffelvoll');
+	});
+
 	it('lands in the chosen store at the next walking position, and is remembered', () => {
 		const { householdId, owner } = makeHousehold();
 		const [grocery] = listStores(householdId);
@@ -265,7 +276,6 @@ describe('lists (plan 36)', () => {
 		assert.deepEqual(result, {
 			itemId: milk.id,
 			effect: 'restored',
-			restored: true,
 			name: 'Milk',
 			quantity: 1,
 			unit: 'L'
@@ -282,7 +292,7 @@ describe('lists (plan 36)', () => {
 			name: 'Milk',
 			storeId: drugstore.id
 		});
-		assert.equal(elsewhere.restored, false);
+		assert.equal(elsewhere.effect, 'added');
 		assert.equal(getShoppingList(householdId).length, 2);
 
 		// A typed amount travels with the row it puts back.
@@ -500,7 +510,7 @@ describe('checklists (plan 36 step 2)', () => {
 
 		const again = quickAddItem(householdId, owner.id, { name: 'Towels', storeId: list.id });
 
-		assert.equal(again.restored, false);
+		assert.equal(again.effect, 'added');
 		assert.equal(getShoppingList(householdId).length, 2);
 		assert.ok(!listItemNames(householdId).some((known) => known.name === 'Towels'));
 	});
@@ -931,7 +941,6 @@ describe('review of the Lists rebuild (DECISIONS #279)', () => {
 		assert.deepEqual(result, {
 			itemId: flour.id,
 			effect: 'already',
-			restored: false,
 			name: 'Mehl',
 			quantity: 1,
 			unit: 'kg'

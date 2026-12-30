@@ -63,7 +63,7 @@
 		min-width: 0;
 	}
 
-	/* Six no longer fit beside the preview: 4 and 4 (→ DECISIONS #432). */
+	/* Six no longer fit beside the preview: 4 and 4 (→ DECISIONS #390). */
 	@media (max-width: 351px) {
 		.swatches {
 			--columns: 4 !important;

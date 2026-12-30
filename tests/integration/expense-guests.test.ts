@@ -9,22 +9,24 @@ import { eq } from 'drizzle-orm';
 import { describe, it } from 'vitest';
 import { listSeries } from '$lib/server/services/expense-recurrences';
 import {
-	addGuest,
 	balancesOf,
 	createExpense,
 	createPayment,
 	ExpenseError,
-	guestPage,
-	guestShareToken,
 	listLedger,
 	listPeople,
-	removeGuest,
-	renameGuest,
-	renewGuestShareToken,
-	setGuestIncludeInNew,
 	updateExpense,
 	type ExpenseInput
 } from '$lib/server/services/expenses';
+import {
+	addGuest,
+	guestPage,
+	guestShareToken,
+	removeGuest,
+	renameGuest,
+	renewGuestShareToken,
+	setGuestIncludeInNew
+} from '$lib/server/services/expense-guests';
 import { MEMBER_COLORS } from '$lib/member-colors';
 import { GUESTS_MAX } from '$lib/utils/expenses';
 import { db, makeHousehold, tables } from '../helpers/db';

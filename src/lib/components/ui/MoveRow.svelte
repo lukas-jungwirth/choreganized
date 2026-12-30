@@ -1,7 +1,7 @@
 <!--
 	A row's place in its list, with the arrows that change it: the way to sort by
 	single taps, in the sheet of a row whose list has only a grip (a list's item, an
-	ingredient, → DECISIONS #434). Each tap moves it at once; the place is read out.
+	ingredient, → DECISIONS #392). Each tap moves it at once; the place is read out.
 -->
 <script lang="ts">
 	import { messages } from '$lib/i18n';

@@ -13,7 +13,7 @@ import { addDays, clockIn, type CalendarDate } from '$lib/utils/dates';
 import { observesAustrianHolidays } from '$lib/utils/holidays';
 import { db } from '../db';
 import { birthdayNotices, members } from '../db/schema';
-import { DEFAULT_TTL_SECONDS, sendToUser, type PayloadFor } from '../push';
+import { DEFAULT_TTL_SECONDS, sendAll, type Outbox, type PayloadFor } from '../push';
 
 type Roster = ReturnType<typeof rosterOf>;
 
@@ -71,7 +71,7 @@ export async function sendBirthdayReminders(
 	// place that writes the rows, as the closure notices are.
 	purgePastNotices(householdId, today);
 
-	const outbox: { userId: string; payload: PayloadFor }[] = [];
+	const outbox: Outbox = [];
 
 	for (const { date, people } of ahead) {
 		for (const reader of roster) {
@@ -89,16 +89,9 @@ export async function sendBirthdayReminders(
 	}
 
 	// "Tomorrow" is wrong after midnight, so a phone that is off until then gets
-	// the card only. `sendToUser` never throws (→ push.ts).
+	// the card only.
 	const ttlSeconds = Math.min(DEFAULT_TTL_SECONDS, secondsLeftToday(timezone, now));
-	const delivered = await Promise.all(
-		outbox.map(({ userId, payload }) => sendToUser(userId, payload, { ttlSeconds }))
-	);
-
-	return {
-		notices: outbox.length,
-		devices: delivered.reduce((total, count) => total + count, 0)
-	};
+	return { notices: outbox.length, devices: await sendAll(outbox, { ttlSeconds }) };
 }
 
 /** Until household midnight; at least the minute the sweep is in. */

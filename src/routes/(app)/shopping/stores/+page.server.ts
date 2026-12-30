@@ -5,6 +5,7 @@
  * (→ `lib/server/shopping-actions`); the arrows are the one action only this
  * screen has, and they work without JavaScript.
  */
+import { formAction, readId, readOneOf } from '$lib/server/form';
 import { requireMember } from '$lib/server/guards';
 import { listStoresWithCounts, moveStore } from '$lib/server/services/shopping';
 import { shoppingActions } from '$lib/server/shopping-actions';
@@ -19,13 +20,13 @@ export const load: PageServerLoad = (event) => {
 export const actions: Actions = {
 	...shoppingActions,
 
-	move: async (event) => {
+	move: formAction(async (event) => {
 		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
 
-		const direction = form.get('direction') === 'up' ? 'up' : 'down';
-		moveStore(householdId, String(form.get('id') ?? ''), direction);
+		const direction = readOneOf(form, 'direction', ['up', 'down']) ?? 'down';
+		moveStore(householdId, readId(form, 'id'), direction);
 
 		return { moved: true };
-	}
+	})
 };

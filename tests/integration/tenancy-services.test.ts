@@ -18,6 +18,7 @@ import * as timers from '$lib/server/services/cook-timers';
 import * as notify from '$lib/server/services/expense-notify';
 import * as series from '$lib/server/services/expense-recurrences';
 import * as expenses from '$lib/server/services/expenses';
+import * as guests from '$lib/server/services/expense-guests';
 import * as feedback from '$lib/server/services/feedback';
 import * as history from '$lib/server/services/history';
 import * as holidays from '$lib/server/services/holidays';
@@ -32,6 +33,7 @@ import * as reminders from '$lib/server/services/reminders';
 import * as shopping from '$lib/server/services/shopping';
 import * as tabs from '$lib/server/services/tabs';
 import * as tasks from '$lib/server/services/tasks';
+import * as away from '$lib/server/services/away';
 import * as testTools from '$lib/server/services/test-tools';
 import * as units from '$lib/server/services/units';
 import { addDays, todayIn } from '$lib/utils/dates';
@@ -205,6 +207,7 @@ const PROBES: Record<string, Record<string, Probe | Probe[]>> = {
 		listPeople: (me) => expenses.listPeople(me.householdId),
 		personIdFor: (me, them) => expenses.personIdFor(me.householdId, them.ids.member),
 		listLedger: (me) => expenses.listLedger(me.householdId),
+		balanceOf: (me, them) => expenses.balanceOf(tx, me.householdId, them.ids.person),
 		balancesByMember: (me) => expenses.balancesByMember(me.householdId),
 		reminders: (me, them) => expenses.reminders(me.householdId, me.owner.id, them.ids.person),
 		homeBalance: (me, them) => expenses.homeBalance(me.householdId, them.ids.member),
@@ -305,23 +308,24 @@ const PROBES: Record<string, Record<string, Probe | Probe[]>> = {
 		setCurrency: (me) => {
 			testTools.emptyTabs(me.householdId, ['expenses'], []);
 			expenses.setCurrency(me.householdId, me.owner.id, 'CHF');
-		},
+		}
+	},
+	'expense-guests': {
 		addGuest: [
-			(me) => expenses.addGuest(me.householdId, 'Another'),
-			unseen('taken at home', (me, them) => expenses.addGuest(me.householdId, typed(them, 'Mate'))),
-			unseen('taken at home', (me, them) => expenses.addGuest(me.householdId, typed(them, 'Guest')))
+			(me) => guests.addGuest(me.householdId, 'Another'),
+			unseen('taken at home', (me, them) => guests.addGuest(me.householdId, typed(them, 'Mate'))),
+			unseen('taken at home', (me, them) => guests.addGuest(me.householdId, typed(them, 'Guest')))
 		],
-		renameGuest: (me, them) => expenses.renameGuest(me.householdId, them.ids.guest, 'Renamed'),
+		renameGuest: (me, them) => guests.renameGuest(me.householdId, them.ids.guest, 'Renamed'),
 		setGuestIncludeInNew: (me, them) => {
-			expenses.setGuestIncludeInNew(me.householdId, them.ids.guest, true);
-			expenses.setGuestIncludeInNew(me.householdId, them.ids.guest, false);
-			return expenses.setGuestIncludeInNew(me.householdId, them.ids.guest, true);
+			guests.setGuestIncludeInNew(me.householdId, them.ids.guest, true);
+			guests.setGuestIncludeInNew(me.householdId, them.ids.guest, false);
+			return guests.setGuestIncludeInNew(me.householdId, them.ids.guest, true);
 		},
-		removeGuest: (me, them) => expenses.removeGuest(me.householdId, them.ids.guest),
-		guestShareToken: (me, them) => expenses.guestShareToken(me.householdId, them.ids.guest),
-		guestsWithLink: (me) => expenses.guestsWithLink(me.householdId),
-		renewGuestShareToken: (me, them) =>
-			expenses.renewGuestShareToken(me.householdId, them.ids.guest)
+		removeGuest: (me, them) => guests.removeGuest(me.householdId, them.ids.guest),
+		guestShareToken: (me, them) => guests.guestShareToken(me.householdId, them.ids.guest),
+		guestsWithLink: (me) => guests.guestsWithLink(me.householdId),
+		renewGuestShareToken: (me, them) => guests.renewGuestShareToken(me.householdId, them.ids.guest)
 	},
 	feedback: {
 		submitFeedback: (me, them) =>
@@ -337,7 +341,12 @@ const PROBES: Record<string, Record<string, Probe | Probe[]>> = {
 		)
 	},
 	history: {
-		getCompletedFeed: (me) => history.getCompletedFeed(me.householdId, context, null)
+		getCompletedFeed: (me) => history.getCompletedFeed(me.householdId, context, null),
+		pointsByMemberSince: (me) => history.pointsByMemberSince(me.householdId, null),
+		monthPointsByMember: (me) => history.monthPointsByMember(me.householdId, context),
+		countDoneSince: (me) => history.countDoneSince(me.householdId, new Date(0)),
+		hasCompletions: (me) => history.hasCompletions(me.householdId),
+		choreSplit: (me) => history.choreSplit(me.householdId, household.listMembers(me.householdId))
 	},
 	holidays: {
 		holidayNoticeFor: (me) =>
@@ -367,6 +376,7 @@ const PROBES: Record<string, Record<string, Probe | Probe[]>> = {
 		getHousehold: (me) => household.getHousehold(me.householdId),
 		isTabOff: (me) => household.isTabOff(me.householdId, 'tasks'),
 		listMembers: (me) => household.listMembers(me.householdId),
+		resolveMemberId: (me, them) => household.resolveMemberId(me.householdId, them.ids.member),
 		isStillSignedIn: (me, them) =>
 			household.isStillSignedIn(me.householdId, them.owner.id, them.ids.session),
 		regenerateInviteCode: (me) => household.regenerateInviteCode(me.householdId, me.owner.id),
@@ -556,6 +566,7 @@ const PROBES: Record<string, Record<string, Probe | Probe[]>> = {
 			(me, them) => tasks.updateTask(me.householdId, them.ids.task, task(null), TODAY),
 			(me, them) => tasks.updateTask(me.householdId, me.ids.task, task(them.ids.member), TODAY)
 		],
+		dueDateOf: (me, them) => tasks.dueDateOf(me.householdId, them.ids.task),
 		deleteTask: (me, them) => tasks.deleteTask(me.householdId, them.ids.task),
 		completeTask: [
 			(me, them) => tasks.completeTask(me.householdId, them.ids.task, me.owner.id, TODAY),
@@ -587,14 +598,11 @@ const PROBES: Record<string, Record<string, Probe | Probe[]>> = {
 		reassignTask: [
 			(me, them) => tasks.reassignTask(me.householdId, them.ids.task, me.owner.id),
 			(me, them) => tasks.reassignTask(me.householdId, me.ids.task, them.owner.id)
-		],
-		setAway: (me, them) => tasks.setAway(me.householdId, them.ids.member, TOMORROW, TODAY),
-		settleReturns: (me) => tasks.settleReturns(me.householdId, addDays(TODAY, 30)),
-		pointsByMemberSince: (me) => tasks.pointsByMemberSince(me.householdId, null),
-		monthPointsByMember: (me) => tasks.monthPointsByMember(me.householdId, context),
-		countDoneSince: (me) => tasks.countDoneSince(me.householdId, new Date(0)),
-		hasCompletions: (me) => tasks.hasCompletions(me.householdId),
-		choreSplit: (me) => tasks.choreSplit(me.householdId, household.listMembers(me.householdId))
+		]
+	},
+	away: {
+		setAway: (me, them) => away.setAway(me.householdId, them.ids.member, TOMORROW, TODAY),
+		settleReturns: (me) => away.settleReturns(me.householdId, addDays(TODAY, 30))
 	},
 	'test-tools': {
 		fillTabs: (me) => testTools.fillTabs(me.householdId, me.owner.id, TAB_KEYS),
@@ -624,6 +632,8 @@ const WITHOUT_HOUSEHOLD: Record<string, string> = {
 	'expense-notify.sharesOf': 'called by actions right after they saved that expense',
 	'household.createHousehold': 'the signed-in user, who has no household yet',
 	'household.joinHousehold': 'the signed-in user; the invite code names the household',
+	'push-devices.saveDevice': 'a device belongs to the signed-in user, whatever household',
+	'push-devices.removeDevice': 'a device belongs to the signed-in user, whatever household',
 	'tasks.onTheHookFor': 'a condition, always used beside the household’s'
 };
 

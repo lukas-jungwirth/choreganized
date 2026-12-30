@@ -1,8 +1,10 @@
 import { redirect } from '@sveltejs/kit';
+import { formAction, readIds } from '$lib/server/form';
 import { requireMember } from '$lib/server/guards';
 import { getHousehold, setNotificationPrefs } from '$lib/server/services/household';
 import {
 	isNotificationPref,
+	NOTIFICATIONS,
 	notificationPrefs,
 	notificationsFor,
 	type NotificationPrefs
@@ -29,18 +31,20 @@ export const load: PageServerLoad = (event) => {
 };
 
 export const actions: Actions = {
-	default: async (event) => {
+	default: formAction(async (event) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
 
 		// A switch that is off posts nothing, so the form also says which ones it
 		// showed: the others, of a tab that is off, keep the answer they have.
 		const answers: Partial<NotificationPrefs> = {};
-		for (const pref of form.getAll('shown').filter(isNotificationPref)) {
+		for (const pref of readIds(form, 'shown', { max: NOTIFICATIONS.length }).filter(
+			isNotificationPref
+		)) {
 			answers[pref] = form.has(pref);
 		}
 		setNotificationPrefs(householdId, member.id, answers);
 
 		redirect(303, nextAfter(event.url));
-	}
+	})
 };

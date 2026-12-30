@@ -8,12 +8,8 @@ import { eq, is } from 'drizzle-orm';
 import { getTableConfig, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { saveAiConnection } from '$lib/server/services/ai';
 import { startTimer } from '$lib/server/services/cook-timers';
-import {
-	addGuest,
-	deleteExpense,
-	guestShareToken,
-	setSplitDefault
-} from '$lib/server/services/expenses';
+import { deleteExpense, setSplitDefault } from '$lib/server/services/expenses';
+import { addGuest, guestShareToken } from '$lib/server/services/expense-guests';
 import { submitFeedback } from '$lib/server/services/feedback';
 import { joinHousehold } from '$lib/server/services/household';
 import { addItem } from '$lib/server/services/shopping';

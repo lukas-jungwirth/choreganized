@@ -1,7 +1,7 @@
 /**
  * A block with `overflow: hidden` cuts the focus ring off whatever sits at its
  * edge, so it wears `clips` (`app.css`), which draws the rings inside (→
- * DECISIONS #431). A block with nothing to focus at its edges goes on the list,
+ * DECISIONS #389). A block with nothing to focus at its edges goes on the list,
  * with the reason.
  */
 import { describe, expect, it } from 'vitest';

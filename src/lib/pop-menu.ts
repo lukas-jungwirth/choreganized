@@ -1,7 +1,7 @@
 /**
  * A small menu under its ⋯ button (the Expenses menu, a step's): plain buttons
  * and links that Tab walks through, so the button says `aria-expanded` and
- * nothing claims to be a `menu` with arrow keys (→ DECISIONS #433). On the menu's
+ * nothing claims to be a `menu` with arrow keys (→ DECISIONS #391). On the menu's
  * own element, which is only there while it is open:
  *
  * - Escape closes it and gives the focus back to the button;
