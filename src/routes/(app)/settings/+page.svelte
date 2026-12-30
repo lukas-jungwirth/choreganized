@@ -1,7 +1,7 @@
 <!--
-	Settings [6a] (→ SPEC §6). Six stacked sections in one scroll: who you are,
+	Settings [6a] (→ SPEC §6). Stacked sections in one scroll: who you are,
 	what you want to hear about, where it lands, whether you're away, the house
-	itself, and the two ways out.
+	itself, the app, and the two ways out.
 
 	Every section is a `RowGroup` of `SettingsRow`s (they lead somewhere, or state
 	a fact) and `SettingsAction`s (they do something); a notification preference
@@ -270,7 +270,7 @@
 	 about is one answer for the account and follows you between devices; whether
 	 push can reach *this* browser is a separate, per-device fact the browser
 	 owns. Stacked in one `RowGroup` the first row read as a master switch over
-	 the other three, which it never was. Content first, delivery second. -->
+	 the others, which it never was. Content first, delivery second. -->
 <h2 class="section">{m.settings.notifications}</h2>
 
 <RowGroup>

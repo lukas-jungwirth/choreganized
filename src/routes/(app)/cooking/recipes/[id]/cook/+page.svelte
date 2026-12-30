@@ -208,13 +208,9 @@
 
 	/**
 	 * What a timer here is called unless the cook says otherwise: the step's own
-	 * timer's name, else the step it was set on (→ DECISIONS #134). It used to be
-	 * the step's first ingredient, which was a guess — right often enough to keep
-	 * offering, wrong often enough that "Kartoffeln (festkochen)" ended up on a
-	 * lock screen and a 20-minute bake got named after the butter it was greased
-	 * with. A name someone gave the step's timer is better still; the step is the
-	 * fallback because it is always true. On Get ready there is no step, so a
-	 * timer set there (the oven, heating up) is just a timer.
+	 * timer's name, else the step it was set on, which is always true (→ DECISIONS
+	 * #134). On Get ready there is no step, so a timer set there (the oven, heating
+	 * up) is just a timer.
 	 */
 	const named = $derived(step?.timer?.label ?? null);
 	const label = $derived(
