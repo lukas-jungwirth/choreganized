@@ -602,6 +602,7 @@
 		margin: 0 auto;
 		padding: calc(14px + env(safe-area-inset-top)) 0 calc(40px + env(safe-area-inset-bottom));
 		background: var(--cook-bg);
+		--focus-ring: var(--cook-amber);
 		color: var(--cook-text);
 	}
 

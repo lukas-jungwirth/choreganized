@@ -471,7 +471,7 @@
 		display: flex;
 		flex: none;
 		padding-left: 5px;
-		color: var(--text-5);
+		color: var(--icon-soft);
 	}
 
 	.pick {
@@ -492,7 +492,7 @@
 
 	.caret {
 		display: flex;
-		color: var(--text-5);
+		color: var(--icon-soft);
 		transition: transform 160ms ease-out;
 	}
 

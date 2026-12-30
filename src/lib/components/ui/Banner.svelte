@@ -177,7 +177,7 @@
 		height: 28px;
 		margin: -6px -6px -6px -2px;
 		border-radius: var(--r-chip);
-		color: var(--text-5);
+		color: var(--icon-soft);
 	}
 
 	/* ── Overdue [4e] ─────────────────────────────────────────────────────── */

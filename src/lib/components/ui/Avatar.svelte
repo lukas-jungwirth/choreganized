@@ -104,7 +104,7 @@
 	   over the card, so the disc reads in both themes. */
 	.guest {
 		background: color-mix(in srgb, var(--avatar-color) 16%, var(--card));
-		color: var(--avatar-color);
+		color: color-mix(in srgb, var(--avatar-color) 55%, var(--ink));
 		box-shadow: inset 0 0 0 1.5px var(--avatar-color);
 	}
 

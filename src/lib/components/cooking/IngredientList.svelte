@@ -262,7 +262,7 @@
 	}
 
 	.plus:focus-visible {
-		outline: 2px solid var(--sage);
+		outline: 2px solid var(--focus-ring);
 		outline-offset: -4px;
 		border-radius: 50%;
 	}

@@ -68,7 +68,7 @@
 		padding: 11px 14px;
 		border-radius: 13px;
 		background: var(--input-surface, var(--card));
-		color: var(--text-5);
+		color: var(--icon-soft);
 	}
 
 	.search:focus-within {

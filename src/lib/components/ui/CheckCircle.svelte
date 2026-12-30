@@ -67,7 +67,7 @@
 		flex: none;
 		width: var(--circle-size);
 		height: var(--circle-size);
-		border: 2px solid var(--border-dashed);
+		border: 2px solid var(--control-border);
 		border-radius: 50%;
 		transition: transform 120ms ease-out;
 	}

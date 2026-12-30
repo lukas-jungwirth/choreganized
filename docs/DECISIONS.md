@@ -5816,3 +5816,19 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        until the nightly sweep.
      - **The importer opens public addresses only** (`public-address.ts`): for IPv6 that is
        `2000::/3` without the tunnels, not everything but a list of private ranges.
+398. **The palette is dark enough to read** (2026-12-30, decided by Lukas from before/after
+     pictures; supersedes the waiting list of #395 and the member hexes of #30 and #296). Most
+     small text in the light theme was between 2:1 and 3.8:1, where WCAG AA asks for 4.5:1. The
+     same hues, only darker: the greys, sage, terracotta and a touch of the reds, so
+     `design/*.dc.html` is no longer the truth for these values, `app.css` is.
+     - **The three light greys nearly meet.** Nothing paler passes on the paper, so a label and a
+       detail differ by size and weight. Icons need only 3:1 and keep a paler `--icon-soft`.
+     - **Member colours moved too**, for the white initial: amber from mustard to ochre, terracotta
+       to rust, indigo not at all. The hex is stored, so migration 0037 moves every member, guest
+       and departed housemate. Words in a member's colour are mixed towards the ink, as `Chip` does.
+     - **`--control-border`** is the edge of what is there and off: an open tick, a switch, a radio.
+       Text fields keep theirs invisible: a label names them, and an outline round every one is a
+       look Lukas hasn't been shown.
+     - **`--focus-ring`** is sage, and light where the surface is dark in both themes.
+     - axe has no exceptions any more, and `colour-copies.test.ts` holds the hexes that live
+       outside `app.css` to their tokens.

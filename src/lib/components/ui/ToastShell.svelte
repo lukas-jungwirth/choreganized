@@ -93,6 +93,7 @@
 		padding: 10px 16px 10px 14px;
 		border-radius: var(--r-sheet);
 		background: var(--toast);
+		--focus-ring: var(--toast-accent);
 		/* The hairline is dark-mode only: on a night screen the pill and the page
 		   behind it are both dark, so the edge is what says "this is a separate
 		   thing" — in light mode the inversion already does that job, and the token

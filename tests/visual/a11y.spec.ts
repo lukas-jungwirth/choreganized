@@ -10,10 +10,9 @@
  */
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-import type { AxeResults, NodeResult, RunOptions } from 'axe-core';
+import type { AxeResults, RunOptions } from 'axe-core';
 import { storageStateFor } from '../e2e/accounts';
 import { expect, test, type Page } from '../e2e/test';
-import { KNOWN_CONTRAST } from './known-contrast';
 import { SCREENS, settle, type Screen } from './screens';
 
 /** Evaluated in the page: no <script> tag, so no content security policy to argue with. */
@@ -58,12 +57,6 @@ async function wear(page: Page, theme: Theme): Promise<void> {
 	await stoodStill(page);
 }
 
-/** The colours axe measured, as `known-contrast.ts` lists them. */
-function pair(node: NodeResult): string {
-	const { fgColor, bgColor } = node.any[0]?.data ?? {};
-	return `${fgColor} on ${bgColor}`;
-}
-
 /** One line per element: the rule, where, and what axe says is wrong. */
 async function failures(page: Page, theme: Theme, options: RunOptions): Promise<string[]> {
 	const { violations } = await page.evaluate(
@@ -72,12 +65,10 @@ async function failures(page: Page, theme: Theme, options: RunOptions): Promise<
 		options
 	);
 	return violations.flatMap((rule) =>
-		rule.nodes
-			.filter((node) => rule.id !== 'color-contrast' || !KNOWN_CONTRAST[theme].has(pair(node)))
-			.map((node) => {
-				const said = [...node.any, ...node.all, ...node.none][0]?.message ?? rule.help;
-				return `${theme}: ${rule.id}  ${node.target.join(' ')}  ${said}`;
-			})
+		rule.nodes.map((node) => {
+			const said = [...node.any, ...node.all, ...node.none][0]?.message ?? rule.help;
+			return `${theme}: ${rule.id}  ${node.target.join(' ')}  ${said}`;
+		})
 	);
 }
 

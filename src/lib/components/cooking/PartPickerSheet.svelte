@@ -118,7 +118,7 @@
 		flex: none;
 		width: 22px;
 		height: 22px;
-		border: 1.7px solid var(--border-dashed);
+		border: 1.7px solid var(--control-border);
 		border-radius: 50%;
 	}
 

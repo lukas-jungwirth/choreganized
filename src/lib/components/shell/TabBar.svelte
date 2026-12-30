@@ -208,6 +208,7 @@
 		justify-content: center;
 		width: 23px;
 		height: 23px;
+		color: var(--icon-soft);
 	}
 
 	.label {

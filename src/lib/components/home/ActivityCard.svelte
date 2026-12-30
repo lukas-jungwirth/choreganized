@@ -39,7 +39,7 @@
 							{m.task.doers(entry.doers.map((doer) => doer.name))} · {entry.time}
 						</span>
 					</span>
-					<span class="points" style:color={shared ? 'var(--text-3)' : colors[0]}>
+					<span class="points" style:--points-color={shared ? 'var(--text-3)' : colors[0]}>
 						{shared ? m.task.pointsEach(entry.points) : m.task.points(entry.points)}
 					</span>
 				</li>
@@ -132,5 +132,7 @@
 		flex: none;
 		font-size: var(--fs-14);
 		font-weight: 700;
+		/* A member's colour as a word: pulled towards the ink until it reads (→ Chip). */
+		color: color-mix(in srgb, var(--points-color) 55%, var(--ink));
 	}
 </style>

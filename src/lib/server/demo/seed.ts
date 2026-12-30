@@ -1204,7 +1204,7 @@ function seedExpenses(ctx: DemoContext): void {
 				householdId,
 				kind: 'guest',
 				name: 'Jonas',
-				color: '#5C7FA3',
+				color: '#57799D',
 				// A fixed link, so the screenshots of his page [G6] have an address.
 				shareToken: SEED_GUEST_TOKEN
 			})
