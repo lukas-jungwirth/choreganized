@@ -17,7 +17,7 @@ import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { pushSubscriptions } from '$lib/server/db/schema';
 import { requireUserApi } from '$lib/server/guards';
-import { DEVICES_MAX, isPushEndpoint } from '$lib/server/push-services';
+import { DEVICES_MAX, hostOf, isPushEndpoint } from '$lib/server/push-services';
 import type { RequestHandler } from './$types';
 
 /**
@@ -70,9 +70,10 @@ function parseSubscription(body: unknown): SubscriptionBody {
 
 	if (!isPushEndpoint(candidate.endpoint)) {
 		// Said in the log so that a browser with a push service we don't know yet is
-		// noticed. The host only: the rest of the address is the device's secret.
-		const host = URL.parse(candidate.endpoint)?.host ?? 'not a URL';
-		console.warn(`[push] refused a device: ${host} is not a known push service`);
+		// noticed.
+		console.warn(
+			`[push] refused a device: ${hostOf(candidate.endpoint)} is not a known push service`
+		);
 		error(400, 'Not a known push service');
 	}
 

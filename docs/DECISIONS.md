@@ -5676,5 +5676,5 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      server call hosts of somebody's choosing. `server/push-services.ts` lists Google, Mozilla,
      Apple and Microsoft, from their own documentation; https, the default port, no credentials.
      A refused host is logged by name only: that is how a browser with a new service shows up.
-     Rows from before the list are left alone; they came from browsers. At most 20 devices a
-     person, the oldest goes.
+     A row from before the list is dropped, not called, the next time something would be sent to
+     it. At most 20 devices a person, the oldest goes.

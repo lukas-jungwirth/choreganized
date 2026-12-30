@@ -30,3 +30,8 @@ export function isPushEndpoint(endpoint: string): boolean {
 		(HOSTS.includes(url.hostname) || DOMAINS.some((domain) => url.hostname.endsWith(domain)))
 	);
 }
+
+/** For the log: the host says which service it was, the rest is the device's secret. */
+export function hostOf(endpoint: string): string {
+	return URL.parse(endpoint)?.host || 'not a URL';
+}

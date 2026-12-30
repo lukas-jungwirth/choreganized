@@ -10,7 +10,8 @@
  *   function catches and logs, and reports how many devices it reached.
  * - **A dead subscription prunes itself.** 404/410 from the push service means
  *   that endpoint will never work again (the browser unsubscribed, the app was
- *   uninstalled); the row goes.
+ *   uninstalled); the row goes. So does one whose address is no push service's
+ *   (→ `push-services.ts`), unsent.
  *
  * Payload contract with `src/service-worker.ts`: `PushPayload`, JSON-encoded.
  * `title` carries the message — see docs/DECISIONS.md #55.
@@ -24,6 +25,7 @@ import { catalog, DEFAULT_LOCALE, isLocale, type Locale } from '$lib/i18n';
 import type { NotificationPref } from '$lib/utils/notifications';
 import { db } from './db';
 import { members, pushSubscriptions, type PushSubscription } from './db/schema';
+import { hostOf, isPushEndpoint } from './push-services';
 
 /**
  * What the service worker hands to `showNotification`.
@@ -276,6 +278,13 @@ async function deliverOne(
 	body: string,
 	options: SendOptions
 ): Promise<boolean> {
+	// Registered before the list of push services existed, or before a host left it.
+	if (!isPushEndpoint(subscription.endpoint)) {
+		console.warn(`[push] dropping a device: ${hostOf(subscription.endpoint)} is no push service`);
+		prune(subscription);
+		return false;
+	}
+
 	try {
 		await webpush.sendNotification(
 			{
@@ -319,9 +328,9 @@ function statusOf(error: unknown): number | undefined {
 function prune(subscription: PushSubscription): void {
 	try {
 		db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, subscription.id)).run();
-		console.log(`[push] pruned dead subscription for user ${subscription.userId}`);
+		console.log(`[push] pruned a subscription of user ${subscription.userId}`);
 	} catch (error) {
-		console.error('[push] could not prune dead subscription:', error);
+		console.error('[push] could not prune a subscription:', error);
 	}
 }
 
