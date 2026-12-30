@@ -220,6 +220,7 @@
 		copy={m.cooking.menu.deleteCopy}
 		confirm={m.cooking.menu.delete}
 		cancel={m.cooking.menu.keep}
+		filledCancel
 		action="?/delete"
 	>
 		{#snippet icon()}<Trash2 size={26} strokeWidth={1.9} />{/snippet}

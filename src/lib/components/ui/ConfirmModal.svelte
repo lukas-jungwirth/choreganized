@@ -40,6 +40,8 @@
 		error?: string | null;
 		/** "Cancel", unless keeping the thing has a better word. */
 		cancel?: string;
+		/** The way back on a block of its own, as the recipe menu under it draws its Cancel. */
+		filledCancel?: boolean;
 		/** More to say under the copy: a balance left open, a series that ends. */
 		children?: Snippet;
 	};
@@ -61,6 +63,7 @@
 		busy = false,
 		error,
 		cancel,
+		filledCancel = false,
 		children
 	}: Props = $props();
 
@@ -91,7 +94,7 @@
 		<Button {variant} disabled={busy} onclick={onconfirm}>{confirm}</Button>
 	{/if}
 
-	<button type="button" class="cancel" onclick={() => (open = false)}>
+	<button type="button" class="cancel" class:filled={filledCancel} onclick={() => (open = false)}>
 		{cancel ?? m.common.cancel}
 	</button>
 </CenterModal>
@@ -137,5 +140,12 @@
 		font-size: var(--fs-17);
 		font-weight: 700;
 		color: var(--text-2);
+	}
+
+	.filled {
+		padding: 15px;
+		margin-top: 14px;
+		border-radius: var(--r-input);
+		background: var(--field);
 	}
 </style>
