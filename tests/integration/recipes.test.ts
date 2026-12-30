@@ -155,7 +155,7 @@ describe('step timers', () => {
 			input([{ text: 'Backen.', uses: null, timer: { seconds: 1500, label: 'Ofen' } }])
 		);
 
-		const copy = duplicateRecipe(householdId, owner.id, id)!;
+		const copy = duplicateRecipe(householdId, owner.id, id, '(copy)')!;
 		assert.deepEqual(getRecipe(householdId, copy)!.steps[0].timer, {
 			seconds: 1500,
 			label: 'Ofen'
