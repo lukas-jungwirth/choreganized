@@ -29,7 +29,7 @@ import {
 	writeFileSync
 } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { dirname, extname, isAbsolute, join, normalize, resolve, sep } from 'node:path';
+import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { env } from '$env/dynamic/private';
 import sharp from 'sharp';
 import type { Messages } from '$lib/i18n';
@@ -88,17 +88,17 @@ function uploadsRoot(): string {
 
 /**
  * The absolute path of a stored file, or `null` if the relative path tries to
- * leave the uploads directory. Belt and braces next to the database lookup: no
- * caller should ever hand this an unvetted string, and if one does, `..` and
- * absolute paths still find nothing.
+ * leave the uploads directory or isn't in its one normal form. Who owns a photo
+ * is an exact match on `imagePath`, so `recipes//x.webp` must not reach the file
+ * that `recipes/x.webp` names (→ DECISIONS #110).
  */
 function resolveUpload(relativePath: string): string | null {
-	if (!relativePath || isAbsolute(relativePath) || relativePath.includes('\0')) return null;
+	if (!relativePath || relativePath.includes('\0')) return null;
 
 	const root = uploadsRoot();
-	const target = resolve(root, normalize(relativePath));
+	const target = resolve(root, relativePath);
 
-	return target.startsWith(root + sep) ? target : null;
+	return target.startsWith(root + sep) && relative(root, target) === relativePath ? target : null;
 }
 
 /**
@@ -275,6 +275,14 @@ export function uploadContentType(relativePath: string): string {
  */
 function newImagePath(): string {
 	return join(RECIPES_DIR, `${crypto.randomUUID()}.webp`);
+}
+
+/**
+ * Whether this is a name `newImagePath` could have written: what a path from a
+ * form has to be before it is taken for a photo. Rows may hold older names.
+ */
+export function isStoredPhotoPath(path: string): boolean {
+	return /^recipes\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.webp$/.test(path);
 }
 
 function writeUpload(relativePath: string, data: Buffer): string {
