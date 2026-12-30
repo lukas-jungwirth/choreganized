@@ -26,8 +26,9 @@
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
 	import { copier } from '$lib/copy.svelte';
 	import { messages } from '$lib/i18n';
+	import { dropDraft, keepDraft } from '$lib/import-draft';
 	import type { RecipeDetail } from '$lib/server/services/recipes';
-	import { draftKey, newDraftId, type StoredImport } from '$lib/utils/recipe-review';
+	import { newDraftId, type StoredImport } from '$lib/utils/recipe-review';
 	import { recipeShareText, type RecipePrefill } from '$lib/utils/recipes';
 	import Check from '@lucide/svelte/icons/check';
 	import ClipboardCopy from '@lucide/svelte/icons/clipboard-copy';
@@ -129,25 +130,16 @@
 									recipeId: tidy.recipeId
 								}
 							};
-							let kept = false;
-							try {
-								sessionStorage.setItem(draftKey(id), JSON.stringify(value));
-								kept = true;
-							} catch {
+							if (!keepDraft(id, value)) {
 								// Nowhere to keep the draft (a private window): say so plainly.
 								tidyError = m.cooking.tidy.noStorage;
-							}
-							if (kept) {
+							} else {
 								try {
 									await goto(`/cooking/recipes/${tidy.recipeId}/tidy?draft=${id}`);
 								} catch {
 									// The review did not open (the recipe went meanwhile): not a storage problem.
 									tidyError = m.cooking.tidy.failed;
-									try {
-										sessionStorage.removeItem(draftKey(id));
-									} catch {
-										// Nothing to drop.
-									}
+									dropDraft(id);
 								}
 							}
 						} else if (result.type === 'failure') {

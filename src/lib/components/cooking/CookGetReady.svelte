@@ -10,7 +10,7 @@
 	one of them at once.
 
 	The ticks belong to the caller too, which keeps them on the device for this
-	cook (→ `$lib/utils/cook` `readTicks`).
+	cook (→ `$lib/cook-ticks.svelte.ts`).
 -->
 <script lang="ts">
 	import ServingsField from '$lib/components/cooking/ServingsField.svelte';

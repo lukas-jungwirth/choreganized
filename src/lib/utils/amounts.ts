@@ -290,6 +290,12 @@ export function unitWordKey(word: string): string {
 	return word.trim().toLowerCase();
 }
 
+/** The household's words with one more; a word it already has, however written, once. */
+export function withUnitWord(words: readonly string[], word: string): string[] {
+	const has = words.some((one) => unitWordKey(one) === unitWordKey(word));
+	return has ? [...words] : [...words, word];
+}
+
 /** A unit word without its plural ending: "Ringe" and "Ring" are one word to compare. */
 export function unitStem(word: string): string {
 	return unitWordKey(word).replace(/(?:en|e|n|s)$/, '');

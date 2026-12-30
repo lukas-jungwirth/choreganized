@@ -400,6 +400,21 @@ export function removeRow<T extends { id: string }>(
 	return parts.map((one) => ({ ...one, rows: one.rows.filter((row) => row.id !== id) }));
 }
 
+/** A row by id, with its part and its number, counted straight through the parts. */
+export function findRow<T extends { id: string }>(
+	parts: readonly EditorPart<T>[],
+	id: string | null | undefined
+): { row: T; part: EditorPart<T>; number: number } | null {
+	let number = 0;
+	for (const part of parts) {
+		for (const row of part.rows) {
+			number += 1;
+			if (row.id === id) return { row, part, number };
+		}
+	}
+	return null;
+}
+
 /** A row replaced in place. */
 export function updateRow<T extends { id: string }>(
 	parts: readonly EditorPart<T>[],

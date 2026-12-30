@@ -29,7 +29,8 @@
 	import TextField from '$lib/components/ui/TextField.svelte';
 	import { AI_INSTRUCTIONS_MAX } from '$lib/ai';
 	import { messages } from '$lib/i18n';
-	import { draftKey, newDraftId, type StoredImport } from '$lib/utils/recipe-review';
+	import { keepDraft } from '$lib/import-draft';
+	import { newDraftId, type StoredImport } from '$lib/utils/recipe-review';
 	import type { ImportSource, RecipePrefill } from '$lib/utils/recipes';
 	import type { ActionResult } from '@sveltejs/kit';
 	import Camera from '@lucide/svelte/icons/camera';
@@ -116,11 +117,7 @@
 				source
 			}
 		};
-		try {
-			sessionStorage.setItem(draftKey(id), JSON.stringify(value));
-		} catch {
-			return false;
-		}
+		if (!keepDraft(id, value)) return false;
 		await goto(`?draft=${id}`, { replaceState: true });
 		return true;
 	}

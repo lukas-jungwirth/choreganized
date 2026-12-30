@@ -32,10 +32,11 @@
 	import OfflineBar from '$lib/components/shell/OfflineBar.svelte';
 	import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
 	import { connection } from '$lib/connection.svelte';
+	import { cookTicks } from '$lib/cook-ticks.svelte';
 	import { cookTimers, type CookTimer } from '$lib/cook-timer.svelte';
 	import { isDismissed } from '$lib/remembered';
 	import { keepScreenAwake } from '$lib/wake-lock';
-	import { readTicks, showsParts, stepTextSize, ticksKey } from '$lib/utils/cook';
+	import { showsParts, stepTextSize } from '$lib/utils/cook';
 	import { scaleIngredients, servingsFactor } from '$lib/utils/ingredients';
 	import { readServings } from '$lib/utils/recipes';
 	import { plainName } from '$lib/utils/step-highlight';
@@ -246,33 +247,8 @@
 	 */
 	let warned = $state<CookTimer | null>(null);
 
-	/**
-	 * Get ready's ticks, kept on this device for this cook (→ plan 47): Prev,
-	 * Next and a reload keep them; Finish and the next day clear them
-	 * (→ `readTicks`). Read after mount, because the server has no device.
-	 */
-	let ticks = $state<string[]>([]);
-	const ticked = $derived(new Set(ticks));
-
-	$effect(() => {
-		const key = ticksKey(recipe.id);
-		untrack(() => {
-			try {
-				ticks = readTicks(localStorage.getItem(key), Date.now());
-			} catch {
-				ticks = [];
-			}
-		});
-	});
-
-	function toggle(id: string) {
-		ticks = ticked.has(id) ? ticks.filter((one) => one !== id) : [...ticks, id];
-		try {
-			localStorage.setItem(ticksKey(recipe.id), JSON.stringify({ at: Date.now(), ids: ticks }));
-		} catch {
-			// A private window: the ticks last as long as the screen does.
-		}
-	}
+	/** Get ready's ticks, on this device, for this cook. */
+	const ticks = cookTicks(() => recipe.id);
 
 	/**
 	 * The cook is over, so its ticks are too, and so are its timers: a countdown
@@ -281,11 +257,7 @@
 	 */
 	function finish() {
 		cookTimers.stopRecipe(recipe.id);
-		try {
-			localStorage.removeItem(ticksKey(recipe.id));
-		} catch {
-			// Nothing was kept, then.
-		}
+		ticks.clear();
 	}
 
 	// The timers outlive this screen, so it hydrates the store rather than owning
@@ -542,8 +514,8 @@
 						{ingredients}
 						writtenFor={recipe.servings}
 						bind:serves={field}
-						{ticked}
-						ontoggle={toggle}
+						ticked={ticks.ticked}
+						ontoggle={ticks.toggle}
 					/>
 				{/if}
 			</div>

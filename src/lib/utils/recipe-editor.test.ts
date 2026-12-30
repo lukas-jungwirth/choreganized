@@ -10,6 +10,7 @@ import {
 	addPart,
 	flatten,
 	fromPrefill,
+	findRow,
 	fromRecipe,
 	hasParts,
 	keyMaker,
@@ -124,6 +125,24 @@ describe('parts', () => {
 		const up = shiftRow(state.steps, first, -1);
 		assert.equal(up[0].rows.length, 2);
 		assert.equal(up[1].rows.length, 0);
+	});
+});
+
+describe('findRow', () => {
+	const { ingredients } = fromRecipe(lasagne, keyMaker());
+	const butter = ingredients[1].rows[0];
+
+	it('finds a row with its part and its number, counted through the parts', () => {
+		assert.deepEqual(findRow(ingredients, butter.id), {
+			row: butter,
+			part: ingredients[1],
+			number: 3
+		});
+	});
+
+	it('finds nothing for a row that is gone, or for none', () => {
+		assert.equal(findRow(ingredients, 'gone'), null);
+		assert.equal(findRow(ingredients, null), null);
 	});
 });
 
