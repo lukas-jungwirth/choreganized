@@ -5629,3 +5629,9 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        into one bucket as soon as that held two addresses (→ #178).
      - **In memory**, for the reasons in #183. All addresses share one window that is thrown away
        whole, so there is nothing to clean up.
+
+395. **A push when somebody joins, without a switch** (2026-12-30; `joinHousehold`, SPEC §1.5).
+     Whoever has the code is in, so the people already there should notice if it isn't who they
+     expected; the push opens Members, where the owner can remove them. No switch: it comes a
+     few times in a household's life, and one that is off would be off on the day it matters. It
+     also waits a week for a phone that is switched off, where a nudge waits twelve hours (→ #58).

@@ -2611,6 +2611,7 @@ export const de: Messages = {
 				? 'Bis dahin haben die Geschäfte zu. Besorg heute, was du brauchst.'
 				: birthdayDate(date),
 
+		memberJoined: (who: string, household: string) => `👋 ${who} ist jetzt bei ${household} dabei`,
 		testTitle: '🔔 Benachrichtigungen sind an',
 		testBody: 'So sieht ein Hinweis von Haushaltsheld aus.',
 

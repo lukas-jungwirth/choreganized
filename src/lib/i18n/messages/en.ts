@@ -3266,6 +3266,9 @@ export const en = {
 				? 'The shops are closed until then, so get what you need today.'
 				: birthdayDate(date),
 
+		/** Somebody used the invite code (→ SPEC §1.5), to everybody already there. */
+		memberJoined: (who: string, household: string) => `👋 ${who} joined ${household}`,
+
 		/** "Does this actually work?", answered on the device that asks (→ SPEC §6). */
 		testTitle: '🔔 Notifications are on',
 		testBody: 'This is what a nudge from Haushaltsheld looks like.',

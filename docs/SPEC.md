@@ -120,6 +120,8 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
   server-side too (`household-full`).
 - Invalid/revoked code → inline error, stay on screen.
 - The landing has the same **Privacy · Imprint** pair at the bottom as sign-in (→ §13).
+- Everybody already in the household gets a push, "👋 Eve joined Sonnengasse 12", which opens
+  Members (§7). It has no switch in Settings (DECISIONS #395).
 - **Join household** leads to notifications (§1.5b), then installing the app (§1.5a).
 
 ### 1.5a Install the app (no design frame → [DECISIONS #366](DECISIONS.md))
