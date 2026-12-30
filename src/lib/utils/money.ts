@@ -80,9 +80,11 @@ export function formatAmountInput(minor: number, currency: string, decimalComma:
  * group that can't open a number, `0,005` or `01.234`.
  *
  * Refuses zero, negatives, more decimals than the currency has, and anything
- * over `AMOUNT_MAX_MAJOR`.
+ * over `AMOUNT_MAX_MAJOR`. Longer than any amount is refused unread: the pattern
+ * below looks at a long text again from each of its characters (→ DECISIONS #373).
  */
 export function parseAmount(text: string, currency: string): number | null {
+	if (text.length > AMOUNT_TEXT_MAX) return null;
 	const digits = minorDigits(currency);
 	const cleaned = text.replace(/[\s\u00a0\u202f]/g, '').replace(/^[^\d.,-]+|[^\d.,-]+$/g, '');
 	if (!/^[\d.,]+$/.test(cleaned) || !/\d/.test(cleaned)) return null;
@@ -116,6 +118,9 @@ export function parseAmount(text: string, currency: string): number | null {
 	if (minor > AMOUNT_MAX_MAJOR * 10 ** digits) return null;
 	return minor;
 }
+
+/** The largest amount with its groups, decimals, currency and spaces is half of this. */
+const AMOUNT_TEXT_MAX = 40;
 
 /**
  * A percentage as typed — "30", "33.3", "33,3" — stored ×100 (`PERCENT_SCALE`),

@@ -5541,3 +5541,10 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - The budget stays 120 s, because the wait was the model's thinking, not a budget that was too
        short. The Settings connection test (1 024 tokens) benefits too: a high-thinking model could
        spend all of it before answering.
+373. **An input is measured before it is read** (2026-12-30, from the input audit). The app is one
+     process on one thread, so a post that takes ten seconds to refuse stops every household for
+     ten seconds, and anyone can sign up. `maxlength` in the markup is no limit: a post needs no
+     form. So the server checks a text's length, and a list's, before a pattern, a loop or a
+     query sees it. The first three: an expense's amount (40 characters; 60,000 took 1.7 s in a
+     pattern whose time grows with the square), a split's people (100), "Always at home" (the 200
+     its field allows; one post had written 200,000 rows).
