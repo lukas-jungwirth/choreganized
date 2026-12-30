@@ -74,8 +74,8 @@ export function readText(
 	return text || null;
 }
 
-/** Longer than any id here; a UUID is 36. */
-const ID_MAX = 64;
+/** Longer than any id here: a UUID is 36, and the demo rows' ids hold two of them and a name. */
+export const ID_MAX = 200;
 
 /**
  * An id, or another short word the page posts back (a colour, a mode); '' when

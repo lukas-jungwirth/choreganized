@@ -6,6 +6,7 @@ import { catalog } from '$lib/i18n';
 import {
 	BadField,
 	formAction,
+	ID_MAX,
 	readDate,
 	readId,
 	readIds,
@@ -74,7 +75,7 @@ describe('readId and readIds', () => {
 		assert.equal(readId(form(), 'f'), '');
 		assert.equal(readId(form(' a '), 'f'), 'a');
 		assert.equal(
-			refusal(() => readId(form('x'.repeat(65)), 'f')),
+			refusal(() => readId(form('x'.repeat(ID_MAX + 1)), 'f')),
 			m.errors.unreadable
 		);
 	});
@@ -83,7 +84,12 @@ describe('readId and readIds', () => {
 		assert.deepEqual(readIds(form('a', 'b', 'a', ''), 'f', { max: 9 }), ['a', 'b']);
 		assert.deepEqual(readIds(form('a,b,,a'), 'f', { max: 9 }), ['a', 'b']);
 		assert.deepEqual(readIds(form(), 'f', { max: 9 }), []);
-		for (const bad of [form('a', 'b', 'c'), form('a,b,c'), form(FILE), form('x'.repeat(65))]) {
+		for (const bad of [
+			form('a', 'b', 'c'),
+			form('a,b,c'),
+			form(FILE),
+			form('x'.repeat(ID_MAX + 1))
+		]) {
 			refusal(() => readIds(bad, 'f', { max: 2 }));
 		}
 	});
