@@ -140,18 +140,13 @@
 	--member-teal: #478a8c;
 	--member-indigo: #6e70a8;
 	--member-rose: #b9666f;
-	/* What goes *on* one of those — an avatar's initial, the winner's plinth.
+	/* What goes *on* one of those — an avatar's initial.
 	   Theme-independent for the same reason they are: these hues don't lift
 	   in dark mode, so the white that reads on them in light mode is still the
 	   white that reads on them at night. Deliberately not `--on-sage`, which
 	   answers a different question — what goes on the app's sage, and that one
 	   *does* lift, taking its ink dark with it. */
 	--on-member: #ffffff;
-	/* The foot of the winner's plinth [8a]: the member's colour *deepened*.
-	   Theme-independent for the third time in a row — mixing toward `--ink` would
-	   lighten it in dark mode, and a column lit from above shades downward at
-	   night too. Equal to the light `--ink`, so [8a] is unchanged. */
-	--member-shade: #22201c;
 
 	/* ── Borders & lines ──────────────────────────────────────── */
 	/* On dark these lift off the surface they divide rather than sinking below
@@ -185,7 +180,7 @@
 	--cook-sage-tint: color-mix(in srgb, var(--cook-sage) 14%, transparent);
 	--cook-surface: rgba(255, 255, 255, 0.1); /* chips & buttons on the dark screen */
 	--cook-track: rgba(255, 255, 255, 0.15); /* step segments & ring behind the countdown */
-	--cook-divider: rgba(255, 255, 255, 0.07); /* row hairlines in the ingredients peek */
+	--cook-divider: rgba(255, 255, 255, 0.07); /* row hairlines in the Ingredients tab */
 	/* Mixed rather than spelled out, so both follow --cook-amber into either theme. */
 	--cook-amber-line: color-mix(
 		in srgb,
