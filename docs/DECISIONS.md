@@ -5541,7 +5541,10 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - The budget stays 120 s, because the wait was the model's thinking, not a budget that was too
        short. The Settings connection test (1 024 tokens) benefits too: a high-thinking model could
        spend all of it before answering.
-373. **One copy of every shared part, and the podium is gone** (the code review of 2026-12-29; adds
+
+<!-- placeholder number, set when merged: remove this line and renumber -->
+
+400. **One copy of every shared part, and the podium is gone** (the code review of 2026-12-29; adds
      to #75 and #296). Forty-three sheets each told their page they had closed, thirty wrote out the
      same submit callback, sixteen files hid text from the eye under four names. A fix to any of
      them had to be found and made as often.

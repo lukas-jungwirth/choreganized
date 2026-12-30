@@ -108,7 +108,7 @@ anywhere` in app.css). `tests/visual/text-size.spec.ts` opens every screen at 20
 All of `ui/` is listed here. Feature components (`cooking/`, `shopping/`, `expenses/` …) are named
 only where they settle a design question another screen could meet; the rest explain themselves in
 their own header comment. What has one home and must not be written out again, and the home it has,
-is in `tests/conventions/shared-parts.test.ts` (→ DECISIONS #373).
+is in `tests/conventions/shared-parts.test.ts` (→ DECISIONS #400).
 
 Built so far — plan 01: **Button · TextField · Avatar · ColorPicker** + `shell/Screen` (the
 480px page shell for onboarding/login). Plan 02: **Card · AvatarStack · CheckCircle · Chip ·
