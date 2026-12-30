@@ -40,7 +40,7 @@ WORKDIR /app
 #
 # ADDRESS_HEADER, XFF_DEPTH: who a request is from, for the limits on sign-in and invite
 # codes. The proxy in front (Coolify's Traefik) writes the last address of X-Forwarded-For
-# itself; anything before it a client may have made up (→ DECISIONS #394). With a second
+# itself; anything before it a client may have made up (→ DECISIONS #378). With a second
 # proxy in front of that one (Cloudflare), set XFF_DEPTH=2.
 ENV NODE_ENV=production \
     PORT=3000 \

@@ -90,7 +90,7 @@ describe('the CI workflows', () => {
 	});
 
 	it('runs every action at a fixed commit, with its version beside it', () => {
-		// A tag can be moved to other code, and these run with our secrets (→ DECISIONS #396).
+		// A tag can be moved to other code, and these run with our secrets (→ DECISIONS #380).
 		const uses = sourceFiles('.github/workflows', ['.yml']).flatMap((file) =>
 			Array.from(file.text.matchAll(/^\s*(?:- )?uses: (.+)$/gm), (m) => `${file.path} → ${m[1]}`)
 		);

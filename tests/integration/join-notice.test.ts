@@ -1,6 +1,6 @@
 /**
  * Everybody already in a household hears that somebody joined (→ SPEC §1.5, DECISIONS
- * #395): the one sign that a code got into the wrong hands.
+ * #379): the one sign that a code got into the wrong hands.
  */
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it, vi } from 'vitest';

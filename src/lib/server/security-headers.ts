@@ -1,6 +1,6 @@
 /**
  * The headers every answer of the app carries (→ docs/ARCHITECTURE.md "Security
- * headers", DECISIONS #391). Called once, around everything `hooks.server.ts` does.
+ * headers", DECISIONS #375). Called once, around everything `hooks.server.ts` does.
  *
  * The content security policy of a page is not here: SvelteKit writes it, because it
  * has to name that page's own nonce (→ `csp` in vite.config.ts). Files in `static/`

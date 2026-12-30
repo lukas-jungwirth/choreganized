@@ -1,6 +1,6 @@
 /**
  * The two ways a content security policy breaks a page without anyone noticing
- * (→ `csp` in vite.config.ts, DECISIONS #391).
+ * (→ `csp` in vite.config.ts, DECISIONS #375).
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

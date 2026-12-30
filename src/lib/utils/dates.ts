@@ -122,15 +122,12 @@ export function addRepeat(
 ): CalendarDate {
 	if (unit === 'week') return addInterval(date, interval, 'week');
 
-	const [year, month] = date.split('-').map(Number);
-	const index = year * 12 + (month - 1) + interval * (unit === 'month' ? 1 : 12);
-	const nextYear = Math.floor(index / 12);
-	const nextMonth = (index % 12) + 1;
-	// Day 0 of the following month is the last day of this one.
-	const lastDay = new Date(Date.UTC(nextYear, nextMonth, 0)).getUTCDate();
-	const day = Math.min(anchorDay ?? Number(date.slice(8, 10)), lastDay);
+	const index = monthIndex(date) + interval * (unit === 'month' ? 1 : 12);
+	const year = Math.floor(index / 12);
+	const month = (index % 12) + 1;
+	const day = anchorDay ?? Number(date.slice(8, 10));
 
-	return `${String(nextYear).padStart(4, '0')}-${String(nextMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+	return ymd(year, month, Math.min(day, daysInMonth(year, month)));
 }
 
 /* ── Keeping to the schedule (→ SPEC §5.2, plan 39) ───────────────────────── */

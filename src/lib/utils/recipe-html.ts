@@ -1,6 +1,6 @@
 /**
  * A fetched page's HTML, cut down to what the recipe readers can go through quickly
- * (→ SPEC §4.7, DECISIONS #392).
+ * (→ SPEC §4.7, DECISIONS #376).
  *
  * Whoever writes the page decides how long the server spends on it, and the server is
  * one process: while it reads, nobody's app answers. So everything here takes time in

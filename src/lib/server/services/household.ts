@@ -261,7 +261,7 @@ export function joinHousehold(
 	});
 
 	// Without a switch of its own, and for days rather than hours: it is how a household
-	// finds out that its code got into the wrong hands (→ DECISIONS #395).
+	// finds out that its code got into the wrong hands (→ DECISIONS #379).
 	void sendToMembers(
 		member.householdId,
 		(m) => ({

@@ -865,7 +865,7 @@ reload`) so it can't silently regress.
      (DNS rebinding) is not defended against — a real hardening for a public multi-tenant service,
      but disproportionate for a two-person household app fetching recipe blogs, and it would mean
      a custom `undici` dispatcher. The address is resolved and checked immediately before the
-     fetch, and the residual TOCTOU window is accepted. (Closed since: → #393.)
+     fetch, and the residual TOCTOU window is accepted. (Closed since: → #377.)
 
 110. **An imported photo is downloaded before Save, previewed as a data URL, and attached only if
      it's an unclaimed temp file.** The plan wanted the editor to show the _real_ photo it would
@@ -2620,7 +2620,7 @@ units | null, name}`, written back as editor lines in the reader's unit spelling
        (Cloudflare, say) ever adds a second address, Better Auth logs "Rate limiting could not
        determine a client IP" and every client shares one bucket. That fails safe against
        guessing, but anyone could use up the bucket for everyone. The fix then is
-       `advanced.ipAddress.trustedProxies` in `auth.ts`. (Changed since: → #394.)
+       `advanced.ipAddress.trustedProxies` in `auth.ts`. (Changed since: → #378.)
      - **The sixth digit signs in**, with no button press, so iOS's code autofill is one tap. A new
        account has no name yet; onboarding says "Welcome" and asks for one.
 179. **Mail goes out over SMTP through nodemailer, as plain text** (`lib/server/mail.ts`, new
@@ -5541,10 +5541,15 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - The budget stays 120 s, because the wait was the model's thinking, not a budget that was too
        short. The Settings connection test (1 024 tokens) benefits too: a high-thinking model could
        spend all of it before answering.
+373. **An input is measured before it is read** (2026-12-30, from the input audit). The app is one
+     process on one thread, so a post that takes ten seconds to refuse stops every household for
+     ten seconds, and anyone can sign up. `maxlength` in the markup is no limit: a post needs no
+     form. So the server checks a text's length, and a list's, before a pattern, a loop or a
+     query sees it. The first three: an expense's amount (40 characters; 60,000 took 1.7 s in a
+     pattern whose time grows with the square), a split's people (100), "Always at home" (the 200
+     its field allows; one post had written 200,000 rows).
 
-<!-- fix/security-platform: 390 and up are placeholders, renumbered when the branch is merged. -->
-
-390. **`npm audit fix`, and a check that warns** (2026-12-30, the security audit). The production
+374. **`npm audit fix`, and a check that warns** (2026-12-30, the security audit). The production
      advisories that attacker-controlled bytes could reach are cleared without a major version:
      sharp (every photo), Kit (the `Accept` header, unauthenticated), node-html-parser and its
      selector libraries (every imported page), zod, nanoid, devalue. Better Auth went to 1.7 with
@@ -5557,7 +5562,7 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        advisory appears on a random day, and a red gate would then hold back an unrelated fix. Not
        Dependabot: its security PRs always target the default branch, `main`, and no agent or bot
        opens a PR there (#161).
-391. **Every answer carries security headers, and a page runs only its own scripts** (2026-12-30).
+375. **Every answer carries security headers, and a page runs only its own scripts** (2026-12-30).
      There were none: the app could be framed by another site, and an injected script would have
      run. One function wraps every answer of `handle`; the page's policy is Kit's own.
      - **A nonce for `app.html`'s install script, not its hash.** Kit fills in
@@ -5576,7 +5581,7 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - The browser tests watch for refusals in every context they open, because a refused script or
        picture says nothing in the app.
 
-392. **An imported page can't hold the server up** (2026-12-30; adds to #109). The server reads a
+376. **An imported page can't hold the server up** (2026-12-30; adds to #109). The server reads a
      page somebody else wrote, in the one process that answers everybody. A 3 MB page made for it
      kept that process busy for minutes: 27 of 103 hostile pages took over ten seconds, the rest up
      to five. Now the slowest of 153 takes a third of a second, and all 22 fixture pages read
@@ -5594,7 +5599,7 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - **No worker thread with a time limit.** It would stop anything, but it needs a second bundle
        that works in the dev server, the tests and the container, and the goal is met without.
 
-393. **The import connects to the address it checked** (2026-12-30; ends #109's exception for DNS
+377. **The import connects to the address it checked** (2026-12-30; ends #109's exception for DNS
      rebinding). #109 was written for two people. Sign-up is open now, so anybody could point a
      name at a public address for the check and at `169.254.169.254` or the database next door a
      moment later, for the connection. The check now sits in the connection's own name lookup
@@ -5606,7 +5611,7 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - **Every connection is its own** (`agent: false`): a kept one may have been opened by other
        code, without the check.
 
-394. **Ten wrong invite codes in ten minutes, and one answer to "who is asking"** (2026-12-30;
+378. **Ten wrong invite codes in ten minutes, and one answer to "who is asking"** (2026-12-30;
      `server/invite-limit.ts`, `server/client-address.ts`). Finding a code opens a household, and
      nothing stopped anybody from trying them all: 31^6 is 887 million codes, and our server
      answers about 500 a second, so with 100 households one was found in about five hours.
@@ -5630,13 +5635,13 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - **In memory**, for the reasons in #183. All addresses share one window that is thrown away
        whole, so there is nothing to clean up.
 
-395. **A push when somebody joins, without a switch** (2026-12-30; `joinHousehold`, SPEC §1.5).
+379. **A push when somebody joins, without a switch** (2026-12-30; `joinHousehold`, SPEC §1.5).
      Whoever has the code is in, so the people already there should notice if it isn't who they
      expected; the push opens Members, where the owner can remove them. No switch: it comes a
      few times in a household's life, and one that is off would be off on the day it matters. It
      also waits a week for a phone that is switched off, where a nudge waits twelve hours (→ #58).
 
-396. **GitHub Actions run at a fixed commit** (2026-12-30; all eight workflows). `@v6` is a tag its
+380. **GitHub Actions run at a fixed commit** (2026-12-30; all eight workflows). `@v6` is a tag its
      owner, or whoever takes their account, can move to other code, and that code would run with
      our tokens and the key for the agents. Each `uses:` names the commit now, with the version
      beside it for people; `tests/conventions/ci.test.ts` refuses anything else. The price is that

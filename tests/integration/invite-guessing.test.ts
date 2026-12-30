@@ -1,5 +1,5 @@
 /**
- * Guessing invite codes (→ DECISIONS #394): through every door a code can be tried at,
+ * Guessing invite codes (→ DECISIONS #378): through every door a code can be tried at,
  * failed tries run out, and running out is per address, so nobody else notices.
  */
 import assert from 'node:assert/strict';

@@ -1403,6 +1403,8 @@ export const en = {
 		menu: {
 			edit: 'Edit recipe',
 			duplicate: 'Duplicate',
+			/** Behind a duplicated recipe's name: "Gulasch (copy)". */
+			copySuffix: '(copy)',
 			share: 'Share',
 			copy: 'Copy recipe',
 			copied: 'Copied to clipboard',

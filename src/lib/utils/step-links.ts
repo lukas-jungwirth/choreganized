@@ -30,15 +30,15 @@
  * Pure, no `$lib`, relative imports with their extension (→ `ingredients.ts`).
  */
 import {
-	COUNTING_WORDS,
+	canonical,
+	clampAmount,
 	FRACTION_CHARS,
-	measureKey,
 	NUMBER_PATTERN,
 	parseQuantity,
-	unitStem,
-	UNIT_WORDS
+	UNIT_PATTERN
 } from './amounts.ts';
 import { scaleQuantity } from './ingredients.ts';
+import { escapeRegExp } from './regexp.ts';
 import { formatLike, rewrite, scaleStepAmounts } from './step-amounts.ts';
 import {
 	highlightStep,
@@ -316,7 +316,7 @@ export function occurrences(text: string, phrase: string): [number, number][] {
 	if (!words.length) return [];
 
 	const pattern = new RegExp(
-		`(?<![\\p{L}\\p{N}])${words.map(escape).join('\\s+')}(?![\\p{L}\\p{N}]|-(?:\\s|$))`,
+		`(?<![\\p{L}\\p{N}])${words.map(escapeRegExp).join('\\s+')}(?![\\p{L}\\p{N}]|-(?:\\s|$))`,
 		'giu'
 	);
 
@@ -373,7 +373,7 @@ function amountOccurrences(text: string, amount: string): [number, number][] {
 	const words = amount.trim().split(/\s+/).filter(Boolean);
 	if (!words.length) return [];
 	const pattern = new RegExp(
-		`(?<![\\p{L}\\p{N}.,/])${words.map(escape).join('\\s+')}(?![\\p{L}\\p{N}])`,
+		`(?<![\\p{L}\\p{N}.,/])${words.map(escapeRegExp).join('\\s+')}(?![\\p{L}\\p{N}])`,
 		'giu'
 	);
 	return [...text.matchAll(pattern)].map(
@@ -440,12 +440,11 @@ const RANGE = String.raw`(?:${NUMBER_PATTERN})(?:\s*(?:[-–—]|bis|to)\s*(?:${
 /** What makes a number a time, a temperature or a length rather than an amount. */
 const FIXED_WORDS = String.raw`°\s*[CF]?|grad|degrees?|min(?:uten?|utes?|s)?\.?|std\.?|stunden?|hours?|hrs?|h|sek(?:unden?)?\.?|seconds?|secs?|cm|mm`;
 
-/** Unit and counting-word spellings, longest first, escaped ("stk." has a dot). */
+/** Every unit word as pattern source, the household's own first. */
 function unitAlternation(known: ReadonlySet<string> | undefined): string {
 	// A household's word in its plural too ("Ringe" for "Ring"), as the reader takes it.
-	const own = [...(known ?? [])].map((word) => `${escape(word)}(?:en|e|n|s)?`);
-	const words = [...UNIT_WORDS, ...COUNTING_WORDS].sort((a, b) => b.length - a.length).map(escape);
-	return [...own, ...words].join('|');
+	const own = [...(known ?? [])].map((word) => `${escapeRegExp(word)}(?:en|e|n|s)?`);
+	return [...own, UNIT_PATTERN].join('|');
 }
 
 /**
@@ -482,15 +481,6 @@ export function readAmount(written: string): ReadAmount {
 		most: values.length ? Math.max(...values) : null,
 		unit: unit || null
 	};
-}
-
-/** What a unit word measures, for comparing: the reader's key, else the word itself. */
-function unitKey(word: string | null | undefined): string | null {
-	if (!word) return null;
-	// A word on no built-in list (a household's own) compares by its stem: "Ringe" is "Ring".
-	const key = measureKey(word) ?? unitStem(word);
-	// "2 Eier" counts pieces as surely as "2 Stk. Eier" does.
-	return key === 'pcs' ? null : key;
 }
 
 /**
@@ -533,20 +523,54 @@ export type EditorLink = {
 
 /**
  * What an amount in the text says about a row it stands beside: whether it
- * may follow the number of people on its own (its unit is the row's, and it
- * is not more than the row's total), and the step's share it stands for (null
- * when it is all of the row, or a range, or another unit).
+ * may follow the number of people on its own (it measures what the row does,
+ * g on a kg row included, and is not more than the row's total), and the
+ * step's share it stands for, in the row's unit (null when it is all of the
+ * row, or a range, or does not fit). A range counts by its first number, the
+ * one a row keeps of it, so "1 - 2 EL" fits the row that line made.
  */
 export function amountFits(
 	written: string,
 	row: Pick<LinkTarget, 'quantity' | 'unit'>
 ): { fits: boolean; share: number | null } {
+	const { fits, share, range } = partOf(written, row);
+	return { fits, share: range ? null : share };
+}
+
+/**
+ * A link's share read again after its row changed. A range gives no share by
+ * itself, but a link that `had` one (the import reads "1 - 2 EL" of 3 as 1)
+ * keeps it, by the range's first number.
+ */
+export function shareAgain(
+	written: string,
+	had: number | null,
+	row: Pick<LinkTarget, 'quantity' | 'unit'>
+): number | null {
+	return had === null ? amountFits(written, row).share : partOf(written, row).share;
+}
+
+/** An amount's first number as a part of the row, in the row's unit; null when it is all of it. */
+function partOf(
+	written: string,
+	row: Pick<LinkTarget, 'quantity' | 'unit'>
+): { fits: boolean; share: number | null; range: boolean } {
 	const read = readAmount(written);
-	if (read.most === null || row.quantity === null) return { fits: false, share: null };
-	if (unitKey(read.unit) !== unitKey(row.unit)) return { fits: false, share: null };
-	if (read.most > row.quantity * 1.005) return { fits: false, share: null };
-	const single = read.first !== null && read.first === read.most;
-	return { fits: true, share: single && read.most < row.quantity ? read.most : null };
+	const range = read.first !== read.most;
+	// "2 Eier" counts pieces as surely as "2 Stk. Eier" does.
+	const mine = canonical(read.first, read.unit || 'pcs');
+	const total = canonical(row.quantity, row.unit || 'pcs');
+	if (
+		!mine ||
+		!total ||
+		!row.quantity ||
+		mine.key !== total.key ||
+		mine.value > total.value * 1.005
+	)
+		return { fits: false, share: null, range };
+	// Two decimals, as a share is stored, and never down to nothing.
+	const part = Math.max(clampAmount((mine.value / total.value) * row.quantity) ?? 0, 0.01);
+	return { fits: true, share: part < row.quantity ? part : null, range };
 }
 
 /**
@@ -751,9 +775,4 @@ function merge<T>(segments: StepSegment<T>[]): StepSegment<T>[] {
 	}
 	const kept = out.filter((segment) => segment.text);
 	return kept.length ? kept : [{ text: '', ingredient: null }];
-}
-
-/** `-` stays unescaped: an identity escape is invalid under the `u` flag. */
-function escape(value: string): string {
-	return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

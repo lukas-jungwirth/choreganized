@@ -25,25 +25,15 @@
  * `scaleQuantity` the rows were, so the two agree exactly.
  */
 import {
-	COUNTING_WORDS,
 	measureKey,
 	NUMBER_PATTERN as NUMBER,
 	parseQuantity,
-	UNIT_WORDS
+	UNIT_PATTERN as UNIT
 } from './amounts.ts';
 import { formatQuantityValue, scaleQuantity } from './ingredients.ts';
 import type { StepSegment } from './step-highlight.ts';
 
 type Row = { id: string; quantity: number | null; unit: string | null };
-
-/**
- * Unit and counting-word spellings ("EL", "Zehen"), longest first, escaped
- * ("stk." has a dot). Both come from the shared reader (→ `amounts.ts`).
- */
-const UNIT = [...UNIT_WORDS, ...COUNTING_WORDS]
-	.sort((a, b) => b.length - a.length)
-	.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-	.join('|');
 
 /**
  * The end of the prose right before an underlined ingredient: a number, an

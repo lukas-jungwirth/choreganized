@@ -1,6 +1,6 @@
 /**
  * Fetching a page somebody typed the address of, over real connections (→ DECISIONS
- * #393). Names are answered here instead of by DNS, and the "public" sites are servers on
+ * #377). Names are answered here instead of by DNS, and the "public" sites are servers on
  * this machine, so nothing leaves it.
  */
 import assert from 'node:assert/strict';

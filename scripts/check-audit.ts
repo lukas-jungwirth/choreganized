@@ -1,6 +1,6 @@
 /**
  * Known vulnerabilities in what production installs (→ docs/TESTING.md "The audit",
- * DECISIONS #390).
+ * DECISIONS #374).
  *
  *   npm run check:audit
  *

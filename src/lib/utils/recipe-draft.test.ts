@@ -364,8 +364,7 @@ describe('validateRecipeDraft — tags (→ plan 41)', () => {
 		});
 		assert.deepEqual(draft.suggested, {
 			tags: ['meal:breakfast', 'kind:dessert'],
-			diet: 'vegetarian',
-			from: 'ai'
+			diet: 'vegetarian'
 		});
 	});
 

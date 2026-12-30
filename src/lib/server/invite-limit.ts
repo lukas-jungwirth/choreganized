@@ -1,5 +1,5 @@
 /**
- * How many wrong invite codes somebody may try (→ DECISIONS #394). A code is six
+ * How many wrong invite codes somebody may try (→ DECISIONS #378). A code is six
  * characters, 887 million of them, and finding one opens a household. Every place that
  * takes a code asks through `lookUpInvite`, so none of them is the one without a limit.
  *

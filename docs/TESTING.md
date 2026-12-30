@@ -86,12 +86,12 @@ title shows the result before Lukas merges. A merge to `main` whose version alre
 (docs only) tags nothing. The test environment shows the upcoming number (`0.4.0+abc1234`)
 before it is released; the dev server says `0.4.0-dev`.
 
-**The audit** (DECISIONS #390). `npm run check:audit`, in CI's static job, prints a warning for
+**The audit** (DECISIONS #374). `npm run check:audit`, in CI's static job, prints a warning for
 every high or critical advisory in what production installs. It never fails the job. To clear one:
 `npm audit fix` (never `--force`), then the whole gate. If it can't reach the app, add it to
 `ACCEPTED` in `scripts/check-audit.ts` with the reason.
 
-**The workflows' actions** (DECISIONS #396) are pinned to a commit with the version as a comment.
+**The workflows' actions** (DECISIONS #380) are pinned to a commit with the version as a comment.
 To raise one: `gh api repos/<owner>/<action>/commits/<tag> --jq .sha`, then the same commit in every
 workflow that uses it.
 
@@ -233,7 +233,7 @@ running timer: `settle` waits for an idle network and timed out with a ring runn
 serial (`workers: 1`) because they share a server and, within `e2e`, a household.
 
 Specs import `test` and `expect` from `tests/e2e/test.ts`, not from `@playwright/test`: it also
-fails a test whose pages were refused something by the content security policy (DECISIONS #391).
+fails a test whose pages were refused something by the content security policy (DECISIONS #375).
 
 Find things the way a user does — `getByRole`, `getByLabel`, `getByPlaceholder` — with the
 English copy from `en.ts`. A test that switches language switches it back in a `finally`. The

@@ -57,10 +57,10 @@ src/
       version.ts               # appVersion(): package.json's version + the commit [plan 16]
       uploads.ts               # recipe photos: sharp → WebP, store/copy/read  [plan 07]
       recipe-import.ts         # SSRF-guarded fetch of a recipe page + its photo [plan 12]
-      client-address.ts        # who a request is from, for every limit (#394)
-      invite-limit.ts          # lookUpInvite: the only way to an invite code (#394)
-      public-address.ts        # which addresses that fetch may open (#109, #393)
-      security-headers.ts      # on every answer (#391)
+      client-address.ts        # who a request is from, for every limit (#378)
+      invite-limit.ts          # lookUpInvite: the only way to an invite code (#378)
+      public-address.ts        # which addresses that fetch may open (#109, #377)
+      security-headers.ts      # on every answer (#375)
       ai/                      # provider adapters (plain fetch), run.ts (primary → backup),
                                # schema.ts (strict JSON Schema + Gemini dialect)  [plan 20]
       backup.ts                # nightly SQLite online-backup + 14-day rotation [plan 11]
@@ -134,7 +134,8 @@ api/
 `[5a]`-style anchors reference `design/Hearth.dc.html`; `[9a]`–`[9h]` reference
 `design/Expenses.dc.html`. The expense form actions live once in
 `lib/server/expense-actions.ts` and are mounted by the tab, the detail and Settings, so the
-same form means the same thing wherever it is posted from.
+same form means the same thing wherever it is posted from. The recipe form's Save is the
+same story in `lib/server/recipe-actions.ts` (new, import, edit, a tidy's review).
 
 ## Server patterns
 
@@ -156,7 +157,7 @@ same form means the same thing wherever it is posted from.
   (session → user → member, one query; then `locale`, → "Language"), the `<html lang>`
   substitution, and the `init` hook: `runMigrations()` + `registerCronJobs()` (guarded against
   dev-HMR double registration via a `globalThis` flag).
-- **Security headers** (→ [DECISIONS #391](DECISIONS.md)). `withSecurityHeaders`
+- **Security headers** (→ [DECISIONS #375](DECISIONS.md)). `withSecurityHeaders`
   (`lib/server/security-headers.ts`) wraps everything `handle` answers: no sniffing, no framing,
   no referrer to other sites, the browser features the app doesn't use switched off, HSTS on
   HTTPS, and `no-store` for every page. A page's **content security policy** is Kit's (`csp` in
@@ -367,7 +368,7 @@ remembers a "no" on this device. **The notifications there are** stand in one li
   provider at `scripts/fake-ai.ts` and is honoured only under `E2E_MODE`. **Build-time**: Coolify's `SOURCE_COMMIT`, baked by the
   Dockerfile into `APP_COMMIT` so a report can name its build; the version is `package.json`'s,
   bundled by the build (→ [DECISIONS #137, #209](DECISIONS.md)). No build variable to set.
-- **Who a request is from** (→ `server/client-address.ts`, [DECISIONS #394](DECISIONS.md)): the
+- **Who a request is from** (→ `server/client-address.ts`, [DECISIONS #378](DECISIONS.md)): the
   limits on sign-in and invite codes count per address, read from the last entry of
   `X-Forwarded-For`. The image sets `ADDRESS_HEADER=x-forwarded-for` and `XFF_DEPTH=1`, which is
   right behind Coolify's Traefik as it comes. Two setups need a hand: a **second proxy** in front

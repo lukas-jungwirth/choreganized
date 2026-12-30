@@ -43,7 +43,7 @@ export default defineConfig(({ mode }) => {
 				adapter: adapter(),
 
 				// What a page may load and run (→ `lib/server/security-headers.ts` for the
-				// other headers, DECISIONS #391). Kit adds a nonce per answer for its own
+				// other headers, DECISIONS #375). Kit adds a nonce per answer for its own
 				// scripts; app.html's carries `%sveltekit.nonce%`. Styles need
 				// 'unsafe-inline' for Svelte's `style=` attributes. `data:` is the import's
 				// photo preview, `blob:` a picked photo's and the timer's sound.

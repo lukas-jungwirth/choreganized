@@ -1,5 +1,5 @@
 /**
- * Pages written to keep the server busy (→ DECISIONS #392). It is one process: while it
+ * Pages written to keep the server busy (→ DECISIONS #376). It is one process: while it
  * reads a page, nobody's app gets an answer. Each of these took more than ten seconds
  * before, most of them minutes, and takes a third of a second at most now. The limit here is
  * generous because CI machines are slow; what it tells apart is seconds from minutes.

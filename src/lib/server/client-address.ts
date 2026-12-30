@@ -1,5 +1,5 @@
 /**
- * Where a request comes from, as far as limits per address care (→ DECISIONS #394). One
+ * Where a request comes from, as far as limits per address care (→ DECISIONS #378). One
  * source for all of them: the invite codes (`invite-limit.ts`) and Better Auth's own
  * limits, which read it from the header set here (`hooks.server.ts`, `auth.ts`).
  *

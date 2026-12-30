@@ -10,7 +10,7 @@
  * link-local address, every redirect hop checked like the first, redirects capped, and
  * the response bounded in time and size. The check sits in the connection's own name
  * lookup, so the address that was checked is the one that is connected to, whatever the
- * name's DNS server answers a moment later (→ DECISIONS #109, #393).
+ * name's DNS server answers a moment later (→ DECISIONS #109, #377).
  *
  * Every failure is a typed `RecipeImportError`, so the UI can translate it into
  * the language the form was filled in (→ `importErrorMessage`).
@@ -46,8 +46,8 @@ const IMAGE_TIMEOUT_MS = 10_000;
 const MAX_PAGE_BYTES = 3 * 1024 * 1024;
 /** A hero photo, not a poster — capped well below the upload limit. */
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-/** A page stripped to text for the AI fallback; past this it isn't a recipe (→ plan 13). */
-const MAX_READABLE_CHARS = 40_000;
+/** The most text the AI is sent, of a page or a paste; past this it isn't a recipe (→ plan 13). */
+export const MAX_READABLE_CHARS = 40_000;
 
 /**
  * An honest, generic User-Agent in the `compatible` form crawlers use
@@ -146,7 +146,7 @@ export function readFetchedPage({
 
 /**
  * The page as a tree, once for all the readers, and never more of it than they get
- * through in a moment (→ `readableMarkup`, DECISIONS #392).
+ * through in a moment (→ `readableMarkup`, DECISIONS #376).
  */
 function parseMarkup(html: string): HTMLElement {
 	const markup = readableMarkup(html);
@@ -187,7 +187,7 @@ function withPageSections(card: RecipeJsonLd | null, page: HTMLElement): RecipeJ
  */
 export function cardSuggestion(card: Pick<RecipeJsonLd, 'labels'>): TagSuggestion | null {
 	const { tags, diet } = tagsFromLabels(card.labels);
-	return tags.length || diet ? { tags, diet, from: 'page' } : null;
+	return tags.length || diet ? { tags, diet } : null;
 }
 
 /** The page's photo, downloaded and re-encoded — or null, never an error (→ SPEC §4.7). */

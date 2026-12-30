@@ -75,26 +75,21 @@ describe('readStepTimer', () => {
 });
 
 describe('mergeSuggestions (→ plan 41)', () => {
-	const page: TagSuggestion = { tags: ['kind:soup'], diet: 'vegan', from: 'page' };
+	const page: TagSuggestion = { tags: ['kind:soup'], diet: 'vegan' };
 	const ai: TagSuggestion = {
 		tags: ['meal:lunch', 'meal:dinner', 'kind:main', 'free:gluten'],
-		diet: 'vegetarian',
-		from: 'ai'
+		diet: 'vegetarian'
 	};
 
 	it('keeps the page’s word per group and lets the AI fill the rest', () => {
 		assert.deepEqual(mergeSuggestions(page, ai), {
 			tags: ['meal:lunch', 'meal:dinner', 'kind:soup', 'free:gluten'],
-			diet: 'vegan',
-			from: 'both'
+			diet: 'vegan'
 		});
 	});
 
 	it('is the page’s alone when the AI adds nothing new', () => {
-		assert.deepEqual(
-			mergeSuggestions(page, { tags: ['kind:main'], diet: 'meat', from: 'ai' }),
-			page
-		);
+		assert.deepEqual(mergeSuggestions(page, { tags: ['kind:main'], diet: 'meat' }), page);
 	});
 
 	it('is either side alone when the other has nothing', () => {

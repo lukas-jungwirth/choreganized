@@ -1,6 +1,6 @@
 /**
  * The headers on what the built server really answers (→ docs/ARCHITECTURE.md
- * "Security headers", DECISIONS #391). That the policy breaks nothing is the business
+ * "Security headers", DECISIONS #375). That the policy breaks nothing is the business
  * of every other spec: `./test` fails any of them when a page is refused something.
  */
 import { expect, test } from './test';
