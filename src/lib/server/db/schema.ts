@@ -322,8 +322,8 @@ export const stores = sqliteTable(
 		 */
 		icon: text('icon'),
 		/**
-		 * 'buy' (a shopping list) or 'checklist' (plan 36 step 2). Step 1 only
-		 * ever writes 'buy'; the column is here so step 2 needs no migration.
+		 * 'buy' (a shopping list) or 'checklist', which keeps its rows and is
+		 * started over instead of emptied (→ SPEC §3.7).
 		 */
 		kind: text('kind', { enum: ['buy', 'checklist'] })
 			.notNull()
@@ -1247,28 +1247,10 @@ export const raccoonSightings = sqliteTable(
 
 /* ── Inferred row types ────────────────────────────────────────────────────── */
 
-export type User = typeof user.$inferSelect;
 export type Household = typeof households.$inferSelect;
 export type Member = typeof members.$inferSelect;
 export type Store = typeof stores.$inferSelect;
 export type ShoppingItem = typeof shoppingItems.$inferSelect;
-export type ShoppingSuggestion = typeof shoppingSuggestions.$inferSelect;
-export type PantryStaple = typeof pantryStaples.$inferSelect;
-export type Recipe = typeof recipes.$inferSelect;
-export type RecipeIngredient = typeof recipeIngredients.$inferSelect;
-export type RecipeTagRow = typeof recipeTags.$inferSelect;
-export type RecipeStep = typeof recipeSteps.$inferSelect;
-export type RecipeStepIngredient = typeof recipeStepIngredients.$inferSelect;
-export type Meal = typeof meals.$inferSelect;
-export type HolidayNotice = typeof holidayNotices.$inferSelect;
-export type Task = typeof tasks.$inferSelect;
-export type TaskCompletion = typeof taskCompletions.$inferSelect;
 export type PushSubscription = typeof pushSubscriptions.$inferSelect;
-export type CookTimer = typeof cookTimers.$inferSelect;
 export type Feedback = typeof feedback.$inferSelect;
-export type AiConnection = typeof aiConnections.$inferSelect;
-export type LedgerPerson = typeof ledgerPeople.$inferSelect;
-export type Expense = typeof expenses.$inferSelect;
-export type ExpenseShare = typeof expenseShares.$inferSelect;
-export type ExpenseRecurrence = typeof expenseRecurrences.$inferSelect;
 export type RaccoonSighting = typeof raccoonSightings.$inferSelect;
