@@ -150,7 +150,7 @@ export function cookShots(
 			account: 'cook',
 			navigate: async (page) => {
 				await openRisottoCook(page, 2);
-				await page.getByRole('tab', { name: words.ingredients }).click();
+				await page.getByRole('button', { name: words.ingredients }).click();
 				await page.getByRole('button', { name: /Get ready|Bereitlegen/ }).waitFor();
 			}
 		},
@@ -243,7 +243,7 @@ export function editorShots(
 			navigate: async (page) => {
 				await open(page, words.steps);
 				await page.getByRole('button', { name: words.more(3) }).click();
-				await page.getByRole('menuitem', { name: words.toPart }).click();
+				await page.getByRole('button', { name: words.toPart }).click();
 				await page.getByRole('dialog', { name: words.moveTitle }).waitFor();
 				await page.waitForTimeout(300);
 			}
@@ -551,7 +551,7 @@ export const SCREENS: Screen[] = [
 			await page.getByRole('button', { name: 'New list' }).last().click();
 			await page
 				.getByRole('dialog', { name: 'New list' })
-				.getByRole('tab', { name: 'Checklist' })
+				.getByRole('button', { name: 'Checklist' })
 				.click();
 		}
 	},
@@ -666,7 +666,7 @@ export const SCREENS: Screen[] = [
 			await openAddExpense(page);
 			await page.getByRole('button', { name: /^Split/ }).click();
 			const split = page.getByRole('dialog', { name: 'Split' });
-			await split.getByRole('tab', { name: 'Amounts', exact: true }).click();
+			await split.getByRole('button', { name: 'Amounts', exact: true }).click();
 			await split.getByRole('textbox').first().fill('20');
 		}
 	},
@@ -767,7 +767,7 @@ export const SCREENS: Screen[] = [
 		navigate: async (page) => {
 			await page.goto('/expenses');
 			await page.getByRole('button', { name: 'More' }).click();
-			await page.getByRole('menuitem', { name: 'Expense settings' }).click();
+			await page.getByRole('button', { name: 'Expense settings' }).click();
 			await page.getByRole('dialog', { name: 'Expenses' }).getByText('Guests').waitFor();
 		}
 	},

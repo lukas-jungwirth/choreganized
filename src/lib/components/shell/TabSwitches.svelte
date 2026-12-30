@@ -26,7 +26,7 @@
 	const lastOn = $derived(TAB_KEYS.filter((tab) => on[tab]).length === 1);
 </script>
 
-<ul class="list" class:on-page={onPage}>
+<ul class="clips list" class:on-page={onPage}>
 	{#each TAB_KEYS as tab (tab)}
 		{@const Icon = TAB_ICONS[tab]}
 		{@const locked = lastOn && on[tab]}

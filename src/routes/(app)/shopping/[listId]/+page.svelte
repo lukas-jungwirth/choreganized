@@ -83,6 +83,8 @@
 	});
 
 	let sheet = $state<{ item: ShoppingListItem } | null>(null);
+	/** It keeps the order, so it also answers the sheet's arrows. */
+	let card = $state<ListCard>();
 	let editing = $state(false);
 
 	const live = liveShopping(
@@ -140,6 +142,7 @@
 />
 
 <ListCard
+	bind:this={card}
 	{group}
 	header={false}
 	boughtOpen
@@ -187,6 +190,8 @@
 		{suggestions}
 		stores={data.stores}
 		defaultStoreId={data.list.id}
+		place={card?.placeOf(sheet.item.id)}
+		onmove={(delta) => sheet && card?.move(sheet.item.id, delta)}
 		onclose={() => (sheet = null)}
 	/>
 {/if}

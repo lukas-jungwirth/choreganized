@@ -70,7 +70,7 @@
 {:else}
 	<p class="intro">{m.expenses.recurring.intro}</p>
 
-	<ul class="list">
+	<ul class="clips list">
 		{#each data.series as series (series.id)}
 			{@const payer = byId.get(series.paidById)}
 			<li>

@@ -30,6 +30,7 @@
 	class:wide={children}
 	role="button"
 	tabindex="0"
+	data-grip
 	use:dragHandle
 	aria-label={label}
 >

@@ -104,7 +104,7 @@
 
 <li>
 	<Card radius="md">
-		<div class="task" class:overdue class:paused={task.paused} class:pending>
+		<div class="clips task" class:overdue class:paused={task.paused} class:pending>
 			<div class="main">
 				<!-- Someone else's task opens the "who did it?" choice; the click
 					 handler prevents the submit with JS, and without JS the form still

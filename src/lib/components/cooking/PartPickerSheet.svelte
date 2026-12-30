@@ -44,20 +44,15 @@
 </script>
 
 <BottomSheet bind:open {onclose} {eyebrow} title={t.title}>
-	<div class="list" role="radiogroup" aria-label={t.title}>
+	<div class="list" role="group" aria-label={t.title}>
 		<!-- First, where such steps stand: above every part's heading. -->
-		<button type="button" role="radio" aria-checked={current === null} onclick={() => pick(null)}>
+		<button type="button" aria-pressed={current === null} onclick={() => pick(null)}>
 			<span class="radio" aria-hidden="true"></span>
 			<span class="name">{t.none}</span>
 			<small>{t.noneWhere}</small>
 		</button>
 		{#each parts as part (part.name)}
-			<button
-				type="button"
-				role="radio"
-				aria-checked={current === part.name}
-				onclick={() => pick(part.name)}
-			>
+			<button type="button" aria-pressed={current === part.name} onclick={() => pick(part.name)}>
 				<span class="radio" aria-hidden="true"></span>
 				<span class="name">{part.name}</span>
 				{#if part.holds}<small>{part.holds}</small>{/if}
@@ -127,11 +122,11 @@
 		border-radius: 50%;
 	}
 
-	[aria-checked='true'] .radio {
+	[aria-pressed='true'] .radio {
 		border-color: var(--sage);
 	}
 
-	[aria-checked='true'] .radio::after {
+	[aria-pressed='true'] .radio::after {
 		content: '';
 		width: 12px;
 		height: 12px;

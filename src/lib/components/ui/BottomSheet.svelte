@@ -290,6 +290,8 @@
 		max-width: 480px;
 		max-height: 92%;
 		overflow-y: auto;
+		/* A focused row stops short of the edges, so its ring shows whole. */
+		scroll-padding-block: 16px;
 		/* `--stretch` is the upward pull: the panel grows from the bottom. */
 		padding: 16px 22px calc(28px + env(safe-area-inset-bottom) + var(--stretch, 0px));
 		border-radius: var(--r-sheet) var(--r-sheet) 0 0;
@@ -313,6 +315,11 @@
 		padding: 12px 22px var(--below);
 		border-top: 1px solid var(--divider-sheet);
 		background: var(--card);
+	}
+
+	/* And clear of the pinned bar. */
+	.panel:has(> .footer) {
+		scroll-padding-bottom: 116px;
 	}
 
 	.panel.dark .footer {

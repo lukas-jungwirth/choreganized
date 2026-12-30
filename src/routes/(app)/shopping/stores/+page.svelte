@@ -51,7 +51,7 @@
 
 {#if data.stores.length > 0}
 	<Card radius="md">
-		<ul class="rows">
+		<ul class="clips rows">
 			{#each data.stores as store, index (store.id)}
 				<StoreRow
 					{store}

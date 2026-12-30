@@ -36,7 +36,7 @@ test('log a split expense, settle up, find it, delete and undo', async ({ page }
 	// 30 / 70 by percent — typing one fills the other.
 	await sheet.getByRole('button', { name: /^Split/ }).click();
 	const split = page.getByRole('dialog', { name: 'Split' });
-	await split.getByRole('tab', { name: '%', exact: true }).click();
+	await split.getByRole('button', { name: '%', exact: true }).click();
 	const inputs = split.getByRole('textbox');
 	await inputs.first().fill('30');
 	await expect(inputs.nth(1)).toHaveValue('70');
@@ -133,7 +133,7 @@ test('a monthly expense logged late catches up, then edits and stops as a series
 	await page.goto('/expenses');
 	await page.getByRole('button', { name: 'More' }).click();
 	// The count reads as part of the label [9a-owe] (→ DECISIONS #199).
-	await page.getByRole('menuitem', { name: /^Recurring \(\d+\)$/ }).click();
+	await page.getByRole('link', { name: /^Recurring \(\d+\)$/ }).click();
 	await page.getByTestId('series-row').filter({ hasText: name }).click();
 	const series = page.getByRole('dialog', { name });
 	await series.getByRole('button', { name: /Edit series/ }).click();
@@ -214,7 +214,7 @@ test('narrow All activity by time, payer and categories, then clear it', async (
 	// Time: "This month" names the month and groups the list by day.
 	await page.getByRole('button', { name: 'All time' }).click();
 	const time = page.getByRole('dialog', { name: 'Time' });
-	await time.getByRole('radio', { name: /^This month/ }).click();
+	await time.getByRole('button', { name: /^This month/ }).click();
 	await expect(time).toBeHidden();
 	await expect(page).toHaveURL(/\?time=thisMonth$/);
 	await expect(page.getByRole('button', { name: 'June', exact: true })).toBeVisible();
@@ -222,7 +222,7 @@ test('narrow All activity by time, payer and categories, then clear it', async (
 
 	// Paid by: who paid — the seeded pizza was Elisabeth's.
 	await page.getByRole('button', { name: 'Any payer' }).click();
-	await page.getByRole('dialog', { name: 'Paid by' }).getByRole('radio', { name: 'You' }).click();
+	await page.getByRole('dialog', { name: 'Paid by' }).getByRole('button', { name: 'You' }).click();
 	await expect(page.getByRole('button', { name: 'Paid by you' })).toBeVisible();
 	await expect(page.getByRole('link', { name: /Pizza at Riva/ })).toHaveCount(0);
 	await expect(page.getByRole('link', { name: /Weekly shop · Billa/ }).first()).toBeVisible();
@@ -280,8 +280,8 @@ test('the sheets hold up to a thumb: split modes keep their own numbers, a clear
 	// 50 / 50 by percent is €15.00 each in Amounts — not €50 each, "€70.00 too much".
 	await sheet.getByRole('button', { name: /^Split/ }).click();
 	const split = page.getByRole('dialog', { name: 'Split' });
-	await split.getByRole('tab', { name: '%', exact: true }).click();
-	await split.getByRole('tab', { name: 'Amounts', exact: true }).click();
+	await split.getByRole('button', { name: '%', exact: true }).click();
+	await split.getByRole('button', { name: 'Amounts', exact: true }).click();
 	const inputs = split.getByRole('textbox');
 	await expect(inputs.first()).toHaveValue('15.00');
 	await expect(split.getByText('Adds up', { exact: true })).toBeVisible();
@@ -316,7 +316,7 @@ test('a default split over some of the house is kept as theirs, and All activity
 	await page.goto('/expenses');
 	const openDefault = async () => {
 		await page.getByRole('button', { name: 'More' }).click();
-		await page.getByRole('menuitem', { name: 'Expense settings' }).click();
+		await page.getByRole('button', { name: 'Expense settings' }).click();
 		const settings = page.getByRole('dialog', { name: 'Expenses' });
 		await settings.getByRole('button', { name: /^Default split/ }).click();
 		return { settings, split: page.getByRole('dialog', { name: 'Default split' }) };
@@ -338,7 +338,7 @@ test('a default split over some of the house is kept as theirs, and All activity
 	await settings.getByRole('button', { name: 'Close' }).click();
 	({ settings, split } = await openDefault());
 	await split.getByRole('checkbox', { name: 'Elisabeth is in this' }).check();
-	await split.getByRole('tab', { name: 'Equally', exact: true }).click();
+	await split.getByRole('button', { name: 'Equally', exact: true }).click();
 	await split.getByRole('button', { name: 'Done' }).click();
 	await expect(settings.getByRole('button', { name: /^Default split/ })).toContainText(
 		'Equally between everyone'

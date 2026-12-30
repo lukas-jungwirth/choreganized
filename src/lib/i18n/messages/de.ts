@@ -198,6 +198,17 @@ export const de: Messages = {
 			indigo: 'Indigo',
 			rose: 'Altrosa'
 		},
+		sort: {
+			place: 'Platz in der Liste',
+			of: (place: number, count: number) => `${place} von ${count}`,
+			up: (name: string) => `${name} nach oben`,
+			down: (name: string) => `${name} nach unten`,
+			picked: (name: string) =>
+				`${name} wird verschoben. Mit den Pfeiltasten bewegen, mit Enter ablegen.`,
+			moved: (name: string, place: number, count: number) => `${name}: ${place} von ${count}`,
+			dropped: (name: string, place: number, count: number) =>
+				`${name} abgelegt: ${place} von ${count}`
+		},
 		colourTaken: (colour: string) => `${colour}, schon vergeben`
 	},
 

@@ -153,7 +153,7 @@
 			</button>
 		</div>
 
-		<ul class="rows">
+		<ul class="clips rows">
 			{#each rows as row (row.id)}
 				{@const amount = m.units.amount(row.quantity, row.unit)}
 				{@const note = outcome(row, planned.get(row.id)!)}

@@ -276,7 +276,7 @@
 		</div>
 
 		{#if canSchedule}
-			<div class="schedule">
+			<div class="clips schedule">
 				<div class="pref">
 					<div class="pref-text">
 						<span class="pref-title">{m.tasks.form.keepSchedule}</span>

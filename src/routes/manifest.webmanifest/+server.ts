@@ -42,7 +42,6 @@ const MANIFEST = {
 	start_url: '/home',
 	scope: '/',
 	display: 'standalone',
-	orientation: 'portrait',
 	lang: 'en',
 	dir: 'ltr',
 	categories: ['lifestyle', 'productivity'],

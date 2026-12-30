@@ -27,7 +27,7 @@
 	let open = $state(false);
 </script>
 
-<div class="fold">
+<div class="clips fold">
 	<button
 		type="button"
 		class="head"

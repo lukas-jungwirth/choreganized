@@ -11,6 +11,7 @@
 	import SuggestionList from '$lib/components/shopping/SuggestionList.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import MoveRow from '$lib/components/ui/MoveRow.svelte';
 	import Chip from '$lib/components/ui/Chip.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import Stepper from '$lib/components/ui/Stepper.svelte';
@@ -46,6 +47,10 @@
 		 * have nothing to do with what's typed up there.
 		 */
 		onadded?: () => void;
+		/** Where the item stands on its list; none for a new one or a bought one. */
+		place?: { at: number; count: number } | null;
+		/** One place up or down, at once: it doesn't wait for Save. */
+		onmove?: (delta: -1 | 1) => void;
 		onclose: () => void;
 	};
 
@@ -56,6 +61,8 @@
 		stores,
 		defaultStoreId,
 		onadded,
+		place = null,
+		onmove,
 		onclose
 	}: Props = $props();
 
@@ -206,6 +213,12 @@
 
 		<Button type="submit" disabled={submit.busy || !name.trim()}>{cta}</Button>
 
+		{#if item && onmove && place && place.count > 1}
+			<div class="sort">
+				<MoveRow name={item.name} at={place.at} count={place.count} {onmove} />
+			</div>
+		{/if}
+
 		{#if item}
 			<div class="danger">
 				<button
@@ -260,6 +273,10 @@
 		flex-wrap: wrap;
 		gap: 8px;
 		margin-bottom: 24px;
+	}
+
+	.sort {
+		margin-top: 14px;
 	}
 
 	/* The destructive row [7c]: its own sunken block, well below the CTA. */

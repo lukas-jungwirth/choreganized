@@ -509,6 +509,8 @@
 			{own}
 			onsave={(fields, part) => saveIngredient(id, fields, part)}
 			onremove={() => removeIngredient(id)}
+			place={{ at: found.part.rows.indexOf(found.row), count: found.part.rows.length }}
+			onmove={(delta) => (editor.ingredients = shiftRow(editor.ingredients, id, delta))}
 			onadded={(word) => {
 				if (!own.some((one) => unitWordKey(one) === unitWordKey(word))) own = [...own, word];
 			}}

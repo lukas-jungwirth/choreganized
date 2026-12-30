@@ -561,6 +561,8 @@ sketch is `design/sketches/lists.html`, frames [L1]–[L7]. A list is one of two
 - Saving with another **List** chosen moves the row to the **end** of that list, where a new
   item goes. A tick moves with it as it is: a bought row arrives bought, and on a checklist
   ticked (→ [DECISIONS #279](DECISIONS.md)).
+- Editing an item whose list has more than one, a row **Place in the list** says "3 of 8" with
+  arrows up and down. A tap moves it at once, without Save (→ [DECISIONS #392](DECISIONS.md)).
 - CTA: "Add to {list} list". Editing: "Save changes" + a delete row.
 
 ### 3.3 Empty state [7d]
@@ -847,8 +849,8 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
 - **Ingredients** [E1]: a row shows the name, the amount on the right and the **note** in a
   smaller second line. Tapping it opens the **ingredient sheet** [E2]: Name ("what goes on the
   list"), **Amount as a number and a unit kept apart**, Note ("shown in the recipe"), and Part
-  when the recipe has parts (the row lands at the end of the part picked), with Done and
-  Remove ingredient.
+  when the recipe has parts (the row lands at the end of the part picked), **Place in the
+  list** with arrows when its part has more than one row, with Done and Remove ingredient.
   - The number field takes numbers only ("500", "1,5", "½", "1/2"), with the number keyboard;
     a letter is refused as it is typed, and the field says so.
   - The unit is a button showing the unit ("g", "No unit"); it opens the **unit panel** [E2b]
@@ -1793,8 +1795,23 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
   with "You’ve reached the limit of 50. Nothing was saved." where the form shows its errors.
   Editing, deleting and undoing always work, also for a household that was over a number before.
 - **Empty states**: every list has one (designs: [7d] [7e] [7f]).
-- **PWA**: installable (manifest + icons + service worker), portrait, `theme-color #F5F3EE`;
+- **PWA**: installable (manifest + icons + service worker), `theme-color #F5F3EE`, turning with
+  the phone (→ [DECISIONS #390](DECISIONS.md));
   push works with the app closed.
+- **Keyboard and small windows** (WCAG 2.2 AA). A finger notices none of this.
+  - Every stop of the Tab key is on screen, under no bar, with its whole ring showing (→
+    [DECISIONS #389](DECISIONS.md)).
+  - When what was pressed goes away (a ticked item, a deleted row, a button that turned into
+    another), the focus goes to what took its place, else to the next row, else to the nearest
+    control; closing a sheet does the same when its row is gone (→ [DECISIONS #388](DECISIONS.md)).
+  - ••• menus are buttons in a row: Tab walks them, Escape closes and returns to the •••, and so
+    does tabbing past the end (→ [DECISIONS #391](DECISIONS.md)).
+  - A list sorted by grips can be sorted with the keyboard on the grip (Enter, arrows, Enter),
+    read out in the app's language, and by single taps without dragging (→
+    [DECISIONS #392](DECISIONS.md)).
+  - Down to 320px wide nothing scrolls sideways but the chip rows. In a window 320px low or
+    lower (400% zoom) the tab bar and a screen's button wait at the end of the page; cook mode
+    scrolls as one page up to 450px, a phone on its side (→ [DECISIONS #390](DECISIONS.md)).
 - **Offline the app is read only** (→ [DECISIONS #368](DECISIONS.md)). The phone keeps a copy of
   Home, every tab, the recipe library, and each list, recipe (with its cook mode) and expense
   that was opened on it. A screen's copy is replaced each time it loads or changes online, and

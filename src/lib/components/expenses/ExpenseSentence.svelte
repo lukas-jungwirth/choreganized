@@ -27,8 +27,8 @@
 		me: string;
 		currency: string;
 		autofocus?: boolean;
-		/** The description field's own handlers — the sheet drives its suggestions. */
-		describe?: Pick<HTMLInputAttributes, 'onfocus' | 'oninput' | 'onblur'>;
+		/** The description field's own attributes: the sheet drives its suggestions. */
+		describe?: HTMLInputAttributes;
 		/**
 		 * The picker's last entry, "Someone else…", which opens Add a guest [G2]
 		 * (→ SPEC §11.15). A <select> can't hold a button, so it is an option that

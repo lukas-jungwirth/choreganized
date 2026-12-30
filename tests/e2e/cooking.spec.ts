@@ -350,7 +350,7 @@ test('a recipe built in the editor: parts, a tapped link, an amount that follows
 	// Without parts the word never shows: no heading, no "Move to part…".
 	await expect(page.getByRole('button', { name: /^Rename/ })).toHaveCount(0);
 	await page.getByRole('button', { name: 'More for step 2' }).click();
-	await expect(page.getByRole('menuitem', { name: 'Move to part…' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Move to part…' })).toHaveCount(0);
 	await page.keyboard.press('Escape');
 
 	// "Add part" under the ingredients: a heading below, the rows above unchanged.
@@ -365,10 +365,10 @@ test('a recipe built in the editor: parts, a tapped link, an amount that follows
 
 	// Now a step can be moved there, from its ⋯ menu.
 	await page.getByRole('button', { name: 'More for step 2' }).click();
-	await page.getByRole('menuitem', { name: 'Move to part…' }).click();
+	await page.getByRole('button', { name: 'Move to part…' }).click();
 	await page
 		.getByRole('dialog')
-		.getByRole('radio', { name: /Béchamel/ })
+		.getByRole('button', { name: /Béchamel/ })
 		.click();
 	await expect(page.getByRole('heading', { name: 'Béchamel', level: 3 })).toHaveCount(2);
 
@@ -501,13 +501,13 @@ test('the editor: parts made and dissolved on purpose, the only step kept, ➕ o
 
 	// "No part" comes first in the picker and says where the step goes.
 	await page.getByRole('button', { name: 'More for step 2' }).click();
-	await expect(page.getByRole('menuitem', { name: 'Delete step' })).toBeVisible();
-	await page.getByRole('menuitem', { name: 'Move to part…' }).click();
+	await expect(page.getByRole('button', { name: 'Delete step' })).toBeVisible();
+	await page.getByRole('button', { name: 'Move to part…' }).click();
 	sheet = page.getByRole('dialog');
-	await expect(sheet.getByRole('radio').first()).toContainText(
+	await expect(sheet.locator('[aria-pressed]').first()).toContainText(
 		/No part\s*at the top, above the parts/
 	);
-	await sheet.getByRole('radio', { name: /Teig/ }).click();
+	await sheet.getByRole('button', { name: /Teig/ }).click();
 	await expect(page.getByRole('heading', { name: 'Teig', level: 3 })).toHaveCount(2);
 
 	// An emptied name puts the old one back: removing is a button of its own.
@@ -526,7 +526,7 @@ test('the editor: parts made and dissolved on purpose, the only step kept, ➕ o
 
 	// Deleting down to one step leaves that one without a Delete.
 	await page.getByRole('button', { name: 'More for step 2' }).click();
-	await page.getByRole('menuitem', { name: 'Delete step' }).click();
+	await page.getByRole('button', { name: 'Delete step' }).click();
 	await expect(page.getByLabel('Step 2', { exact: true })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'More for step 1' })).toHaveCount(0);
 
@@ -997,7 +997,7 @@ test('Get ready keeps its ticks, sets the count, and the steps show what they ne
 	await expect(page.locator('.bubble')).toContainText('Salz');
 	await page.keyboard.press('Escape');
 
-	const tab = page.getByRole('tab', { name: /^Ingredients/ });
+	const tab = page.getByRole('button', { name: /^Ingredients/ });
 	await expect(tab).toContainText('3');
 	await tab.click();
 	const mine = page.getByRole('list', { name: 'For this step' });
@@ -1006,7 +1006,7 @@ test('Get ready keeps its ticks, sets the count, and the steps show what they ne
 		/^Muskatnuss ?frisch gerieben ?2 Msp\.$/,
 		/^Salz ?$/
 	]);
-	await page.getByRole('tab', { name: 'Step', exact: true }).click();
+	await page.getByRole('button', { name: 'Step', exact: true }).click();
 
 	// A running timer keeps its ring on both tabs.
 	const recipeId = new URL(page.url()).pathname.split('/')[3];
@@ -1051,7 +1051,7 @@ test('a step read by the matcher lists what it names; one part says no part (pla
 	await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Start cooking' }).click();
 	await expect(page.locator('.eyebrow')).toHaveText(/^Step 1 of \d+$/);
-	await page.getByRole('tab', { name: /^Ingredients/ }).click();
+	await page.getByRole('button', { name: /^Ingredients/ }).click();
 	await expect(page.getByRole('list', { name: 'For this step' }).getByRole('listitem')).toHaveText([
 		/^Curry paste ?2 tbsp$/
 	]);
@@ -1090,10 +1090,10 @@ test.describe('a 400-character step', () => {
 		await expect(page.getByRole('button', { name: /^Start .*timer$/ })).toBeInViewport();
 
 		// The Ingredients tab: the step's five on top, the rest below.
-		const tab = page.getByRole('tab', { name: /^Ingredients/ });
+		const tab = page.getByRole('button', { name: /^Ingredients/ });
 		await expect(tab).toContainText('5');
 		await tab.click();
-		await expect(tab).toHaveAttribute('aria-selected', 'true');
+		await expect(tab).toHaveAttribute('aria-pressed', 'true');
 		const mine = page.getByRole('list', { name: 'For this step' });
 		await expect(mine.getByRole('listitem')).toHaveCount(5);
 		// The Butter goes in twice, half each time.
@@ -1105,8 +1105,8 @@ test.describe('a 400-character step', () => {
 
 		// The next step opens on its text.
 		await page.getByRole('button', { name: 'Next' }).click();
-		await expect(page.getByRole('tab', { name: 'Step', exact: true })).toHaveAttribute(
-			'aria-selected',
+		await expect(page.getByRole('button', { name: 'Step', exact: true })).toHaveAttribute(
+			'aria-pressed',
 			'true'
 		);
 		await expect(page.getByRole('list', { name: 'For this step' })).toHaveCount(0);

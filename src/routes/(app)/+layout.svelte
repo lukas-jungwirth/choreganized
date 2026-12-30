@@ -106,12 +106,9 @@
 		 should expose the same landmark to assistive tech.
 
 		 The dock is fixed, so the shell has to make room for it: a bar that covers
-		 the last row of a list is worse than no bar. The FAB is rendered inside
-		 the page, so it inherits the same variable through the DOM. -->
-	<main
-		class="app-shell"
-		style:--timer-dock-h={cookTimers.any ? 'var(--timer-dock-open-h)' : '0px'}
-	>
+		 the last row of a list is worse than no bar. The attribute sets
+		 `--timer-dock-h` for the whole document (→ app.css), scrolling included. -->
+	<main class="app-shell" data-timer-dock={cookTimers.any ? '' : undefined}>
 		<OfflineBar timezone={data.household.timezone} />
 		{@render children()}
 	</main>

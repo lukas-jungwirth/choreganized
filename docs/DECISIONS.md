@@ -5733,3 +5733,39 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      year, a meal is a year away at most. The date a task already has always stays, or a chore
      that is years overdue couldn't be renamed. `nextOnSchedule` stops at 9999-12-31 by itself,
      for rows from before.
+
+388. **The focus is kept in one place** (2026-12-30; `lib/focus-keeper.ts`, in the root layout).
+     Around twenty actions take away or switch off what was just pressed: ticking an item, deleting
+     a row, Next turning into Finish, a switch that saves. The browser then drops the focus to the
+     top of the page. A keeper watches the page and hands it on: to the same control once it is
+     back, else the same control in the row that took its place, else the nearest one.
+     - **Only after a key.** After a finger or a mouse it does nothing, so no ring appears and no
+       phone keyboard opens.
+     - The alternative, a line in every screen, is what the code had in four places and forgot in
+       the others. Where the next step is known better than by nearness (the code field after the
+       address), the screen says so itself.
+389. **The focus ring shows whole, and under no bar** (2026-12-30). A block that cuts its corners off
+     (`overflow: hidden`) cut the ring too, on nearly every card: it wears `.clips`, which draws the
+     rings 2px inside, and `tests/conventions/focus-ring.test.ts` asks for it. The tab bar, the
+     timer dock and a screen's button are `scroll-padding` of the page, so what is tabbed to stops
+     above them. `tests/e2e/keyboard.spec.ts` tabs through the screens and looks.
+390. **Low and narrow windows** (2026-12-30). 400% zoom on a laptop is a window of 320 × 256, where the
+     bars left nothing to read.
+     - **Up to 320px high** the tab bar and a screen's button aren't fixed: they stand at the end of
+       the page. No phone is that low, lying down included.
+     - **Cook mode up to 450px high** scrolls as one page; that does include a phone on its side.
+     - **The manifest no longer asks for portrait.** It was there from the first plan with no reason
+       given, and it kept a phone fixed to a wheelchair or a stand from turning the installed app.
+391. **Plain buttons where a widget was promised** (2026-12-30). `tab`, `radio` and `menuitem` tell a
+     screen reader that the arrow keys work, and none did. The switches and the pickers are groups
+     of buttons with `aria-pressed`, the ••• menus a button with `aria-expanded` and what it opens
+     (`lib/pop-menu.ts`). Building the arrow keys instead would have been more code for a list of
+     two to eight. The expense description is the exception: it truly is a field with suggestions,
+     so it got the arrows Lists already had (`lib/item-suggest.svelte.ts`).
+392. **Sorting without dragging, in the row's sheet** (2026-12-30; adds to #370). Manage lists and the
+     tab order have arrows in the row. A list's items and a recipe's ingredients don't: two 44px
+     arrows would take a quarter of a phone's width from the names, on the screens used most. Their
+     sheet has a row "Place in the list" with the arrows, two taps away for whoever needs them.
+     - Moving is saved at once, as a drag is; the sheet's Save is for its fields.
+     - Dragging with the keyboard on the grip stays. What `svelte-dnd-action` says about it was
+       English only and is replaced by our own words (`lib/drag-list.svelte.ts`).

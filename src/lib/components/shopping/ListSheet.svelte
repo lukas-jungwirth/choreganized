@@ -151,14 +151,13 @@
 		</div>
 
 		<p class="micro-label label" id={iconsId}>{m.shopping.lists.icon}</p>
-		<div class="icons" role="radiogroup" aria-labelledby={iconsId}>
+		<div class="icons" role="group" aria-labelledby={iconsId}>
 			{#each LIST_ICONS as key (key)}
 				<button
 					type="button"
 					class="icon"
 					class:on={icon === key}
-					role="radio"
-					aria-checked={icon === key}
+					aria-pressed={icon === key}
 					aria-label={m.shopping.lists.icons[key]}
 					onclick={() => (icon = key)}
 				>

@@ -145,7 +145,9 @@
 			<input type="hidden" {name} {value} />
 		{/each}
 		<!-- The submit the debounce presses for you; also the no-JS path. -->
-		<button type="submit" class="sr-only">{m.ui.search}</button>
+		<!-- For a browser without scripts, where Enter in the field needs it. Not a
+			 stop of the Tab key: nobody would see where the focus went. -->
+		<button type="submit" class="sr-only" tabindex="-1">{m.ui.search}</button>
 	</form>
 
 	<div class="chips">
@@ -276,8 +278,10 @@
 	.chips {
 		display: flex;
 		gap: 8px;
-		margin: 12px calc(var(--page-pad) * -1) 0;
-		padding: 2px var(--page-pad) 4px;
+		/* 4px above and below, and a gutter beside: room for a chip's focus ring. */
+		margin: 10px calc(var(--page-pad) * -1) 0;
+		padding: 4px var(--page-pad);
+		scroll-padding-inline: var(--page-pad);
 		overflow-x: auto;
 		scrollbar-width: none;
 	}

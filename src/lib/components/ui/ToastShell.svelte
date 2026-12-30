@@ -38,6 +38,7 @@
 	class:over={overSheets}
 	popover={overSheets ? 'manual' : undefined}
 	use:raise
+	data-toast
 	{...rest}
 >
 	<!-- `status` rather than `alert`: worth knowing, not worth interrupting what
