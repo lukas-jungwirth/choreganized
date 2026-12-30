@@ -228,6 +228,9 @@ only reads it. No screenshot has a
 running timer: `settle` waits for an idle network and timed out with a ring running. Tests are
 serial (`workers: 1`) because they share a server and, within `e2e`, a household.
 
+Specs import `test` and `expect` from `tests/e2e/test.ts`, not from `@playwright/test`: it also
+fails a test whose pages were refused something by the content security policy (DECISIONS #391).
+
 Find things the way a user does — `getByRole`, `getByLabel`, `getByPlaceholder` — with the
 English copy from `en.ts`. A test that switches language switches it back in a `finally`. The
 seeded names live in `tests/e2e/accounts.ts`, the rows in `src/lib/server/demo/`. Anything a test leaves on every screen of the

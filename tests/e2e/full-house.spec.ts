@@ -5,7 +5,7 @@
  * only fail. Signed in as the `fullhouse` account, which only this spec
  * mutates, and only to undo it again.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { storageStateFor } from './accounts';
 import { freshAccount } from '../visual/screens';
 

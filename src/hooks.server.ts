@@ -21,6 +21,7 @@ import { members } from '$lib/server/db/schema';
 import { env } from '$env/dynamic/private';
 import { installFixedClock } from '$lib/fixed-clock';
 import { assertE2EModeAllowed, e2eMode } from '$lib/server/e2e-mode';
+import { withSecurityHeaders } from '$lib/server/security-headers';
 import { branding } from '$lib/server/stage';
 import { isTheme, THEME_COOKIE, type Theme } from '$lib/theme';
 import { BUILD_HEADER } from '$lib/utils/offline';
@@ -64,7 +65,10 @@ function withoutManifest(html: string): string {
 	return html.replace(/<link rel="manifest"[^>]*>/, '');
 }
 
-export const handle: Handle = async ({ event, resolve }) => {
+export const handle: Handle = async (input) =>
+	withSecurityHeaders(await respond(input), input.event.url);
+
+const respond: Handle = async ({ event, resolve }) => {
 	// Set before the branch below: `App.Locals.locale` promises it is always
 	// there, and `svelteKitHandler` hands the event back to `resolve` while the
 	// app is building — a render with no language is a 500 on the first `m.…`.
@@ -116,7 +120,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 				.replaceAll('%icons%', brand.icons)
 				.replace('%app_name%', brand.name)
 				.replace('%app_short_name%', brand.shortName)
-				.replace('<head>', `<head>${fixedClockScript()}`)
+				.replace('<head>', (head) => head + fixedClockScript(html))
 	});
 
 	// Ask for the device's colour preference on *subsequent* requests to this
@@ -188,9 +192,11 @@ function resolveLocale(event: RequestEvent): Locale {
  * A test run's browser on the server's clock: the shift that makes `Date` read
  * this server's (already shifted) time, run before any of the app's scripts.
  * Only under E2E mode with `FIXED_CLOCK` set — `scripts/e2e-server.ts` — and
- * nothing on any other server (→ `$lib/fixed-clock`, docs/TESTING.md).
+ * nothing on any other server (→ `$lib/fixed-clock`, docs/TESTING.md). It borrows
+ * the nonce of app.html's own script, or the page's policy would refuse it.
  */
-function fixedClockScript(): string {
+function fixedClockScript(html: string): string {
 	if (!e2eMode() || !env.FIXED_CLOCK) return '';
-	return `<script>(${installFixedClock.toString()})(${Date.now()} - Date.now())</script>`;
+	const nonce = /<script nonce="([^"]+)"/.exec(html)?.[1] ?? '';
+	return `<script nonce="${nonce}">(${installFixedClock.toString()})(${Date.now()} - Date.now())</script>`;
 }

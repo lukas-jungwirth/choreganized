@@ -152,6 +152,14 @@ same form means the same thing wherever it is posted from.
   (session → user → member, one query; then `locale`, → "Language"), the `<html lang>`
   substitution, and the `init` hook: `runMigrations()` + `registerCronJobs()` (guarded against
   dev-HMR double registration via a `globalThis` flag).
+- **Security headers** (→ [DECISIONS #391](DECISIONS.md)). `withSecurityHeaders`
+  (`lib/server/security-headers.ts`) wraps everything `handle` answers: no sniffing, no framing,
+  no referrer to other sites, the browser features the app doesn't use switched off, HSTS on
+  HTTPS, and `no-store` for every page. A page's **content security policy** is Kit's (`csp` in
+  `vite.config.ts`), because it names a nonce per answer. A new inline script in `app.html` needs
+  `nonce="%sveltekit.nonce%"`; anything loaded from another host needs a directive there. A
+  refusal is silent in the app, so `tests/e2e/test.ts` fails any browser test that sees one.
+  Files in `static/` and the build's assets come from adapter-node and carry none of this.
 - **Tests are part of the change** (→ [TESTING.md](TESTING.md)). Pure functions get a
   `*.test.ts` beside them; a service gets an integration test against a migrated in-memory
   SQLite (`tests/helpers/db.ts`); a house rule gets a convention test; a screen gets a Playwright

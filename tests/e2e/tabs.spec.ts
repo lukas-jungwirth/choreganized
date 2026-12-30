@@ -3,7 +3,7 @@
  * the owner turns one off for everyone in Settings → Features, and each member
  * drags their own bar into shape in Settings → Tab order.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { at, carry } from './drag';
 
 const bar = (page: Page) => page.getByRole('navigation', { name: 'Sections' }).getByRole('link');

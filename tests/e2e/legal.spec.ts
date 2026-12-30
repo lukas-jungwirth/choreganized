@@ -4,7 +4,7 @@
  * 404 and the links are gone, which tests/integration/legal-pages.test.ts
  * covers, since this server's environment can't change mid-run.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 /** The chevron in the SubHeader, and where it leads. */
 const back = (page: Page) => page.getByRole('link', { name: 'Back', exact: true });

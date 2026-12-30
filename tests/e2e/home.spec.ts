@@ -3,7 +3,7 @@
  * ever shows completed tasks, so its title has to say so in every language; and
  * the next-chore card, which swipes when more than one chore is on you (§2.1).
  */
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { finger } from './touch';
 
 test.describe('recent activity', () => {

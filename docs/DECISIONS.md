@@ -5557,3 +5557,21 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        advisory appears on a random day, and a red gate would then hold back an unrelated fix. Not
        Dependabot: its security PRs always target the default branch, `main`, and no agent or bot
        opens a PR there (#161).
+391. **Every answer carries security headers, and a page runs only its own scripts** (2026-12-30).
+     There were none: the app could be framed by another site, and an injected script would have
+     run. One function wraps every answer of `handle`; the page's policy is Kit's own.
+     - **A nonce for `app.html`'s install script, not its hash.** Kit fills in
+       `%sveltekit.nonce%`, so editing the script can't silently stop the app from being
+       installable, which a forgotten hash would do. The tests' clock script borrows it.
+     - **`style-src` keeps `'unsafe-inline'`**: Svelte writes `style="…"` attributes, and a nonce
+       can't cover those. Injected style can't read or send the household's data here, since
+       pictures and requests only go to ourselves.
+     - **Pages are `no-store`.** The offline copies are untouched by it: the service worker fetches
+       and stores them itself. A copy now keeps the policy it was sent with, nonce included.
+     - **HSTS without `includeSubDomains` or preload**: other things live on that domain, and
+       preload is close to irreversible.
+     - **`Referrer-Policy: same-origin`**, because an address can hold an invite code. A guest's
+       page stays at `no-referrer` (#289). The whole app can't: a form's `Origin` would be `null`,
+       and Kit's cross-site check refuses that.
+     - The browser tests watch for refusals in every context they open, because a refused script or
+       picture says nothing in the app.

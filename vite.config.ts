@@ -40,7 +40,26 @@ export default defineConfig(({ mode }) => {
 
 				// Single-process Node deploy (Coolify): needs a long-running server for
 				// node-cron and web-push, so adapter-node rather than adapter-auto.
-				adapter: adapter()
+				adapter: adapter(),
+
+				// What a page may load and run (→ `lib/server/security-headers.ts` for the
+				// other headers, DECISIONS #391). Kit adds a nonce per answer for its own
+				// scripts; app.html's carries `%sveltekit.nonce%`. Styles need
+				// 'unsafe-inline' for Svelte's `style=` attributes. `data:` is the import's
+				// photo preview, `blob:` a picked photo's and the timer's sound.
+				csp: {
+					directives: {
+						'default-src': ['self'],
+						'script-src': ['self'],
+						'style-src': ['self', 'unsafe-inline'],
+						'img-src': ['self', 'data:', 'blob:'],
+						'media-src': ['self', 'blob:'],
+						'object-src': ['none'],
+						'base-uri': ['none'],
+						'form-action': ['self'],
+						'frame-ancestors': ['none']
+					}
+				}
 			})
 		],
 

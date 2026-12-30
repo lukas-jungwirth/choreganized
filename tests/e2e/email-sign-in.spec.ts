@@ -6,7 +6,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { DATABASE_PATH } from './accounts';
 
 test.use({ storageState: { cookies: [], origins: [] } });
