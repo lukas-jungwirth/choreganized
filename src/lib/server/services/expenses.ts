@@ -141,11 +141,6 @@ export type ExpensePerson = {
 	removed: boolean;
 	/** An active guest whom new expenses start with, while the default is equal. */
 	includeInNew: boolean;
-	/**
-	 * An active guest's link token, once one was made (→ SPEC §11.15): stored
-	 * readable so any member can show the link again (→ DECISIONS #288).
-	 */
-	shareToken: string | null;
 	/** Their part of the default split, when it is `percent` / `shares`. Never a guest's. */
 	defaultWeight: number | null;
 };
@@ -168,7 +163,6 @@ export function listPeople(householdId: string): ExpensePerson[] {
 			memberId: ledgerPeople.memberId,
 			defaultWeight: ledgerPeople.defaultWeight,
 			includeInNew: ledgerPeople.includeInNew,
-			shareToken: ledgerPeople.shareToken,
 			removedAt: ledgerPeople.removedAt,
 			memberName: members.displayName,
 			memberColor: members.color,
@@ -200,7 +194,6 @@ export function listPeople(householdId: string): ExpensePerson[] {
 		guest: row.kind === 'guest',
 		removed: row.removedAt !== null,
 		includeInNew: active(row) && row.includeInNew,
-		shareToken: active(row) ? row.shareToken : null,
 		defaultWeight: row.defaultWeight
 	}));
 }
@@ -1346,9 +1339,10 @@ function newToken(): string {
 }
 
 /**
- * The guest's link token, made the first time someone shares or copies the
- * link [G5]. Stored readable rather than hashed, so the link can be shown and
- * copied again by any member (→ DECISIONS #288).
+ * The guest's link token, made the first time their sheet is opened [G5].
+ * Stored readable rather than hashed, so the link can be shown and copied
+ * again by any member (→ DECISIONS #288). Only the sheet asks for it: it is the
+ * key to the page, so it travels with no other screen (→ DECISIONS #373).
  */
 export function guestShareToken(householdId: string, guestId: string): string {
 	return db.transaction((tx) => {
@@ -1363,6 +1357,23 @@ export function guestShareToken(householdId: string, guestId: string): string {
 		tx.update(ledgerPeople).set({ shareToken: token }).where(eq(ledgerPeople.id, guestId)).run();
 		return token;
 	});
+}
+
+/** The guests whose link works right now, by name: removing a member closes them (→ #373). */
+export function guestsWithLink(householdId: string): string[] {
+	return db
+		.select({ name: ledgerPeople.name })
+		.from(ledgerPeople)
+		.where(
+			and(
+				eq(ledgerPeople.householdId, householdId),
+				eq(ledgerPeople.kind, 'guest'),
+				isNotNull(ledgerPeople.shareToken)
+			)
+		)
+		.orderBy(asc(ledgerPeople.createdAt), asc(ledgerPeople.id))
+		.all()
+		.map((row) => row.name);
 }
 
 /** "Make a new link" [G5]: the old one stops working at once. */

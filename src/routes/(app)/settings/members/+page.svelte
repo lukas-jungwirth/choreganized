@@ -127,6 +127,7 @@
 		today={data.today}
 		balanceNote={balanceNote(member.id)}
 		seriesNote={seriesNote(member.id)}
+		linksNote={data.guestLinks.length > 0 ? m.settings.manage.guestLinks(data.guestLinks) : null}
 		onclose={() => (managing = null)}
 	/>
 {/if}

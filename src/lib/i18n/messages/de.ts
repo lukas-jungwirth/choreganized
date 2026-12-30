@@ -127,6 +127,10 @@ function list(items: string[]): string {
 	return new Intl.ListFormat(INTL_LOCALE[L], { style: 'long', type: 'conjunction' }).format(items);
 }
 
+function few(names: string[]): string {
+	return list(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} weitere`] : names);
+}
+
 /** Der letzte Einkaufstag, so benannt, wie man ihn ausspricht. */
 /** "ersten" … "vierten", oder "letzten": in welcher Woche seines Monats ein Datum liegt. */
 function weekName(date: CalendarDate): string {
@@ -1918,7 +1922,8 @@ export const de: Messages = {
 				share: 'Link teilen',
 				copy: 'Kopieren',
 				copied: 'Link kopiert',
-				failed: 'Der Link konnte nicht erstellt werden. Versuch es noch einmal.',
+				failed: 'Der Link konnte nicht geladen werden. Prüf die Verbindung und versuch es nochmal.',
+				retry: 'Nochmal versuchen',
 				manual: 'Hier ist der Link zum Kopieren:',
 				shareText: 'Das haben wir geteilt:',
 				renew: 'Neuen Link erstellen',
@@ -1983,11 +1988,8 @@ export const de: Messages = {
 			]
 		},
 
-		leaveSeries: (names: string[]) => {
-			const shown =
-				names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} weitere`] : names;
-			return `${list(shown)} ${names.length === 1 ? 'wiederholt' : 'wiederholen'} sich dann nicht mehr.`;
-		},
+		leaveSeries: (names: string[]) =>
+			`${few(names)} ${names.length === 1 ? 'wiederholt' : 'wiederholen'} sich dann nicht mehr.`,
 
 		leaveBalance: (who: string | null, owes: boolean, amount: string) =>
 			who === null
@@ -2293,7 +2295,7 @@ export const de: Messages = {
 			title: (household: string) => `${household} verlassen?`,
 			lastCopy: (household: string) =>
 				`Du bist die einzige Person hier. Wenn du gehst, wird ${household} endgültig gelöscht: Einkaufsliste, Essensplan, alle Aufgaben und sämtliche Punkte. Das lässt sich nicht rückgängig machen.`,
-			copy: 'Du verlierst den Zugriff auf Einkaufsliste, Aufgaben und Essensplan. Deine Punkte bleiben beim Haushalt.',
+			copy: 'Du verlierst den Zugriff auf Einkaufsliste, Aufgaben und Essensplan. Deine Punkte bleiben beim Haushalt. Alte Einladungen funktionieren nicht mehr.',
 			deleteAndLeave: 'Haushalt löschen & gehen',
 			failed: 'Das hat nicht geklappt. Versuch es nochmal.'
 		},
@@ -2329,7 +2331,11 @@ export const de: Messages = {
 			removeLabel: 'Mitglied entfernen',
 			removeConfirm: (name: string) => `${name} entfernen?`,
 			removeCopy:
-				'Der Zugriff auf Einkaufsliste, Aufgaben und Essensplan ist sofort weg. Zugewiesene Aufgaben sind danach für alle offen, und alle Punkte bleiben im Haus.',
+				'Der Zugriff auf Einkaufsliste, Aufgaben und Essensplan ist sofort weg. Zugewiesene Aufgaben sind danach für alle offen, und alle Punkte bleiben im Haus. Alte Einladungen funktionieren nicht mehr.',
+			guestLinks: (names: string[]) =>
+				names.length === 1
+					? `Auch der Link von ${names[0]} funktioniert dann nicht mehr. Teil ihn danach neu.`
+					: `Auch die Links von ${few(names)} funktionieren dann nicht mehr. Teil sie danach neu.`,
 			ownerConfirm: (name: string) => `${name} zur Besitzer:in machen?`,
 			ownerCopy:
 				'Die Person kann dann den Haushalt umbenennen, die Einladung verwalten und Mitglieder entfernen, auch dich. Du bleibst Mitglied im Haus.',

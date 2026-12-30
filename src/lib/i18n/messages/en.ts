@@ -155,6 +155,11 @@ function list(items: string[]): string {
 	return new Intl.ListFormat(INTL_LOCALE[L], { style: 'long', type: 'conjunction' }).format(items);
 }
 
+/** "Rent, Netflix and 4 more": a sentence that names things stays one line or two. */
+function few(names: string[]): string {
+	return list(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names);
+}
+
 /**
  * The last day to shop, named the way you'd say it out loud: "today" while
  * there is still time today, "tomorrow", else the weekday. Never a bare date —
@@ -2422,7 +2427,8 @@ export const en = {
 				share: 'Share link',
 				copy: 'Copy',
 				copied: 'Link copied',
-				failed: 'The link couldn’t be made. Try again.',
+				failed: 'The link couldn’t be loaded. Check your connection and try again.',
+				retry: 'Try again',
 				/** Neither share nor copy was allowed: the link to copy by hand. */
 				manual: 'Copy the link from here:',
 				/** The system share sheet's text, before the link. */
@@ -2497,10 +2503,7 @@ export const en = {
 		 * Leaving or removing someone who is in a recurring expense: those series
 		 * stop (→ SPEC §11.13). Up to three by name; past that, two and a count.
 		 */
-		leaveSeries: (names: string[]) => {
-			const shown = names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} more`] : names;
-			return `${list(shown)} will stop repeating.`;
-		},
+		leaveSeries: (names: string[]) => `${few(names)} will stop repeating.`,
 
 		/** Leaving or removing someone who isn't square (→ SPEC §11.13). */
 		leaveBalance: (who: string | null, owes: boolean, amount: string) =>
@@ -2864,7 +2867,7 @@ export const en = {
 			title: (household: string) => `Leave ${household}?`,
 			lastCopy: (household: string) =>
 				`You're the only one here, so leaving deletes ${household} for good: the shopping list, the meal plan, every task and all the points logged so far. This can't be undone.`,
-			copy: "You'll lose access to the shared shopping list, tasks and meal plan. Your points stay with the household.",
+			copy: "You'll lose access to the shared shopping list, tasks and meal plan. Your points stay with the household. Old invites stop working.",
 			deleteAndLeave: 'Delete household & leave',
 			failed: "That didn't work. Try again."
 		},
@@ -2902,7 +2905,12 @@ export const en = {
 			removeLabel: 'Remove member',
 			removeConfirm: (name: string) => `Remove ${name}?`,
 			removeCopy:
-				'They lose access to the shopping list, tasks and meal plan straight away. Anything assigned to them becomes Anyone’s, and every point they’ve scored stays with the house.',
+				'They lose access to the shopping list, tasks and meal plan straight away. Anything assigned to them becomes Anyone’s, and every point they’ve scored stays with the house. Old invites stop working.',
+			/** The guests whose links the removal closes (→ SPEC §11.13). */
+			guestLinks: (names: string[]) =>
+				names.length === 1
+					? `The link you sent ${names[0]} stops working too. Share it again afterwards.`
+					: `The links you sent ${few(names)} stop working too. Share them again afterwards.`,
 			ownerConfirm: (name: string) => `Make ${name} the owner?`,
 			ownerCopy:
 				'They’ll be able to rename the household, manage the invite and remove members, including you. You stay a member of the house.',

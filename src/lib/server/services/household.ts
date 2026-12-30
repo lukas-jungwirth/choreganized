@@ -13,7 +13,7 @@
  * is enforced next to the write — an action that forgot to ask cannot make the
  * write happen anyway.
  */
-import { and, asc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import type { ListIcon } from '$lib/utils/lists';
 import type { Locale } from '$lib/i18n';
 import { isMemberColor, MAX_MEMBERS } from '$lib/member-colors';
@@ -28,6 +28,7 @@ import {
 } from '$lib/utils/invite-code';
 import { db } from '../db';
 import {
+	cookTimers,
 	expenseRecurrenceShares,
 	expenseRecurrences,
 	households,
@@ -567,6 +568,10 @@ export function stopSeriesOf(tx: Transaction, householdId: string, personId: str
  * because `rotate` has to go with it: "alternate each time" has nobody to
  * alternate from once a task is anyone's, which is the same call `reassignTask`
  * makes when it hands one to Anyone.
+ *
+ * What they knew closes with them (→ DECISIONS #373): the invite code is
+ * replaced, and their cook timers here go, which would otherwise push them a
+ * recipe's name from a house they have left.
  */
 function departMember(tx: Transaction, householdId: string, memberId: string): void {
 	const member = memberIn(tx, householdId, memberId);
@@ -616,6 +621,16 @@ function departMember(tx: Transaction, householdId: string, memberId: string): v
 		.where(and(eq(tasks.householdId, householdId), eq(tasks.assigneeMemberId, memberId)))
 		.run();
 
+	tx.delete(cookTimers)
+		.where(and(eq(cookTimers.householdId, householdId), eq(cookTimers.userId, member.userId)))
+		.run();
+
+	// A revoked invite (null) stays revoked.
+	tx.update(households)
+		.set({ inviteCode: unusedInviteCode(tx) })
+		.where(and(eq(households.id, householdId), isNotNull(households.inviteCode)))
+		.run();
+
 	tx.delete(members)
 		.where(and(eq(members.id, memberId), eq(members.householdId, householdId)))
 		.run();
@@ -631,7 +646,12 @@ function otherMemberCount(tx: Transaction, householdId: string, memberId: string
 	);
 }
 
-/** Owner-only [6c]. Their next request finds no membership and lands in onboarding. */
+/**
+ * Owner-only [6c]. Their next request finds no membership and lands in onboarding.
+ *
+ * Unlike leaving, this also closes every guest's link: any member could read
+ * them, and the page behind one goes on showing new expenses (→ DECISIONS #373).
+ */
 export function removeMember(
 	householdId: string,
 	actorMemberId: string,
@@ -643,6 +663,10 @@ export function removeMember(
 
 		memberIn(tx, householdId, targetMemberId);
 		departMember(tx, householdId, targetMemberId);
+		tx.update(ledgerPeople)
+			.set({ shareToken: null })
+			.where(and(eq(ledgerPeople.householdId, householdId), eq(ledgerPeople.kind, 'guest')))
+			.run();
 	});
 }
 

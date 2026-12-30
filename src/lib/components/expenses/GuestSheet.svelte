@@ -5,11 +5,11 @@
 	card [G3].
 
 	The link box: the guest's read-only page, `/g/<token>` (→ SPEC §11.15). The
-	token is made when the sheet first opens for a guest without one, so Share
-	link and Copy never wait on the network inside the tap (Safari drops the
-	tap's permission to share or copy across a round trip), and stays the same
-	after that; "Make a new link" replaces it behind one confirm. Share link uses the
-	system share sheet where the browser has one, else it copies.
+	sheet asks for the token as it opens, because no other screen carries it, and
+	Share link and Copy wait for it, disabled: Safari drops the tap's permission
+	to share or copy across a round trip, so a tap may never be what fetches it.
+	"Make a new link" replaces it behind one confirm. Share link uses the system
+	share sheet where the browser has one, else it copies.
 
 	Each part is a form of its own, posting to `?/updateGuest` or
 	`?/removeGuest` on whichever page mounted the sheet. The switch saves as it
@@ -17,7 +17,6 @@
 -->
 <script lang="ts">
 	import { deserialize, enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
 	import Copy from '@lucide/svelte/icons/copy';
 	import Link2Off from '@lucide/svelte/icons/link-2-off';
 	import Share from '@lucide/svelte/icons/share';
@@ -57,23 +56,24 @@
 	let submitting = $state(false);
 	let error = $state<string | undefined>();
 	let includeForm: HTMLFormElement | undefined = $state();
-	/** The link's token, once one exists; null until the first Share or Copy. */
-	let token = $state(untrack(() => guest.shareToken));
+	/** The link's token; null until the server has answered. */
+	let token = $state<string | null>(null);
+	let loadingLink = $state(false);
+	/** Why there is no link yet; a button to ask again stands in for the two. */
+	let linkError = $state<string | null>(null);
 	/** What the last Share / Copy / new link did, said under the buttons. */
 	let linkStatus = $state<'copied' | 'renewed' | null>(null);
 	/** Neither share nor copy was allowed: the link, to copy by hand. */
 	let manual = $state<string | null>(null);
 	let renewOpen = $state(false);
-	let linking = $state(false);
+	let sharing = $state(false);
 
 	$effect(() => {
 		if (!open) onclose();
 	});
 
 	// Have the link ready before anyone taps Share link (see the top comment).
-	$effect(() => {
-		if (untrack(() => token) === null) void linkToken();
-	});
+	$effect(() => void untrack(loadLink));
 
 	const amount = $derived(m.expenses.money(Math.abs(balance), currency));
 	const renamed = $derived(name.trim() !== '' && name.trim() !== guest.name);
@@ -102,70 +102,65 @@
 
 	const address = (value: string) => `${location.origin}/g/${value}`;
 
-	/** The token, made by the server the first time it is asked for. */
-	async function linkToken(): Promise<string | null> {
-		if (token) return token;
+	async function loadLink() {
+		loadingLink = true;
+		const answer = await askForToken();
+		loadingLink = false;
+		token = answer.token ?? null;
+		linkError = answer.error ?? null;
+	}
+
+	async function askForToken(): Promise<{ token?: string; error?: string }> {
 		const body = new FormData();
 		body.set('guestId', guest.id);
-		const response = await fetch('?/guestLink', {
-			method: 'POST',
-			body,
-			headers: { 'x-sveltekit-action': 'true' }
-		});
-		const result = deserialize(await response.text());
-		if (result.type !== 'success' || typeof result.data?.token !== 'string') {
-			// A failure says what; anything else (signed out, a server error) still
-			// says something rather than leaving the buttons doing nothing.
-			error =
-				result.type === 'failure' && typeof result.data?.error === 'string'
-					? result.data.error
-					: m.expenses.guests.link.failed;
-			return null;
+		try {
+			const response = await fetch('?/guestLink', {
+				method: 'POST',
+				body,
+				headers: { 'x-sveltekit-action': 'true' }
+			});
+			const result = deserialize(await response.text());
+			if (result.type === 'success' && typeof result.data?.token === 'string') {
+				return { token: result.data.token };
+			}
+			if (result.type === 'failure' && typeof result.data?.error === 'string') {
+				return { error: result.data.error };
+			}
+		} catch {
+			// No connection. Said like everything else that went wrong.
 		}
-		token = result.data.token;
-		// The roster carries the token too, for the next time the sheet opens.
-		void invalidateAll();
-		return token;
+		return { error: m.expenses.guests.link.failed };
 	}
 
 	async function copyLink() {
-		linking = true;
-		error = undefined;
+		if (!token) return;
 		manual = null;
 		linkStatus = null;
-		const value = await linkToken();
-		linking = false;
-		if (!value) return;
 		try {
-			await navigator.clipboard.writeText(address(value));
+			await navigator.clipboard.writeText(address(token));
 			linkStatus = 'copied';
 		} catch {
-			// A browser that wants the tap and the copy closer together than a
-			// round trip allows: the link is there to copy by hand.
-			manual = address(value);
+			// A browser that doesn't allow it: the link is there to copy by hand.
+			manual = address(token);
 		}
 	}
 
 	async function shareLink() {
+		if (!token) return;
 		if (typeof navigator.share !== 'function') return copyLink();
-		linking = true;
-		error = undefined;
 		manual = null;
 		linkStatus = null;
-		const value = await linkToken();
-		if (!value) {
-			linking = false;
-			return;
-		}
+		// Busy until the system sheet is gone: a second tap while it is up would
+		// be refused and wrongly fall back to "Link copied".
+		sharing = true;
 		try {
-			// Busy until the system sheet is gone: a second tap while it is up
-			// would be refused and wrongly fall back to "Link copied".
-			await navigator.share({ text: m.expenses.guests.link.shareText, url: address(value) });
-			linking = false;
+			// Nothing awaited before this: it has to happen inside the tap.
+			await navigator.share({ text: m.expenses.guests.link.shareText, url: address(token) });
 		} catch (cause) {
-			linking = false;
 			// Closing the share sheet is no failure; anything else falls back to copying.
 			if ((cause as Error)?.name !== 'AbortError') await copyLink();
+		} finally {
+			sharing = false;
 		}
 	}
 
@@ -252,22 +247,35 @@
 	<section class="link" aria-labelledby="{guest.id}-link">
 		<h3 class="link-title" id="{guest.id}-link">{m.expenses.guests.page(guest.name)}</h3>
 		<p class="link-about">{m.expenses.guests.link.about}</p>
-		<div class="pair">
-			<Button type="button" data-online-only disabled={linking} onclick={shareLink}>
-				<Share size={18} strokeWidth={2} aria-hidden="true" />
-				{m.expenses.guests.link.share}
-			</Button>
+		{#if linkError}
+			<p class="link-error" role="alert">{linkError}</p>
 			<Button
 				type="button"
 				variant="secondary"
 				data-online-only
-				disabled={linking}
-				onclick={copyLink}
+				disabled={loadingLink}
+				onclick={loadLink}
 			>
-				<Copy size={18} strokeWidth={2} aria-hidden="true" />
-				{m.expenses.guests.link.copy}
+				{m.expenses.guests.link.retry}
 			</Button>
-		</div>
+		{:else}
+			<div class="pair" aria-busy={loadingLink}>
+				<Button type="button" data-online-only disabled={!token || sharing} onclick={shareLink}>
+					<Share size={18} strokeWidth={2} aria-hidden="true" />
+					{m.expenses.guests.link.share}
+				</Button>
+				<Button
+					type="button"
+					variant="secondary"
+					data-online-only
+					disabled={!token || sharing}
+					onclick={copyLink}
+				>
+					<Copy size={18} strokeWidth={2} aria-hidden="true" />
+					{m.expenses.guests.link.copy}
+				</Button>
+			</div>
+		{/if}
 		{#if linkStatus}
 			<p class="link-status" role="status">
 				{linkStatus === 'copied' ? m.expenses.guests.link.copied : m.expenses.guests.link.renewed}
@@ -279,8 +287,16 @@
 				<input readonly value={manual} onfocus={(event) => event.currentTarget.select()} />
 			</label>
 		{/if}
-		{#if token}
-			<button type="button" class="renew" onclick={() => (renewOpen = true)}>
+		{#if !linkError}
+			<button
+				type="button"
+				class="renew"
+				disabled={!token}
+				onclick={() => {
+					error = undefined;
+					renewOpen = true;
+				}}
+			>
 				{m.expenses.guests.link.renew}
 			</button>
 		{/if}
@@ -453,6 +469,17 @@
 		font-size: var(--fs-15);
 		font-weight: 600;
 		color: var(--text-3);
+	}
+
+	.renew:disabled {
+		color: var(--text-disabled);
+	}
+
+	.link-error {
+		margin: 0 0 12px;
+		font-size: var(--fs-15);
+		line-height: 1.4;
+		color: var(--danger-deep);
 	}
 
 	.well.calm {

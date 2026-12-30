@@ -358,7 +358,9 @@ describe('the guest’s link and page (→ plan 38 step 2)', () => {
 		const token = guestShareToken(householdId, jonas);
 		assert.match(token, /^[A-Za-z0-9_-]{43}$/);
 		assert.equal(guestShareToken(householdId, jonas), token);
-		assert.equal(person(householdId, jonas)?.shareToken, token);
+		// Whoever holds it can read the page, so no screen carries it: the guest's
+		// sheet asks for it (→ DECISIONS #373).
+		assert.ok(!JSON.stringify(listPeople(householdId)).includes(token));
 	});
 
 	it('shows only the guest’s own rows and share, and nothing of the household', () => {

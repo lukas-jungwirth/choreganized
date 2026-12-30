@@ -30,10 +30,20 @@
 		balanceNote?: string | null;
 		/** "Rent and Netflix will stop repeating." — their series end with them (→ SPEC §11.13). */
 		seriesNote?: string | null;
+		/** Which guests' links the removal closes (→ SPEC §11.13). */
+		linksNote?: string | null;
 		onclose: () => void;
 	};
 
-	let { member, points, today, balanceNote = null, seriesNote = null, onclose }: Props = $props();
+	let {
+		member,
+		points,
+		today,
+		balanceNote = null,
+		seriesNote = null,
+		linksNote = null,
+		onclose
+	}: Props = $props();
 
 	const m = messages();
 
@@ -120,6 +130,7 @@
 			<p class="copy">{m.settings.manage.removeCopy}</p>
 			{#if balanceNote}<p class="balance">{balanceNote}</p>{/if}
 			{#if seriesNote}<p class="series">{seriesNote}</p>{/if}
+			{#if linksNote}<p class="series">{linksNote}</p>{/if}
 		{:else}
 			<div class="well calm" aria-hidden="true"><CrownIcon size={28} /></div>
 			<h3>{m.settings.manage.ownerConfirm(member.displayName)}</h3>
