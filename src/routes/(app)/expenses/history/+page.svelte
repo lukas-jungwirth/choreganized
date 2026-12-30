@@ -273,6 +273,7 @@
 				class="clear"
 				href={hrefFor(clear)}
 				aria-label={h.clear(label)}
+				data-sveltekit-keepfocus
 				data-sveltekit-replacestate
 				data-sveltekit-noscroll
 			>
@@ -331,7 +332,7 @@
 				{/if}
 			</h2>
 		{/if}
-		<ul class="rows">
+		<ul class="clips rows">
 			{#each group.items as item (item.id)}
 				<ExpenseRow
 					{item}
@@ -360,16 +361,23 @@
 	onpick: () => void,
 	hint?: string,
 	lead?: Snippet,
-	role: 'radio' | 'checkbox' = 'radio'
+	mark: 'radio' | 'checkbox' = 'radio'
 )}
-	<button type="button" {role} aria-checked={selected} class="option" onclick={onpick}>
+	<button
+		type="button"
+		role={mark === 'checkbox' ? 'checkbox' : undefined}
+		aria-checked={mark === 'checkbox' ? selected : undefined}
+		aria-pressed={mark === 'radio' ? selected : undefined}
+		class="option"
+		onclick={onpick}
+	>
 		{#if lead}{@render lead()}{/if}
 		<span class="option-text">
 			<span class="option-label">{label}</span>
 			{#if hint}<span class="option-hint">{hint}</span>{/if}
 		</span>
-		<span class={role} class:on={selected} aria-hidden="true">
-			{#if role === 'checkbox' && selected}<Check size={15} strokeWidth={3} />{/if}
+		<span class={mark} class:on={selected} aria-hidden="true">
+			{#if mark === 'checkbox' && selected}<Check size={15} strokeWidth={3} />{/if}
 		</span>
 	</button>
 {/snippet}
@@ -395,7 +403,7 @@
 {/snippet}
 
 <BottomSheet bind:open={timeOpen} title={h.time}>
-	<div class="options" role="radiogroup" aria-label={h.time}>
+	<div class="options" role="group" aria-label={h.time}>
 		{#each HISTORY_RANGES.filter((range) => range !== 'custom') as range (range)}
 			{@render option(
 				!picking && current.time === range,
@@ -415,7 +423,7 @@
 </BottomSheet>
 
 <BottomSheet bind:open={payerOpen} title={h.paidBy}>
-	<div class="options" role="radiogroup" aria-label={h.paidBy}>
+	<div class="options" role="group" aria-label={h.paidBy}>
 		{#snippet anyIcon()}
 			<span class="option-icon" aria-hidden="true"><Users size={16} strokeWidth={2} /></span>
 		{/snippet}
