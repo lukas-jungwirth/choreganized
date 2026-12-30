@@ -13,7 +13,7 @@
  * is enforced next to the write — an action that forgot to ask cannot make the
  * write happen anyway.
  */
-import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import type { ListIcon } from '$lib/utils/lists';
 import type { Locale } from '$lib/i18n';
 import { isMemberColor, MAX_MEMBERS } from '$lib/member-colors';
@@ -34,6 +34,7 @@ import {
 	households,
 	ledgerPeople,
 	members,
+	session,
 	stores,
 	tasks,
 	type Household,
@@ -306,6 +307,29 @@ export function listMembers(householdId: string): HouseholdMember[] {
 			// the rotation agree on seniority when two members share a joinedAt (→ #75).
 			.orderBy(asc(members.joinedAt), asc(members.id))
 			.all()
+	);
+}
+
+/**
+ * Whether this member still belongs here and the session is still signed in. A
+ * request learns both from the hook; the live stream outlives its request, so it
+ * asks again before everything it sends (→ `api/live`, DECISIONS #373).
+ */
+export function isStillSignedIn(householdId: string, memberId: string, sessionId: string): boolean {
+	return (
+		db
+			.select({ id: members.id })
+			.from(members)
+			.innerJoin(session, eq(session.userId, members.userId))
+			.where(
+				and(
+					eq(members.id, memberId),
+					eq(members.householdId, householdId),
+					eq(session.id, sessionId),
+					gt(session.expiresAt, new Date())
+				)
+			)
+			.get() !== undefined
 	);
 }
 

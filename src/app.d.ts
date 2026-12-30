@@ -16,6 +16,8 @@ declare global {
 				emailVerified: boolean;
 				image?: string | null;
 			} | null;
+			/** The session behind `user`, for what outlives its request (→ `api/live`). */
+			sessionId: string | null;
 			/**
 			 * The signed-in user's household membership, or null if they haven't
 			 * created/joined a household yet. Loaded once per request in hooks.

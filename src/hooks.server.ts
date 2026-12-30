@@ -88,6 +88,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const guestPage = isGuestPage(event.url.pathname);
 	const session = guestPage ? null : await auth.api.getSession({ headers: event.request.headers });
 	event.locals.user = session?.user ?? null;
+	event.locals.sessionId = session?.session.id ?? null;
 	event.locals.member = session
 		? (db.select().from(members).where(eq(members.userId, session.user.id)).get() ?? null)
 		: null;

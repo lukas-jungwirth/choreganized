@@ -19,6 +19,7 @@
 import { error } from '@sveltejs/kit';
 import { catalog, type Messages } from '$lib/i18n';
 import { requireMemberApi } from '$lib/server/guards';
+import { isStillSignedIn } from '$lib/server/services/household';
 import { isLiveTopic, subscribe, type LiveEvent, type LiveTopic } from '$lib/server/live';
 import type { RequestHandler } from './$types';
 
@@ -32,10 +33,9 @@ const HEARTBEAT_MS = 25_000;
 /**
  * Half an hour, then close and let `EventSource` reconnect.
  *
- * `hooks.server.ts` resolves the session once, when the stream opens, and then
- * it is frozen for as long as the connection lives — an unbounded stream would
- * outlive the session that authorised it. Reconnecting is the re-authentication,
- * and it costs one request.
+ * Reconnecting goes through `hooks.server.ts` and the guard again, and costs one
+ * request. What ends *sooner* than that, a membership or a session, is asked for
+ * before every write (→ `send`).
  */
 const MAX_STREAM_MS = 30 * 60 * 1000;
 
@@ -43,7 +43,8 @@ const MAX_STREAM_MS = 30 * 60 * 1000;
 const RETRY_MS = 3000;
 
 export const GET: RequestHandler = (event) => {
-	const { householdId } = requireMemberApi(event);
+	const { householdId, member } = requireMemberApi(event);
+	const { sessionId } = event.locals;
 	// Even a refusal nobody will read speaks the caller's language, the way the
 	// timer endpoint's do (→ DECISIONS #98).
 	const topics = readTopics(event.url.searchParams.get('topics'), catalog(event.locals.locale));
@@ -58,15 +59,26 @@ export const GET: RequestHandler = (event) => {
 		start(controller) {
 			const encoder = new TextEncoder();
 
-			/** Every write goes through here: enqueueing a closed stream throws. */
+			/**
+			 * Every write goes through here. Whoever has been removed, has left or
+			 * has signed out since the stream opened hears nothing more: asked at
+			 * the one door out rather than told by each way of leaving, so a new
+			 * one can't forget it (→ DECISIONS #373). One indexed read a write.
+			 *
+			 * Nothing may throw: this also runs from a timer, and enqueueing a
+			 * closed stream does.
+			 */
 			const send = (chunk: string): boolean => {
 				try {
-					controller.enqueue(encoder.encode(chunk));
-					return true;
+					if (sessionId && isStillSignedIn(householdId, member.id, sessionId)) {
+						controller.enqueue(encoder.encode(chunk));
+						return true;
+					}
 				} catch {
-					close();
-					return false;
+					// The stream or the database is gone. Either way this one is over.
 				}
+				close();
+				return false;
 			};
 
 			const close = () => {
@@ -86,7 +98,7 @@ export const GET: RequestHandler = (event) => {
 			// Bytes immediately, before anything is subscribed: a proxy that buffers
 			// until it has seen a body would otherwise hold the whole handshake, and
 			// the client would sit in `CONNECTING` with no way to know it had arrived.
-			send(`retry: ${RETRY_MS}\n\n: connected\n\n`);
+			if (!send(`retry: ${RETRY_MS}\n\n: connected\n\n`)) return;
 
 			unsubscribe = subscribe(householdId, (live: LiveEvent) => {
 				if (!topics.includes(live.topic)) return;
