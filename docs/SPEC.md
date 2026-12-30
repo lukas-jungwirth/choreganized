@@ -1788,9 +1788,9 @@ Reached from Home's gear (→ §2), and its back chevron returns to Home.
   screen still refreshes on focus; they can subscribe the same way when they need to.
 - **Limits** (→ `server/limits.ts`, [DECISIONS #420](DECISIONS.md)): a household holds up to 50
   lists, 1,000 items, 500 tasks, 2,000 recipes, 20 dishes a day, 100 units of its own, 2,000
-  staples and 20,000 expenses; a member sends up to 20 reports in 24 hours. One more is refused with "You've
-  reached the limit of 50. Nothing was saved." where the form shows its errors. Editing, deleting
-  and undoing always work, also for a household that was over a number before.
+  staples and 20,000 expenses; a member sends up to 20 reports in 24 hours. One more is refused
+  with "You’ve reached the limit of 50. Nothing was saved." where the form shows its errors.
+  Editing, deleting and undoing always work, also for a household that was over a number before.
 - **Empty states**: every list has one (designs: [7d] [7e] [7f]).
 - **PWA**: installable (manifest + icons + service worker), portrait, `theme-color #F5F3EE`;
   push works with the app closed.
