@@ -17,10 +17,11 @@
  * Every failure is a typed `RecipeImportError`, so the UI can translate it into
  * the language the form was filled in (→ `importErrorMessage`).
  */
-import { parse, type HTMLElement } from 'node-html-parser';
+import { parse, type HTMLElement, type Node } from 'node-html-parser';
 import { lookup } from 'node:dns/promises';
 import { isIPv4, isIPv6 } from 'node:net';
 import type { Messages } from '$lib/i18n';
+import { readableMarkup, stripTags } from '$lib/utils/recipe-html';
 import {
 	decodeEntities,
 	isBlobCard,
@@ -38,7 +39,7 @@ import { storePhotoFromBytes } from './uploads';
 const MAX_REDIRECTS = 5;
 const PAGE_TIMEOUT_MS = 10_000;
 const IMAGE_TIMEOUT_MS = 10_000;
-/** A recipe page is HTML; 3 MB is generous for that and mean to a decoy. */
+/** A recipe page is 300 KB to 2 MB, most of it scripts (→ `readableMarkup` for the rest). */
 const MAX_PAGE_BYTES = 3 * 1024 * 1024;
 /** A hero photo, not a poster — capped well below the upload limit. */
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -129,13 +130,30 @@ export function readFetchedPage({
 }): RecipePage {
 	// The blob test after the plugin's steps are in: a one-row card whose method
 	// is in the markup is a real card with a long line, not a recipe box in one row.
-	const read = withMarkedUpSteps(parseRecipeJsonLd(html), html);
+	const page = parseMarkup(html);
+	const read = withMarkedUpSteps(parseRecipeJsonLd(html), page);
 	const jsonLd = read && !isBlobCard(read) ? read : null;
-	const card = withPageSections(jsonLd ?? parseRecipeMicrodata(html), html);
+	const card = withPageSections(jsonLd ?? parseRecipeMicrodata(page), page);
 	const reader = jsonLd ? 'json-ld' : card ? 'microdata' : null;
-	const { text, ogImage } = readableParts(html);
+	// Last: it takes the page apart.
+	const { text, ogImage } = readableParts(page);
 
 	return { finalUrl, card, reader, text, image: card?.image ?? ogImage };
+}
+
+/**
+ * The page as a tree, once for all the readers, and never more of it than they get
+ * through in a moment (→ `readableMarkup`, DECISIONS #392).
+ */
+function parseMarkup(html: string): HTMLElement {
+	const markup = readableMarkup(html);
+	try {
+		return parse(markup, { comment: false });
+	} catch {
+		// A parser that chokes is no reason to fail the import: the words are still there
+		// for a model to read.
+		return parse(stripTags(markup));
+	}
 }
 
 /**
@@ -143,9 +161,9 @@ export function readFetchedPage({
  * recipe plugin shows the method in its own markup: the steps are read from
  * there rather than opening a recipe with nothing to do (→ `markedUpSteps`).
  */
-function withMarkedUpSteps(card: RecipeJsonLd | null, html: string): RecipeJsonLd | null {
+function withMarkedUpSteps(card: RecipeJsonLd | null, page: HTMLElement): RecipeJsonLd | null {
 	if (!card || card.steps.length) return card;
-	const { steps, sections } = tidySteps(markedUpSteps(html));
+	const { steps, sections } = tidySteps(markedUpSteps(page));
 	return { ...card, steps, stepSections: sections };
 }
 
@@ -154,9 +172,9 @@ function withMarkedUpSteps(card: RecipeJsonLd | null, html: string): RecipeJsonL
  * its plugin's markup or in a table per part: the parts are read from there
  * (→ `$lib/utils/recipe-plugins`, plan 44). A card's own headings win.
  */
-function withPageSections(card: RecipeJsonLd | null, html: string): RecipeJsonLd | null {
+function withPageSections(card: RecipeJsonLd | null, page: HTMLElement): RecipeJsonLd | null {
 	if (!card || card.ingredientSections.some(Boolean)) return card;
-	const sections = pageIngredientSections(html, card.ingredientLines);
+	const sections = pageIngredientSections(page, card.ingredientLines);
 	return sections ? { ...card, ingredientSections: sections } : card;
 }
 
@@ -188,19 +206,11 @@ const NOT_PROSE =
  * text, only that is kept. Fewer tokens is kinder to a free tier.
  */
 export function htmlToReadableText(html: string): string {
-	return readableParts(html).text;
+	return readableParts(parseMarkup(html)).text;
 }
 
-function readableParts(html: string): { text: string; ogImage: string | null } {
-	let root: HTMLElement;
-	try {
-		root = parse(html, { comment: false });
-	} catch {
-		// A parser that chokes is no reason to fail the import; the old flattening
-		// still gives a model something to read.
-		return { text: flatten(html), ogImage: null };
-	}
-
+/** Changes `root`: what is no prose is taken out of it. */
+function readableParts(root: HTMLElement): { text: string; ogImage: string | null } {
 	const ogImage =
 		root
 			.querySelectorAll('meta')
@@ -208,10 +218,14 @@ function readableParts(html: string): { text: string; ogImage: string | null } {
 			?.getAttribute('content')
 			?.trim() || null;
 
-	for (const element of root.querySelectorAll(NOT_PROSE)) element.remove();
+	const dropped = new Set<Node>(root.querySelectorAll(NOT_PROSE));
 	for (const element of root.querySelectorAll('[id], [class]')) {
 		const names = `${element.id} ${element.getAttribute('class') ?? ''}`.toLowerCase();
-		if (/comment|kommentar/.test(names)) element.remove();
+		if (/comment|kommentar/.test(names)) dropped.add(element);
+	}
+	// Per parent and not per element: `remove()` goes through all its siblings each time.
+	for (const parent of new Set([...dropped].map((element) => element.parentNode))) {
+		if (parent) parent.childNodes = parent.childNodes.filter((child) => !dropped.has(child));
 	}
 
 	const content = [root.querySelector('main'), root.querySelector('article')].find(
@@ -230,19 +244,6 @@ function readableParts(html: string): { text: string; ogImage: string | null } {
 
 /** Below this a `<main>` is a wrapper around a hero image, not the page's content. */
 const MIN_CONTENT_CHARS = 400;
-
-/** The pre-parser fallback: tags to spaces, entities decoded, one long line. */
-function flatten(html: string): string {
-	const stripped = html
-		.replace(/<!--[\s\S]*?-->/g, ' ')
-		.replace(
-			/<(script|style|head|nav|header|footer|aside|noscript|svg|template|form)\b[^>]*>[\s\S]*?<\/\1>/gi,
-			' '
-		)
-		.replace(/<[^>]+>/g, ' ');
-
-	return decodeEntities(stripped).replace(/\s+/g, ' ').trim().slice(0, MAX_READABLE_CHARS);
-}
 
 /** Fetch a recipe page as HTML, or throw the reason it couldn't. */
 export async function fetchRecipePage(rawUrl: string): Promise<{ html: string; finalUrl: string }> {

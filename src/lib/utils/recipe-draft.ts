@@ -166,6 +166,7 @@ export function validateRecipeDraft(raw: unknown, context: DraftContext): DraftC
 	const fromCard: number[] = [];
 	let cursor = 0;
 	let reworded = 0;
+	let page: PageSentence[] | null = null;
 
 	const steps: StepInput[] = [];
 	const stepChecks: ImportCheck[] = [];
@@ -199,7 +200,7 @@ export function validateRecipeDraft(raw: unknown, context: DraftContext): DraftC
 					kind: 'reworded',
 					level: 'check',
 					at: { step: at },
-					page: closestRun(text, method)
+					page: closestRun(text, (page ??= pageSentences(method)))
 				});
 			}
 		}
@@ -559,12 +560,22 @@ function sentences(method: readonly string[]): string[] {
 	);
 }
 
+type PageSentence = { sentence: string; words: string[] };
+
+/** The page's different sentences with their words: read once, compared with every reworded step. */
+function pageSentences(method: readonly string[]): PageSentence[] {
+	return [...new Set(sentences(method))]
+		.map((sentence) => ({ sentence, words: words(sentence.toLowerCase()) }))
+		.filter((one) => one.words.length);
+}
+
 /** The page sentence a reworded step most likely was: the most words in common. */
-function closestSentence(text: string, method: readonly string[]): string | undefined {
+function closestSentence(text: string, page: readonly PageSentence[]): string | undefined {
 	const mine = new Set(words(text.toLowerCase()));
+	if (!mine.size) return undefined;
 	let best: { sentence: string; score: number } | null = null;
-	for (const sentence of sentences(method)) {
-		const score = words(sentence.toLowerCase()).filter((word) => mine.has(word)).length;
+	for (const { sentence, words: theirs } of page) {
+		const score = theirs.filter((word) => mine.has(word)).length;
 		if (score > 0 && (!best || score > best.score)) best = { sentence, score };
 	}
 	return best?.sentence;
@@ -575,8 +586,8 @@ function closestSentence(text: string, method: readonly string[]): string | unde
  * offers them in its place (→ plan 45), so a step of two sentences must not
  * come back as one.
  */
-function closestRun(text: string, method: readonly string[]): string | undefined {
-	const found = sentences([text]).flatMap((one) => closestSentence(one, method) ?? []);
+function closestRun(text: string, page: readonly PageSentence[]): string | undefined {
+	const found = [...new Set(sentences([text]))].flatMap((one) => closestSentence(one, page) ?? []);
 	return found.length ? [...new Set(found)].join(' ').slice(0, STEP_TEXT_MAX) : undefined;
 }
 

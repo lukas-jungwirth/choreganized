@@ -5575,3 +5575,21 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        and Kit's cross-site check refuses that.
      - The browser tests watch for refusals in every context they open, because a refused script or
        picture says nothing in the app.
+
+392. **An imported page can't hold the server up** (2026-12-30; adds to #109). The server reads a
+     page somebody else wrote, in the one process that answers everybody. A 3 MB page made for it
+     kept that process busy for minutes: 27 of 103 hostile pages took over ten seconds, the rest up
+     to five. Now the slowest of 153 takes a third of a second, and all 22 fixture pages read
+     exactly as before.
+     - **No pattern may start over at every `<`.** The JSON-LD is found by a plain scan, tags are
+       only looked for up to the last `>`, and the patterns for a site's leftovers stop at the next
+       opening bracket.
+     - **The page is parsed once instead of up to four times, and only its content.** Scripts,
+       styles, drawings and comments go first, in a linear scan. What is left ends after 1 MB,
+       30,000 elements or 200 levels; real recipe pages have at most 250 KB, 2,300 and 32. It ends
+       there rather than being refused, because the recipe comes before the comments.
+     - **A card is at most 500 rows and 30,000 characters.** The import keeps 60 ingredients and 40
+       steps, and the longest real method has 5,800 characters.
+     - **The download cap stays at 3 MB.** Real pages reach 2 MB, nearly all of it script.
+     - **No worker thread with a time limit.** It would stop anything, but it needs a second bundle
+       that works in the dev server, the tests and the container, and the goal is met without.
