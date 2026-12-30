@@ -115,7 +115,7 @@ test('a birthday is day and month, shown on its row, and cleared again', async (
 	await row.click();
 	const sheet = page.getByRole('dialog');
 	await sheet.getByLabel('Month').selectOption('3');
-	await sheet.getByLabel('Day').selectOption('14');
+	await sheet.getByLabel('Day', { exact: true }).selectOption('14');
 	await sheet.getByRole('button', { name: 'Save changes' }).click();
 	await expect(sheet).toBeHidden();
 	await expect(row).toContainText('March 14');
@@ -125,7 +125,7 @@ test('a birthday is day and month, shown on its row, and cleared again', async (
 
 	// Half a birthday is refused, with the reason under the birthday.
 	await row.click();
-	await sheet.getByLabel('Day').selectOption('');
+	await sheet.getByLabel('Day', { exact: true }).selectOption('');
 	await sheet.getByRole('button', { name: 'Save changes' }).click();
 	await expect(sheet.getByRole('alert')).toContainText('Pick a day and a month');
 

@@ -55,7 +55,7 @@ test('log a split expense, settle up, find it, delete and undo', async ({ page }
 	await expect(card).toContainText(/owes you €/);
 	// The seeded housemate never subscribed a phone, so the card won't claim she heard it.
 	await card.getByRole('button', { name: /^Remind/ }).click();
-	await expect(card.getByRole('status')).toHaveText(/hasn’t turned on expense notifications/);
+	await expect(page.getByTestId('said')).toHaveText(/hasn’t turned on expense notifications/);
 
 	// Settle the whole house: one payment, and the card says so.
 	await card.getByRole('button', { name: /^Mark as paid/ }).click();
@@ -86,7 +86,7 @@ test('log a split expense, settle up, find it, delete and undo', async ({ page }
 	await page.getByRole('button', { name: 'Delete expense' }).click();
 	await expect(page).toHaveURL(/\/expenses$/);
 	await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveCount(0);
-	await page.getByRole('status').getByRole('button', { name: 'Undo' }).click();
+	await page.getByRole('button', { name: 'Undo' }).click();
 	await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveCount(1);
 	await expect(page.getByTestId('balance-card')).toContainText('All settled up');
 });

@@ -6,6 +6,7 @@
  */
 import { tick } from 'svelte';
 import { SOURCES, TRIGGERS, type DndEvent } from 'svelte-dnd-action';
+import { announce } from './announce.svelte';
 
 /** Spread into the zone's options, next to its `items` and `type`. */
 export const DRAG_LIST = {
@@ -24,16 +25,19 @@ type Words = {
 };
 
 export class DragVoice {
-	/** Goes into a live region beside the list, which has to be there all the time. */
-	said = $state('');
 	#words: Words;
 
 	constructor(words: Words) {
 		this.#words = words;
 	}
 
+	/** Over whatever is being read: the next arrow key waits for it. */
+	#say(text: string) {
+		announce(text, { urgent: true, about: this });
+	}
+
 	moved(name: string, place: number, count: number) {
-		this.said = this.#words.moved(name, place, count);
+		this.#say(this.#words.moved(name, place, count));
 	}
 
 	/** Hand it every `consider` and `finalize`. A finger's drag needs no words. */
@@ -43,9 +47,9 @@ export class DragVoice {
 		const at = items.findIndex((row) => row.id === info.id);
 		if (at < 0) return;
 		const name = nameOf(items[at]);
-		if (info.trigger === TRIGGERS.DRAG_STARTED) this.said = this.#words.picked(name);
+		if (info.trigger === TRIGGERS.DRAG_STARTED) this.#say(this.#words.picked(name));
 		else if (info.trigger === TRIGGERS.DRAG_STOPPED) {
-			this.said = this.#words.dropped(name, at + 1, items.length);
+			this.#say(this.#words.dropped(name, at + 1, items.length));
 			// The library lets go of the focus with the row: back to its grip.
 			const row = (event.currentTarget as Element).children[at];
 			void tick().then(() => row?.querySelector<HTMLElement>('[data-grip]')?.focus());

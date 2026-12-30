@@ -8,6 +8,7 @@
 	its name bright. A plain string is the app's own sentence and may wrap.
 -->
 <script lang="ts">
+	import { announceWhen } from '$lib/announce.svelte';
 	import RichTextLine from '$lib/components/ui/RichText.svelte';
 	import type { RichText } from '$lib/i18n/messages/en';
 	import type { Snippet } from 'svelte';
@@ -27,6 +28,12 @@
 
 	let { message, icon, children, overSheets = false, ...rest }: Props = $props();
 
+	// From the sheet on top, if one is open: this pill is then out of a screen
+	// reader's reach, and a region that arrives with its text is often missed.
+	announceWhen(() =>
+		typeof message === 'string' ? message : message.map((part) => part.text).join('')
+	);
+
 	function raise(node: HTMLElement) {
 		// Older browsers have no popovers: then it sits on the page, under a sheet.
 		if (overSheets) node.showPopover?.();
@@ -41,9 +48,7 @@
 	data-toast
 	{...rest}
 >
-	<!-- `status` rather than `alert`: worth knowing, not worth interrupting what
-		 is being read. -->
-	<div class="row" class:acting={children} class:plain={typeof message === 'string'} role="status">
+	<div class="row" class:acting={children} class:plain={typeof message === 'string'}>
 		{@render icon?.()}
 		{#if typeof message === 'string'}
 			<span>{message}</span>

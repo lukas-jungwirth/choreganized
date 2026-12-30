@@ -21,6 +21,17 @@ export const MIN_TIMER_SECONDS = 5;
 /** No dish needs longer, and a mis-read "1200 min" must not book the evening. */
 export const MAX_TIMER_SECONDS = 12 * 60 * 60;
 
+/** The same, as the timer sheets' minute stepper counts. */
+export const MAX_TIMER_MINUTES = MAX_TIMER_SECONDS / 60;
+
+/** Where a timer sheet opens when nothing names a time: round, and worth walking away from. */
+export const DEFAULT_TIMER_MINUTES = 5;
+
+/** The minutes a timer sheet opens on: whole ones, at least one. */
+export function openingMinutes(seconds: number | null | undefined): number {
+	return seconds ? Math.max(1, Math.round(seconds / 60)) : DEFAULT_TIMER_MINUTES;
+}
+
 /**
  * How many timers one person may have running at once (→ DECISIONS #102).
  *

@@ -10,6 +10,7 @@ import {
 	addPart,
 	flatten,
 	fromPrefill,
+	findRow,
 	fromRecipe,
 	hasParts,
 	keyMaker,
@@ -21,12 +22,14 @@ import {
 	savedLinks,
 	renamePart,
 	shiftRow,
-	suggestionsFor,
+	suggesting,
 	linkTargets,
 	linkedNames,
 	type EditorPart
 } from './recipe-editor';
 import { readRecipeForm } from '../server/recipe-form';
+import { offeredLinks } from './step-link-editor';
+import { tokens } from './step-links';
 import type { SavedRecipe } from './recipes';
 
 const lasagne: Pick<SavedRecipe, 'ingredients' | 'steps'> = {
@@ -125,6 +128,24 @@ describe('parts', () => {
 	});
 });
 
+describe('findRow', () => {
+	const { ingredients } = fromRecipe(lasagne, keyMaker());
+	const butter = ingredients[1].rows[0];
+
+	it('finds a row with its part and its number, counted through the parts', () => {
+		assert.deepEqual(findRow(ingredients, butter.id), {
+			row: butter,
+			part: ingredients[1],
+			number: 3
+		});
+	});
+
+	it('finds nothing for a row that is gone, or for none', () => {
+		assert.equal(findRow(ingredients, 'gone'), null);
+		assert.equal(findRow(ingredients, null), null);
+	});
+});
+
 describe('what the editor posts', () => {
 	it('posts each ingredient as its fields, with its note and part', () => {
 		const input = read(postedFields(fromRecipe(lasagne, keyMaker())));
@@ -153,9 +174,11 @@ describe('what the editor posts', () => {
 		const key = keyMaker();
 		const state = fromRecipe(lasagne, key);
 		const step = state.steps[0].rows[0];
-		assert.deepEqual(suggestionsFor(step, linkTargets(state.ingredients)), []);
+		assert.equal(suggesting(step), false);
 		const edited = { ...step, text: `${step.text} Dann 200 g Karotten dazu.` };
-		const [offer] = suggestionsFor(edited, linkTargets(state.ingredients));
+		assert.equal(suggesting(edited), true);
+		const targets = linkTargets(state.ingredients);
+		const [offer] = offeredLinks(edited.text, tokens(edited.text), targets, edited.links);
 		assert.equal(offer.phrase, 'Karotten');
 		assert.equal(offer.amountPhrase, '200 g');
 		assert.equal(offer.quantity, 200);

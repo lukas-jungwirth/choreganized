@@ -32,6 +32,7 @@
 	// The page has reloaded by now, so the guest is among the people the opener
 	// ticks them into.
 	const submit = sheetSubmit({
+		said: () => m.said.added(name.trim()),
 		onsuccess: ({ guestId }) => {
 			if (typeof guestId !== 'string') return;
 			onadded?.(guestId);

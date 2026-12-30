@@ -110,7 +110,10 @@
 	let splitting = $state(false);
 	/** The payer picker's "Someone else…" [G2]: the new guest becomes the payer. */
 	let addingPayer = $state(false);
-	const submit = sheetSubmit({ onsuccess: () => (open = false) });
+	const submit = sheetSubmit({
+		said: () => (item || series ? m.said.saved : m.said.added(description.trim())),
+		onsuccess: () => (open = false)
+	});
 
 	const money = (minor: number) => m.expenses.money(minor, currency);
 	const amountMinor = $derived(parseAmount(amount, currency));
@@ -291,6 +294,7 @@
 		<DeleteExpenseForm
 			id={item.id}
 			label={m.expenses.form.delete}
+			name={item.description ?? ''}
 			{ondeleted}
 			ondone={() => (open = false)}
 		/>

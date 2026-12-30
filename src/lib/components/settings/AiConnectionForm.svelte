@@ -192,17 +192,19 @@
 	<input type="hidden" name="model" value={model} />
 	<input type="hidden" name="vision" value={vision} />
 
-	<h3 class="micro-label label">{t.provider}</h3>
-	<RowGroup surface="sunken">
-		{#each AI_PROVIDERS as option (option)}
-			<SheetOption
-				label={m.ai.providers[option].name}
-				detail={m.ai.providers[option].hint}
-				selected={provider === option}
-				onclick={() => choose(option)}
-			/>
-		{/each}
-	</RowGroup>
+	<h3 class="micro-label label" id="provider-label">{t.provider}</h3>
+	<div role="group" aria-labelledby="provider-label">
+		<RowGroup surface="sunken">
+			{#each AI_PROVIDERS as option (option)}
+				<SheetOption
+					label={m.ai.providers[option].name}
+					detail={m.ai.providers[option].hint}
+					selected={provider === option}
+					onclick={() => choose(option)}
+				/>
+			{/each}
+		</RowGroup>
+	</div>
 
 	<p class="get">
 		<a href={AI_KEY_URLS[provider]} target="_blank" rel="noopener noreferrer">

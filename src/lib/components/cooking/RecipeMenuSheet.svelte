@@ -19,14 +19,16 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
+	import { announceWhen } from '$lib/announce.svelte';
 	import AiCookingLoader from '$lib/components/cooking/AiCookingLoader.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import ConfirmModal from '$lib/components/ui/ConfirmModal.svelte';
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
 	import { copier } from '$lib/copy.svelte';
 	import { messages } from '$lib/i18n';
+	import { dropDraft, keepDraft } from '$lib/import-draft';
 	import type { RecipeDetail } from '$lib/server/services/recipes';
-	import { draftKey, newDraftId, type StoredImport } from '$lib/utils/recipe-review';
+	import { newDraftId, type StoredImport } from '$lib/utils/recipe-review';
 	import { recipeShareText, type RecipePrefill } from '$lib/utils/recipes';
 	import Check from '@lucide/svelte/icons/check';
 	import ClipboardCopy from '@lucide/svelte/icons/clipboard-copy';
@@ -50,6 +52,7 @@
 	let open = $state(true);
 	let confirming = $state(false);
 	const clipboard = copier();
+	announceWhen(() => (clipboard.copied ? m.cooking.menu.copied : null));
 	let submitting = $state(false);
 	/** The model is reading the recipe: the cooking loader is up. */
 	let tidying = $state(false);
@@ -127,25 +130,16 @@
 									recipeId: tidy.recipeId
 								}
 							};
-							let kept = false;
-							try {
-								sessionStorage.setItem(draftKey(id), JSON.stringify(value));
-								kept = true;
-							} catch {
+							if (!keepDraft(id, value)) {
 								// Nowhere to keep the draft (a private window): say so plainly.
 								tidyError = m.cooking.tidy.noStorage;
-							}
-							if (kept) {
+							} else {
 								try {
 									await goto(`/cooking/recipes/${tidy.recipeId}/tidy?draft=${id}`);
 								} catch {
 									// The review did not open (the recipe went meanwhile): not a storage problem.
 									tidyError = m.cooking.tidy.failed;
-									try {
-										sessionStorage.removeItem(draftKey(id));
-									} catch {
-										// Nothing to drop.
-									}
+									dropDraft(id);
 								}
 							}
 						} else if (result.type === 'failure') {

@@ -18,14 +18,23 @@
 	};
 
 	let { label, detail, checked = $bindable(), name, disabled = false, onchange }: Props = $props();
+
+	const id = $props.id();
 </script>
 
 <div class="row">
 	<span class="copy">
 		<span class="label">{label}</span>
-		{#if detail}<span class="detail">{detail}</span>{/if}
+		{#if detail}<span class="detail" id="{id}-detail">{detail}</span>{/if}
 	</span>
-	<Toggle {name} bind:checked {label} {disabled} {onchange} />
+	<Toggle
+		{name}
+		bind:checked
+		{label}
+		describedby={detail ? `${id}-detail` : undefined}
+		{disabled}
+		{onchange}
+	/>
 </div>
 
 <style>

@@ -6,7 +6,6 @@ import {
 	isNotificationPref,
 	NOTIFICATIONS,
 	notificationPrefs,
-	notificationsFor,
 	type NotificationPrefs
 } from '$lib/utils/notifications';
 import { visibleTabs } from '$lib/utils/tabs';

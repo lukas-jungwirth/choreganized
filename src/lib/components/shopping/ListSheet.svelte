@@ -19,6 +19,7 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { announce } from '$lib/announce.svelte';
 	import ListIcon from '$lib/components/shopping/ListIcon.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
@@ -84,16 +85,26 @@
 			: m.shopping.stores.deleteMoves(itemCount);
 	}
 
-	const remove: SubmitFunction =
-		() =>
-		async ({ result }) => {
+	let removing = $state(false);
+	let removeError = $state<string | undefined>();
+
+	const remove: SubmitFunction = () => {
+		removing = true;
+		removeError = undefined;
+		return async ({ result }) => {
+			removing = false;
 			// No `update` here: on an opened list the page's own load would 404
 			// before the page could leave. The page refreshes or navigates.
-			if (result.type !== 'success') return;
+			if (result.type !== 'success') {
+				removeError = failureMessage(result, m.shopping.stores.deleteFailed);
+				return;
+			}
+			if (list) announce(m.said.deleted(list.name));
 			deleting = false;
 			open = false;
 			ondeleted?.();
 		};
+	};
 </script>
 
 <BottomSheet
@@ -126,6 +137,7 @@
 				if (result.type !== 'success') return;
 				await update({ reset: false });
 				const id = typeof result.data?.listId === 'string' ? result.data.listId : list?.id;
+				announce(list ? m.said.saved : m.said.added(name.trim()));
 				open = false;
 				if (id) ondone(id);
 			};
@@ -172,7 +184,14 @@
 	</form>
 
 	{#if list}
-		<button type="button" class="delete" onclick={() => (deleting = true)}>
+		<button
+			type="button"
+			class="delete"
+			onclick={() => {
+				removeError = undefined;
+				deleting = true;
+			}}
+		>
 			<Trash2 size={19} strokeWidth={1.9} aria-hidden="true" />
 			<span>{m.shopping.stores.deleteLabel}</span>
 		</button>
@@ -189,6 +208,8 @@
 		action="?/deleteList"
 		fields={{ id: list.id }}
 		enhance={remove}
+		busy={removing}
+		error={removeError}
 	>
 		{#snippet icon()}<Trash2 size={26} strokeWidth={1.9} />{/snippet}
 	</ConfirmModal>

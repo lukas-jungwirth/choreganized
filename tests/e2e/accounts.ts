@@ -1,7 +1,8 @@
 /**
- * The two test accounts (→ tests/e2e/setup.ts). Each owns a seeded household
- * with identical demo content (→ scripts/seed.ts): `owner` is the one the e2e
- * journeys sign in as and mutate; `visual` is screenshotted and never touched.
+ * The test accounts (→ tests/e2e/setup.ts), each with a seeded household
+ * (→ scripts/seed.ts): `owner` is the one the e2e journeys sign in as and
+ * mutate, `visual` is screenshotted and never touched, and the others hold what
+ * those two don't show (→ docs/TESTING.md "End-to-end").
  */
 import type { TabKey } from '../../src/lib/utils/tabs';
 import {

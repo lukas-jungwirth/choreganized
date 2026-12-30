@@ -314,7 +314,7 @@
 						</span>
 					</button>
 					{#if showBought}
-						<ul class="rows" id="{bodyId}-bought">
+						<ul class="rows" role="list" id="{bodyId}-bought">
 							{#each group.bought as item (item.id)}
 								<ShoppingRow {item} checked toggle={toggle(item)} onedit={() => onedit(item)} />
 							{/each}
@@ -325,8 +325,6 @@
 		</div>
 	</section>
 {/key}
-
-<p class="sr-only" aria-live="assertive">{voice.said}</p>
 
 <form bind:this={formEl} method="POST" action="?/reorder" use:enhance={saved} hidden>
 	<input type="hidden" name="storeId" value={group.storeId ?? ''} />

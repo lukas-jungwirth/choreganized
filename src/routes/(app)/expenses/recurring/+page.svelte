@@ -15,7 +15,7 @@
 	import ExpenseSheet from '$lib/components/expenses/ExpenseSheet.svelte';
 	import SeriesSheet from '$lib/components/expenses/SeriesSheet.svelte';
 	import { seriesSchedule } from '$lib/components/expenses/series';
-	import { pickablePeople } from '$lib/components/expenses/split-draft';
+	import { involvedIn, pickablePeople } from '$lib/components/expenses/split-draft';
 	import RepeatIcon from '$lib/components/icons/RepeatIcon.svelte';
 	import SubHeader from '$lib/components/shell/SubHeader.svelte';
 	import Avatar from '$lib/components/ui/Avatar.svelte';
@@ -36,14 +36,9 @@
 	const openId = $derived(sheet && sheet.kind !== 'add' ? sheet.id : null);
 	const open = $derived(data.series.find((series) => series.id === openId));
 	const byId = $derived(new Map(data.people.map((person) => [person.id, person])));
-	const pickable = $derived.by(() => {
-		const people = pickablePeople(data.people, data.balances);
-		// Someone who has left still has to show up in a series they are part of.
-		const involved = new Set(
-			open ? [open.paidById, ...open.shares.map((share) => share.personId)] : []
-		);
-		return data.people.filter((person) => people.includes(person) || involved.has(person.id));
-	});
+	const pickable = $derived(
+		pickablePeople(data.people, data.balances, open ? involvedIn(open) : [])
+	);
 </script>
 
 <svelte:head>

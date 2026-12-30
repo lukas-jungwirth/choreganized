@@ -53,13 +53,14 @@
 
 	/**
 	 * [6c] writes "210 pts" flat, but points here are this month's — the same
-	 * number the podium shows (→ DECISIONS #9) — so the line says which month it
+	 * number the points board shows (→ DECISIONS #9) — so the line says which month it
 	 * is talking about.
 	 */
 	const meta = $derived(m.settings.manage.meta(joined, points));
 
 	/** Both actions retire this sheet: the row it belongs to is about to change. */
 	const submit = sheetSubmit({
+		said: () => (asking === 'remove' ? m.said.removed(member.displayName) : m.said.saved),
 		fallback: m.settings.manage.failed,
 		onsuccess: () => {
 			asking = null;

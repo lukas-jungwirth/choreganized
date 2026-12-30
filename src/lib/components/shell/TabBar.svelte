@@ -107,9 +107,6 @@
 			href={tab.href}
 			data-sveltekit-preload-data={preloadData(tab.href)}
 			aria-current={active ? 'page' : undefined}
-			aria-label={tab.badge && overdueCount > 0
-				? `${tab.label}, ${m.nav.overdueBadge(overdueCount)}`
-				: tab.label}
 		>
 			<span class="icon">
 				<tab.icon size={active ? 21 : 23} filled={active} />
@@ -118,6 +115,9 @@
 				{/if}
 			</span>
 			<span class="label">{tab.label}</span>
+			{#if tab.badge && overdueCount > 0}
+				<span class="sr-only">{m.nav.overdueBadge(overdueCount)}</span>
+			{/if}
 		</a>
 	{/each}
 </nav>

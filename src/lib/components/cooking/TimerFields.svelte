@@ -17,7 +17,7 @@
 	import Stepper from '$lib/components/ui/Stepper.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
 	import { messages } from '$lib/i18n';
-	import { MAX_TIMER_SECONDS, TIMER_LABEL_MAX } from '$lib/utils/timer-parse';
+	import { MAX_TIMER_MINUTES, TIMER_LABEL_MAX } from '$lib/utils/timer-parse';
 
 	type Props = {
 		minutes: number | null;
@@ -39,15 +39,19 @@
 
 	const m = messages();
 
-	const MAX_MINUTES = Math.floor(MAX_TIMER_SECONDS / 60);
-
 	/** Tapping the chip that is already in the field takes it back out again. */
 	function suggest(suggestion: string) {
 		name = name.trim() === suggestion ? '' : suggestion;
 	}
 </script>
 
-<Stepper label={m.cooking.cook.minutes} bind:value={minutes} min={1} max={MAX_MINUTES} {tone} />
+<Stepper
+	label={m.cooking.cook.minutes}
+	bind:value={minutes}
+	min={1}
+	max={MAX_TIMER_MINUTES}
+	{tone}
+/>
 
 <div class="naming" class:dark={tone === 'dark'}>
 	<TextField

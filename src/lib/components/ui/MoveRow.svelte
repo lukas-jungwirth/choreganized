@@ -4,6 +4,7 @@
 	ingredient, → DECISIONS #392). Each tap moves it at once; the place is read out.
 -->
 <script lang="ts">
+	import { announceChange } from '$lib/announce.svelte';
 	import { messages } from '$lib/i18n';
 	import MoveArrows from './MoveArrows.svelte';
 
@@ -19,11 +20,13 @@
 	let { name, at, count, onmove }: Props = $props();
 
 	const m = messages();
+
+	announceChange(() => m.ui.sort.of(at + 1, count));
 </script>
 
 <div class="row">
 	<span class="label">{m.ui.sort.place}</span>
-	<span class="place" aria-live="polite">{m.ui.sort.of(at + 1, count)}</span>
+	<span class="place">{m.ui.sort.of(at + 1, count)}</span>
 	<MoveArrows
 		first={at === 0}
 		last={at === count - 1}

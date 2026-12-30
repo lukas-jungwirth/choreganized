@@ -102,7 +102,6 @@ export const shoppingActions = {
 	add: formAction(async (event: RequestEvent) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
-		const m = catalog(event.locals.locale);
 
 		const name = readName(form);
 		const storeId = readStoreId(form);

@@ -10,6 +10,7 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { announceWhen } from '$lib/announce.svelte';
 	import AlertCircle from '@lucide/svelte/icons/circle-alert';
 	import Check from '@lucide/svelte/icons/check';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -181,6 +182,8 @@
 		}
 	);
 
+	announceWhen(() => status?.text);
+
 	/** "30 / 70" for the confirm line; "1 · 2" for shares. */
 	function partsLabel(): string {
 		const values = inIds.map((id) => (inputs[id] ?? '').trim() || '1');
@@ -284,7 +287,7 @@
 	{/if}
 
 	{#if status}
-		<p class="status {status.tone}" role="status">
+		<p class="status {status.tone}">
 			{#if status.tone === 'ok'}<Check size={16} strokeWidth={2.4} aria-hidden="true" />{/if}
 			{#if status.tone === 'error'}<AlertCircle size={16} strokeWidth={2} aria-hidden="true" />{/if}
 			<span class="status-text">{status.text}</span>
@@ -317,7 +320,7 @@
 	{:else}
 		{#if mode !== 'amounts' && defaultable}
 			{#if savedDefault}
-				<p class="saved" role="status">{savedDefault}</p>
+				<p class="saved">{savedDefault}</p>
 			{:else}
 				<form
 					method="POST"

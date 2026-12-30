@@ -213,6 +213,15 @@ export const de: Messages = {
 	},
 
 	/* ── The tab bar [02] ──────────────────────────────────────────────────── */
+	said: {
+		saved: 'Gespeichert.',
+		added: (name: string) => `${name} hinzugefügt.`,
+		removed: (name: string) => `${name} entfernt.`,
+		deleted: (name: string) => `${name} gelöscht.`,
+		planned: (meal: string) => `${meal} eingeplant.`,
+		movedTo: (task: string, day: string) => `${task} auf ${day} verschoben.`,
+		stopped: (expense: string) => `${expense} wiederholt sich nicht mehr.`
+	},
 	nav: {
 		home: 'Start',
 		shopping: 'Listen',
@@ -404,7 +413,7 @@ export const de: Messages = {
 				{ text: ', wie letztes Mal.' }
 			],
 			keepHere: 'Hier lassen',
-			keepOn: (list: string) => `Auf ${list} lassen`,
+			keepOn: (list: string) => `Hier lassen, auf ${list}`,
 			amount: (amount: string) => `${amount} als Menge lesen`,
 			submit: 'Eintragen',
 			toppedUp: (item: string, amount: string): RichText => [
@@ -490,8 +499,7 @@ export const de: Messages = {
 		row: {
 			check: (item: string) => `${item} abhaken`,
 			uncheck: (item: string) => `${item} zurück auf die Liste`,
-			edit: (item: string) => `${item} bearbeiten`,
-			editTicked: (item: string, by: string) => `${item} bearbeiten, abgehakt von ${by}`,
+			tickedBy: (name: string) => `abgehakt von ${name}`,
 			reorder: (item: string) => `${item} verschieben`
 		},
 
@@ -551,6 +559,7 @@ export const de: Messages = {
 			moveDown: (store: string) => `${store} nach unten`,
 			help: 'Die Übersicht folgt dieser Reihenfolge, und das Eingabefeld beginnt bei der ersten Einkaufsliste.',
 			deleteLabel: 'Liste löschen',
+			deleteFailed: 'Die Liste konnte nicht gelöscht werden. Versuch es noch mal.',
 			deleteConfirm: (store: string) => `${store} löschen?`,
 			deleteMoves: (count: number) =>
 				count === 1
@@ -698,8 +707,7 @@ export const de: Messages = {
 			addedBy: (name: string) => `angelegt von ${name}`,
 			markDone: (task: string) => `${task} als erledigt markieren`,
 			markDoneFor: (task: string, assignee: string) =>
-				`${task} als erledigt markieren (${assignee} ist dran)`,
-			open: (task: string) => `${task} öffnen`
+				`${task} als erledigt markieren (${assignee} ist dran)`
 		},
 
 		detail: {
@@ -1058,7 +1066,7 @@ export const de: Messages = {
 			aiTag: 'KI',
 			addPhotos: 'Fotos hinzufügen',
 			morePhotos: 'Mehr hinzufügen',
-			removePhoto: 'Foto entfernen'
+			removePhoto: (number: number) => `Foto ${number} entfernen`
 		},
 
 		recipe: {
@@ -1122,7 +1130,6 @@ export const de: Messages = {
 			sourceUrl: 'Link zum Originalrezept',
 			sourceUrlPlaceholder: 'https://',
 			ingredients: 'Zutaten',
-			ingredientRow: (line: string) => `${line}, bearbeiten`,
 			reorder: (name: string) => `${name} verschieben`,
 			addLine: 'Zutat hinzufügen',
 			addLineExample: 'Hinzufügen, z. B. „2 EL Olivenöl“',
@@ -1195,10 +1202,9 @@ export const de: Messages = {
 			stepRow: {
 				ingredients: 'Zutaten',
 				ingredientsNone: 'Wörter verknüpfen, die sie nennen',
-				ingredientsLabel: (index: number) => `Zutaten für Schritt ${index}`,
 				timer: 'Timer',
 				timerAdd: 'Timer hinzufügen',
-				timerLabel: (index: number) => `Timer für Schritt ${index}`
+				forStep: (index: number) => `für Schritt ${index}`
 			},
 
 			stepMenu: {
@@ -1228,6 +1234,7 @@ export const de: Messages = {
 				linkedWords: (words: string) => `„${words}“`,
 				linked: 'In diesem Schritt verknüpft',
 				nothing: 'Noch nichts verknüpft. Tipp auf ein Wort im Text.',
+				linkedTo: (ingredient: string) => `verknüpft mit ${ingredient}`,
 				gone: 'steht nicht mehr im Text',
 				remove: (words: string) => `Verknüpfung von ${words} entfernen`,
 				follows: (amount: string) => `${amount} · passt sich der Personenzahl an`,
@@ -1372,7 +1379,7 @@ export const de: Messages = {
 			/** „weiterer“/„weitere“: im Deutschen entscheidet die Zahl über die Endung. */
 			andMore: (count: number) =>
 				count === 1 ? ' und 1 weiterer Timer' : ` und ${count} weitere Timer`,
-			dismiss: 'Diesen Timer stoppen'
+			dismiss: (label: string) => `${label} stoppen`
 		},
 
 		import: {
@@ -1398,7 +1405,8 @@ export const de: Messages = {
 				notHtml:
 					'Dieser Link ist keine Webseite. Füg die Rezeptseite ein, keine Datei und kein Bild.',
 				tooLarge: 'Die Seite ist zu groß zum Einlesen. Versuch einen direkten Link zum Rezept.',
-				noRecipe: 'Auf der Seite wurde kein Rezept gefunden.'
+				noRecipe: 'Auf der Seite wurde kein Rezept gefunden.',
+				tooMany: 'Das sind viele Importe auf einmal. Versuch es in einer Stunde wieder.'
 			},
 
 			ai: {
@@ -1454,7 +1462,6 @@ export const de: Messages = {
 				steps: 'Schritte',
 				also: 'Außerdem',
 				editEverything: 'Alles bearbeiten',
-				editIngredient: (name: string) => `${name} bearbeiten`,
 				editStep: (number: number) => `Schritt ${number} bearbeiten`,
 				editBasics: 'Name, Zeit und Portionen bearbeiten',
 				pageName: (from: ImportSource, name: string) =>
@@ -1903,7 +1910,7 @@ export const de: Messages = {
 					: balanceMinor > 0
 						? `Gast · bekommt ${amount}`
 						: 'Gast · ausgeglichen',
-			open: (name: string) => `${name}, Gast: Seite öffnen`,
+			open: 'Gast: Seite öffnen',
 			page: (name: string) => `Seite von ${name}`,
 			saveName: 'Namen speichern',
 			includeInNew: 'Bei neuen Ausgaben dabei',
@@ -2673,6 +2680,14 @@ export const de: Messages = {
 		}
 	},
 
+	errorPage: {
+		missingTitle: 'Diese Seite gibt es nicht',
+		missingCopy: 'Vielleicht wurde sie gelöscht, oder der Link stimmt nicht.',
+		brokenTitle: 'Da ist etwas schiefgegangen',
+		brokenCopy: 'Das lag nicht an dir. Versuch es gleich noch einmal.',
+		retry: 'Noch einmal versuchen'
+	},
+
 	errors: {
 		keepUnder: (max: number) => `Höchstens ${max} Zeichen.`,
 		unreadable: 'So lässt sich das nicht speichern. Schau es dir noch einmal an.',
@@ -2685,7 +2700,8 @@ export const de: Messages = {
 		notSignedIn: 'Nicht angemeldet',
 		notInHousehold: 'In keinem Haushalt',
 		notFound: 'Nicht gefunden',
-		bodyTooLarge: 'Anfrage zu groß',
+		bodyTooLarge: 'Das ist zu groß zum Senden.',
+		busy: 'Gerade wird viel hochgeladen. Versuch es gleich noch einmal.',
 		expectedJson: 'JSON erwartet',
 		noTopic: 'Kein Thema angegeben',
 		unknownTopic: (topics: string) => `Unbekanntes Thema: ${topics}`,
@@ -2863,8 +2879,8 @@ export const de: Messages = {
 		adminNote:
 			'Admin-Modus: Alle Waschbären sind zu sehen, getroffen oder nicht. Dein Stand bleibt dein eigener.',
 		revealed: 'Noch nicht getroffen · im Admin-Modus sichtbar',
-		previous: 'Voriger Waschbär',
-		next: 'Nächster Waschbär',
+		previous: (number: string) => `Voriger Waschbär ${number}`,
+		next: (number: string) => `Nächster Waschbär ${number}`,
 		close: 'Schließen',
 		home: {
 			rarity: {

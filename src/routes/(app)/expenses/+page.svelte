@@ -167,7 +167,7 @@
 	{#each days as day (day.date)}
 		<section class="day">
 			<h3 class="day-label">{m.date.dayLabel(day.date, data.today)}</h3>
-			<ul class="clips rows">
+			<ul class="clips rows" role="list">
 				{#each day.items as item (item.id)}
 					<ExpenseRow
 						{item}
@@ -246,6 +246,7 @@
 		fields={{ id: current.id }}
 		label={m.expenses.undo.action}
 		key={current.id}
+		seconds={10}
 		undo={() =>
 			async ({ update }) => {
 				await update({ reset: false });

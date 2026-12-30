@@ -5,6 +5,8 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import FormError from '$lib/components/ui/FormError.svelte';
+	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import Ban from '@lucide/svelte/icons/ban';
 	import Calendar from '@lucide/svelte/icons/calendar';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -33,7 +35,10 @@
 	const m = messages();
 
 	let open = $state(true);
-	let stopping = $state(false);
+	const stop = sheetSubmit({
+		said: () => m.said.stopped(series.description),
+		onsuccess: () => (open = false)
+	});
 
 	const payer = $derived(people.find((person) => person.id === series.paidById));
 	const summary = $derived(
@@ -77,20 +82,9 @@
 			<ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
 		</button>
 
-		<form
-			method="POST"
-			action="?/stop"
-			use:enhance={() => {
-				stopping = true;
-				return async ({ update }) => {
-					await update({ reset: false });
-					stopping = false;
-					open = false;
-				};
-			}}
-		>
+		<form method="POST" action="?/stop" use:enhance={stop.enhance}>
 			<input type="hidden" name="id" value={series.id} />
-			<button type="submit" class="row stop" disabled={stopping}>
+			<button type="submit" class="row stop" disabled={stop.busy}>
 				<Ban size={17} strokeWidth={1.8} aria-hidden="true" />
 				<span class="text">
 					<span class="title">{m.expenses.recurring.stop}</span>
@@ -99,6 +93,8 @@
 			</button>
 		</form>
 	</div>
+
+	<FormError message={stop.error} margin="12px 4px 0" />
 </BottomSheet>
 
 <style>

@@ -15,6 +15,8 @@
 		disabled?: boolean;
 		/** Required — the visible copy sits in the row, not in the control. */
 		label: string;
+		/** The id of the line under the label, where there is one. */
+		describedby?: string;
 		onchange?: (checked: boolean) => void;
 	};
 
@@ -24,6 +26,7 @@
 		value = 'on',
 		disabled = false,
 		label,
+		describedby,
 		onchange
 	}: Props = $props();
 </script>
@@ -35,6 +38,7 @@
 		{value}
 		{disabled}
 		aria-label={label}
+		aria-describedby={describedby}
 		bind:checked
 		onchange={() => onchange?.(checked)}
 	/>

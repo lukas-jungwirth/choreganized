@@ -31,6 +31,7 @@ function isBlockedV4(ip: string): boolean {
 	if (a === 172 && b >= 16 && b <= 31) return true; // 172.16/12   private
 	if (a === 192 && b === 168) return true; // 192.168/16  private
 	if (a === 192 && b === 0 && parts[2] === 0) return true; // 192.0.0/24  IETF protocol
+	if (a === 192 && b === 88 && parts[2] === 99) return true; // 192.88.99/24 6to4 relays
 	if (a === 100 && b >= 64 && b <= 127) return true; // 100.64/10   CGNAT
 	if (a === 198 && (b === 18 || b === 19)) return true; // 198.18/15   benchmarking
 	if (a >= 224) return true; // 224/4 multicast, 240/4 reserved, 255.255.255.255
@@ -51,10 +52,11 @@ function isBlockedV6(ip: string): boolean {
 	const embedded = embeddedV4(groups);
 	if (embedded) return isBlockedV4(embedded);
 
-	const first = groups[0];
-	if ((first & 0xfe00) === 0xfc00) return true; // fc00::/7  unique local
-	if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
-	if ((first & 0xff00) === 0xff00) return true; // ff00::/8  multicast
+	// 2000::/3 is all of the public internet there is. The rest is private, link-local,
+	// multicast, a translator's own (64:ff9b:1::/48) or nobody's.
+	if ((groups[0] & 0xe000) !== 0x2000) return true;
+	if (groups[0] === 0x2001 && groups[1] === 0) return true; // 2001::/32 Teredo, a tunnel
+	if ((groups[4] & 0xfdff) === 0 && groups[5] === 0x5efe) return true; // ISATAP, another
 
 	return false;
 }

@@ -15,6 +15,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
 	import { sheetSubmit } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
@@ -41,7 +42,10 @@
 	const m = messages();
 
 	let open = $state(true);
-	const submit = sheetSubmit({ onsuccess: () => (open = false) });
+	const submit = sheetSubmit({
+		said: () => m.said.removed(meal.name),
+		onsuccess: () => (open = false)
+	});
 </script>
 
 <BottomSheet
@@ -94,6 +98,8 @@
 			</form>
 		</RowGroup>
 	</div>
+
+	<FormError message={submit.error} margin="12px 4px 0" />
 
 	<button type="button" class="cancel" onclick={() => (open = false)}>{m.common.cancel}</button>
 </BottomSheet>

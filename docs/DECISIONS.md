@@ -5769,3 +5769,50 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - Moving is saved at once, as a drag is; the sheet's Save is for its fields.
      - Dragging with the keyboard on the grip stays. What `svelte-dnd-action` says about it was
        English only and is replaced by our own words (`lib/drag-list.svelte.ts`).
+
+393. **One place says what happened** (accessibility audit 2026-12-30; `lib/announce.svelte.ts`,
+     DESIGN-SYSTEM "Said aloud"). Fifteen components had a `role="status"` of their own and most
+     saves had nothing.
+     - **A region has to be there before its words.** One that arrives together with them is often
+       read by nobody, and nearly all of ours did. So there is one, and it is filled.
+     - **Every open sheet has its own**, and the innermost speaks: a modal dialog makes the page
+       behind it inert, its live region included. The words wait 150 ms, so what a closing sheet
+       has to say comes from the page.
+     - **`sheetSubmit` asks for the sentence** (`said`), so a new form can't forget it. `null` is
+       an answer, for a form whose result is heard some other way.
+     - **Rows lose their `aria-label`.** "Edit Milk" hid the amount and the note from a reader, and
+       from voice control what is on the screen. The content speaks, "Edit" follows it.
+394. **Error pages of our own, and none of them says why** (2026-12-30; `shell/ErrorPage`). An
+     unknown address was SvelteKit's bare "404 Not Found": no title, no way back, in English.
+     There are two texts, gone and broken, since that is all a reader can act on; the error's own
+     message is for the log. One `+error.svelte` in `(app)` keeps the tab bar, one at the root
+     serves the rest, and `src/error.html` has both languages because it can't know which.
+395. **axe-core on every screen, with the known contrast listed** (2026-12-30; a development
+     dependency, nothing of it ships). It runs in the visual project because that has the table of
+     screens. The design's greys, sage and terracotta miss AA in many places, and changing them is
+     Lukas's decision; until then each failing pair of colours is written down in
+     `tests/visual/known-contrast.ts`, by colour and not by screen, so that a new bad pair fails
+     and an old one on a new screen doesn't hold up work.
+396. **A body is measured and read before anything parses it** (second security review,
+     2026-12-30; `server/request-body.ts`, `hooks.server.ts`). Better Auth parses the whole body
+     before its own limits and ours look at the request: enough 19 MB sign-in
+     requests, from nobody with an account, ran the process out of memory.
+     - **16 KB for signing in, 1 MB for a form, 20 MB only under `/cooking/recipes/`**, where the
+       photos go, and 200 MB for everybody together. Past that it is a 413 or a 503.
+     - **The membership is looked up once the body is there.** The guard used to run on what was
+       true when the request began, so somebody removed while their form was still arriving could
+       act in the household for minutes, a new guest link included.
+     - **Better Auth's other endpoints answer 404.** Nobody chose them: `update-user` stored a name
+       of 15 MB, `delete-user` knows nothing of our rules for owners. A new sign-in method needs its
+       path in `AUTH_ENDPOINTS`.
+     - **The three tries at a code are counted before it is compared** (`send-limit.ts`). The plugin
+       counts after, so sixty wrong ones that came together all passed as the first.
+397. **A picture is pixels, in one of five formats, two at a time** (2026-12-30; `uploads.ts`,
+     tightens #72). sharp opens anything libvips can, SVG among it, and 4 KB of SVG filters stopped
+     every request for 49 seconds.
+     - **JPEG, PNG, WebP, GIF and HEIF/AVIF**, the rest blocked in sharp itself. Up to 70 megapixels
+       (a phone's own photo has 50 at most) and ten seconds.
+     - **A household fetches 60 links an hour** (`import-limit.ts`): each leaves a photo on the disk
+       until the nightly sweep.
+     - **The importer opens public addresses only** (`public-address.ts`): for IPv6 that is
+       `2000::/3` without the tunnels, not everything but a list of private ranges.

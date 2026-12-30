@@ -10,6 +10,7 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { announce } from '$lib/announce.svelte';
 	import HomeIcon from '$lib/components/icons/HomeIcon.svelte';
 	import { TAB_ICONS } from '$lib/components/shell/tab-icons';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
@@ -151,7 +152,6 @@
 			{/each}
 		</ul>
 	</div>
-	<p class="sr-only" aria-live="assertive">{voice.said}</p>
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
 </BottomSheet>
 
@@ -170,7 +170,7 @@
 			// A drag in hand saves itself when it is dropped.
 			if (dragging) return;
 			if (more) return void save();
-			if (result.type === 'success') return;
+			if (result.type === 'success') return announce(m.said.saved);
 			if (result.type === 'failure') {
 				error = failureMessage(result);
 			}

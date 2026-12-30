@@ -1,5 +1,5 @@
 <!--
-	The running timer [7h] — a 220px ring, the remainder in Fraunces 52px, and
+	The running timer [7h] — a 220px ring, the remainder in Fraunces 56px, and
 	the three things you do to a timer with one hand.
 
 	The stroke is drawn from `timer.fraction`, which is remaining ÷ *what you set
@@ -13,6 +13,7 @@
 	happened by then; this is just the screen agreeing.
 -->
 <script lang="ts">
+	import { announce } from '$lib/announce.svelte';
 	import type { CookTimer } from '$lib/cook-timer.svelte';
 	import { messages } from '$lib/i18n';
 	import { formatDuration, formatOvertime } from '$lib/utils/timer-parse';
@@ -34,6 +35,16 @@
 	/** "−1:02:33" is one character wider than anything a countdown can read. */
 	const hourOver = $derived(timer.overMs >= 3_600_000);
 	const total = $derived(formatDuration(timer.totalSeconds));
+
+	function pause() {
+		timer.pause();
+		announce(m.cooking.cook.timerMeta(timer.label, remaining, true));
+	}
+
+	function resume() {
+		timer.resume();
+		announce(m.cooking.cook.barRunning(timer.label, remaining));
+	}
 </script>
 
 <section class="timer" class:rang>
@@ -71,11 +82,11 @@
 			</button>
 		{:else}
 			{#if held}
-				<button type="button" class="control" data-online-only onclick={() => timer.resume()}>
+				<button type="button" class="control" data-online-only onclick={resume}>
 					<Play size={17} strokeWidth={2} aria-hidden="true" />{m.cooking.cook.resume}
 				</button>
 			{:else}
-				<button type="button" class="control" data-online-only onclick={() => timer.pause()}>
+				<button type="button" class="control" data-online-only onclick={pause}>
 					<Pause size={17} strokeWidth={2} aria-hidden="true" />{m.cooking.cook.pause}
 				</button>
 			{/if}
@@ -89,7 +100,7 @@
 	</div>
 
 	{#if timer.error}
-		<p class="error">{timer.error}</p>
+		<p class="error" role="alert">{timer.error}</p>
 	{/if}
 </section>
 

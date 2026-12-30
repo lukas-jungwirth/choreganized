@@ -45,7 +45,7 @@
 					<span class:quoted>{entry.text}</span>
 					{#if action}
 						<button type="button" class="act" onclick={() => action.run(entry.id)}>
-							{action.label}
+							{action.label}<span class="sr-only">: {entry.text}</span>
 						</button>
 					{/if}
 				</li>

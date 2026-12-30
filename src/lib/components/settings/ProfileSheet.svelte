@@ -14,6 +14,7 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import ColorPicker from '$lib/components/ui/ColorPicker.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
 	import { sheetSubmit } from '$lib/form-submit.svelte';
@@ -44,8 +45,14 @@
 	// The selects hold plain numbers as strings ("3", "14"); '' is "no birthday".
 	let month = $state(untrack(() => (birthday ? String(Number(birthday.slice(0, 2))) : '')));
 	let day = $state(untrack(() => (birthday ? String(Number(birthday.slice(3))) : '')));
-	const submit = sheetSubmit({ onsuccess: () => (open = false) });
+	const submit = sheetSubmit({ said: m.said.saved, onsuccess: () => (open = false) });
 	const aboutBirthday = $derived(submit.field === 'birthday');
+	const uid = $props.id();
+	const invalidBirthday = $derived(
+		aboutBirthday
+			? ({ 'aria-invalid': 'true', 'aria-describedby': `${uid}-birthday-error` } as const)
+			: {}
+	);
 
 	const none = { value: '', label: m.settings.profile.birthdayNone };
 	const months = [
@@ -98,13 +105,15 @@
 			<ColorPicker bind:value={picked} taken={takenColors} />
 		</div>
 
-		<p class="micro-label label">{m.settings.birthday}</p>
-		<div class="birthday">
+		<p class="micro-label label" id="{uid}-birthday">{m.settings.birthday}</p>
+		<div class="birthday" role="group" aria-labelledby="{uid}-birthday">
 			<Select
 				label={m.settings.profile.birthdayDay}
 				name="birthdayDay"
 				options={days}
 				bind:value={day}
+				autocomplete="bday-day"
+				{...invalidBirthday}
 			/>
 			<Select
 				label={m.settings.profile.birthdayMonth}
@@ -112,11 +121,15 @@
 				options={months}
 				bind:value={month}
 				onchange={clampDay}
+				autocomplete="bday-month"
+				{...invalidBirthday}
 			/>
 		</div>
-		{#if aboutBirthday}
-			<p class="error" role="alert">{submit.error}</p>
-		{/if}
+		<FormError
+			message={aboutBirthday ? submit.error : undefined}
+			id="{uid}-birthday-error"
+			margin="8px 0 0"
+		/>
 
 		<Button type="submit" disabled={submit.busy || !name.trim()}>{m.common.saveChanges}</Button>
 	</form>
@@ -138,13 +151,6 @@
 		display: grid;
 		grid-template-columns: 1fr 2fr;
 		gap: 12px;
-	}
-
-	.error {
-		margin: 8px 0 0;
-		font-size: var(--fs-13);
-		line-height: 1.4;
-		color: var(--danger);
 	}
 
 	form :global(.button) {

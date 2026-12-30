@@ -36,7 +36,9 @@
 	<span class="number" aria-hidden="true">{number}</span>
 	<div class="body">
 		{#if onclick}
-			<button type="button" class="text" aria-label={label} {onclick}>{@render text()}</button>
+			<button type="button" class="text" {onclick}
+				><span class="sr-only">{label}: </span>{@render text()}</button
+			>
 		{:else}
 			{@render text()}
 		{/if}

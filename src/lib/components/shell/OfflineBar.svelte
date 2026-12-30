@@ -7,6 +7,7 @@
 	Cook mode puts it under its own header, on its own surface.
 -->
 <script lang="ts">
+	import { announceWhen } from '$lib/announce.svelte';
 	import { connection } from '$lib/connection.svelte';
 	import { messages } from '$lib/i18n';
 	import { formatTimeIn, toCalendarDate, todayIn } from '$lib/utils/dates';
@@ -30,10 +31,12 @@
 			todayIn(timezone)
 		);
 	});
+
+	announceWhen(() => (connection.offline ? text : null));
 </script>
 
 {#if connection.offline}
-	<p class="bar {tone}" role="status">
+	<p class="bar {tone}">
 		<CloudOff size={17} strokeWidth={2} aria-hidden="true" />
 		<span>{text}</span>
 	</p>

@@ -13,6 +13,7 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { announce, announceWhen } from '$lib/announce.svelte';
 	import AiConnectionForm from '$lib/components/settings/AiConnectionForm.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
@@ -47,6 +48,9 @@
 	let instructionsSaved = $state(false);
 	const instructionsId = $props.id();
 
+	announceWhen(() => tested?.message);
+	announceWhen(() => (instructionsSaved ? t.instructions.saved : null));
+
 	const title = $derived(
 		editing === 'primary'
 			? t.connection.titlePrimary
@@ -67,6 +71,7 @@
 			onsaved={() => {
 				editing = null;
 				tested = null;
+				announce(m.said.saved);
 			}}
 		/>
 	{:else}
@@ -135,7 +140,7 @@
 					</div>
 
 					{#if tested?.slot === slot}
-						<p class="result" class:ok={tested.ok} role="status">
+						<p class="result" class:ok={tested.ok}>
 							{#if tested.ok}<Check size={14} strokeWidth={2.6} />{:else}<CircleAlert
 									size={14}
 									strokeWidth={2.4}
@@ -186,7 +191,7 @@
 				<div class="instructions-save">
 					<button type="submit" class="chip">{t.instructions.save}</button>
 					{#if instructionsSaved}
-						<span class="result ok" role="status">
+						<span class="result ok">
 							<Check size={14} strokeWidth={2.6} />{t.instructions.saved}
 						</span>
 					{/if}

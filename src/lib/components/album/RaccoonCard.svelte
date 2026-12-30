@@ -118,10 +118,12 @@
 				{#each STATS as stat (stat)}
 					{@const value = entry.stats[stat]}
 					<dt>{m.album.stats[stat]}</dt>
-					<dd role="img" aria-label={m.album.statValue(m.album.stats[stat], value)}>
-						{#each [1, 2, 3, 4, 5] as dot (dot)}
-							<i class:on={dot <= value}></i>
-						{/each}
+					<dd>
+						<span role="img" aria-label={m.album.statValue(m.album.stats[stat], value)}>
+							{#each [1, 2, 3, 4, 5] as dot (dot)}
+								<i class:on={dot <= value}></i>
+							{/each}
+						</span>
 					</dd>
 				{/each}
 			</dl>
@@ -322,9 +324,12 @@
 	}
 
 	dd {
+		margin: 0;
+	}
+
+	dd span {
 		display: flex;
 		gap: 4px;
-		margin: 0;
 	}
 
 	dd i {

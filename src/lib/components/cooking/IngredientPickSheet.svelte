@@ -38,7 +38,7 @@
 	const m = messages();
 
 	let open = $state(true);
-	const submit = sheetSubmit({ onsuccess: () => (open = false) });
+	const submit = sheetSubmit({ said: null, onsuccess: () => (open = false) });
 
 	/**
 	 * Seeded once from this opening's rows — `$state` on an object is a deep

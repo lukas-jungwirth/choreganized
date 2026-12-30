@@ -27,6 +27,7 @@
 <script lang="ts">
 	import { applyAction, enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
+	import { announceWhen } from '$lib/announce.svelte';
 	import Bell from '@lucide/svelte/icons/bell';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
@@ -95,7 +96,12 @@
 	let reminding = $state(false);
 	const remindedDone = (target: string | null) =>
 		reminded !== null && reminded.target === target && reminded.reached.length > 0;
-	const remindMissed = $derived(reminded !== null && reminded.reached.length === 0);
+	const remindMissed = $derived(
+		reminded !== null && reminded.reached.length === 0
+			? m.expenses.balance.remindOff(reminded.target ? name(reminded.target) : null)
+			: null
+	);
+	announceWhen(() => remindMissed ?? (reminded ? m.expenses.balance.reminded : null));
 	// Who a nudge was about is only true of the debts it was sent over: once the
 	// payments change (a settle-up, a new expense), the card starts fresh.
 	$effect(() => {
@@ -170,14 +176,14 @@
 {#if tone === 'settled'}
 	<section class="card settled" data-testid="balance-card">
 		<span class="check" aria-hidden="true"><Check size={18} strokeWidth={2.2} /></span>
-		<span class="settled-text">
+		<div class="settled-text">
 			<h2 class="settled-title">{m.expenses.balance.settled}</h2>
 			{#if others.length > 0}
 				{@render between(false)}
 			{:else}
 				<p class="settled-detail">{m.expenses.balance.settledDetail}</p>
 			{/if}
-		</span>
+		</div>
 	</section>
 {:else}
 	<section class="card {tone}" data-testid="balance-card">
@@ -227,14 +233,10 @@
 					{@const person = byId.get(payment.from === me ? payment.to : payment.from)}
 					<li class="row">
 						{#if person?.guest && onguest}
-							<button
-								type="button"
-								class="row-who"
-								aria-label={m.expenses.guests.open(person.name)}
-								onclick={() => onguest(person.id)}
-							>
+							<button type="button" class="row-who" onclick={() => onguest(person.id)}>
 								<Avatar name={person.name} color={person.color} guest size={28} />
 								<span class="row-name">{person.name}</span>
+								<span class="sr-only">{m.expenses.guests.open}</span>
 								<ChevronRight size={15} strokeWidth={2.2} aria-hidden="true" />
 							</button>
 						{:else}
@@ -276,9 +278,7 @@
 		{/if}
 
 		{#if remindMissed}
-			<p class="missed" role="status">
-				{m.expenses.balance.remindOff(reminded?.target ? name(reminded.target) : null)}
-			</p>
+			<p class="missed">{remindMissed}</p>
 		{/if}
 	</section>
 {/if}

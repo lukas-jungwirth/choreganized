@@ -79,6 +79,8 @@
 		name="photo"
 		accept="image/*"
 		aria-label={m.cooking.form.photo}
+		aria-invalid={photoError ? 'true' : undefined}
+		aria-describedby={photoError ? 'photo-error' : undefined}
 		onchange={pickPhoto}
 	/>
 	<!-- The same striped placeholder every other missing photo gets [3c]. -->
@@ -93,7 +95,7 @@
 </label>
 
 <div class="photo-foot">
-	{#if photoError}<p class="photo-error">{photoError}</p>{/if}
+	{#if photoError}<p class="photo-error" id="photo-error" role="alert">{photoError}</p>{/if}
 	{#if photo}
 		<button type="button" class="drop" onclick={dropPhoto}>{m.cooking.form.removePhoto}</button>
 	{/if}

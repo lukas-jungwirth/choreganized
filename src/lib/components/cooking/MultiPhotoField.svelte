@@ -75,7 +75,7 @@
 			<button
 				type="button"
 				class="remove"
-				aria-label={m.cooking.add.removePhoto}
+				aria-label={m.cooking.add.removePhoto(index + 1)}
 				onclick={() => remove(index)}
 			>
 				<X size={14} strokeWidth={2.6} />

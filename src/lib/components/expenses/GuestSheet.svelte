@@ -17,6 +17,7 @@
 -->
 <script lang="ts">
 	import { deserialize, enhance } from '$app/forms';
+	import { announceWhen } from '$lib/announce.svelte';
 	import Copy from '@lucide/svelte/icons/copy';
 	import Link2Off from '@lucide/svelte/icons/link-2-off';
 	import Share from '@lucide/svelte/icons/share';
@@ -63,6 +64,11 @@
 	let linkError = $state<string | null>(null);
 	/** Said under the buttons until the link is used again. */
 	let linkStatus = $state<'copied' | 'renewed' | null>(null);
+	const linkSaid = $derived(
+		linkStatus &&
+			(linkStatus === 'copied' ? m.expenses.guests.link.copied : m.expenses.guests.link.renewed)
+	);
+	announceWhen(() => linkSaid);
 	const clipboard = copier();
 	/** Neither share nor copy was allowed: the link, to copy by hand. */
 	let manual = $state<string | null>(null);
@@ -76,8 +82,9 @@
 	const renamed = $derived(name.trim() !== '' && name.trim() !== guest.name);
 	const settled = $derived(balance === 0);
 
-	const saving = sheetSubmit();
+	const saving = sheetSubmit({ said: m.said.saved });
 	const renewing = sheetSubmit({
+		said: null,
 		onsuccess: (data) => {
 			if (typeof data.token !== 'string') return;
 			token = data.token;
@@ -87,6 +94,7 @@
 		}
 	});
 	const removing = sheetSubmit({
+		said: () => m.said.removed(guest.name),
 		onsuccess: () => {
 			confirmOpen = false;
 			open = false;
@@ -200,12 +208,13 @@
 		<input type="hidden" name="includeInNew" value={includeInNew ? 'on' : 'off'} />
 		<span class="row-text">
 			<span class="row-label">{m.expenses.guests.includeInNew}</span>
-			<span class="row-detail">
+			<span class="row-detail" id="{guest.id}-include">
 				{equalDefault ? m.expenses.guests.includeInNewDetail : m.expenses.guests.includeOnlyEqual}
 			</span>
 		</span>
 		<Toggle
 			label={m.expenses.guests.includeInNew}
+			describedby="{guest.id}-include"
 			bind:checked={includeInNew}
 			disabled={!equalDefault || saving.busy}
 			onchange={saveInclude}
@@ -244,11 +253,7 @@
 				</Button>
 			</div>
 		{/if}
-		{#if linkStatus}
-			<p class="link-status" role="status">
-				{linkStatus === 'copied' ? m.expenses.guests.link.copied : m.expenses.guests.link.renewed}
-			</p>
-		{/if}
+		{#if linkSaid}<p class="link-status">{linkSaid}</p>{/if}
 		{#if manual}
 			<label class="manual">
 				<span>{m.expenses.guests.link.manual}</span>

@@ -24,6 +24,8 @@
 	const m = messages();
 
 	const lastOn = $derived(TAB_KEYS.filter((tab) => on[tab]).length === 1);
+
+	const id = $props.id();
 </script>
 
 <ul class="clips list" class:on-page={onPage}>
@@ -34,12 +36,13 @@
 			<span class="tile" aria-hidden="true"><Icon size={20} strokeWidth={1.8} /></span>
 			<span class="copy">
 				<span class="label">{m.nav[tab]}</span>
-				<span class="detail">{m.settings.features.details[tab]}</span>
+				<span class="detail" id="{id}-{tab}">{m.settings.features.details[tab]}</span>
 			</span>
 			<!-- A disabled checkbox posts nothing, and this one is on. -->
 			{#if name && locked}<input type="hidden" {name} value={tab} />{/if}
 			<Toggle
 				label={m.nav[tab]}
+				describedby="{id}-{tab}"
 				{name}
 				value={tab}
 				bind:checked={on[tab]}

@@ -10,6 +10,7 @@
 	`<ul>`; the divider between rows is its own.
 -->
 <script lang="ts">
+	import { messages } from '$lib/i18n';
 	import type { Snippet } from 'svelte';
 
 	type Props = {
@@ -19,18 +20,21 @@
 		amount: string;
 		/** Tapping the row edits it (the review); absent: plain text (the recipe). */
 		onclick?: () => void;
-		/** The button's name for a screen reader, when the row is one. */
-		label?: string;
 		/** What stands under the row: the review's question about it. */
 		children?: Snippet;
 	};
 
-	let { name, note = null, amount, onclick, label, children }: Props = $props();
+	let { name, note = null, amount, onclick, children }: Props = $props();
+
+	const m = messages();
 </script>
 
 <li>
 	{#if onclick}
-		<button type="button" class="row" aria-label={label} {onclick}>{@render body()}</button>
+		<button type="button" class="row" {onclick}>
+			{@render body()}
+			<span class="sr-only">{m.common.edit}</span>
+		</button>
 	{:else}
 		<div class="row">{@render body()}</div>
 	{/if}

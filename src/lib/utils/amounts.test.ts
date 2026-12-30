@@ -19,7 +19,8 @@ import {
 	parseQuantity,
 	rangeLength,
 	RECIPE_UNITS,
-	unitFromWord
+	unitFromWord,
+	withUnitWord
 } from './amounts.ts';
 
 describe('unitFromWord', () => {
@@ -98,6 +99,16 @@ describe('counting words', () => {
 		assert.notEqual(measureKey('Zehe'), measureKey('Bund'));
 		assert.equal(measureKey(null), null);
 		assert.equal(measureKey('Zwiebel'), null);
+	});
+});
+
+describe('withUnitWord', () => {
+	it('adds a word the household does not have yet, at the end', () => {
+		assert.deepEqual(withUnitWord(['Kugel'], 'Ring'), ['Kugel', 'Ring']);
+	});
+
+	it('keeps the word it has, however it is written the second time', () => {
+		assert.deepEqual(withUnitWord(['Kugel', 'Ring'], ' kugel '), ['Kugel', 'Ring']);
 	});
 });
 

@@ -34,7 +34,7 @@
 	let open = $state(true);
 	let kind = $state<FeedbackKind>('bug');
 	let body = $state('');
-	const submit = sheetSubmit({ onsuccess: () => (open = false) });
+	const submit = sheetSubmit({ said: m.settings.feedback.thanks, onsuccess: () => (open = false) });
 
 	const id = $props.id();
 

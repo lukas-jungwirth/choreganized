@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { announce } from '$lib/announce.svelte';
 	import ManageMemberSheet from '$lib/components/settings/ManageMemberSheet.svelte';
 	import MemberRow from '$lib/components/settings/MemberRow.svelte';
 	import SubHeader from '$lib/components/shell/SubHeader.svelte';
@@ -42,6 +43,12 @@
 
 	let managing = $state<MemberProfile | null>(null);
 	let working = $state(false);
+
+	const inviteState = $derived(
+		data.formattedCode
+			? m.settings.roster.code(data.formattedCode)
+			: m.settings.roster.nobodyCanJoin
+	);
 
 	const owner = $derived(data.currentMember.role === 'owner');
 	const error = $derived(form && 'error' in form ? form.error : undefined);
@@ -80,11 +87,7 @@
 				<p class="title">
 					{data.formattedCode ? m.settings.roster.pendingInvite : m.settings.roster.noInvite}
 				</p>
-				<p class="detail">
-					{data.formattedCode
-						? m.settings.roster.code(data.formattedCode)
-						: m.settings.roster.nobodyCanJoin}
-				</p>
+				<p class="detail">{inviteState}</p>
 			</div>
 
 			{#if owner}
@@ -93,8 +96,10 @@
 					action={data.inviteCode ? '?/revokeInvite' : '?/newInvite'}
 					use:enhance={() => {
 						working = true;
-						return async ({ update }) => {
+						return async ({ result, update }) => {
 							await update({ reset: false });
+							// The code itself, or that there is none any more.
+							if (result.type === 'success') announce(inviteState);
 							working = false;
 						};
 					}}

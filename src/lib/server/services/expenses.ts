@@ -26,12 +26,7 @@ import {
 	startOfMonth,
 	type CalendarDate
 } from '$lib/utils/dates';
-import {
-	historyPeriod,
-	PAYMENTS_ONLY,
-	type HistoryCategory,
-	type HistoryRange
-} from '$lib/utils/expense-history';
+import { historyPeriod, PAYMENTS_ONLY, type HistoryFilters } from '$lib/utils/expense-history';
 import {
 	AMOUNT_MAX_MAJOR,
 	EXPENSE_DESCRIPTION_MAX,
@@ -506,21 +501,6 @@ export function descriptionSuggestions(
 }
 
 /* ── History [9f] ─────────────────────────────────────────────────────────── */
-
-export type HistoryFilters = {
-	query: string;
-	range: HistoryRange;
-	/** "Pick dates…" — only read when `range` is `custom`. */
-	start: CalendarDate | null;
-	end: CalendarDate | null;
-	/** Who paid: the person who paid for an expense, or who sent a settle-up. */
-	payerId: string | null;
-	/**
-	 * Any of these categories, and settle-ups when `payments` is among them;
-	 * empty shows everything (→ DECISIONS #191).
-	 */
-	categories: HistoryCategory[];
-};
 
 export type HistoryGroup = {
 	/** The day, or the first of the month. */

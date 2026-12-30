@@ -1,6 +1,6 @@
 /**
- * Two full households for the test that nobody reaches from one into the other
- * (→ tests/integration/tenancy.test.ts): every table has rows of both, and
+ * Two full households for the tests that nobody reaches from one into the other
+ * (→ tests/integration/tenancy-services.test.ts, tenancy-routes.test.ts): every table has rows of both, and
  * whatever belongs to a household is found through the schema itself, so a new
  * table is covered, or reported as empty, without anyone listing it here.
  */

@@ -4,7 +4,9 @@
 	separator reads (→ `utils/money` `parseAmount`).
 -->
 <script lang="ts">
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import { messages } from '$lib/i18n';
+	import { parseAmount } from '$lib/utils/money';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 
 	type Props = HTMLInputAttributes & {
@@ -19,6 +21,14 @@
 
 	const m = messages();
 	const id = $props.id();
+
+	/** Said once the field is left: "0" is on the way to "0.50" while typing. */
+	let left = $state(false);
+	const error = $derived(
+		left && value.trim() !== '' && parseAmount(value, currency) === null
+			? m.expenses.errors.amount
+			: undefined
+	);
 </script>
 
 <div class="box">
@@ -33,9 +43,14 @@
 			autocomplete="off"
 			placeholder="0"
 			aria-label={label}
+			aria-invalid={error ? 'true' : undefined}
+			aria-describedby={error ? `${id}-error` : undefined}
+			onfocus={() => (left = false)}
+			onblur={() => (left = true)}
 			{...rest}
 		/>
 	</label>
+	<FormError message={error} id="{id}-error" margin="10px 0 0" />
 	{#if caption}<p class="caption">{caption}</p>{/if}
 </div>
 

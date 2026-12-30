@@ -7,9 +7,11 @@
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { announce } from '$lib/announce.svelte';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import { messages } from '$lib/i18n';
 	import X from '@lucide/svelte/icons/x';
+	import type { SubmitFunction } from '@sveltejs/kit';
 
 	type Props = {
 		units: { id: string; word: string }[];
@@ -20,6 +22,14 @@
 
 	const m = messages();
 	const t = m.settings.units;
+
+	const removing =
+		(word: string): SubmitFunction =>
+		() =>
+		async ({ result, update }) => {
+			await update({ reset: false });
+			if (result.type === 'success') announce(m.said.removed(word));
+		};
 </script>
 
 <BottomSheet {onclose} eyebrow={m.settings.household} title={t.title} subtitle={t.subtitle}>
@@ -28,7 +38,7 @@
 			{#each units as unit (unit.id)}
 				<li>
 					<span class="word">{unit.word}</span>
-					<form method="POST" action="?/removeUnit" use:enhance>
+					<form method="POST" action="?/removeUnit" use:enhance={removing(unit.word)}>
 						<input type="hidden" name="id" value={unit.id} />
 						<button type="submit" class="remove" aria-label={t.remove(unit.word)}>
 							<X size={18} strokeWidth={2.2} aria-hidden="true" />

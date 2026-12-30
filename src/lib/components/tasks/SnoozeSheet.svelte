@@ -61,6 +61,7 @@
 	// lose it for a fortnight.
 	let moveTo = $state(untrack(() => addDays(from, 1)));
 	const submit = sheetSubmit({
+		said: () => m.said.movedTo(task.name, m.date.short(moveTo)),
 		fallback: m.tasks.snooze.needsDate,
 		onsuccess: () => (open = false)
 	});

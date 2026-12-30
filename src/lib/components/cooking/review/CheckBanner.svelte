@@ -7,6 +7,7 @@
 	read automatically and asks for a look, in a quiet neutral box.
 -->
 <script lang="ts">
+	import { announceChange } from '$lib/announce.svelte';
 	import { messages } from '$lib/i18n';
 	import Check from '@lucide/svelte/icons/check';
 	import ScanSearch from '@lucide/svelte/icons/scan-search';
@@ -27,6 +28,9 @@
 
 	const m = messages();
 	const t = m.cooking.import.review;
+
+	// An answered question goes from the page; this is what is left.
+	announceChange(() => (open > 0 ? t.count(open) : t.allChecked));
 </script>
 
 {#if open > 0}
@@ -39,7 +43,7 @@
 		<span class="sr-only">{t.showFirst}</span>
 	</button>
 {:else if asked}
-	<div class="banner ok" role="status">
+	<div class="banner ok">
 		<span class="count" aria-hidden="true"><Check size={18} strokeWidth={2.6} /></span>
 		<span class="words">
 			<b>{t.allChecked}</b>
@@ -47,7 +51,7 @@
 		</span>
 	</div>
 {:else}
-	<div class="banner auto" role="status">
+	<div class="banner auto">
 		<span class="count" aria-hidden="true"><ScanSearch size={18} strokeWidth={2.4} /></span>
 		<span class="words">
 			<b>{title}</b>

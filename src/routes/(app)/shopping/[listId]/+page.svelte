@@ -164,6 +164,7 @@
 			undo={ticks.undoResetSubmit(ticks.resetUndo)}
 			onclose={ticks.dismissResetUndo}
 			key={ticks.resetUndo}
+			seconds={10}
 		>
 			{#snippet icon()}
 				<span class="undo-icon"><RotateCcw size={18} strokeWidth={2.2} /></span>

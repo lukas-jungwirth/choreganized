@@ -101,25 +101,25 @@ test.describe('the focus is not lost', () => {
 		await page.keyboard.press('Space');
 		await expect(page.getByRole('button', { name: `Check off ${two}` })).toBeFocused();
 
-		const undo = page.getByRole('status').getByRole('button', { name: 'Undo' });
+		const undo = page.locator('[data-toast]').getByRole('button', { name: 'Undo' });
 		await reach(undo);
 		await page.keyboard.press('Enter');
 		await expect(undo).toHaveCount(0);
 		await expect(page.getByRole('button', { name: `Check off ${two}` })).toBeFocused();
 
 		// Deleted from its own sheet, its row's neighbour takes over.
-		await reach(page.getByRole('button', { name: new RegExp(`^Edit ${two}`) }));
+		await reach(page.getByRole('button', { name: new RegExp(`^${two}.*Edit$`) }));
 		await page.keyboard.press('Enter');
 		await reach(page.getByRole('button', { name: 'Delete item' }));
 		await page.keyboard.press('Enter');
 		await expect(page.getByRole('button', { name: `Check off ${two}` })).toHaveCount(0);
-		await expect(page.getByRole('button', { name: new RegExp(`^Edit ${three}`) })).toBeFocused();
+		await expect(page.getByRole('button', { name: new RegExp(`^${three}.*Edit$`) })).toBeFocused();
 	});
 
 	test('after a finger nothing is focused for it', async ({ page }) => {
 		const [one, two] = await threeItems(page);
 		await page.getByRole('button', { name: `Check off ${one}` }).click();
-		await expect(page.getByRole('status').getByRole('button', { name: 'Undo' })).toBeVisible();
+		await expect(page.locator('[data-toast]').getByRole('button', { name: 'Undo' })).toBeVisible();
 		await expect(page.getByRole('button', { name: `Check off ${one}` })).toHaveCount(0);
 		await page.waitForTimeout(100);
 		await expect(page.getByRole('button', { name: `Check off ${two}` })).not.toBeFocused();
@@ -161,11 +161,11 @@ test.describe('the focus is not lost', () => {
 			await add.fill(line);
 			await add.press('Enter');
 		}
-		await reach(page.getByRole('button', { name: /onion, edit$/ }));
+		await reach(page.getByRole('button', { name: /onion.* Edit$/ }));
 		await page.keyboard.press('Enter');
 		await reach(page.getByRole('button', { name: 'Remove ingredient' }));
 		await page.keyboard.press('Enter');
-		await expect(page.getByRole('button', { name: /carrots, edit$/ })).toBeFocused();
+		await expect(page.getByRole('button', { name: /carrots.* Edit$/ })).toBeFocused();
 
 		await page.getByRole('textbox', { name: 'Step 1' }).fill('Peel');
 		await page.getByRole('button', { name: '+ Add step' }).click();
@@ -324,7 +324,7 @@ test.describe('moving a row without dragging it', () => {
 			await field.press('Enter');
 			await expect(page.getByRole('button', { name: `Check off ${name}` })).toBeVisible();
 		}
-		await page.getByRole('button', { name: new RegExp(`^Edit ${below}`) }).click();
+		await page.getByRole('button', { name: new RegExp(`^${below}.*Edit$`) }).click();
 		const saved = page.waitForResponse((response) => response.url().includes('?/reorder'));
 		await page.getByRole('button', { name: `Move ${below} up` }).click();
 		await saved;
@@ -340,7 +340,7 @@ test.describe('moving a row without dragging it', () => {
 			await add.fill(line);
 			await add.press('Enter');
 		}
-		await page.getByRole('button', { name: /potatoes, edit$/ }).click();
+		await page.getByRole('button', { name: /potatoes.* Edit$/ }).click();
 		const sheet = page.getByRole('dialog');
 		await expect(sheet.getByText('3 of 3')).toBeVisible();
 		await sheet.getByRole('button', { name: 'Move potatoes up' }).click();

@@ -78,7 +78,10 @@
 	// Off for a new task: counting from the day it's done stays the default (→ SPEC §5.2).
 	let keepSchedule = $state(untrack(() => Boolean(task?.schedule)));
 	let scheduleBy = $state<ScheduleBy>(untrack(() => task?.schedule?.by ?? 'weekday'));
-	const submit = sheetSubmit({ onsuccess: () => (open = false) });
+	const submit = sheetSubmit({
+		said: () => (task ? m.said.saved : m.said.added(name.trim())),
+		onsuccess: () => (open = false)
+	});
 
 	/** What the two hidden fields post: the dropdown's row, or the custom pair. */
 	const recurrence = $derived.by((): { unit: RecurUnit; interval: number } => {
@@ -215,9 +218,15 @@
 			<div class="pref">
 				<div class="pref-text">
 					<span class="pref-title">{m.tasks.form.alternate}</span>
-					{#if rotationCaption}<span class="pref-sub">{rotationCaption}</span>{/if}
+					{#if rotationCaption}<span class="pref-sub" id="{uid}-rotation">{rotationCaption}</span
+						>{/if}
 				</div>
-				<Toggle name="rotate" bind:checked={rotate} label={m.tasks.form.alternate} />
+				<Toggle
+					name="rotate"
+					bind:checked={rotate}
+					label={m.tasks.form.alternate}
+					describedby={rotationCaption ? `${uid}-rotation` : undefined}
+				/>
 			</div>
 		{/if}
 
@@ -280,12 +289,13 @@
 				<div class="pref">
 					<div class="pref-text">
 						<span class="pref-title">{m.tasks.form.keepSchedule}</span>
-						<span class="pref-sub">{scheduleSub}</span>
+						<span class="pref-sub" id="{uid}-schedule">{scheduleSub}</span>
 					</div>
 					<Toggle
 						name="keepSchedule"
 						bind:checked={keepSchedule}
 						label={m.tasks.form.keepSchedule}
+						describedby="{uid}-schedule"
 					/>
 				</div>
 

@@ -25,7 +25,8 @@
 
 	let { data, children }: LayoutProps = $props();
 
-	const cookMode = $derived(page.route.id?.endsWith('/cook') ?? false);
+	// A recipe that is gone has no cook mode: its error page keeps the tab bar.
+	const cookMode = $derived(!page.error && (page.route.id?.endsWith('/cook') ?? false));
 
 	// The timers are a module singleton, so on a server they are shared between
 	// requests: `ready` is a no-op outside the browser, and `sync` only ever runs

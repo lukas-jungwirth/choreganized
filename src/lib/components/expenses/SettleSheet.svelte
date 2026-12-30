@@ -71,7 +71,7 @@
 		})
 	);
 	let date = $state(untrack(() => item?.date ?? today));
-	const submit = sheetSubmit({ onsuccess: () => (open = false) });
+	const submit = sheetSubmit({ said: m.said.saved, onsuccess: () => (open = false) });
 
 	const amountMinor = $derived(parseAmount(amount, currency));
 	const valid = $derived(amountMinor !== null && fromId !== toId && date !== '');
@@ -163,6 +163,7 @@
 		<DeleteExpenseForm
 			id={item.id}
 			label={m.expenses.settle.delete}
+			name={m.expenses.row.paymentPlain}
 			{ondeleted}
 			ondone={() => (open = false)}
 		/>

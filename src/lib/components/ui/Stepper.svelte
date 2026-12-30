@@ -1,6 +1,6 @@
 <!--
-	− n + inside a sunken well [3a]. Quantity today, cook mode's manual timer
-	later (→ DECISIONS #14).
+	− n + inside a sunken well [3a]: a quantity, a serving count, a timer's
+	minutes (→ DECISIONS #14).
 
 	The number is a real `<input type="number">` rather than the design's static
 	text: it posts with the form, takes a typed "12" instead of twelve taps, and

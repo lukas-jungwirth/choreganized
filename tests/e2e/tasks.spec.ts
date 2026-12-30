@@ -148,7 +148,7 @@ test('the "Who takes it?" list takes the focus with it, and gives it back (#280)
 }) => {
 	await page.goto('/tasks');
 	// Nobody's task in a household of two: two people it could go to, so a list.
-	await page.getByRole('button', { name: 'Open Take out the bins' }).click();
+	await page.getByRole('button', { name: /^Take out the bins/ }).click();
 	const sheet = page.getByRole('dialog');
 
 	await sheet.getByRole('button', { name: 'Assign', exact: true }).click();
@@ -256,8 +256,8 @@ test('a monthly chore keeps to the first Sunday, and says so (plan 39)', async (
 
 	await modal.getByRole('button', { name: 'Undo' }).click();
 	await expect(modal).toBeHidden();
-	await page.getByRole('button', { name: `Open ${name}` }).click();
+	await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Delete task' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Delete task' }).last().click();
-	await expect(page.getByRole('button', { name: `Open ${name}` })).toBeHidden();
+	await expect(page.getByRole('button', { name: new RegExp(`^${name}`) })).toBeHidden();
 });

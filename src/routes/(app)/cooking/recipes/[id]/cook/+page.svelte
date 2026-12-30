@@ -21,6 +21,7 @@
 <script lang="ts">
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
+	import { announceChange, announceWhen } from '$lib/announce.svelte';
 	import CookAllIngredients from '$lib/components/cooking/CookAllIngredients.svelte';
 	import CookGetReady from '$lib/components/cooking/CookGetReady.svelte';
 	import CookStepText from '$lib/components/cooking/CookStepText.svelte';
@@ -31,10 +32,11 @@
 	import OfflineBar from '$lib/components/shell/OfflineBar.svelte';
 	import SegmentedControl from '$lib/components/ui/SegmentedControl.svelte';
 	import { connection } from '$lib/connection.svelte';
+	import { cookTicks } from '$lib/cook-ticks.svelte';
 	import { cookTimers, type CookTimer } from '$lib/cook-timer.svelte';
 	import { isDismissed } from '$lib/remembered';
 	import { keepScreenAwake } from '$lib/wake-lock';
-	import { readTicks, showsParts, stepTextSize, ticksKey } from '$lib/utils/cook';
+	import { showsParts, stepTextSize } from '$lib/utils/cook';
 	import { scaleIngredients, servingsFactor } from '$lib/utils/ingredients';
 	import { readServings } from '$lib/utils/recipes';
 	import { plainName } from '$lib/utils/step-highlight';
@@ -207,13 +209,9 @@
 
 	/**
 	 * What a timer here is called unless the cook says otherwise: the step's own
-	 * timer's name, else the step it was set on (→ DECISIONS #134). It used to be
-	 * the step's first ingredient, which was a guess — right often enough to keep
-	 * offering, wrong often enough that "Kartoffeln (festkochen)" ended up on a
-	 * lock screen and a 20-minute bake got named after the butter it was greased
-	 * with. A name someone gave the step's timer is better still; the step is the
-	 * fallback because it is always true. On Get ready there is no step, so a
-	 * timer set there (the oven, heating up) is just a timer.
+	 * timer's name, else the step it was set on, which is always true (→ DECISIONS
+	 * #134). On Get ready there is no step, so a timer set there (the oven, heating
+	 * up) is just a timer.
 	 */
 	const named = $derived(step?.timer?.label ?? null);
 	const label = $derived(
@@ -249,33 +247,8 @@
 	 */
 	let warned = $state<CookTimer | null>(null);
 
-	/**
-	 * Get ready's ticks, kept on this device for this cook (→ plan 47): Prev,
-	 * Next and a reload keep them; Finish and the next day clear them
-	 * (→ `readTicks`). Read after mount, because the server has no device.
-	 */
-	let ticks = $state<string[]>([]);
-	const ticked = $derived(new Set(ticks));
-
-	$effect(() => {
-		const key = ticksKey(recipe.id);
-		untrack(() => {
-			try {
-				ticks = readTicks(localStorage.getItem(key), Date.now());
-			} catch {
-				ticks = [];
-			}
-		});
-	});
-
-	function toggle(id: string) {
-		ticks = ticked.has(id) ? ticks.filter((one) => one !== id) : [...ticks, id];
-		try {
-			localStorage.setItem(ticksKey(recipe.id), JSON.stringify({ at: Date.now(), ids: ticks }));
-		} catch {
-			// A private window: the ticks last as long as the screen does.
-		}
-	}
+	/** Get ready's ticks, on this device, for this cook. */
+	const ticks = cookTicks(() => recipe.id);
 
 	/**
 	 * The cook is over, so its ticks are too, and so are its timers: a countdown
@@ -284,11 +257,7 @@
 	 */
 	function finish() {
 		cookTimers.stopRecipe(recipe.id);
-		try {
-			localStorage.removeItem(ticksKey(recipe.id));
-		} catch {
-			// Nothing was kept, then.
-		}
+		ticks.clear();
 	}
 
 	// The timers outlive this screen, so it hydrates the store rather than owning
@@ -398,6 +367,24 @@
 		replaceState(url, page.state);
 	}
 
+	// Next and Prev keep the focus on the button, so the new step is read out here
+	// (→ SPEC §4.6): what cook mode is for, with hands and eyes on the pan.
+	announceChange(() =>
+		step
+			? `${m.cooking.cook.step(position, steps.length)}. ${segments.map((part) => part.text).join('')}`
+			: m.cooking.cook.readyTitle
+	);
+
+	// By the timer and not by the ring: a bar's timer, or another recipe's, is up too.
+	announceWhen(
+		() =>
+			cookTimers.all
+				.filter((timer) => timer.phase === 'rang')
+				.map((timer) => m.cooking.cook.barDone(timer.label))
+				.join('. '),
+		{ urgent: true }
+	);
+
 	/** `name` is what the sheet's field held; the chip path never passes one. */
 	function startTimer(seconds: number, name = '') {
 		const timer = cookTimers.start({
@@ -425,9 +412,9 @@
 <main class="cook">
 	<header>
 		<!-- "Lasagne · for 8" on a step [C2]: the count Get ready settled. -->
-		<span class="recipe"
-			>{step && count !== null ? m.cooking.cook.titleFor(recipe.name, count) : recipe.name}</span
-		>
+		<h1 class="recipe">
+			{step && count !== null ? m.cooking.cook.titleFor(recipe.name, count) : recipe.name}
+		</h1>
 		<div class="tools">
 			<!-- Gated as well as the chip, so two timers can never land on the same
 				 step — the second one's Pause and +1:00 would be unreachable. -->
@@ -519,7 +506,7 @@
 						{#if cookTimers.atCap}
 							<p class="note">{m.cooking.cook.timerCapped(TIMERS_MAX)}</p>
 						{:else if cookTimers.lastError}
-							<p class="error">{cookTimers.lastError}</p>
+							<p class="error" role="alert">{cookTimers.lastError}</p>
 						{/if}
 					{/if}
 				{:else}
@@ -527,8 +514,8 @@
 						{ingredients}
 						writtenFor={recipe.servings}
 						bind:serves={field}
-						{ticked}
-						ontoggle={toggle}
+						ticked={ticks.ticked}
+						ontoggle={ticks.toggle}
 					/>
 				{/if}
 			</div>
@@ -628,6 +615,7 @@
 
 	.recipe {
 		min-width: 0;
+		font: inherit;
 		font-size: var(--fs-16);
 		color: var(--cook-muted);
 		overflow-wrap: anywhere;

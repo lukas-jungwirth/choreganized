@@ -11,6 +11,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
+	import { announceChange, announceWhen } from '$lib/announce.svelte';
 	import RecipeImage from '$lib/components/cooking/RecipeImage.svelte';
 	import RecipeTagChips from '$lib/components/cooking/RecipeTagChips.svelte';
 	import SubHeader from '$lib/components/shell/SubHeader.svelte';
@@ -81,6 +82,12 @@
 			.join(' · ')
 	);
 
+	announceWhen(() => suggestions && m.cooking.sort.aiDone(Object.keys(suggestions).length));
+	// "Next" swaps the card without leaving the page.
+	announceChange(
+		() => `${data.recipe.name}. ${m.cooking.sort.progressLabel(data.done, data.total)}`
+	);
+
 	/** A named action on this same address, keeping `?total=` and `?skip=`. */
 	function action(name: string): string {
 		const query = page.url.searchParams.toString();
@@ -129,7 +136,7 @@
 		{#if form && 'aiError' in form}<p class="error" role="alert">{form.aiError}</p>{/if}
 	</form>
 {:else if suggestions !== null}
-	<p class="ai-done" role="status">
+	<p class="ai-done">
 		{m.cooking.sort.aiDone(Object.keys(suggestions).length)}
 	</p>
 {/if}

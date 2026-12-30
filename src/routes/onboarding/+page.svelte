@@ -54,25 +54,27 @@
 <Screen>
 	<header>
 		<h1>{m.onboarding.start.welcome(data.firstName)}</h1>
-		<p class="sub">{m.onboarding.start.question}</p>
+		<p class="sub" id="question">{m.onboarding.start.question}</p>
 	</header>
 
 	<form method="POST" use:enhance>
-		<label class="option" class:selected={choice === 'create'}>
-			<input type="radio" name="choice" value="create" bind:group={choice} />
-			<span class="tick" aria-hidden="true"><Check size={12} strokeWidth={3.5} /></span>
-			<span class="well sage"><House size={24} strokeWidth={1.9} /></span>
-			<span class="title">{m.onboarding.start.createTitle}</span>
-			<span class="copy">{m.onboarding.start.createCopy}</span>
-		</label>
+		<div class="options" role="radiogroup" aria-labelledby="question">
+			<label class="option" class:selected={choice === 'create'}>
+				<input type="radio" name="choice" value="create" bind:group={choice} />
+				<span class="tick" aria-hidden="true"><Check size={12} strokeWidth={3.5} /></span>
+				<span class="well sage"><House size={24} strokeWidth={1.9} /></span>
+				<span class="title">{m.onboarding.start.createTitle}</span>
+				<span class="copy">{m.onboarding.start.createCopy}</span>
+			</label>
 
-		<label class="option" class:selected={choice === 'join'}>
-			<input type="radio" name="choice" value="join" bind:group={choice} />
-			<span class="tick" aria-hidden="true"><Check size={12} strokeWidth={3.5} /></span>
-			<span class="well"><Plus size={24} strokeWidth={1.9} /></span>
-			<span class="title">{m.onboarding.start.joinTitle}</span>
-			<span class="copy">{m.onboarding.start.joinCopy}</span>
-		</label>
+			<label class="option" class:selected={choice === 'join'}>
+				<input type="radio" name="choice" value="join" bind:group={choice} />
+				<span class="tick" aria-hidden="true"><Check size={12} strokeWidth={3.5} /></span>
+				<span class="well"><Plus size={24} strokeWidth={1.9} /></span>
+				<span class="title">{m.onboarding.start.joinTitle}</span>
+				<span class="copy">{m.onboarding.start.joinCopy}</span>
+			</label>
+		</div>
 
 		<div class="cta"><Button type="submit">{m.onboarding.start.continue}</Button></div>
 	</form>
