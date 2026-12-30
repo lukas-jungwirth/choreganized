@@ -892,16 +892,18 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
     linked word → pick another. **Linked in this step** lists each link ("“Zwiebelwürfel” →
     Zwiebel") with ✕; a link whose words are no longer in the text says so until it is
     re-linked or removed.
-  - **An amount is linked with its word**: a number, with or without a unit, standing beside
-    the linked word (before it with at most three words between, else right after it, never
-    across a sentence end: `locateAmounts`) becomes the link's amount automatically when its
-    unit is the ingredient's, it is not more than the ingredient's total, and **no other word
-    has a better claim to it** (DECISIONS #355): an amount has one owner; standing before a
-    word beats standing after one, then the nearer word wins, and an amount another link holds
-    is taken by nobody else. "2 TL Senf, Schmand" gives the 2 TL to Senf alone. A linked amount
-    also stores the step's share: "200 g of 400 g", and for twice as many "400 g of 800 g". Its
-    row carries a switch, "follows the number of people" or "stays as written", and tapping the
-    amount in the text keeps it as written.
+  - **An amount is linked with its word**: a number, with or without a unit, standing beside the
+    linked word (before it with at most three words between, else right after it, never across a
+    sentence end: `locateAmounts`) becomes the link's amount automatically when it measures what
+    the ingredient does (g beside a kg row and ml beside a litre row included), it is not more
+    than the ingredient's total (a range counts by its first number), and **no other word has a
+    better claim to it** (DECISIONS #355): an amount has one owner; standing before a word beats
+    standing after one, then the nearer word wins, and an amount another link holds is taken by
+    nobody else. "2 TL Senf, Schmand" gives the 2 TL to Senf alone. A linked amount also stores
+    the step's share, in the ingredient's unit: "200 g of 400 g", and for twice as many "400 g
+    of 800 g". Changing the ingredient's amount or unit keeps the share the text gives (500 g of
+    1 kg is still 500 g of 2 kg). Its row carries a switch, "follows the number of people" or
+    "stays as written", and tapping the amount in the text keeps it as written.
   - **Any other amount is linked by tapping it**: "“150 g” belongs to" lists the step's own
     ingredients first, those in its unit before the rest. The amount goes to that ingredient
     wherever it stands, also past a line break or far from the word, and cook mode rewrites it

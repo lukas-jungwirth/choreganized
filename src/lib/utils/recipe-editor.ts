@@ -23,9 +23,9 @@
 import { parseIngredient } from './ingredients.ts';
 import type { RecipePrefill, StepTimer } from './recipes.ts';
 import {
-	amountFits,
 	occurrences,
 	offeredLinks,
+	shareAgain,
 	tokens,
 	type EditorLink,
 	type LinkTarget
@@ -521,7 +521,7 @@ export function recheckLinks(
 			links: step.links.map((link) => {
 				if (link.ingredient !== row.key) return link;
 				if (link.amountPhrase)
-					return { ...link, quantity: amountFits(link.amountPhrase, row).share };
+					return { ...link, quantity: shareAgain(link.amountPhrase, link.quantity, row) };
 				const fits =
 					link.quantity !== null && row.quantity !== null && link.quantity < row.quantity;
 				return fits ? link : { ...link, quantity: null };

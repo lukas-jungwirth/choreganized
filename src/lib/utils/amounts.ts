@@ -328,6 +328,22 @@ export function measureKey(word: string | null | undefined): string | null {
 	return unitFromWord(word) ?? countingWord(word);
 }
 
+/**
+ * An amount in its base measure, for comparing two: g, ml, or the unit's own
+ * key, so 1 kg is 1000 g and 2 "Zehen" are 2 "Zehe". A word on no built-in list
+ * (a household's own) goes by its stem. Null without a number or a unit.
+ */
+export function canonical(
+	quantity: number | null,
+	unit: string | null
+): { value: number; key: string } | null {
+	if (quantity === null || unit === null) return null;
+	const key = measureKey(unit) ?? unitStem(unit);
+	if (key === 'kg') return { value: quantity * 1000, key: 'g' };
+	if (key === 'L') return { value: quantity * 1000, key: 'ml' };
+	return { value: quantity, key };
+}
+
 /* ── Numbers ──────────────────────────────────────────────────────────────── */
 
 /** The vulgar fractions a keyboard offers, and the ones recipes actually use. */

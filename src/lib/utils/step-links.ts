@@ -30,12 +30,12 @@
  * Pure, no `$lib`, relative imports with their extension (→ `ingredients.ts`).
  */
 import {
+	canonical,
+	clampAmount,
 	COUNTING_WORDS,
 	FRACTION_CHARS,
-	measureKey,
 	NUMBER_PATTERN,
 	parseQuantity,
-	unitStem,
 	UNIT_WORDS
 } from './amounts.ts';
 import { scaleQuantity } from './ingredients.ts';
@@ -484,15 +484,6 @@ export function readAmount(written: string): ReadAmount {
 	};
 }
 
-/** What a unit word measures, for comparing: the reader's key, else the word itself. */
-function unitKey(word: string | null | undefined): string | null {
-	if (!word) return null;
-	// A word on no built-in list (a household's own) compares by its stem: "Ringe" is "Ring".
-	const key = measureKey(word) ?? unitStem(word);
-	// "2 Eier" counts pieces as surely as "2 Stk. Eier" does.
-	return key === 'pcs' ? null : key;
-}
-
 /**
  * The amount token standing **beside** the word at `[start, end)` by the rule
  * cook mode rewrites by (`locateAmounts`): the nearest one before it with at
@@ -533,20 +524,54 @@ export type EditorLink = {
 
 /**
  * What an amount in the text says about a row it stands beside: whether it
- * may follow the number of people on its own (its unit is the row's, and it
- * is not more than the row's total), and the step's share it stands for (null
- * when it is all of the row, or a range, or another unit).
+ * may follow the number of people on its own (it measures what the row does,
+ * g on a kg row included, and is not more than the row's total), and the
+ * step's share it stands for, in the row's unit (null when it is all of the
+ * row, or a range, or does not fit). A range counts by its first number, the
+ * one a row keeps of it, so "1 - 2 EL" fits the row that line made.
  */
 export function amountFits(
 	written: string,
 	row: Pick<LinkTarget, 'quantity' | 'unit'>
 ): { fits: boolean; share: number | null } {
+	const { fits, share, range } = partOf(written, row);
+	return { fits, share: range ? null : share };
+}
+
+/**
+ * A link's share read again after its row changed. A range gives no share by
+ * itself, but a link that `had` one (the import reads "1 - 2 EL" of 3 as 1)
+ * keeps it, by the range's first number.
+ */
+export function shareAgain(
+	written: string,
+	had: number | null,
+	row: Pick<LinkTarget, 'quantity' | 'unit'>
+): number | null {
+	return had === null ? amountFits(written, row).share : partOf(written, row).share;
+}
+
+/** An amount's first number as a part of the row, in the row's unit; null when it is all of it. */
+function partOf(
+	written: string,
+	row: Pick<LinkTarget, 'quantity' | 'unit'>
+): { fits: boolean; share: number | null; range: boolean } {
 	const read = readAmount(written);
-	if (read.most === null || row.quantity === null) return { fits: false, share: null };
-	if (unitKey(read.unit) !== unitKey(row.unit)) return { fits: false, share: null };
-	if (read.most > row.quantity * 1.005) return { fits: false, share: null };
-	const single = read.first !== null && read.first === read.most;
-	return { fits: true, share: single && read.most < row.quantity ? read.most : null };
+	const range = read.first !== read.most;
+	// "2 Eier" counts pieces as surely as "2 Stk. Eier" does.
+	const mine = canonical(read.first, read.unit || 'pcs');
+	const total = canonical(row.quantity, row.unit || 'pcs');
+	if (
+		!mine ||
+		!total ||
+		!row.quantity ||
+		mine.key !== total.key ||
+		mine.value > total.value * 1.005
+	)
+		return { fits: false, share: null, range };
+	// Two decimals, as a share is stored, and never down to nothing.
+	const part = Math.max(clampAmount((mine.value / total.value) * row.quantity) ?? 0, 0.01);
+	return { fits: true, share: part < row.quantity ? part : null, range };
 }
 
 /**

@@ -33,7 +33,7 @@
  * Save then checks everything again (`readRecipeForm`, the service's clamps).
  * Pure, so the whole policy is unit-tested (→ `recipe-draft.test.ts`).
  */
-import { householdUnitKey, leadingAmount, measureKey, rangeLength, unitStem } from './amounts';
+import { canonical, householdUnitKey, leadingAmount, measureKey, rangeLength } from './amounts';
 import { formatIngredient, RECIPE_QUANTITY_MAX, RECIPE_UNITS } from './ingredients';
 import {
 	clampCount,
@@ -59,7 +59,7 @@ import {
 import { readRecipeDiet, readRecipeTags, type RecipeDiet, type RecipeTag } from './recipe-tags';
 import { recipeChecks, ruleRow, splitLongStep, type SourceRecipe } from './rule-draft';
 import type { UnitLabels } from './shopping';
-import { locateAmounts, occurrences } from './step-links';
+import { amountFits, locateAmounts, occurrences } from './step-links';
 import {
 	MAX_TIMER_SECONDS,
 	MIN_TIMER_SECONDS,
@@ -506,18 +506,6 @@ function sameAmount(
 	return a !== null && b !== null && a.key === b.key && Math.abs(a.value - b.value) < 0.011;
 }
 
-/** An amount in its base measure: g, ml, or the unit's own key. */
-function canonical(
-	quantity: number | null,
-	unit: string | null
-): { value: number; key: string } | null {
-	if (quantity === null || unit === null) return null;
-	const key = measureKey(unit) ?? unitStem(unit);
-	if (key === 'kg') return { value: quantity * 1000, key: 'g' };
-	if (key === 'L') return { value: quantity * 1000, key: 'ml' };
-	return { value: quantity, key };
-}
-
 function isKnownWord(word: string, known: ReadonlySet<string>): boolean {
 	return measureKey(word) !== null || householdUnitKey(word, known) !== null;
 }
@@ -722,7 +710,8 @@ function readLinks(
 		const asked = cleanText(use.amountPhrase, AMOUNT_PHRASE_MAX) || null;
 		const amountPhrase =
 			asked && phrase
-				? (spansIn(text, asked).find((span) => amountFits(text, phrase!, span, row, known)) ?? null)
+				? (spansIn(text, asked).find((span) => amountBelongs(text, phrase!, span, row, known)) ??
+					null)
 				: null;
 
 		const key = `${at}\u0000${phrase ?? ''}`;
@@ -751,8 +740,12 @@ function readLinks(
 	return links.sort((a, b) => a.ingredient - b.ingredient);
 }
 
-/** Whether an amount phrase stands beside its phrase and fits the row it measures. */
-function amountFits(
+/**
+ * Whether an amount phrase stands beside its phrase and fits the row it
+ * measures, by the link sheet's own rule (`amountFits`). A bare number also
+ * goes with a row counted in a word ("2" beside a row of "4 Zehen").
+ */
+function amountBelongs(
 	text: string,
 	phrase: string,
 	amountPhrase: string,
@@ -762,12 +755,9 @@ function amountFits(
 	if (!locateAmounts(text, phrase, amountPhrase).length) return false;
 	const read = readAmount(amountPhrase, known);
 	if (!read) return false;
-	if (read.unit === null) return row.unit === null || row.quantity === null || isCounting(row.unit);
-	const mine = canonical(read.value, read.unit);
-	const total = canonical(row.quantity, row.unit);
-	return (
-		mine !== null && total !== null && mine.key === total.key && mine.value <= total.value + 0.011
-	);
+	if (read.unit === null && (row.unit === null || row.quantity === null || isCounting(row.unit)))
+		return true;
+	return amountFits(amountPhrase, row).fits;
 }
 
 function isCounting(unit: string): boolean {
