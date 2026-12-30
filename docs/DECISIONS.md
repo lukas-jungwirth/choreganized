@@ -5541,3 +5541,19 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - The budget stays 120 s, because the wait was the model's thinking, not a budget that was too
        short. The Settings connection test (1 024 tokens) benefits too: a high-thinking model could
        spend all of it before answering.
+
+<!-- fix/security-platform: 390 and up are placeholders, renumbered when the branch is merged. -->
+
+390. **`npm audit fix`, and a check that warns** (2026-12-30, the security audit). The production
+     advisories that attacker-controlled bytes could reach are cleared without a major version:
+     sharp (every photo), Kit (the `Accept` header, unauthenticated), node-html-parser and its
+     selector libraries (every imported page), zod, nanoid, devalue. Better Auth went to 1.7 with
+     them; its tables are unchanged, so there is no migration.
+     - **What stays open** needs Kit 3 or a downgrade, and none of it reaches the app: remote
+       functions (a flag we don't set), prerendered pages (none), a catch-all page with a form
+       (none), cookie names from user input (ours are constants), and an old esbuild inside
+       drizzle-kit, which only runs on a developer's machine.
+     - **`npm run check:audit` in CI warns about new high and critical ones and never fails.** An
+       advisory appears on a random day, and a red gate would then hold back an unrelated fix. Not
+       Dependabot: its security PRs always target the default branch, `main`, and no agent or bot
+       opens a PR there (#161).

@@ -86,6 +86,11 @@ title shows the result before Lukas merges. A merge to `main` whose version alre
 (docs only) tags nothing. The test environment shows the upcoming number (`0.4.0+abc1234`)
 before it is released; the dev server says `0.4.0-dev`.
 
+**The audit** (DECISIONS #390). `npm run check:audit`, in CI's static job, prints a warning for
+every high or critical advisory in what production installs. It never fails the job. To clear one:
+`npm audit fix` (never `--force`), then the whole gate. If it can't reach the app, add it to
+`ACCEPTED` in `scripts/check-audit.ts` with the reason.
+
 **The agent lane** (→ [plan 18](plans/18-agent-build.md), DECISIONS #143,
 [plan 26](plans/26-agent-reproduce-review.md), DECISIONS #164). Triage runs as three jobs, and
 the agent decides while the workflow acts:

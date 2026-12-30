@@ -1,7 +1,7 @@
 {
 	"name": "haushaltsheld",
 	"private": true,
-	"version": "0.9.1",
+	"version": "0.10.0",
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
@@ -15,6 +15,7 @@
 		"test:visual": "node scripts/visual.ts",
 		"check:migrations": "node scripts/check-migrations.ts",
 		"check:version": "node scripts/check-version.ts",
+		"check:audit": "node scripts/check-audit.ts",
 		"verify": "npm run lint && npm run check && npm run check:version && npm run test && npm run test:e2e",
 		"smoke": "node scripts/smoke.ts",
 		"import:probe": "node scripts/import-probe.ts",

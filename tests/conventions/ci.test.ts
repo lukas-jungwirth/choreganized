@@ -95,6 +95,7 @@ describe('the CI workflows', () => {
 			'npm run lint',
 			'npm run check',
 			'npm run check:version',
+			'npm run check:audit',
 			'npm test',
 			'npx playwright test'
 		]) {

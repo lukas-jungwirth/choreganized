@@ -81,6 +81,7 @@ npm run check          # svelte-check — must be clean before finishing
 npm run build          # production build — must pass before finishing
 npm run check:migrations  # schema.ts edited without a migration? (also run by `npm test`)
 npm run check:version  # version raised since the last release tag? (in verify and CI)
+npm run check:audit    # known vulnerabilities in what production installs; warns only (in CI)
 npm run db:generate    # new migration after editing schema.ts
 npm run db:seed -- you@example.com   # demo data for a signed-in user (idempotent)
 npm run db:seed -- you@example.com --full-house   # …plus stub members up to the max (8)
@@ -160,7 +161,7 @@ environment, say so explicitly in the handoff — never claim untested things wo
 
 `src/lib/server/` db + auth + services + push + cron · `src/lib/components/` ui / shell /
 feature · `src/routes/` see ARCHITECTURE.md routing map · `tests/` integration · conventions ·
-e2e · visual (+ `helpers/`) · `scripts/` seed, e2e server, visual runner, smoke, migration check, import probe, icons + raccoon intake, agent run summary, release PR, triage verdict/apply/issue probe, fixed-on-dev, version check ·
+e2e · visual (+ `helpers/`) · `scripts/` seed, e2e server, visual runner, smoke, migration check, import probe, icons + raccoon intake, agent run summary, release PR, triage verdict/apply/issue probe, fixed-on-dev, version check, audit check ·
 `.github/workflows/` ci · smoke · update-snapshots · triage · build · merged · release · tag-release · `design/` mockups · `artwork/raccoon/` mascot + icon masters (`npm run icons`) · `docs/` specs
 & plans · `static/` manifest + icons · `Dockerfile` single-container deploy (SQLite volume
 at `/data`, started by `scripts/docker-entrypoint.sh`, replicated by `litestream.yml`).

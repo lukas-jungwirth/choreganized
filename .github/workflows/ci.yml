@@ -39,6 +39,8 @@ jobs:
       - run: npm run lint
       - run: npm run check
       - run: npm run check:version
+      # Warns, never blocks (→ scripts/check-audit.ts, DECISIONS #390).
+      - run: npm run check:audit
 
   unit:
     name: Unit · integration · conventions
