@@ -1071,6 +1071,18 @@ export type ExpenseSettings = {
 	hasExpenses: boolean;
 };
 
+/** Deleted ones count: the undo bar can bring one back (→ DECISIONS #170). */
+function hasExpenses(tx: Transaction | typeof db, householdId: string): boolean {
+	return (
+		tx
+			.select({ id: expenses.id })
+			.from(expenses)
+			.where(eq(expenses.householdId, householdId))
+			.limit(1)
+			.get() !== undefined
+	);
+}
+
 export function getExpenseSettings(householdId: string): ExpenseSettings {
 	const household = db
 		.select({ currency: households.currency, mode: households.splitDefaultMode })
@@ -1092,13 +1104,6 @@ export function getExpenseSettings(householdId: string): ExpenseSettings {
 		)
 		.all();
 
-	const any = db
-		.select({ id: expenses.id })
-		.from(expenses)
-		.where(eq(expenses.householdId, householdId))
-		.limit(1)
-		.get();
-
 	return {
 		currency: household.currency,
 		splitDefault: {
@@ -1108,7 +1113,7 @@ export function getExpenseSettings(householdId: string): ExpenseSettings {
 					? {}
 					: Object.fromEntries(weights.map((row) => [row.id, row.weight ?? 0]))
 		},
-		hasExpenses: Boolean(any)
+		hasExpenses: hasExpenses(db, householdId)
 	};
 }
 
@@ -1176,13 +1181,7 @@ export function setCurrency(householdId: string, actorMemberId: string, currency
 
 	db.transaction((tx) => {
 		requireOwner(tx, householdId, actorMemberId);
-		const any = tx
-			.select({ id: expenses.id })
-			.from(expenses)
-			.where(eq(expenses.householdId, householdId))
-			.limit(1)
-			.get();
-		if (any) throw new ExpenseError('currency-locked');
+		if (hasExpenses(tx, householdId)) throw new ExpenseError('currency-locked');
 		tx.update(households).set({ currency }).where(eq(households.id, householdId)).run();
 	});
 }
