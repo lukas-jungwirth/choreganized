@@ -26,7 +26,7 @@ import {
 
 /**
  * How far from today a task's date may be typed, in days: a year back, for a
- * chore that has been waiting, and ten years ahead (→ DECISIONS #411).
+ * chore that has been waiting, and ten years ahead (→ DECISIONS #387).
  */
 export const TASK_DATES = { back: 366, ahead: 3660 };
 

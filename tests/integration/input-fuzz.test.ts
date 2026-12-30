@@ -1,5 +1,5 @@
 /**
- * What happens when a form field gets something it doesn't expect (→ DECISIONS #410)?
+ * What happens when a form field gets something it doesn't expect (→ DECISIONS #386)?
  *
  * Finds every `actions` export with `import.meta.glob`, posts one good form to
  * each (from `GOOD` below), records which fields the action reads, then posts

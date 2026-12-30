@@ -210,7 +210,7 @@ assert.equal(setChecked(otherHousehold.householdId, item.id, …), false);
   know fails with the line to add; an exception gets its reason beside it. The machinery is
   `tests/helpers/tenants.ts` (the households) and `tests/helpers/crossing.ts` (the comparison).
 
-**`input-fuzz.test.ts` posts nonsense into every field of every action** (→ DECISIONS #410): some
+**`input-fuzz.test.ts` posts nonsense into every field of every action** (→ DECISIONS #386): some
 forty values each, from an invisible name to 40,000 rows of JSON. A refusal is fine; a 500, more
 than 200 ms, a changed row next door, or a screen that no longer opens is not. A new action fails
 until it has a good form in `GOOD`, or a reason there why it can't be posted. It takes about 12

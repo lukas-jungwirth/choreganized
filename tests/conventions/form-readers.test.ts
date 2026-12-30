@@ -1,6 +1,6 @@
 /**
  * An action reads its form through `lib/server/form.ts` (→ ARCHITECTURE "Server
- * patterns", DECISIONS #410), which looks at a value's size and shape before
+ * patterns", DECISIONS #386), which looks at a value's size and shape before
  * anything else does. A bare `form.get()` is how one field froze the server for
  * minutes, and how an impossible date ended somebody's holiday.
  */

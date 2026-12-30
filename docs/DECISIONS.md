@@ -5678,7 +5678,7 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      A refused host is logged by name only: that is how a browser with a new service shows up.
      Rows from before the list are left alone; they came from browsers. At most 20 devices a
      person, the oldest goes.
-384. **A form is read by one small set of readers, and a wrong value is refused** (2026-12-30; adds
+386. **A form is read by one small set of readers, and a wrong value is refused** (2026-12-30; adds
      to #373). Every action had its own way to read a field and its own idea of what a wrong one
      means: an impossible return date ended a holiday, "1,5" points became 10, a repeat with an
      impossible interval was saved without repeating. Now `lib/server/form.ts` has a reader per
@@ -5696,7 +5696,7 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - **A recipe's rows are still cut to fit**, not refused: a form has dozens, and no place to
        say which one. The editor's own fields stop at the same lengths.
      - Not merged: Members' own words for the household's refusals, since they say more there.
-385. **A task's date is within a year back and ten years ahead** (2026-12-30). Any year up to 9999
+387. **A task's date is within a year back and ten years ahead** (2026-12-30). Any year up to 9999
      was taken, and the schedule then ran off the calendar: "due 10000-01-05", and nearly three
      seconds of looking for the next date. Snooze keeps the same range; a holiday ends within a
      year, a meal is a year away at most. The date a task already has always stays, or a chore

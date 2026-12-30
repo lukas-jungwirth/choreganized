@@ -153,7 +153,7 @@ same story in `lib/server/recipe-actions.ts` (new, import, edit, a tidy's review
 - **Services own logic, actions stay thin.** Form actions parse/validate input, call one
   service function, return. Anything touching more than one table (complete task, join
   household, plan meal + shopping add) is a service function using a transaction.
-- **An action reads its form through `lib/server/form.ts`** (→ [DECISIONS #410](DECISIONS.md)):
+- **An action reads its form through `lib/server/form.ts`** (→ [DECISIONS #386](DECISIONS.md)):
   `readText`, `readId`, `readIds`, `readRows`, `readNumber`, `readDate`, `readOneOf`, `readJson`.
   Each looks at the size first. A field that isn't there is `null` and gets the action's default;
   one that is there and can't be read throws `BadField`, which `formAction(run, key)` around the

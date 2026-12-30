@@ -1,4 +1,4 @@
-/** The readers every action uses (→ DECISIONS #410): absent, readable, or refused with a sentence. */
+/** The readers every action uses (→ DECISIONS #386): absent, readable, or refused with a sentence. */
 import assert from 'node:assert/strict';
 import { isActionFailure, redirect, type RequestEvent } from '@sveltejs/kit';
 import { describe, it } from 'vitest';

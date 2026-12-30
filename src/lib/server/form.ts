@@ -1,5 +1,5 @@
 /**
- * How an action reads a form (→ ARCHITECTURE "Server patterns", DECISIONS #410).
+ * How an action reads a form (→ ARCHITECTURE "Server patterns", DECISIONS #386).
  * One reader per kind of field, so every action treats a wrong value the same:
  *
  *   - not posted, or empty → `null` ('' for an id), and the action's own default

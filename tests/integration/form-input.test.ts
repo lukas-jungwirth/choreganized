@@ -1,5 +1,5 @@
 /**
- * What a form field does with a value nobody meant (→ DECISIONS #410): a posted
+ * What a form field does with a value nobody meant (→ DECISIONS #386): a posted
  * value that can't be read is refused with a sentence, never swapped for
  * another, and a missing one is the default. Asked through the actions, since
  * that is where each used to have its own idea.

@@ -2,7 +2,7 @@
  * Typed text without what nobody can see: control characters, zero-width
  * spaces, soft hyphens and the marks that turn text round (U+202E and its
  * kind). A name made only of those would be a blank row nobody can name, and
- * two that look the same would be different names (→ DECISIONS #410).
+ * two that look the same would be different names (→ DECISIONS #386).
  *
  * Browser-safe and pure; a form's fields come through it in `server/form.ts`.
  */
