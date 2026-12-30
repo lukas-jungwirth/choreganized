@@ -991,7 +991,8 @@ item sheet [3a]; what differs is what a tick does and what counts as shopping.
     numbers that could be read two ways ("1.200"). Only the number changes: "2 EL" becomes
     "4 EL", a decimal comma stays a comma, a fraction stays a fraction. The editor always shows
     the text as written.
-- ••• menu [7c]: Edit recipe, **Tidy with AI** (only with a provider set up, below), Duplicate,
+- ••• menu [7c]: Edit recipe, **Tidy with AI** (only with a provider set up, below), Duplicate
+  (the copy is named "Gulasch (copy)", in German "Gulasch (Kopie)", and opens),
   Share (v1: share plain-text recipe via Web Share API), Delete (confirm; meal-plan entries keep
   the name via snapshot).
 - **Tidy with AI** (→ plan 48, DECISIONS #340): a recipe imported before the rebuild (notes in

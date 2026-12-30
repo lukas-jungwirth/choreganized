@@ -130,7 +130,8 @@ api/
 `[5a]`-style anchors reference `design/Hearth.dc.html`; `[9a]`–`[9h]` reference
 `design/Expenses.dc.html`. The expense form actions live once in
 `lib/server/expense-actions.ts` and are mounted by the tab, the detail and Settings, so the
-same form means the same thing wherever it is posted from.
+same form means the same thing wherever it is posted from. The recipe form's Save is the
+same story in `lib/server/recipe-actions.ts` (new, import, edit, a tidy's review).
 
 ## Server patterns
 

@@ -42,10 +42,8 @@ import type { UnitLabels } from '$lib/utils/shopping';
 import { generateWithFallback, type Answered, type Connection, type RunOptions } from '../ai/run';
 import { array, integer, nullable, number, object, string } from '../ai/schema';
 import { AiError, type AiPart } from '../ai/types';
+import { MAX_READABLE_CHARS } from '../recipe-import';
 import { aiErrorMessage } from './ai';
-
-/** A generous ceiling on pasted / page-stripped text; past this it isn't a recipe. */
-const MAX_TEXT_CHARS = 40_000;
 
 /** Room for a long recipe's JSON — and for a model that thinks before it answers. */
 const MAX_OUTPUT_TOKENS = 24_000;
@@ -74,6 +72,16 @@ export function aiImportErrorMessage(cause: unknown, m: Messages): string {
 
 /** A draft (photo attached by the caller), and which connection produced it. */
 export type Extracted = Answered<Omit<RecipePrefill, 'photo'>>;
+
+/** The sentence that says the backup provider answered, or nothing when the main one did. */
+export function backupNotice({ fellBackFrom, used }: Extracted, m: Messages): string {
+	if (!fellBackFrom) return '';
+	const { providers } = m.ai;
+	return m.cooking.import.ai.usedBackup(
+		providers[used.provider].short,
+		providers[fellBackFrom.provider].short
+	);
+}
 
 /** What the household asked for: Settings' standing line, and this import's. */
 export type RecipeInstructions = { household: string | null; now: string | null };
@@ -213,6 +221,26 @@ export function buildRecipePrompt(
 	return lines.join('\n');
 }
 
+/** A card as the model reads it (and `scripts/fake-ai.ts`, which answers on it). */
+function cardJson(card: SourceRecipe): string {
+	return JSON.stringify({
+		name: card.name,
+		servings: card.servings,
+		timeMinutes: card.timeMinutes,
+		ingredients: card.ingredientLines.map((line, at) => ({
+			source: at,
+			line,
+			section: card.ingredientSections?.[at] ?? null
+		})),
+		steps: card.steps
+	});
+}
+
+/** The household's own unit words, as the gate compares them: lowercased. */
+function knownWords(context: Pick<ImportContext, 'units'>): Set<string> {
+	return new Set((context.units ?? []).map((word) => word.toLowerCase()));
+}
+
 /* ── The call ─────────────────────────────────────────────────────────────── */
 
 /**
@@ -239,24 +267,14 @@ export async function importRecipe(
 		];
 	} else {
 		card = input.card;
-		text = input.text?.slice(0, MAX_TEXT_CHARS).trim() || null;
+		text = input.text?.slice(0, MAX_READABLE_CHARS).trim() || null;
 		// Nothing to read — don't spend a (billed) call to be told the input was empty.
 		if (!card && !text) throw new AiImportError('no-recipe');
 		parts = [];
 		if (card) {
 			parts.push({
 				type: 'text',
-				text: `The recipe card the website published:\n\n${JSON.stringify({
-					name: card.name,
-					servings: card.servings,
-					timeMinutes: card.timeMinutes,
-					ingredients: card.ingredientLines.map((line, at) => ({
-						source: at,
-						line,
-						section: card?.ingredientSections?.[at] ?? null
-					})),
-					steps: card.steps
-				})}`
+				text: `The recipe card the website published:\n\n${cardJson(card)}`
 			});
 		}
 		if (text) {
@@ -268,7 +286,7 @@ export async function importRecipe(
 	}
 
 	const instructed = Boolean(context.instructions.household || context.instructions.now);
-	const known = new Set((context.units ?? []).map((word) => word.toLowerCase()));
+	const known = knownWords(context);
 
 	return generateWithFallback(
 		connections,
@@ -321,7 +339,7 @@ export async function importPage(
 	context: ImportContext
 ): Promise<PageImport> {
 	const card = page.card ? capped(page.card) : null;
-	const known = new Set((context.units ?? []).map((word) => word.toLowerCase()));
+	const known = knownWords(context);
 
 	if (!card) {
 		if (!connections.length) throw new AiImportError('no-key');
@@ -385,7 +403,7 @@ export async function tidyRecipe(
 	const card = capped(savedCard(recipe, context.labels));
 	if (!card.ingredientLines.length && !card.steps.length) throw new AiImportError('no-recipe');
 
-	const known = new Set((context.units ?? []).map((word) => word.toLowerCase()));
+	const known = knownWords(context);
 	const instructions = { household: null, now: null };
 
 	return generateWithFallback(
@@ -395,17 +413,7 @@ export async function tidyRecipe(
 			parts: [
 				{
 					type: 'text',
-					text: `${SAVED_RECIPE_LEAD}${JSON.stringify({
-						name: card.name,
-						servings: card.servings,
-						timeMinutes: card.timeMinutes,
-						ingredients: card.ingredientLines.map((line, at) => ({
-							source: at,
-							line,
-							section: card.ingredientSections?.[at] ?? null
-						})),
-						steps: card.steps
-					})}`
+					text: `${SAVED_RECIPE_LEAD}${cardJson(card)}`
 				}
 			],
 			schema: RECIPE_DRAFT_SCHEMA,

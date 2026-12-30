@@ -1080,6 +1080,7 @@ export const de: Messages = {
 		menu: {
 			edit: 'Rezept bearbeiten',
 			duplicate: 'Duplizieren',
+			copySuffix: '(Kopie)',
 			share: 'Teilen',
 			copy: 'Rezept kopieren',
 			copied: 'In die Zwischenablage kopiert',
