@@ -18,7 +18,7 @@
  */
 import { and, eq, gte, inArray, or, sql } from 'drizzle-orm';
 import { INGREDIENT_NAME_MAX } from '$lib/utils/recipes';
-import { suggestionKey } from '$lib/utils/shopping';
+import { STAPLES_TYPED_MAX, suggestionKey } from '$lib/utils/shopping';
 import { db } from '../db';
 import { pantryStaples, recipeIngredients, recipes } from '../db/schema';
 
@@ -83,9 +83,12 @@ export function recipeNames(householdId: string): string[] {
 
 /**
  * Put names in the cupboard by hand, several at once: "Salz, Öl, Pfeffer". One
- * that was learned already is kept for good. Returns how many names there were.
+ * that was learned already is kept for good. Returns how many names there were;
+ * none of a text longer than the field allows.
  */
 export function pinStaples(householdId: string, typed: string): number {
+	if (typed.length > STAPLES_TYPED_MAX) return 0;
+
 	const names = new Map<string, string>();
 	for (const part of typed.split(/[,\n]/)) {
 		const name = part.replace(/\s+/g, ' ').trim().slice(0, INGREDIENT_NAME_MAX).trim();
