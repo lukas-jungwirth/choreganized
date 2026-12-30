@@ -142,7 +142,9 @@
 	title={name.trim() || (fresh ? t.newEyebrow : ingredient.name || t.eyebrow)}
 >
 	<div class="field">
-		<label class="label" for="{uid}-name">{t.name} <span class="hint">· {t.nameHint}</span></label>
+		<label class="micro-label label" for="{uid}-name"
+			>{t.name} <span class="hint">· {t.nameHint}</span></label
+		>
 		<input
 			id="{uid}-name"
 			class="input"
@@ -155,7 +157,7 @@
 	</div>
 
 	<div class="field">
-		<span class="label" id="{uid}-amount">{t.amount}</span>
+		<span class="micro-label label" id="{uid}-amount">{t.amount}</span>
 		<div class="amount" role="group" aria-labelledby="{uid}-amount">
 			<input
 				class="input number"
@@ -186,7 +188,9 @@
 	</div>
 
 	<div class="field">
-		<label class="label" for="{uid}-note">{t.note} <span class="hint">· {t.noteHint}</span></label>
+		<label class="micro-label label" for="{uid}-note"
+			>{t.note} <span class="hint">· {t.noteHint}</span></label
+		>
 		<input
 			id="{uid}-note"
 			class="input"
@@ -199,7 +203,7 @@
 
 	{#if parts.length}
 		<div class="field">
-			<span class="label" id="{uid}-part">{t.part}</span>
+			<span class="micro-label label" id="{uid}-part">{t.part}</span>
 			<div class="parts" role="group" aria-labelledby="{uid}-part">
 				{#each parts as one (one)}
 					<button
@@ -256,11 +260,6 @@
 
 	.label {
 		margin: 0 2px 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	/* "· what goes on the list": the label's own explanation, not shouted. */

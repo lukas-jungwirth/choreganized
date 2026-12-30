@@ -124,16 +124,6 @@
 		color: var(--text-5);
 	}
 
-	/* The same shape TimerDock and WeekStrip use. */
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
-
 	h2 {
 		margin: 0;
 		font-size: var(--fs-28);

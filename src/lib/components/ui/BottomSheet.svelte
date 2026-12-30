@@ -233,7 +233,7 @@
 				<header class:with-lead={lead}>
 					{#if lead}{@render lead()}{/if}
 					<div class="titles">
-						{#if eyebrow}<p class="eyebrow">{eyebrow}</p>{/if}
+						{#if eyebrow}<p class="micro-label eyebrow">{eyebrow}</p>{/if}
 						<h2>{title}</h2>
 						{#if subtitle}<p class="subtitle">{subtitle}</p>{/if}
 					</div>
@@ -376,11 +376,6 @@
 
 	.eyebrow {
 		margin: 0 0 3px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	h2 {

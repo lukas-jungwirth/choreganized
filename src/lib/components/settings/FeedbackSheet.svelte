@@ -7,7 +7,7 @@
 	to GitHub: the report is saved the moment this returns, and the copy is made
 	on the server's own time (→ DECISIONS #136), so "thanks" is true either way.
 
-	There is no `ui/TextArea` — the app's other two are locally styled for the
+	There is no `ui/TextArea` — the app's others are locally styled for the
 	same reason (→ DESIGN-SYSTEM). This one borrows `TextField`'s field/label/
 	error shape so a sheet with both in it doesn't read as two design systems.
 -->
@@ -63,7 +63,7 @@
 		<input type="hidden" name="kind" value={kind} />
 
 		<div class="field">
-			<label class="label" for={id}>{m.settings.feedback.label}</label>
+			<label class="micro-label label" for={id}>{m.settings.feedback.label}</label>
 			<textarea
 				{id}
 				name="body"
@@ -94,11 +94,6 @@
 
 	.label {
 		margin-bottom: 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	textarea {

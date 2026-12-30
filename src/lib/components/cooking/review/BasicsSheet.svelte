@@ -46,12 +46,12 @@
 
 <BottomSheet bind:open {onclose} title={t.basics}>
 	<div class="field">
-		<label class="label" for="{uid}-name">{t.name}</label>
+		<label class="micro-label label" for="{uid}-name">{t.name}</label>
 		<input id="{uid}-name" class="input" bind:value={name} maxlength={RECIPE_NAME_MAX} />
 	</div>
 	<div class="pair">
 		<div class="field">
-			<label class="label" for="{uid}-time">{t.time}</label>
+			<label class="micro-label label" for="{uid}-time">{t.time}</label>
 			<input
 				id="{uid}-time"
 				class="input"
@@ -62,7 +62,7 @@
 			/>
 		</div>
 		<div class="field">
-			<label class="label" for="{uid}-servings">{t.servings}</label>
+			<label class="micro-label label" for="{uid}-servings">{t.servings}</label>
 			<input
 				id="{uid}-servings"
 				class="input"
@@ -98,11 +98,6 @@
 
 	.label {
 		margin: 0 2px 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.input {

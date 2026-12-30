@@ -200,7 +200,7 @@
 
 		<!-- Ahead of the recipe list, because it's the smaller question and the
 			 answer says which dishes the new one joins. -->
-		<p class="label" id={slotLabelId}>{m.cooking.plan.whichMeal}</p>
+		<p class="micro-label label" id={slotLabelId}>{m.cooking.plan.whichMeal}</p>
 		<div class="chips slots" role="group" aria-labelledby={slotLabelId}>
 			{#each MEAL_SLOTS as option (option)}
 				<Chip selected={slot === option} onclick={() => (slot = option)}>
@@ -311,7 +311,7 @@
 			<input type="hidden" name="title" value={selected.name} />
 		{/if}
 
-		<p class="label" id={cooksLabelId}>
+		<p class="micro-label label" id={cooksLabelId}>
 			{m.cooking.plan.cooking} <span class="optional">{m.cooking.plan.optional}</span>
 		</p>
 		<div class="chips" role="group" aria-labelledby={cooksLabelId}>
@@ -501,11 +501,6 @@
 	/* The uppercase micro-label the other sheets group a chip row under [3b]. */
 	.label {
 		margin: 18px 0 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.optional {

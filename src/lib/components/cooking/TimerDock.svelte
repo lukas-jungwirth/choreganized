@@ -90,16 +90,6 @@
 	   window. `z-index: 11` and not 9: the dock sits *above* the tab bar
 	   geometrically so it can never cover the tabs, and 11 keeps
 	   `--shadow-tabbar`'s upward throw off its bottom edge. */
-	/* The same shape WeekStrip and TaskFormSheet use. */
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
-
 	.dock {
 		position: fixed;
 		bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));

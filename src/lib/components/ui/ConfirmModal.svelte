@@ -120,6 +120,7 @@
 	h2 {
 		margin-bottom: 10px;
 		font-size: var(--fs-24);
+		overflow-wrap: anywhere;
 	}
 
 	.copy {

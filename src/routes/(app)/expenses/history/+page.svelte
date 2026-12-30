@@ -10,7 +10,6 @@
 	A month or less is grouped by day; anything longer by month, paged by rows.
 -->
 <script lang="ts">
-	import Calendar from '@lucide/svelte/icons/calendar';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
 	import Check from '@lucide/svelte/icons/check';
@@ -491,7 +490,7 @@
 	{#snippet action()}
 		<button type="button" class="sheet-clear" onclick={() => apply(cleared)}>{h.clearAll}</button>
 	{/snippet}
-	<h3 class="group">{h.time}</h3>
+	<h3 class="micro-label group">{h.time}</h3>
 	<div class="pills">
 		{#each HISTORY_RANGES.filter((range) => range !== 'custom') as range (range)}
 			<Chip
@@ -511,7 +510,7 @@
 	<!-- In place, so the other filters stay in view. -->
 	{#if picking}<div class="all-dates">{@render dateFields(true)}</div>{/if}
 
-	<h3 class="group">{h.paidBy}</h3>
+	<h3 class="micro-label group">{h.paidBy}</h3>
 	<div class="pills">
 		<Chip selected={current.payer === null} onclick={() => apply({ payer: null })}>
 			{h.anyPayer}
@@ -536,7 +535,7 @@
 		{/each}
 	</div>
 
-	<h3 class="group">{h.category}</h3>
+	<h3 class="micro-label group">{h.category}</h3>
 	<div class="pills">
 		<Chip selected={current.categories.length === 0} onclick={() => apply({ categories: [] })}>
 			{h.allCategories}
@@ -820,12 +819,6 @@
 
 	.group {
 		margin: 0 0 10px;
-		font-family: var(--font-body);
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.pills {

@@ -16,7 +16,7 @@
 	picking it stores its one form. Mounted per opening, like every sheet.
 -->
 <script lang="ts">
-	import { applyAction, enhance } from '$app/forms';
+	import { enhance } from '$app/forms';
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import { messages } from '$lib/i18n';
 	import {
@@ -29,7 +29,8 @@
 		UNIT_WORD_MAX
 	} from '$lib/utils/amounts';
 	import { unitLabel } from '$lib/utils/shopping';
-	import { tick } from 'svelte';
+	import { ADD_UNIT_ACTION, unitSubmit } from './unit-word.svelte';
+	import WordField from './WordField.svelte';
 
 	type Props = {
 		/** The ingredient's name and number, for the eyebrow: "Faschiertes · 500". */
@@ -56,9 +57,10 @@
 	let open = $state(true);
 	let adding = $state(false);
 	let word = $state('');
-	let error = $state<string | null>(null);
-	let pending = $state(false);
-	let field: HTMLInputElement | undefined = $state();
+	const submit = unitSubmit((added) => {
+		if (added.own) onadded(added.word);
+		pick(added.word);
+	});
 
 	/** What a word is for comparing: the unit's key, a counting word's key, or itself. */
 	function sameAs(a: string | null, b: string | null): boolean {
@@ -94,16 +96,14 @@
 		open = false;
 	}
 
-	async function startAdding() {
+	function startAdding() {
+		submit.reset();
 		adding = true;
-		error = null;
-		await tick();
-		field?.focus();
 	}
 </script>
 
 <BottomSheet bind:open {onclose} eyebrow={t.eyebrow(name, number)} title={t.title}>
-	<p class="label" id="{uid}-units">{t.units}</p>
+	<p class="micro-label label" id="{uid}-units">{t.units}</p>
 	<div class="grid four" role="group" aria-labelledby="{uid}-units">
 		{#each RECIPE_UNITS as unit (unit)}
 			<button
@@ -117,7 +117,7 @@
 		{/each}
 	</div>
 
-	<p class="label" id="{uid}-counted">{t.counted}</p>
+	<p class="micro-label label" id="{uid}-counted">{t.counted}</p>
 	<div class="grid three" role="group" aria-labelledby="{uid}-counted">
 		{#each counted as one (one.word)}
 			<button
@@ -145,47 +145,19 @@
 	{#if adding}
 		<!-- Posts to Settings, where the household's words are kept and listed;
 			 the answer is the word as stored, and the row takes it at once. -->
-		<form
-			class="own-form"
-			method="POST"
-			action="/settings?/addUnit"
-			use:enhance={() => {
-				pending = true;
-				error = null;
-				return async ({ result }) => {
-					pending = false;
-					if (result.type === 'success' && result.data?.unit) {
-						const added = result.data.unit as { word: string; own: boolean };
-						if (added.own) onadded(added.word);
-						pick(added.word);
-					} else if (result.type === 'failure') {
-						error = String(result.data?.unitError ?? '');
-					} else {
-						// Signed out meanwhile, or the server failed: the page says so.
-						await applyAction(result);
-					}
-				};
-			}}
-		>
-			<label class="label" for="{uid}-own">{t.ownLabel}</label>
-			<div class="own-row">
-				<input
-					bind:this={field}
-					id="{uid}-own"
-					name="word"
-					bind:value={word}
-					placeholder={t.ownPlaceholder}
-					maxlength={UNIT_WORD_MAX}
-					autocomplete="off"
-					autocapitalize="words"
-					aria-invalid={error ? 'true' : undefined}
-					aria-describedby={error ? `${uid}-own-error` : undefined}
-				/>
-				<button type="submit" class="confirm" disabled={pending || !word.trim()}>
-					{t.ownAdd}
-				</button>
-			</div>
-			{#if error}<p class="error" id="{uid}-own-error">{error}</p>{/if}
+		<form class="own-form" method="POST" action={ADD_UNIT_ACTION} use:enhance={submit.enhance}>
+			<label class="micro-label label" for="{uid}-own">{t.ownLabel}</label>
+			<WordField
+				id="{uid}-own"
+				name="word"
+				bind:value={word}
+				placeholder={t.ownPlaceholder}
+				maxlength={UNIT_WORD_MAX}
+				autocapitalize="words"
+				confirm={t.ownAdd}
+				busy={submit.busy}
+				error={submit.error}
+			/>
 		</form>
 	{/if}
 </BottomSheet>
@@ -193,11 +165,6 @@
 <style>
 	.label {
 		margin: 14px 2px 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.label:first-child {
@@ -255,48 +222,5 @@
 
 	.own-form {
 		margin-top: 14px;
-	}
-
-	.own-row {
-		display: flex;
-		gap: 8px;
-	}
-
-	.own-row input {
-		flex: 1;
-		min-width: 0;
-		min-height: 48px;
-		padding: 0 14px;
-		border: 1.5px solid transparent;
-		border-radius: var(--r-input);
-		background: var(--field);
-		font-size: var(--fs-17);
-		color: var(--ink);
-	}
-
-	.own-row input:focus {
-		outline: none;
-		border-color: var(--sage);
-	}
-
-	.confirm {
-		flex: none;
-		min-height: 48px;
-		padding: 0 18px;
-		border-radius: var(--r-button);
-		background: var(--sage);
-		font-size: var(--fs-16);
-		font-weight: 700;
-		color: var(--on-sage);
-	}
-
-	.confirm:disabled {
-		opacity: 0.45;
-	}
-
-	.error {
-		margin: 8px 2px 0;
-		font-size: var(--fs-15);
-		color: var(--danger-deep);
 	}
 </style>

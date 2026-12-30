@@ -150,7 +150,7 @@
 			<SegmentedControl options={kinds} bind:value={kind} label={m.shopping.lists.kinds.label} />
 		</div>
 
-		<p class="label" id={iconsId}>{m.shopping.lists.icon}</p>
+		<p class="micro-label label" id={iconsId}>{m.shopping.lists.icon}</p>
 		<div class="icons" role="radiogroup" aria-labelledby={iconsId}>
 			{#each LIST_ICONS as key (key)}
 				<button
@@ -220,11 +220,6 @@
 
 	.label {
 		margin: 18px 0 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.icons {

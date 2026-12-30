@@ -147,7 +147,7 @@
 		{/if}
 
 		<div class="head">
-			<p class="count">{m.cooking.pick.chosen(chosen.length, rows.length)}</p>
+			<p class="micro-label count">{m.cooking.pick.chosen(chosen.length, rows.length)}</p>
 			<button type="button" class="link" onclick={() => setAll(!allOn)}>
 				{allOn ? m.cooking.pick.none : m.cooking.pick.all}
 			</button>
@@ -201,11 +201,6 @@
 	/* The uppercase micro-label the sheets group a list under [3b]. */
 	.count {
 		margin: 0;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.link {

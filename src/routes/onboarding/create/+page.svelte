@@ -74,7 +74,7 @@
 		/>
 
 		<div class="colour">
-			<p class="label">{m.ui.yourColour}</p>
+			<p class="micro-label label">{m.ui.yourColour}</p>
 			<div class="row">
 				<Avatar name={displayName} {color} size={52} />
 				<ColorPicker bind:value={color} />
@@ -112,11 +112,6 @@
 
 	.label {
 		margin: 0 0 12px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.cta {

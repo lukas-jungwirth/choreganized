@@ -79,7 +79,7 @@
 		{#each ['primary', 'backup'] as const as slot (slot)}
 			{@const connection = status[slot]}
 			<section class="slot" aria-label={slot === 'primary' ? t.primary : t.backup}>
-				<h3 class="slot-label">{slot === 'primary' ? t.primary : t.backup}</h3>
+				<h3 class="micro-label slot-label">{slot === 'primary' ? t.primary : t.backup}</h3>
 
 				{#if connection}
 					<p class="what">
@@ -173,7 +173,7 @@
 					};
 				}}
 			>
-				<label class="slot-label" for={instructionsId}>{t.instructions.label}</label>
+				<label class="micro-label slot-label" for={instructionsId}>{t.instructions.label}</label>
 				<textarea
 					id={instructionsId}
 					name="instructions"
@@ -233,13 +233,7 @@
 	}
 
 	.slot-label {
-		font-family: var(--font-body);
 		margin: 0 0 6px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.what {

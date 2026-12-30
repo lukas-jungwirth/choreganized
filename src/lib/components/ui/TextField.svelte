@@ -21,7 +21,7 @@
 </script>
 
 <div class="field" class:dark={tone === 'dark'}>
-	<label class="label" for={id}>{label}</label>
+	<label class="micro-label label" for={id}>{label}</label>
 	<input
 		{id}
 		class="input"
@@ -42,11 +42,6 @@
 
 	.label {
 		margin-bottom: 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.input {

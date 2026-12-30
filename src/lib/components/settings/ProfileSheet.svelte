@@ -92,13 +92,13 @@
 			required
 		/>
 
-		<p class="label">{m.ui.yourColour}</p>
+		<p class="micro-label label">{m.ui.yourColour}</p>
 		<div class="colour">
 			<Avatar {name} color={picked} size={52} />
 			<ColorPicker bind:value={picked} taken={takenColors} />
 		</div>
 
-		<p class="label">{m.settings.birthday}</p>
+		<p class="micro-label label">{m.settings.birthday}</p>
 		<div class="birthday">
 			<Select
 				label={m.settings.profile.birthdayDay}
@@ -125,11 +125,6 @@
 <style>
 	.label {
 		margin: 22px 0 12px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.colour {

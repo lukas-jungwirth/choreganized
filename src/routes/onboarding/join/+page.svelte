@@ -90,7 +90,7 @@
 				/>
 
 				<div class="colour">
-					<p class="label">{m.ui.yourColour}</p>
+					<p class="micro-label label">{m.ui.yourColour}</p>
 					<div class="row">
 						<Avatar name={displayName} {color} size={52} />
 						<ColorPicker
@@ -116,7 +116,7 @@
 		</header>
 
 		<form method="POST" action="?/verify" use:enhance={trackSubmit}>
-			<p class="label centered">{m.onboarding.join.code}</p>
+			<p class="micro-label label centered">{m.onboarding.join.code}</p>
 			<CodeInput bind:value={code} autofocus />
 
 			{#if error}<p class="error centered" role="alert">{error}</p>{/if}
@@ -162,11 +162,6 @@
 
 	.label {
 		margin: 0 0 10px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.colour .row {

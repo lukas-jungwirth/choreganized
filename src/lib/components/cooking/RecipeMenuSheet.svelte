@@ -23,6 +23,7 @@
 	import BottomSheet from '$lib/components/ui/BottomSheet.svelte';
 	import ConfirmModal from '$lib/components/ui/ConfirmModal.svelte';
 	import RowGroup from '$lib/components/ui/RowGroup.svelte';
+	import { copier } from '$lib/copy.svelte';
 	import { messages } from '$lib/i18n';
 	import type { RecipeDetail } from '$lib/server/services/recipes';
 	import { draftKey, newDraftId, type StoredImport } from '$lib/utils/recipe-review';
@@ -48,13 +49,12 @@
 
 	let open = $state(true);
 	let confirming = $state(false);
-	let copied = $state(false);
+	const clipboard = copier();
 	let submitting = $state(false);
 	/** The model is reading the recipe: the cooking loader is up. */
 	let tidying = $state(false);
 	/** Why a tidy did not come back, said under its row. */
 	let tidyError = $state<string | null>(null);
-	let copyTimer: ReturnType<typeof setTimeout>;
 
 	/** Resolved after mount — the server can't know what this phone can do. */
 	let canShare = $state(false);
@@ -85,20 +85,13 @@
 	);
 
 	async function share() {
+		// Blocked on an insecure page: nothing broke and nothing needs reporting.
+		if (!canShare) return void clipboard.copy(text);
 		try {
-			if (canShare) {
-				await navigator.share({ title: recipe.name, text });
-				open = false;
-				return;
-			}
-
-			await navigator.clipboard.writeText(text);
-			copied = true;
-			clearTimeout(copyTimer);
-			copyTimer = setTimeout(() => (copied = false), 2000);
+			await navigator.share({ title: recipe.name, text });
+			open = false;
 		} catch {
-			// Cancelled, or the clipboard is blocked on an insecure origin —
-			// nothing broke and nothing needs reporting.
+			// Cancelled.
 		}
 	}
 </script>
@@ -197,7 +190,7 @@
 		</form>
 
 		<button type="button" class="item" onclick={share}>
-			{#if copied}
+			{#if clipboard.copied}
 				<Check size={19} strokeWidth={2.2} aria-hidden="true" />{m.cooking.menu.copied}
 			{:else if canShare}
 				<Share size={19} strokeWidth={1.8} aria-hidden="true" />{m.cooking.menu.share}

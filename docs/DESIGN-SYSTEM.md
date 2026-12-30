@@ -37,9 +37,9 @@ Dark is not an inversion. Three rules decide a value:
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Surfaces   | `--bg` `--card` `--sunken` `--sunken-2` `--field` `--tabbar-bg`                                                                                                     | screen bg / cards / inset chips & wells / segmented track / inputs in sheets / frosted tab bar                                                                                                                                                                                                                                                                                   |
 | Text       | `--ink` `--text-2…5` `--text-disabled`                                                                                                                              | 6-step ramp; `--text-5` for uppercase labels; `--text-disabled` for placeholders & struck items                                                                                                                                                                                                                                                                                  |
-| Sage       | `--sage` `--sage-strong` `--sage-hover` `--sage-tint` `--sage-tint-2` `--sage-row` `--sage-deep` `--on-sage`                                                        | primary buttons, active tab, checked circles, selected chips, highlight rows                                                                                                                                                                                                                                                                                                     |
+| Sage       | `--sage` `--sage-tint` `--sage-row` `--sage-deep` `--on-sage`                                                                                                       | primary buttons, active tab, checked circles, selected chips, highlight rows                                                                                                                                                                                                                                                                                                     |
 | Terracotta | `--terracotta` `--terracotta-tint(-2)` `--terracotta-deep`                                                                                                          | points (`+10`), second member, "due today" meta                                                                                                                                                                                                                                                                                                                                  |
-| Money      | `--owed` `--owed-tint` `--owe` `--owe-tint`                                                                                                                         | the expenses balance [9a]: sage = you are owed, terracotta = you owe — deepened for text in light, lifted in dark, each on a tint of itself                                                                                                                                                                                                                                      |
+| Money      | `--owed` `--owed-tint` `--owe`                                                                                                                                      | the expenses balance [9a]: sage = you are owed, terracotta = you owe — deepened for text in light, lifted in dark, each on a tint of itself                                                                                                                                                                                                                                      |
 | Danger     | `--danger` `--danger-tint` `--danger-border` `--danger-deep` `--danger-soft`                                                                                        | overdue, destructive actions, badges; `-soft` = subtitle copy on a danger tint                                                                                                                                                                                                                                                                                                   |
 | Heart      | `--heart`                                                                                                                                                           | a favourite recipe's heart (→ plan 40): warmer than `--danger`, so a loved recipe never reads as an error                                                                                                                                                                                                                                                                        |
 | Info       | `--info-tint` `--info-border` `--info-soft`                                                                                                                         | the holiday banner [4a]; its title uses `--sage-deep`                                                                                                                                                                                                                                                                                                                            |
@@ -105,6 +105,11 @@ anywhere` in app.css). `tests/visual/text-size.spec.ts` opens every screen at 20
 
 ## Recurring components (build once in `lib/components/ui`, reuse everywhere)
 
+All of `ui/` is listed here. Feature components (`cooking/`, `shopping/`, `expenses/` …) are named
+only where they settle a design question another screen could meet; the rest explain themselves in
+their own header comment. What has one home and must not be written out again, and the home it has,
+is in `tests/conventions/shared-parts.test.ts` (→ DECISIONS #373).
+
 Built so far — plan 01: **Button · TextField · Avatar · ColorPicker** + `shell/Screen` (the
 480px page shell for onboarding/login). Plan 02: **Card · AvatarStack · CheckCircle · Chip ·
 SegmentedControl · Toggle · ProgressBar · Banner · EmptyState · FAB · BottomSheet ·
@@ -115,8 +120,7 @@ Plan 05: **RowGroup**, `Banner` gained an acting/dismissable form, plus the feat
 **`PushPrompt`**, and **`settings/SwitchRow`** is the label, line and switch that `PrefRow` and the
 onboarding step share, → SPEC §1.5b). Plan 07: **SearchField**, and `RowGroup` gained the `surface="sunken"`
 variant the in-sheet menus [7c] are built from. Plan 09 added no primitives of its own — the
-podium and the completed feed are the feature components **`components/tasks/Podium`** and
-**`components/tasks/HistoryRow`**, composed from Card · Avatar · CrownIcon and RowGroup ·
+completed feed is the feature component **`components/tasks/HistoryRow`**, composed from RowGroup ·
 CheckCircle — but `RowGroup` also gained `list`. Plan 10: `BottomSheet` gained `lead` +
 `subtitle`, `StepHeader`'s `step` became optional, and **`components/AwayControl`** joined
 `EnablePush` at the top of `components/` (the holiday pause, shared by [4c] and [6a]). Plan 08
@@ -224,6 +228,15 @@ amount in `--gold-deep` (new, light and dark), its switch a `--gold-tint` pill (
   all without a `message`. `id` ties it to a field's `aria-describedby`, `margin` is the caller's
   gap, `box` puts it on `--danger-tint`. The state behind it (busy, the sentence, the field it is
   about) is `sheetSubmit` in `lib/form-submit.svelte.ts`, which every plain sheet form uses.
+- **RichText** — a sentence from the catalog with its strong words in `<strong>` (`parts`). Inline
+  text and nothing else: the caller styles `:global(strong)`.
+- **ToastShell** — the inverted pill above the tab bar and the timer dock, 480px column, `rise`:
+  UndoToast, LiveNotice and OfflineNotice are this with their own icon, button and timing.
+  A `RichText` message stays on one line, a string may wrap; `overSheets` puts it on top of an open
+  sheet.
+- **`.sr-only`, `.micro-label`** (classes in `app.css`) — text for a screen reader alone, and the
+  uppercase label over a field or group. A place adds only its margins. The labels spaced 0.12em,
+  or in another colour, are still their own.
 - **CodeInput** — a one-time code as a row of boxes, one digit each, with TextField's micro-label
   (the sign-in code [5a]). One real input laid invisibly over the boxes, so iOS code autofill,
   pasting "123 456" and screen readers all see one field; digits only; `oncomplete` fires on the
@@ -280,7 +293,7 @@ amount in `--gold-deep` (new, light and dark), its switch a `--gold-tint` pill (
   `hat` puts a `PartyHat` on it, for a birthday (→ SPEC §15); `AvatarStack` has `hats` for everyone.
 - **AvatarStack** — overlapping avatars; overlap and ring width derive from `size`
   (36 → −12px/2.5px, 26 → −9px/2px), so pass the size and nothing else. `max` caps the discs
-  drawn, the last one becoming a sunken "+N" (the standings strip passes 5). Decorative by default;
+  drawn, the last one becoming a sunken "+N" (the standings strip passes 5). Always decorative;
   where the stack is the only place those people are named, screen readers must still hear
   who's in the household: Home's header wraps the stack in a `role="img"` named "Household:
   {names}" from the catalog (→ DECISIONS #266).
@@ -341,8 +354,7 @@ none` — the knob's `transform` otherwise paints it over the input and swallows
   `mascot` (Shopping, Cooking, Tasks + History, Expenses) the tab's raccoon stands 88px tall left
   of the title; the caption moves under the title (one line, ellipsis) and title, caption and
   actions are bottom-aligned on the raccoon's feet.
-- **SubHeader** — one level down [7g] [6b]: back chevron, Fraunces 20px title, 12px subtitle,
-  optional `actions`.
+- **SubHeader** — one level down [7g] [6b]: back chevron, Fraunces 20px title, 12px subtitle.
 - **Banner** — tinted card: `danger` (overdue [4e]) or `info` (holiday [4a]); icon tile, title,
   detail, optional action pill. With `href` the whole card is the link; with `onclick` the pill
   is a real button (`disabled` greys it mid-flight) and with `ondismiss` a trailing × appears —

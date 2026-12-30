@@ -37,6 +37,7 @@
 	import ListIcon from '$lib/components/shopping/ListIcon.svelte';
 	import SuggestionList from '$lib/components/shopping/SuggestionList.svelte';
 	import FormError from '$lib/components/ui/FormError.svelte';
+	import RichText from '$lib/components/ui/RichText.svelte';
 	import { failureMessage } from '$lib/form-submit.svelte';
 	import { messages } from '$lib/i18n';
 	import { itemSuggest } from '$lib/item-suggest.svelte';
@@ -497,11 +498,7 @@
 	{#if target.remembered && targetList && !fixed}
 		<p class="why">
 			<ListIcon icon={targetList.icon} size={14} />
-			<span
-				>{#each m.shopping.quickAdd.remembered(targetList.name) as part, index (index)}{#if part.strong}<strong
-							>{part.text}</strong
-						>{:else}{part.text}{/if}{/each}</span
-			>
+			<span><RichText parts={m.shopping.quickAdd.remembered(targetList.name)} /></span>
 			{#if fallbackList}
 				<button
 					type="button"
@@ -518,11 +515,13 @@
 		</p>
 	{:else if note}
 		<p class="why" data-testid="quick-add-note">
-			<span
-				>{#each note.amount === null ? m.shopping.quickAdd.already(note.name) : m.shopping.quickAdd.toppedUp(note.name, note.amount) as part, index (index)}{#if part.strong}<strong
-							>{part.text}</strong
-						>{:else}{part.text}{/if}{/each}</span
-			>
+			<span>
+				<RichText
+					parts={note.amount === null
+						? m.shopping.quickAdd.already(note.name)
+						: m.shopping.quickAdd.toppedUp(note.name, note.amount)}
+				/>
+			</span>
 		</p>
 	{/if}
 </div>

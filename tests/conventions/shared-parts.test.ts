@@ -45,6 +45,49 @@ const RULES: Rule[] = [
 			'src/lib/components/settings/ManageMemberSheet.svelte': 'converted after fix/security-*',
 			'src/lib/components/expenses/GuestSheet.svelte': 'converted after fix/security-*'
 		}
+	},
+	{
+		what: 'hiding text from the eye and not from a reader',
+		copy: /clip-path: inset\(50%\)/,
+		use: 'the class `sr-only` (→ app.css)',
+		allow: { 'src/app.css': 'the home' }
+	},
+	{
+		what: 'drawing the bold words of a sentence from the catalog',
+		copy: /\bpart\.strong\b/,
+		use: '`ui/RichText`',
+		allow: { 'src/lib/components/ui/RichText.svelte': 'the home' }
+	},
+	{
+		what: 'remembering that a card was waved away',
+		copy: /-dismissed'/,
+		use: '`dismiss` and `isDismissed` (→ lib/remembered.ts)',
+		allow: { 'src/lib/remembered.ts': 'the home' }
+	},
+	{
+		what: 'a dark pill that says one thing and goes away',
+		copy: /var\(--shadow-toast\)/,
+		use: '`ui/ToastShell`',
+		allow: {
+			'src/lib/components/ui/ToastShell.svelte': 'the home',
+			'src/lib/components/cooking/CookStepText.svelte': 'an amount beside its word, in cook mode'
+		}
+	},
+	{
+		what: 'copying to the clipboard and saying "Copied"',
+		copy: /navigator\.clipboard/,
+		use: '`copier` (→ lib/copy.svelte.ts), which clears its own timer',
+		allow: {
+			'src/lib/copy.svelte.ts': 'the home',
+			'src/lib/components/expenses/GuestSheet.svelte': 'converted after fix/security-*',
+			'src/routes/(app)/settings/+page.svelte': 'converted after fix/security-*'
+		}
+	},
+	{
+		what: 'adding a unit word from the recipe screens',
+		copy: /settings\?\/addUnit/,
+		use: '`unitSubmit` (→ cooking/unit-word.svelte.ts)',
+		allow: { 'src/lib/components/cooking/unit-word.svelte.ts': 'the home' }
 	}
 ];
 

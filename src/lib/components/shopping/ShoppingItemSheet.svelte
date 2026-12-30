@@ -191,7 +191,7 @@
 			</div>
 		</div>
 
-		<p class="label" id={storeLabelId}>{m.shopping.sheet.store}</p>
+		<p class="micro-label label" id={storeLabelId}>{m.shopping.sheet.store}</p>
 		<div class="chips" role="group" aria-labelledby={storeLabelId}>
 			{#each stores as store (store.id)}
 				<Chip selected={storeId === store.id} onclick={() => (storeId = store.id)}>
@@ -253,11 +253,6 @@
 
 	.label {
 		margin: 0 0 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.chips {

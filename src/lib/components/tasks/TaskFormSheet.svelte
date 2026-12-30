@@ -14,6 +14,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import Chip from '$lib/components/ui/Chip.svelte';
 	import DateField from '$lib/components/ui/DateField.svelte';
+	import RichText from '$lib/components/ui/RichText.svelte';
 	import Select from '$lib/components/ui/Select.svelte';
 	import Stepper from '$lib/components/ui/Stepper.svelte';
 	import TextField from '$lib/components/ui/TextField.svelte';
@@ -185,7 +186,7 @@
 			required
 		/>
 
-		<p class="label" id={assigneeLabelId}>{m.tasks.form.assignTo}</p>
+		<p class="micro-label label" id={assigneeLabelId}>{m.tasks.form.assignTo}</p>
 		<div class="chips" role="group" aria-labelledby={assigneeLabelId}>
 			{#each members as member (member.id)}
 				<Chip
@@ -307,17 +308,13 @@
 				{#if scheduleLine}
 					<p class="coming">
 						<CalendarDays size={17} strokeWidth={2} aria-hidden="true" />
-						<span>
-							{#each scheduleLine as part, index (index)}
-								{#if part.strong}<strong>{part.text}</strong>{:else}{part.text}{/if}
-							{/each}
-						</span>
+						<span><RichText parts={scheduleLine} /></span>
 					</p>
 				{/if}
 			</div>
 		{/if}
 
-		<p class="label" id={effortLabelId}>{m.tasks.form.effort}</p>
+		<p class="micro-label label" id={effortLabelId}>{m.tasks.form.effort}</p>
 		<div class="chips" role="group" aria-labelledby={effortLabelId}>
 			{#each EFFORTS as effort (effort.points)}
 				{@const selected = points === effort.points}
@@ -338,11 +335,6 @@
 <style>
 	.label {
 		margin: 18px 0 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.chips {
@@ -459,7 +451,7 @@
 		color: var(--sage);
 	}
 
-	.coming strong {
+	.coming :global(strong) {
 		font-weight: 600;
 		color: var(--ink);
 	}
@@ -498,15 +490,6 @@
 
 	.shortcut:active {
 		background: var(--sunken-2);
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
 	}
 
 	form :global(.button) {

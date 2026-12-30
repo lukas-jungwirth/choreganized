@@ -25,8 +25,6 @@
 		max?: number;
 		/** Below `min`, step down to nothing instead of stopping. */
 		clearable?: boolean;
-		/** What an empty field shows in place of a number. */
-		placeholder?: string;
 		/** `dark` for the cook-mode sheets, where white cards would glare. */
 		tone?: 'light' | 'dark';
 	};
@@ -38,7 +36,6 @@
 		min = 1,
 		max = 999,
 		clearable = false,
-		placeholder = '-',
 		tone = 'light'
 	}: Props = $props();
 
@@ -80,7 +77,7 @@
 </script>
 
 <div class="field" class:dark={tone === 'dark'}>
-	<label class="label" for={id}>{label}</label>
+	<label class="micro-label label" for={id}>{label}</label>
 	<div class="well">
 		<button
 			type="button"
@@ -101,7 +98,7 @@
 			min={clearable ? 0 : min}
 			{max}
 			step="1"
-			{placeholder}
+			placeholder="-"
 			bind:value
 			onblur={normalize}
 		/>
@@ -127,11 +124,6 @@
 
 	.label {
 		margin-bottom: 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.well {

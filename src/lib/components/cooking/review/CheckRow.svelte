@@ -10,7 +10,7 @@
 	before Save, and only on that tap.
 -->
 <script lang="ts">
-	import { applyAction, enhance } from '$app/forms';
+	import { enhance } from '$app/forms';
 	import { messages } from '$lib/i18n';
 	import type { EditorIngredient } from '$lib/utils/recipe-editor';
 	import type { ReviewItem } from '$lib/utils/recipe-review';
@@ -18,6 +18,7 @@
 	import Minus from '@lucide/svelte/icons/minus';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { RECIPE_SERVINGS_MAX, type ImportSource } from '$lib/utils/recipes';
+	import { ADD_UNIT_ACTION, unitSubmit } from '../unit-word.svelte';
 
 	type Props = {
 		item: ReviewItem;
@@ -65,9 +66,7 @@
 	const m = messages();
 	const t = m.cooking.import.review;
 
-	let adding = $state(false);
-	/** Settings refused the word: its reason, under the question. */
-	let unitError = $state<string | null>(null);
+	const unit = unitSubmit((stored) => onunit?.(stored.word));
 
 	const name = $derived(row?.name ?? item.name ?? '');
 	const amount = $derived(row ? m.units.amount(row.quantity, row.unit) : '');
@@ -159,31 +158,13 @@
 			<p>{t.newUnit(item.word ?? '')}</p>
 			<!-- Posts to Settings, where the household's words are kept and listed;
 				 the answer is the word as stored, and the row takes it at once. -->
-			<form
-				class="opts"
-				method="POST"
-				action="/settings?/addUnit"
-				use:enhance={() => {
-					adding = true;
-					unitError = null;
-					return async ({ result }) => {
-						adding = false;
-						if (result.type === 'success' && result.data?.unit) {
-							onunit?.(String((result.data.unit as { word: string }).word));
-						} else if (result.type === 'failure') {
-							// Settings' own words ("too long"); keeping it in the note still works.
-							unitError = String(result.data?.unitError ?? '') || null;
-						} else {
-							await applyAction(result);
-						}
-					};
-				}}
-			>
+			<form class="opts" method="POST" action={ADD_UNIT_ACTION} use:enhance={unit.enhance}>
 				<input type="hidden" name="word" value={item.word ?? ''} />
-				<button type="submit" class="opt" disabled={adding}>{t.addUnit}</button>
+				<button type="submit" class="opt" disabled={unit.busy}>{t.addUnit}</button>
 				<button type="button" class="opt" onclick={onkeep}>{t.keepInNote}</button>
 			</form>
-			{#if unitError}<p role="alert">{unitError}</p>{/if}
+			<!-- Refused: keeping it in the note still works. -->
+			{#if unit.error}<p role="alert">{unit.error}</p>{/if}
 		{:else if item.kind === 'no-steps'}
 			<p>{t.noSteps(from)}</p>
 			<div class="opts">

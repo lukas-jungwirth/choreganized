@@ -35,7 +35,7 @@
 	{#each weeks as week (week.start)}
 		{@const labelId = `${uid}-week-${week.offset}`}
 		<section aria-labelledby={labelId}>
-			<p class="week" id={labelId}>
+			<p class="micro-label week" id={labelId}>
 				{week.offset === 0 ? m.cooking.weekSwitch.current : m.cooking.weekSwitch.next}
 			</p>
 			<RowGroup surface="sunken">
@@ -72,11 +72,6 @@
 	/* The uppercase micro-label the sheets group a list under [3b]. */
 	.week {
 		margin: 18px 0 8px;
-		font-size: var(--fs-13);
-		font-weight: 700;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		color: var(--text-5);
 	}
 
 	.day {
