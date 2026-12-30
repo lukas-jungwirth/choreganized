@@ -1,26 +1,26 @@
 # Haushaltsheld
 
 _Little helpers for every day._ A warm, minimal household app for two — shared shopping list, weekly
-meal plan with a hands-free cook mode, and recurring chores with effort points, monthly
-standings, and gentle reminders. Installable PWA (Android-first), self-hosted.
+meal plan with a hands-free cook mode, recurring chores with effort points, monthly
+standings and gentle reminders, and shared expenses. Installable PWA (Android-first), self-hosted.
 
 **Stack:** SvelteKit 2 (Svelte 5 runes) · SQLite (better-sqlite3 + Drizzle) · Better Auth
-(Google) · Web Push + node-cron · adapter-node in a single Docker container (Coolify).
+(Google or an email code) · Web Push + node-cron · adapter-node in a single Docker container (Coolify).
 
 ## Getting started
 
 ```bash
 npm install
 npx playwright install chromium   # once per machine, for `npm run test:e2e` / `verify`
-cp .env.example .env    # Google OAuth + auth secret are required to sign in
+cp .env.example .env    # set the auth secret; Google OAuth, or a code `npm run dev` prints, signs you in
 npm run dev             # → http://localhost:5173, migrations run on boot
 ```
 
-Sign in with Google once, then fill the app with demo data (safe to re-run):
+Sign in once, then fill the app with demo data (safe to re-run):
 
 ```bash
-npm run db:seed -- you@example.com   # the Google address you signed in with
-npm run db:seed -- you@example.com --full-house   # …and fill the household to 5 members
+npm run db:seed -- you@example.com   # the address you signed in with
+npm run db:seed -- you@example.com --full-house   # …and fill the household to 8 members
 ```
 
 ## Tests
@@ -39,7 +39,7 @@ requires it; `dev` deploys to the test environment, `main` to the household. An 
 
 ## Project state & docs
 
-The project is **specified and scaffolded; features are built plan-by-plan** by agent
+The app is built and running, and grows plan by plan and issue by issue, all of it by agent
 sessions:
 
 - [docs/plans/README.md](docs/plans/README.md) — implementation plans & status

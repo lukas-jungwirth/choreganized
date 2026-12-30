@@ -19,7 +19,7 @@ npm run test:visual # the screenshots, in Docker — only when a screen changed 
 | Static          | —                             | prettier · svelte-check      | formatting, types, a `de.ts` key missing against `en.ts`, `$props()` misuse                                    | `npm run lint` · `check`                   |
 | Migration drift | `scripts/check-migrations.ts` | drizzle-kit, run by Vitest   | `schema.ts` edited without `npm run db:generate` — compiles, passes every test, fails in production            | `npm test` (or `npm run check:migrations`) |
 | Unit            | `src/**/*.test.ts`            | Vitest                       | the pure functions beside the module they pin: parsers, calendar maths, amounts, the i18n negotiation          | `npm test`                                 |
-| Unit (tooling)  | `scripts/**/*.test.ts`        | Vitest                       | the repo's own scripts: the agent run summary, the import probe's report                                       | `npm test`                                 |
+| Unit (tooling)  | `scripts/**/*.test.ts`        | Vitest                       | the repo's own scripts: run summary, version check, release PR, import probe …                                 | `npm test`                                 |
 | Integration     | `tests/integration/`          | Vitest + in-memory SQLite    | services against a migrated database: the household boundary, points and undo, invite codes, feedback receipts | `npm test`                                 |
 | Conventions     | `tests/conventions/`          | Vitest + `fs`                | the house rules from CLAUDE.md as tests: tokens only, type scale, runes, guards, form readers, workflow drift  | `npm test`                                 |
 | End-to-end      | `tests/e2e/`                  | Playwright, production build | user journeys on a 390px phone: sign-in doors, onboarding, shopping, chores, cook mode, language, feedback     | `npm run test:e2e`                         |
@@ -27,7 +27,7 @@ npm run test:visual # the screenshots, in Docker — only when a screen changed 
 | Accessibility   | `tests/visual/a11y.spec.ts`   | Playwright, axe-core         | WCAG 2.2 A and AA on every screen: names, roles, labels, target size, contrast in light and dark               | `npm run test:visual`                      |
 | Smoke           | `scripts/smoke.ts`            | plain `fetch`                | the deploy that came up: right commit, sign-in page, guards, manifest, `E2E_MODE` off                          | `npm run smoke -- <url>`                   |
 
-The first five are what `npm test` and the `static` / `unit` CI jobs run; they take seconds.
+The first six are what `npm test` and the `static` / `unit` CI jobs run; they take seconds.
 The two Playwright layers run against **the production build** — `node build/index.js`, the
 server Coolify runs — on a throwaway database under `data/e2e/`, so adapter-node's body limit,
 the baked env and the real migration path are all in the loop.
@@ -229,10 +229,12 @@ token) and the tests for those paths assert exactly that.
 offenders as `path:line  <the line>`; an exception is an allow-list entry **with a reason** in
 the test file (see `PROPORTIONAL_TYPE` in `design-tokens.test.ts`, `PUBLIC_ENDPOINTS` in
 `guards.test.ts`). A new house rule in CLAUDE.md gets a test here in the same commit.
+`docs-paths.test.ts` holds the docs to the repo: a path, a `ui/` component or an `npm run` they name
+has to exist (not DECISIONS.md and the plans, which are history).
 
 ### End-to-end
 
-`playwright.config.ts` runs three projects: `setup` signs up two accounts through Better
+`playwright.config.ts` runs three projects: `setup` signs up the test accounts through Better
 Auth's own `/api/auth/sign-up/email` and seeds each with `scripts/seed.ts` (the same demo
 household a developer looks at); `e2e` runs the journeys as the `owner` household and may
 mutate it; `visual` screenshots the `visual` household, which nothing mutates. A third
@@ -362,8 +364,8 @@ whenever the flag is on, and `scripts/smoke.ts` asserts it is **off** on every d
 `screens.spec.ts` takes one screenshot per row at 390px, light and dark where the theme matters.
 Add a screen by adding a row, with the `route` it shows: **every page must be in the table or excused** — `tests/conventions/visual-coverage.test.ts`
 fails `npm test` for a page in `src/routes` that is neither, and an excuse there carries its
-reason (→ DECISIONS #156). The onboarding screens sign up a fresh account per test, since both
-seeded accounts already own a household. The calendar is part of the picture, since every run
+reason (→ DECISIONS #156). The onboarding screens sign up a fresh account per test, since every
+seeded account already owns a household. The calendar is part of the picture, since every run
 happens on the same afternoon (next section). Masks are only for what is **random** (an invite
 code) or stamped at **the minute the seed ran**, and **a mask must cover a box that doesn't
 follow the text**: a box as wide as a weekday diffs on every other day (→ DECISIONS #144).
