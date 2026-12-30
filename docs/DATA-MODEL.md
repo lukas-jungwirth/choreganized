@@ -89,7 +89,7 @@ user ─┬─ session / account / verification        (Better Auth)
   nudge stays unclaimed), Home banner.
 - `awaySince`: the household-local day the current pause began, stamped by `setAway` when the
   pause goes from off to on and kept while the return date changes; NULL whenever `awayUntil`
-  is. **The return shift** (`settleReturns` / `returnHome` in `services/tasks.ts`,
+  is. **The return shift** (`settleReturns` / `returnHome` in `services/away.ts`,
   → [DECISIONS #293](DECISIONS.md), SPEC §5.5): on the first day home R (`awayUntil + 1`, or
   today when the pause is ended early) the member's own tasks with
   `awaySince <= dueDate < R` get `dueDate = R + min(dueDate − awaySince, 7)` and both reminder

@@ -67,8 +67,9 @@ src/
       cron.ts                  # registerCronJobs(): reminders, timers, cleanup, backup,
                                # recurring expenses [plan 05+, 30]
       services/                # domain logic: household.ts, home.ts, shopping.ts, tasks.ts,
-                               # history.ts, reminders.ts, holidays.ts, recipes.ts, meals.ts,
-                               # timers.ts, feedback.ts, ai.ts (connections), ai-import.ts,
+                               # away.ts (the holiday pause), history.ts, reminders.ts,
+                               # holidays.ts, recipes.ts, meals.ts, cook-timers.ts,
+                               # feedback.ts, ai.ts (connections), ai-import.ts,
                                # units.ts (household unit words), expenses.ts,
                                # expense-guests.ts, expense-recurrences.ts,
                                # expense-notify.ts

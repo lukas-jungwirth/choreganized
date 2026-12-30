@@ -21,7 +21,7 @@ import {
 import { seriesByMember } from '$lib/server/services/expense-recurrences';
 import { balancesByMember } from '$lib/server/services/expenses';
 import { guestsWithLink } from '$lib/server/services/expense-guests';
-import { monthPointsByMember } from '$lib/server/services/tasks';
+import { monthPointsByMember } from '$lib/server/services/history';
 import { formatInviteCode } from '$lib/utils/invite-code';
 import type { Actions, PageServerLoad } from './$types';
 

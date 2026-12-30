@@ -71,7 +71,7 @@ import {
 	UnitError
 } from '$lib/server/services/units';
 import { UNIT_WORD_MAX } from '$lib/utils/amounts';
-import { setAway } from '$lib/server/services/tasks';
+import { setAway } from '$lib/server/services/away';
 import { appVersion } from '$lib/server/version';
 import { setTab, setTabOrder, tabContents } from '$lib/server/services/tabs';
 import { emptyTabs, fillTabs, startOver } from '$lib/server/services/test-tools';

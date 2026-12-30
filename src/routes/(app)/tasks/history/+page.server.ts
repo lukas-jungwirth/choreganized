@@ -8,7 +8,7 @@
  * re-runs this load when it's followed.
  */
 import { requireMember } from '$lib/server/guards';
-import { choreSplit, pointsByMemberSince } from '$lib/server/services/tasks';
+import { choreSplit, pointsByMemberSince } from '$lib/server/services/history';
 import { addDays, zonedStartOfDay } from '$lib/utils/dates';
 import { DEFAULT_POINTS_WINDOW, isPointsWindow, pointsWindowDays } from '$lib/utils/tasks';
 import type { PageServerLoad } from './$types';

@@ -33,6 +33,7 @@ import * as reminders from '$lib/server/services/reminders';
 import * as shopping from '$lib/server/services/shopping';
 import * as tabs from '$lib/server/services/tabs';
 import * as tasks from '$lib/server/services/tasks';
+import * as away from '$lib/server/services/away';
 import * as testTools from '$lib/server/services/test-tools';
 import * as units from '$lib/server/services/units';
 import { addDays, todayIn } from '$lib/utils/dates';
@@ -340,7 +341,12 @@ const PROBES: Record<string, Record<string, Probe | Probe[]>> = {
 		)
 	},
 	history: {
-		getCompletedFeed: (me) => history.getCompletedFeed(me.householdId, context, null)
+		getCompletedFeed: (me) => history.getCompletedFeed(me.householdId, context, null),
+		pointsByMemberSince: (me) => history.pointsByMemberSince(me.householdId, null),
+		monthPointsByMember: (me) => history.monthPointsByMember(me.householdId, context),
+		countDoneSince: (me) => history.countDoneSince(me.householdId, new Date(0)),
+		hasCompletions: (me) => history.hasCompletions(me.householdId),
+		choreSplit: (me) => history.choreSplit(me.householdId, household.listMembers(me.householdId))
 	},
 	holidays: {
 		holidayNoticeFor: (me) =>
@@ -590,14 +596,11 @@ const PROBES: Record<string, Record<string, Probe | Probe[]>> = {
 		reassignTask: [
 			(me, them) => tasks.reassignTask(me.householdId, them.ids.task, me.owner.id),
 			(me, them) => tasks.reassignTask(me.householdId, me.ids.task, them.owner.id)
-		],
-		setAway: (me, them) => tasks.setAway(me.householdId, them.ids.member, TOMORROW, TODAY),
-		settleReturns: (me) => tasks.settleReturns(me.householdId, addDays(TODAY, 30)),
-		pointsByMemberSince: (me) => tasks.pointsByMemberSince(me.householdId, null),
-		monthPointsByMember: (me) => tasks.monthPointsByMember(me.householdId, context),
-		countDoneSince: (me) => tasks.countDoneSince(me.householdId, new Date(0)),
-		hasCompletions: (me) => tasks.hasCompletions(me.householdId),
-		choreSplit: (me) => tasks.choreSplit(me.householdId, household.listMembers(me.householdId))
+		]
+	},
+	away: {
+		setAway: (me, them) => away.setAway(me.householdId, them.ids.member, TOMORROW, TODAY),
+		settleReturns: (me) => away.settleReturns(me.householdId, addDays(TODAY, 30))
 	},
 	'test-tools': {
 		fillTabs: (me) => testTools.fillTabs(me.householdId, me.owner.id, TAB_KEYS),

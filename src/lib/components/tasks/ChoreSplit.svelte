@@ -9,7 +9,7 @@
 	import Avatar from '$lib/components/ui/Avatar.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
 	import { messages } from '$lib/i18n';
-	import type { ChoreShare } from '$lib/server/services/tasks';
+	import type { ChoreShare } from '$lib/server/services/history';
 
 	let { shares }: { shares: ChoreShare[] } = $props();
 

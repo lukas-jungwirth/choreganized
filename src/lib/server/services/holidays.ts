@@ -26,7 +26,7 @@ import { db } from '../db';
 import { holidayNotices, households, members } from '../db/schema';
 import { sendToUser, type PayloadFor } from '../push';
 import { isTabOff } from './household';
-import { isAway } from './tasks';
+import { isAway } from './away';
 
 /** What the banner renders — the closure, plus which notice a tap answers. */
 export type HolidayNotice = {

@@ -20,7 +20,7 @@ import { db } from '../db';
 import { members, tasks } from '../db/schema';
 import { sendToUser, type PayloadFor } from '../push';
 import { isTabOff, type Transaction } from './household';
-import { isAway, settleReturns } from './tasks';
+import { isAway, settleReturns } from './away';
 
 /** The two nudges of [4e], in the order they go out. */
 type ReminderKind = 'due' | 'overdue';

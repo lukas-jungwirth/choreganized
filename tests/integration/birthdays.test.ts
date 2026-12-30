@@ -11,7 +11,7 @@ import { beforeEach, describe, it, vi } from 'vitest';
 import { catalog } from '$lib/i18n';
 import type { PayloadFor, SendOptions } from '$lib/server/push';
 import { birthdaysFor, sendBirthdayReminders } from '$lib/server/services/birthdays';
-import { setAway } from '$lib/server/services/tasks';
+import { setAway } from '$lib/server/services/away';
 import { db, makeHousehold, tables } from '../helpers/db';
 
 const { sent } = vi.hoisted(() => ({

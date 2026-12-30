@@ -12,14 +12,11 @@ import { requireMember } from '$lib/server/guards';
 import { getHousehold } from '$lib/server/services/household';
 import {
 	completeTask,
-	countDoneSince,
 	createTask,
 	deleteTask,
 	getTaskList,
-	hasCompletions,
 	parseSnapshot,
 	reassignTask,
-	setAway,
 	setCompletionDoers,
 	skipTask,
 	snoozeTask,
@@ -28,6 +25,8 @@ import {
 	type TaskContext,
 	type TaskInput
 } from '$lib/server/services/tasks';
+import { countDoneSince, hasCompletions } from '$lib/server/services/history';
+import { setAway } from '$lib/server/services/away';
 import { isCalendarDate, startOfWeek, todayIn, zonedStartOfDay } from '$lib/utils/dates';
 import { DEFAULT_POINTS, TASK_NAME_MAX, isRecurUnit, isScheduleBy } from '$lib/utils/tasks';
 import type { Actions, PageServerLoad } from './$types';
