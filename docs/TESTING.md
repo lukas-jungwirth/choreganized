@@ -91,6 +91,10 @@ every high or critical advisory in what production installs. It never fails the 
 `npm audit fix` (never `--force`), then the whole gate. If it can't reach the app, add it to
 `ACCEPTED` in `scripts/check-audit.ts` with the reason.
 
+**The workflows' actions** (DECISIONS #396) are pinned to a commit with the version as a comment.
+To raise one: `gh api repos/<owner>/<action>/commits/<tag> --jq .sha`, then the same commit in every
+workflow that uses it.
+
 **The agent lane** (→ [plan 18](plans/18-agent-build.md), DECISIONS #143,
 [plan 26](plans/26-agent-reproduce-review.md), DECISIONS #164). Triage runs as three jobs, and
 the agent decides while the workflow acts:

@@ -5635,3 +5635,10 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      expected; the push opens Members, where the owner can remove them. No switch: it comes a
      few times in a household's life, and one that is off would be off on the day it matters. It
      also waits a week for a phone that is switched off, where a nudge waits twelve hours (→ #58).
+
+396. **GitHub Actions run at a fixed commit** (2026-12-30; all eight workflows). `@v6` is a tag its
+     owner, or whoever takes their account, can move to other code, and that code would run with
+     our tokens and the key for the agents. Each `uses:` names the commit now, with the version
+     beside it for people; `tests/conventions/ci.test.ts` refuses anything else. The price is that
+     updates no longer come by themselves: raising one is looking up the commit of its tag
+     (→ TESTING.md "The audit"). Nothing is built for that, a stale action still runs.
