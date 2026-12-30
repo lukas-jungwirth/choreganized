@@ -59,7 +59,8 @@ import {
 import { readRecipeDiet, readRecipeTags, type RecipeDiet, type RecipeTag } from './recipe-tags';
 import { recipeChecks, ruleRow, splitLongStep, type SourceRecipe } from './rule-draft';
 import type { UnitLabels } from './shopping';
-import { amountFits, locateAmounts, occurrences } from './step-links';
+import { amountFits } from './step-link-editor';
+import { locateAmounts, occurrences } from './step-links';
 import {
 	MAX_TIMER_SECONDS,
 	MIN_TIMER_SECONDS,

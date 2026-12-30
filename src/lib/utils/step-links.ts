@@ -27,16 +27,12 @@
  * pins carry no words (→ DECISIONS #320): a recipe saved before this plan
  * reads and cooks exactly as it did.
  *
+ * What the editor does with links (which amount a word may take, what is offered,
+ * what a tap changes) is `step-link-editor.ts`, on top of this.
+ *
  * Pure, no `$lib`, relative imports with their extension (→ `ingredients.ts`).
  */
-import {
-	canonical,
-	clampAmount,
-	FRACTION_CHARS,
-	NUMBER_PATTERN,
-	parseQuantity,
-	UNIT_PATTERN
-} from './amounts.ts';
+import { FRACTION_CHARS, NUMBER_PATTERN, parseQuantity, UNIT_PATTERN } from './amounts.ts';
 import { scaleQuantity } from './ingredients.ts';
 import { escapeRegExp } from './regexp.ts';
 import { formatLike, rewrite, scaleStepAmounts } from './step-amounts.ts';
@@ -301,7 +297,7 @@ export function scaleAmountPhrase(phrase: string, factor: number): string {
  * Each number in an amount run: a mixed "1 1/2" or "1 ½" first, so it is one
  * number rather than two, then everything `NUMBER_PATTERN` reads.
  */
-const NUMBERS = new RegExp(
+export const NUMBERS = new RegExp(
 	String.raw`(?<![\p{N}.,/])(?:\d+\s+\d+\s*\/\s*\d+|\d+\s+[${FRACTION_CHARS}]|${NUMBER_PATTERN})(?![\p{N}])`,
 	'gu'
 );
@@ -419,7 +415,7 @@ export function beside(between: string, after: boolean): boolean {
 	return (between.match(/\p{L}+/gu) ?? []).length <= 3;
 }
 
-/* ── The editor's side: tappable words, suggestions, an amount with its word ── */
+/* ── A step cut into pieces: words, amounts, times ────────────────────────── */
 
 /**
  * One piece of a step's text as the link sheet shows it (→ plan 46): a word
@@ -462,297 +458,6 @@ export function tokens(text: string, known?: ReadonlySet<string>): StepToken[] {
 		const groups = match.groups ?? {};
 		const kind = groups.fixed ? 'fixed' : groups.amount ? 'amount' : 'word';
 		return { start: match.index, end: match.index + match[0].length, text: match[0], kind };
-	});
-}
-
-/** An amount token read: its first and its largest number, and its unit word. */
-export type ReadAmount = { first: number | null; most: number | null; unit: string | null };
-
-/** "1 - 2 EL" → 1, 2, "EL"; "200 g" → 200, 200, "g"; "3" → 3, 3, null. */
-export function readAmount(written: string): ReadAmount {
-	const numbers = [...written.matchAll(NUMBERS)].map((match) => parseQuantity(match[0]));
-	const unit = written
-		.replace(NUMBERS, ' ')
-		.replace(/[-–—]|(?<![\p{L}])(?:bis|to)(?![\p{L}])/giu, ' ')
-		.trim();
-	const values = numbers.filter((value): value is number => value !== null);
-	return {
-		first: numbers[0] ?? null,
-		most: values.length ? Math.max(...values) : null,
-		unit: unit || null
-	};
-}
-
-/**
- * The amount token standing **beside** the word at `[start, end)` by the rule
- * cook mode rewrites by (`locateAmounts`): the nearest one before it with at
- * most three words between, else the first after it. Null when there is none.
- */
-export function amountBeside(
-	text: string,
-	all: readonly StepToken[],
-	start: number,
-	end: number
-): StepToken | null {
-	const amounts = all.filter((token) => token.kind === 'amount');
-	const before = amounts
-		.filter((token) => token.end <= start && beside(text.slice(token.end, start), false))
-		.at(-1);
-	if (before) return before;
-	return (
-		amounts.find((token) => token.start >= end && beside(text.slice(end, token.start), true)) ??
-		null
-	);
-}
-
-/** A row the editor links to: the form's own key, and what the row says. */
-export type LinkTarget = {
-	key: string;
-	name: string;
-	quantity: number | null;
-	unit: string | null;
-};
-
-/** A link as the editor holds it (→ plan 43's columns): which row, the words, the share. */
-export type EditorLink = {
-	ingredient: string;
-	phrase: string | null;
-	amountPhrase: string | null;
-	quantity: number | null;
-};
-
-/**
- * What an amount in the text says about a row it stands beside: whether it
- * may follow the number of people on its own (it measures what the row does,
- * g on a kg row included, and is not more than the row's total), and the
- * step's share it stands for, in the row's unit (null when it is all of the
- * row, or a range, or does not fit). A range counts by its first number, the
- * one a row keeps of it, so "1 - 2 EL" fits the row that line made.
- */
-export function amountFits(
-	written: string,
-	row: Pick<LinkTarget, 'quantity' | 'unit'>
-): { fits: boolean; share: number | null } {
-	const { fits, share, range } = partOf(written, row);
-	return { fits, share: range ? null : share };
-}
-
-/**
- * A link's share read again after its row changed. A range gives no share by
- * itself, but a link that `had` one (the import reads "1 - 2 EL" of 3 as 1)
- * keeps it, by the range's first number.
- */
-export function shareAgain(
-	written: string,
-	had: number | null,
-	row: Pick<LinkTarget, 'quantity' | 'unit'>
-): number | null {
-	return had === null ? amountFits(written, row).share : partOf(written, row).share;
-}
-
-/** An amount's first number as a part of the row, in the row's unit; null when it is all of it. */
-function partOf(
-	written: string,
-	row: Pick<LinkTarget, 'quantity' | 'unit'>
-): { fits: boolean; share: number | null; range: boolean } {
-	const read = readAmount(written);
-	const range = read.first !== read.most;
-	// "2 Eier" counts pieces as surely as "2 Stk. Eier" does.
-	const mine = canonical(read.first, read.unit || 'pcs');
-	const total = canonical(row.quantity, row.unit || 'pcs');
-	if (
-		!mine ||
-		!total ||
-		!row.quantity ||
-		mine.key !== total.key ||
-		mine.value > total.value * 1.005
-	)
-		return { fits: false, share: null, range };
-	// Two decimals, as a share is stored, and never down to nothing.
-	const part = Math.max(clampAmount((mine.value / total.value) * row.quantity) ?? 0, 0.01);
-	return { fits: true, share: part < row.quantity ? part : null, range };
-}
-
-/**
- * Whether `amount` is the run cook mode will rewrite for the link `phrase`:
- * `locateAmounts` finds it beside one of the phrase's occurrences.
- */
-export function amountFollows(text: string, phrase: string, amount: StepToken): boolean {
-	return locateAmounts(text, phrase, amount.text).some(([at]) => at === amount.start);
-}
-
-/** How an amount stands to a word: before it (an amount's usual place) or after, and how far. */
-type Standing = { before: boolean; distance: number };
-
-function standing(
-	text: string,
-	all: readonly StepToken[],
-	amount: StepToken,
-	start: number,
-	end: number
-): Standing | null {
-	const found = amountBeside(text, all, start, end);
-	if (!found || found.start !== amount.start) return null;
-	return found.end <= start
-		? { before: true, distance: start - found.end }
-		: { before: false, distance: found.start - end };
-}
-
-/** Whether `a` has the better claim: standing before beats standing after, then the nearer. */
-function nearer(a: Standing, b: Standing): boolean {
-	if (a.before !== b.before) return a.before;
-	return a.distance < b.distance;
-}
-
-/**
- * The amount runs a step's links already hold, by where they stand: an amount
- * has one owner (→ DECISIONS #355).
- */
-export function heldAmounts(
-	text: string,
-	links: readonly Pick<EditorLink, 'phrase' | 'amountPhrase'>[]
-): Set<number> {
-	return new Set(
-		links.flatMap((link) =>
-			link.amountPhrase
-				? placeAmounts(
-						text,
-						link.phrase ? occurrences(text, link.phrase) : [],
-						link.amountPhrase
-					).map(([at]) => at)
-				: []
-		)
-	);
-}
-
-/**
- * Whether the word at `[start, end)` may take `amount` (→ DECISIONS #355): no
- * other link holds it, and no other word in `others` has a better claim to it.
- * In "2 TL Senf, Schmand und 150 g Käse" the 2 TL is the Senf's, never the
- * Schmand's; an exact tie goes to neither.
- */
-export function ownsAmount(
-	text: string,
-	all: readonly StepToken[],
-	amount: StepToken,
-	start: number,
-	end: number,
-	others: readonly Pick<EditorLink, 'phrase' | 'amountPhrase'>[]
-): boolean {
-	if (heldAmounts(text, others).has(amount.start)) return false;
-	const mine = standing(text, all, amount, start, end);
-	if (!mine) return false;
-	for (const other of others) {
-		if (!other.phrase) continue;
-		for (const [from, to] of occurrences(text, other.phrase)) {
-			if (from === start && to === end) continue;
-			const theirs = standing(text, all, amount, from, to);
-			if (theirs && !nearer(mine, theirs)) return false;
-		}
-	}
-	return true;
-}
-
-/**
- * A new link for the word at `[start, end)`: the word as written, and the
- * amount beside it when that amount fits the row (→ plan 46: "400 g Karotten"
- * links the 400 g with the word) and is this word's to take: `others` are the
- * step's other links and suggested words, and an amount nearer one of them, or
- * held by one, is not (→ DECISIONS #355). An amount left over is linked by
- * tapping it. The amount is kept only where cook mode will find it.
- */
-export function linkWord(
-	text: string,
-	all: readonly StepToken[],
-	start: number,
-	end: number,
-	row: LinkTarget,
-	others: readonly Pick<EditorLink, 'phrase' | 'amountPhrase'>[] = []
-): EditorLink {
-	const phrase = text.slice(start, end);
-	const amount = amountBeside(text, all, start, end);
-	const fit = amount ? amountFits(amount.text, row) : null;
-	const found =
-		amount !== null &&
-		fit !== null &&
-		fit.fits &&
-		amountFollows(text, phrase, amount) &&
-		ownsAmount(text, all, amount, start, end, others);
-	return {
-		ingredient: row.key,
-		phrase,
-		amountPhrase: found ? amount.text : null,
-		quantity: found ? fit.share : null
-	};
-}
-
-/** A word the matcher would link, offered rather than linked (→ plan 46). */
-export type LinkSuggestion = {
-	ingredient: string;
-	phrase: string;
-	start: number;
-	end: number;
-};
-
-/**
- * The words of a step the matcher recognises (`highlightStep`), as
- * suggestions: one per row, the first place the text names it. A row this
- * step already links is never suggested again, nor is a word inside a linked
- * phrase, nor a phrase in `dismissed` (compared without case). A compound
- * ("Zwiebelwürfel") is suggested for nothing: the matcher reads whole words.
- */
-export function suggestLinks(
-	text: string,
-	ingredients: readonly LinkTarget[],
-	links: readonly Pick<EditorLink, 'ingredient' | 'phrase'>[],
-	dismissed: readonly string[] = []
-): LinkSuggestion[] {
-	const linked = new Set(links.map((link) => link.ingredient));
-	const taken = links.flatMap((link) => (link.phrase ? occurrences(text, link.phrase) : []));
-	const skip = new Set(dismissed.map((phrase) => phrase.toLowerCase()));
-	const open = ingredients.filter((row) => !linked.has(row.key));
-
-	const found: LinkSuggestion[] = [];
-	let at = 0;
-	for (const segment of highlightStep(text, open).segments) {
-		const start = at;
-		at += segment.text.length;
-		const row = segment.ingredient;
-		if (!row || found.some((one) => one.ingredient === row.key)) continue;
-		if (taken.some(([from, to]) => from < at && to > start)) continue;
-		if (skip.has(segment.text.toLowerCase())) continue;
-		found.push({ ingredient: row.key, phrase: segment.text, start, end: at });
-	}
-	return found;
-}
-
-/**
- * The links a step's suggestions make (→ plan 46, DECISIONS #355): each word
- * the matcher recognises as the link tapping it would make, the step's links
- * and the other suggested words competing for each amount, so one amount
- * never goes to two of them.
- */
-export function offeredLinks(
-	text: string,
-	all: readonly StepToken[],
-	targets: readonly LinkTarget[],
-	links: readonly EditorLink[],
-	dismissed: readonly string[] = []
-): (EditorLink & { start: number; end: number })[] {
-	const byKey = new Map(targets.map((row) => [row.key, row]));
-	const offers = suggestLinks(text, targets, links, dismissed);
-	return offers.flatMap((one) => {
-		const row = byKey.get(one.ingredient);
-		if (!row) return [];
-		const others = [
-			...links,
-			...offers
-				.filter((other) => other !== one)
-				.map((other) => ({ phrase: other.phrase, amountPhrase: null }))
-		];
-		return [
-			{ ...linkWord(text, all, one.start, one.end, row, others), start: one.start, end: one.end }
-		];
 	});
 }
 

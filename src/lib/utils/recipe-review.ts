@@ -44,7 +44,8 @@ import type {
 	StepTimer
 } from './recipes.ts';
 import { escapeRegExp } from './regexp.ts';
-import { occurrences, type EditorLink } from './step-links.ts';
+import type { EditorLink } from './step-link-editor.ts';
+import { occurrences } from './step-links.ts';
 
 /** What an import hands the review: the gate's draft, the line above it, the page's site. */
 export type ImportDraft = {

@@ -21,12 +21,14 @@ import {
 	savedLinks,
 	renamePart,
 	shiftRow,
-	suggestionsFor,
+	suggesting,
 	linkTargets,
 	linkedNames,
 	type EditorPart
 } from './recipe-editor';
 import { readRecipeForm } from '../server/recipe-form';
+import { offeredLinks } from './step-link-editor';
+import { tokens } from './step-links';
 import type { SavedRecipe } from './recipes';
 
 const lasagne: Pick<SavedRecipe, 'ingredients' | 'steps'> = {
@@ -153,9 +155,11 @@ describe('what the editor posts', () => {
 		const key = keyMaker();
 		const state = fromRecipe(lasagne, key);
 		const step = state.steps[0].rows[0];
-		assert.deepEqual(suggestionsFor(step, linkTargets(state.ingredients)), []);
+		assert.equal(suggesting(step), false);
 		const edited = { ...step, text: `${step.text} Dann 200 g Karotten dazu.` };
-		const [offer] = suggestionsFor(edited, linkTargets(state.ingredients));
+		assert.equal(suggesting(edited), true);
+		const targets = linkTargets(state.ingredients);
+		const [offer] = offeredLinks(edited.text, tokens(edited.text), targets, edited.links);
 		assert.equal(offer.phrase, 'Karotten');
 		assert.equal(offer.amountPhrase, '200 g');
 		assert.equal(offer.quantity, 200);

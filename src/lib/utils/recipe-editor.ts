@@ -22,14 +22,8 @@
  */
 import { parseIngredient } from './ingredients.ts';
 import type { RecipePrefill, SavedRecipe, StepTimer } from './recipes.ts';
-import {
-	occurrences,
-	offeredLinks,
-	shareAgain,
-	tokens,
-	type EditorLink,
-	type LinkTarget
-} from './step-links.ts';
+import { shareAgain, withOffered, type EditorLink, type LinkTarget } from './step-link-editor.ts';
+import { occurrences, tokens } from './step-links.ts';
 
 export type EditorIngredient = {
 	id: string;
@@ -435,19 +429,6 @@ export function suggesting(step: EditorStep): boolean {
 	return step.suggest || step.text !== step.opened;
 }
 
-/** The matcher's offers for one step, each as the link accepting it would make. */
-export function suggestionsFor(
-	step: EditorStep,
-	targets: readonly LinkTarget[],
-	known?: ReadonlySet<string>
-): (EditorLink & { start: number; end: number })[] {
-	if (!suggesting(step)) return [];
-	const all = tokens(step.text, known);
-	// The step's links and every other suggested word compete for an amount:
-	// it goes to the word it belongs to, never to two (→ DECISIONS #355).
-	return offeredLinks(step.text, all, targets, step.links, step.dismissed);
-}
-
 /**
  * A step's links as they will be saved: its own, and, for a step that came
  * without stored links, what the matcher recognises (→ DECISIONS #325); the
@@ -461,15 +442,7 @@ export function savedLinks(
 	known?: ReadonlySet<string>
 ): EditorLink[] {
 	if (!step.suggest) return [...step.links];
-	const offered = suggestionsFor(step, targets, known).map(
-		({ ingredient, phrase, amountPhrase, quantity }) => ({
-			ingredient,
-			phrase,
-			amountPhrase,
-			quantity
-		})
-	);
-	return [...step.links, ...offered];
+	return withOffered(step.text, tokens(step.text, known), targets, step.links, step.dismissed);
 }
 
 /** The names a step links as Save stores them, in the ingredient list's order. */
