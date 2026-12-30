@@ -95,6 +95,6 @@
 		background: color-mix(in srgb, var(--row-color) 12%, var(--card));
 		font-size: var(--fs-14);
 		font-weight: 700;
-		color: var(--row-color);
+		color: color-mix(in srgb, var(--row-color) 55%, var(--ink));
 	}
 </style>

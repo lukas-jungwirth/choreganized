@@ -122,7 +122,7 @@ function person(id: string, extra: Partial<ExpensePerson> = {}): ExpensePerson {
 	return {
 		id,
 		name: id,
-		color: '#5F8D72',
+		color: '#538066',
 		memberId: `member-${id}`,
 		guest: false,
 		removed: false,

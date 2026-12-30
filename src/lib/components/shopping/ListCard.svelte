@@ -421,7 +421,7 @@
 	.chevron {
 		display: flex;
 		flex: none;
-		color: var(--text-5);
+		color: var(--icon-soft);
 		transition: transform 140ms ease-out;
 	}
 

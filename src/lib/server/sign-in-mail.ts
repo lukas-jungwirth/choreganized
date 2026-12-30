@@ -88,7 +88,7 @@ const DARK_CSS = `
 		.hh-pill { background: #2c211a !important; color: #e7b394 !important; }
 		.hh-rule { background: #322c24 !important; }
 		.hh-fine { color: #a5a096 !important; }
-		.hh-foot { color: #857f74 !important; }
+		.hh-foot { color: #8b857a !important; }
 	}
 `;
 
@@ -122,12 +122,12 @@ export function signInCodeHtml(code: string, minutes: number, copy: SignInMailCo
 <table role="presentation" class="hh-page" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f5f3ee" style="background:#f5f3ee;">
 <tr><td align="center" style="padding:28px 14px 22px;">
 	<table role="presentation" class="hh-card" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="max-width:440px;background:#ffffff;border-radius:20px;border-collapse:separate;">
-	<tr><td class="hh-band" bgcolor="#5f8d72" style="background:#5f8d72;background-image:linear-gradient(135deg,#5f8d72,#517b63);border-radius:20px 20px 0 0;padding:18px 22px;text-align:left;">
+	<tr><td class="hh-band" bgcolor="#47745a" style="background:#47745a;background-image:linear-gradient(135deg,#47745a,#3d654e);border-radius:20px 20px 0 0;padding:18px 22px;text-align:left;">
 		<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
 			<td width="38" style="width:38px;padding:0 12px 0 0;vertical-align:middle;"><img src="cid:${ICON_CID}" width="38" height="38" alt="" style="display:block;width:38px;height:38px;border:0;border-radius:10px;"></td>
 			<td style="vertical-align:middle;">
 				<div style="font-family:${SERIF};font-weight:600;font-size:18px;line-height:1.25;color:#ffffff;">${t(copy.wordmark)}</div>
-				<div style="font-family:${SANS};font-size:12px;line-height:1.4;color:#e4ebe6;color:rgba(255,255,255,0.8);">${t(copy.tagline)}</div>
+				<div style="font-family:${SANS};font-size:12px;line-height:1.4;color:#edf1ef;color:rgba(255,255,255,0.9);">${t(copy.tagline)}</div>
 			</td>
 		</tr></table>
 	</td></tr>
@@ -143,11 +143,11 @@ export function signInCodeHtml(code: string, minutes: number, copy: SignInMailCo
 		<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 16px;"><tr>
 			<td class="hh-rule" bgcolor="#ece9e2" height="1" style="height:1px;line-height:1px;font-size:1px;background:#ece9e2;">&nbsp;</td>
 		</tr></table>
-		<p class="hh-fine" style="margin:0;font-size:13px;line-height:1.5;color:#8a867e;">${t(m.fine)}</p>
+		<p class="hh-fine" style="margin:0;font-size:13px;line-height:1.5;color:#6b6760;">${t(m.fine)}</p>
 	</td></tr>
 	</table>
 	<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:440px;"><tr>
-		<td class="hh-foot" align="center" style="padding:14px 26px 0;text-align:center;font-family:${SANS};font-size:12px;line-height:1.5;color:#a7a29a;">${t(m.footer)}</td>
+		<td class="hh-foot" align="center" style="padding:14px 26px 0;text-align:center;font-family:${SANS};font-size:12px;line-height:1.5;color:#6f6a63;">${t(m.footer)}</td>
 	</tr></table>
 </td></tr>
 </table>

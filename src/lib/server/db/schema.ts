@@ -220,7 +220,7 @@ export const members = sqliteTable(
 			.references(() => user.id, { onDelete: 'cascade' }),
 		/** Profile lives on the membership, not the user (display name + colour). */
 		displayName: text('display_name').notNull(),
-		/** Hex from the member palette, e.g. '#5F8D72'. */
+		/** Hex from the member palette, e.g. '#538066'. */
 		color: text('color').notNull(),
 		role: text('role', { enum: ['owner', 'member'] })
 			.notNull()

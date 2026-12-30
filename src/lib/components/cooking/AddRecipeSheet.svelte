@@ -132,7 +132,7 @@
 		font-size: var(--fs-12);
 		font-weight: 700;
 		letter-spacing: 0.05em;
-		color: var(--sage);
+		color: var(--sage-deep);
 	}
 
 	.sub {

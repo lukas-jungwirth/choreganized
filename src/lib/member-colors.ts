@@ -16,16 +16,16 @@ export type MemberColorKey =
 export type MemberColor = { key: MemberColorKey; value: string };
 
 export const MEMBER_COLORS: MemberColor[] = [
-	{ key: 'sage', value: '#5F8D72' },
-	{ key: 'terracotta', value: '#C67C51' },
-	{ key: 'blue', value: '#5C7FA3' },
-	{ key: 'amber', value: '#D69B4A' },
-	{ key: 'plum', value: '#9A6B8F' },
+	{ key: 'sage', value: '#538066' },
+	{ key: 'terracotta', value: '#AC6439' },
+	{ key: 'blue', value: '#57799D' },
+	{ key: 'amber', value: '#A36B0A' },
+	{ key: 'plum', value: '#96688B' },
 	// The three a larger household needed (→ DECISIONS #296): appended, so the first
 	// five keep their place in `firstFreeColor` and a guest's pick.
-	{ key: 'teal', value: '#478A8C' },
+	{ key: 'teal', value: '#3D8183' },
 	{ key: 'indigo', value: '#6E70A8' },
-	{ key: 'rose', value: '#B9666F' }
+	{ key: 'rose', value: '#B05E68' }
 ];
 
 /**

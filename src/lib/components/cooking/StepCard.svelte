@@ -294,6 +294,6 @@
 	}
 
 	.row :global(.go) {
-		color: var(--text-5);
+		color: var(--icon-soft);
 	}
 </style>

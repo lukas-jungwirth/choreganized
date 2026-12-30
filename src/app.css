@@ -62,25 +62,32 @@
 	--ink: light-dark(#22201c, #efe9de); /* primary text */
 	--text-2: light-dark(#57534c, #cfc7ba); /* secondary strong */
 	--text-3: light-dark(#6e6a62, #b3aba0); /* body muted */
-	--text-4: light-dark(#8a867e, #a5a096); /* muted / meta */
-	--text-5: light-dark(#a7a29a, #857f74); /* faint / uppercase labels */
-	--text-disabled: light-dark(#b7b2a9, #6e675e); /* placeholders, struck items */
+	--text-4: light-dark(#6b6760, #a5a096); /* muted / meta */
+	--text-5: light-dark(#6f6a63, #8b857a); /* faint / uppercase labels */
+	/* The three light greys sit close together on purpose: paler than this, small text
+	   misses 4.5:1 on the paper (→ DECISIONS #398). Icons only need 3:1, so theirs is
+	   paler: chevrons, drag grips, the tabs you aren't on. Never a word. */
+	--icon-soft: light-dark(#8b877f, #857f74);
+	--text-disabled: light-dark(#736f66, #8c847b); /* placeholders, struck items */
 
 	/* ── Brand: sage (actions) ────────────────────────────────── */
-	/* Sage lifts on dark (#5f8d72 → #74a585): the light green is only ~2.6:1 on a
+	/* Sage lifts on dark (#47745a → #74a585): the light green is barely 3:1 on a
 	   near-black, which fails a label. The tints go the other way — a dark green
 	   *surface* rather than a pale one — and `--sage-deep`, which is dark green
 	   text on that tint, has to become light green text on it. */
-	--sage: light-dark(#5f8d72, #74a585);
+	--sage: light-dark(#47745a, #74a585);
 	--sage-tint: light-dark(#edf3ee, #1e2a22); /* icon wells, selected chips bg */
 	--sage-row: light-dark(#f7faf7, #1c2620); /* selected/highlighted row bg */
 	--sage-deep: light-dark(#3e5d49, #a9cfb6); /* green text on tint */
 	/* White on the lifted sage is ~2.5:1, so what sits *on* a sage fill flips to
 	   the canvas colour — the tick in a checked circle, a primary button's label. */
 	--on-sage: light-dark(#ffffff, #12100d);
+	/* The keyboard's ring. A surface that is dark in both themes (cook mode, a toast)
+	   sets its own light one, because the light theme's sage vanishes there. */
+	--focus-ring: var(--sage);
 
 	/* ── Brand: terracotta (people & points) ──────────────────── */
-	--terracotta: light-dark(#c67c51, #d9946b);
+	--terracotta: light-dark(#a45d32, #d9946b);
 	--terracotta-tint: light-dark(#f7ede6, #2c211a);
 	--terracotta-deep: light-dark(#8a4b29, #e8b592);
 	/* A favourite recipe's heart (→ plan 40): warmer than --danger, so a loved
@@ -94,16 +101,16 @@
 	--owed-tint: light-dark(rgba(95, 141, 114, 0.1), rgba(116, 165, 133, 0.14));
 	--owe: light-dark(#a35a33, #e6aa78);
 
-	--danger: light-dark(#c0473a, #dc6152);
+	--danger: light-dark(#ba4235, #dc6152);
 	--danger-tint: light-dark(#f7e9e6, #2e1b17);
 	--danger-border: light-dark(#e8cfc9, #452520);
 	--danger-deep: light-dark(#8f3226, #f0968a);
-	--danger-soft: light-dark(#a65648, #c98277); /* muted copy on a danger tint (banner subtitle) */
+	--danger-soft: light-dark(#a45446, #c98277); /* muted copy on a danger tint (banner subtitle) */
 
 	/* ── Info / holiday banner [4a] ───────────────────────────── */
 	--info-tint: light-dark(#eef1f0, #1e2321);
 	--info-border: light-dark(#dee4e2, #2b322f);
-	--info-soft: light-dark(#7c8a83, #94a29a); /* muted copy; the title uses --sage-deep */
+	--info-soft: light-dark(#63716a, #94a29a); /* muted copy; the title uses --sage-deep */
 
 	/* ── Accents ──────────────────────────────────────────────── */
 	--gold: light-dark(#e4b23c, #efc25a); /* crown / 1st place */
@@ -132,14 +139,14 @@
 	   changed hue between themes would stop being recognisable at a glance.
 	   Where one is used as a tint, `color-mix` blends it into whatever `--card`
 	   currently is, so it adapts without being redefined (→ ui/CheckCircle). */
-	--member-sage: #5f8d72;
-	--member-terracotta: #c67c51;
-	--member-blue: #5c7fa3;
-	--member-amber: #d69b4a;
-	--member-plum: #9a6b8f;
-	--member-teal: #478a8c;
+	--member-sage: #538066;
+	--member-terracotta: #ac6439;
+	--member-blue: #57799d;
+	--member-amber: #a36b0a;
+	--member-plum: #96688b;
+	--member-teal: #3d8183;
 	--member-indigo: #6e70a8;
-	--member-rose: #b9666f;
+	--member-rose: #b05e68;
 	/* What goes *on* one of those — an avatar's initial.
 	   Theme-independent for the same reason they are: these hues don't lift
 	   in dark mode, so the white that reads on them in light mode is still the
@@ -155,7 +162,9 @@
 	--border-soft: light-dark(#ece9e2, #29241d); /* tab bar hairline */
 	--divider: light-dark(#f1eee7, #262019); /* row dividers inside cards */
 	--divider-sheet: light-dark(#eae6dd, #2e2820); /* row dividers inside sheets */
-	--border-dashed: light-dark(#d8d3c9, #3d362c); /* empty avatar, checkbox rings, add-store */
+	--border-dashed: light-dark(#d8d3c9, #3d362c); /* empty avatar, add-store */
+	/* The edge that says a control is there and off: an open tick, a switch, a radio (3:1). */
+	--control-border: light-dark(#918c83, #6f685d);
 	--track: light-dark(#ede9e1, #2a241d); /* progress bar track */
 
 	/* ── Cook mode (dark in both themes) [7a] ─────────────────── */
@@ -170,7 +179,8 @@
 	--cook-text: #efe9de;
 	--cook-text-2: #cfc7ba; /* the ingredients named under a step [7b] */
 	--cook-muted: #a5a096;
-	--cook-faint: #6e675e; /* the dot before an ingredient [7b] */
+	--cook-faint: light-dark(#8d867c, #827b71); /* a part's name over its rows */
+	--cook-placeholder: #b8b0a5; /* an empty field on a cook sheet */
 	--cook-sheet: light-dark(#302c26, #252220);
 	--cook-amber: light-dark(#e0a458, #e8b36a); /* step highlights, timer accents */
 	--cook-sage: light-dark(#5f8d72, #74a585); /* the timer ring's elapsed arc */
@@ -222,7 +232,7 @@
 	--season-spring: light-dark(#f5e2e6, #2d1f23); /* ★★ blossom pink */
 	--season-spring-ink: light-dark(#94506a, #e8b3c4);
 	--season-summer: light-dark(#f6ead0, #2a2417); /* ★★ sun sand */
-	--season-summer-ink: light-dark(#8a6a24, #e6c983);
+	--season-summer-ink: light-dark(#85651e, #e6c983);
 	--season-autumn: light-dark(#f3dfd2, #2e2018); /* ★★ rust */
 	--season-autumn-ink: light-dark(#8f4a26, #e9ac85);
 	/* ★★★ special days: holo foil, peach → butter → mint → sky → lilac, deeper at night */
@@ -488,7 +498,7 @@ textarea {
 	which outranks this one.
 */
 :focus-visible {
-	outline: 2px solid var(--sage);
+	outline: 2px solid var(--focus-ring);
 	outline-offset: 2px;
 }
 

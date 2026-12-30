@@ -394,9 +394,9 @@ npx playwright test --project=visual visual/a11y
 ```
 
 - A failure names the theme, the rule, the element and what is wrong with it.
-- **`known-contrast.ts` lists the contrast that is known to fail**, colour on ground, and waits
-  for a decision about the colours. A pair that isn't in it fails. Don't add to it to get a new
-  screen through; when the colours are decided the file goes.
+- **Contrast has no exceptions** (→ DECISIONS #398): a word that fails gets another token, not a
+  place on a list. axe measures text only; for the edge of a control and for icons it is 3:1, and
+  `--control-border` and `--icon-soft` are made for that.
 - axe can't hear. That something is said when it happens, that an error belongs to its field and
   that a wrong address has a page are in `tests/e2e/reader.spec.ts`, and the rules for the code
   in `tests/conventions/announce.test.ts`.
@@ -442,6 +442,10 @@ that claim gets reviewed.
 Tolerance is `maxDiffPixels: 30` — sub-pixel antialiasing, nothing more (a ratio would let a
 changed word through). A diff that fails is a screen that changed; the report artifact shows
 expected, actual and the diff.
+
+Each pixel also has a colour tolerance (`threshold: 0.2`), and a brand colour one shade darker fits
+inside it: the comparison passes and a refresh keeps the old picture (46 of 127, → DECISIONS #398).
+After changing a colour token, delete the baselines before refreshing them.
 
 ### Smoke
 

@@ -416,6 +416,7 @@
 		background: var(--cook-sheet);
 		color: var(--cook-text);
 		--input-surface: var(--cook-surface);
+		--focus-ring: var(--cook-amber);
 	}
 
 	.dark .handle {

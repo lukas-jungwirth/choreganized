@@ -47,7 +47,7 @@ function addOwnThings({ householdId, owner }: Fixture): void {
 	db.insert(tables.tasks).values({ householdId, name: 'My chore', points: 5 }).run();
 	const guest = db
 		.insert(tables.ledgerPeople)
-		.values({ householdId, kind: 'guest', name: 'Jonas', color: '#5C7FA3', defaultWeight: 50 })
+		.values({ householdId, kind: 'guest', name: 'Jonas', color: '#57799D', defaultWeight: 50 })
 		.returning()
 		.get();
 	db.update(tables.ledgerPeople)

@@ -437,7 +437,7 @@
 
 	.open:focus-visible,
 	.clear:focus-visible {
-		outline: 2px solid var(--sage);
+		outline: 2px solid var(--focus-ring);
 		outline-offset: 2px;
 	}
 
@@ -496,7 +496,7 @@
 		flex: none;
 		width: 22px;
 		height: 22px;
-		border: 1.5px solid var(--border);
+		border: 1.5px solid var(--control-border);
 		border-radius: 50%;
 	}
 
@@ -512,7 +512,7 @@
 		flex: none;
 		width: 22px;
 		height: 22px;
-		border: 1.5px solid var(--border);
+		border: 1.5px solid var(--control-border);
 		border-radius: 6px;
 	}
 

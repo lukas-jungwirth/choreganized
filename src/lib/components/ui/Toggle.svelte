@@ -71,7 +71,7 @@
 		width: 44px;
 		height: 26px;
 		border-radius: var(--r-chip);
-		background: var(--border-dashed);
+		background: var(--control-border);
 		transition: background 160ms ease-out;
 		/*
 			The whole switch is the invisible input on top; the track and knob are
@@ -103,7 +103,7 @@
 	}
 
 	input:focus-visible + .track {
-		outline: 2px solid var(--sage);
+		outline: 2px solid var(--focus-ring);
 		outline-offset: 2px;
 	}
 

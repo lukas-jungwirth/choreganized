@@ -69,6 +69,6 @@
 		place-items: center;
 		flex: none;
 		width: 44px;
-		color: var(--text-5);
+		color: var(--icon-soft);
 	}
 </style>

@@ -68,6 +68,5 @@
 
 	.today .weekday {
 		color: inherit;
-		opacity: 0.85;
 	}
 </style>

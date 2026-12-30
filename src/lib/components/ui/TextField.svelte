@@ -80,7 +80,7 @@
 	}
 
 	.dark .input::placeholder {
-		color: var(--cook-faint);
+		color: var(--cook-placeholder);
 	}
 
 	.dark .input:focus {

@@ -454,7 +454,7 @@
 		flex: none;
 		width: 22px;
 		height: 22px;
-		border: 2px solid var(--border);
+		border: 2px solid var(--control-border);
 		border-radius: 50%;
 		color: var(--on-sage);
 	}

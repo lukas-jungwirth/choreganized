@@ -133,7 +133,7 @@
 	.go {
 		display: flex;
 		flex: none;
-		color: var(--text-5);
+		color: var(--icon-soft);
 	}
 
 	/* A hairline between "open" and "move": three chevrons side by side would

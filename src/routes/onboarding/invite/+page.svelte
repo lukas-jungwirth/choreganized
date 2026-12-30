@@ -157,7 +157,6 @@
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		color: var(--on-sage);
-		opacity: 0.75;
 	}
 
 	.code {
