@@ -566,6 +566,7 @@ const PROBES: Record<string, Record<string, Probe | Probe[]>> = {
 			(me, them) => tasks.updateTask(me.householdId, them.ids.task, task(null), TODAY),
 			(me, them) => tasks.updateTask(me.householdId, me.ids.task, task(them.ids.member), TODAY)
 		],
+		dueDateOf: (me, them) => tasks.dueDateOf(me.householdId, them.ids.task),
 		deleteTask: (me, them) => tasks.deleteTask(me.householdId, them.ids.task),
 		completeTask: [
 			(me, them) => tasks.completeTask(me.householdId, them.ids.task, me.owner.id, TODAY),

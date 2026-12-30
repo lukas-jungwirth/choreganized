@@ -1496,7 +1496,8 @@ actually need is the chore this replaces (→ [DECISIONS #123](DECISIONS.md)).
     Lukas …" — rotates through members in join order after each done/skip.
   - **Repeat**: One-off · Every day · Every week · Every 2 weeks · Every month · custom
     interval (unit + count picker).
-  - **First due** (date picker; "Today"/"Tomorrow" shortcuts). Optional for one-offs.
+  - **First due** (date picker; "Today"/"Tomorrow" shortcuts). Optional for one-offs. From a
+    year back to ten years ahead; the date a task already has may stay (→ DECISIONS #387).
   - **Keep to the schedule** (de "Fester Termin", → plan 39, DECISIONS #297–#299, sketch
     `design/sketches/task-schedule.html` [S1]): a switch in a `--field` box under the date,
     shown only for week and month repeats (any interval), **off by default**. Off, the next
@@ -1603,7 +1604,8 @@ actually need is the chore this replaces (→ [DECISIONS #123](DECISIONS.md)).
 - Either way: sets `dueDate`, clears reminder flags (they re-fire for the new date).
 - **Going away?** toggle in the same sheet: pauses **all my tasks** until a picked return date
   (`member.awayUntil`) — no overdue, no reminders; banner appears for the household. Turning it
-  off clears the date. Also accessible from Settings.
+  off clears the date. Also accessible from Settings. A return date that has passed or is more
+  than a year away is refused under the date field, and nothing changes (→ DECISIONS #387).
 - **The holiday is cut out of the calendar** (→ DECISIONS #293): on the first day home, every
   task assigned to the returning member that fell due while they were away moves to after the
   return, as far past it as it fell into the holiday, capped at a week (due on day 2 of the

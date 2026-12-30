@@ -26,7 +26,8 @@ import {
 	linkedNames,
 	type EditorPart
 } from './recipe-editor';
-import { readRecipeForm, type SavedRecipe } from './recipes';
+import { readRecipeForm } from '../server/recipe-form';
+import type { SavedRecipe } from './recipes';
 
 const lasagne: Pick<SavedRecipe, 'ingredients' | 'steps'> = {
 	ingredients: [

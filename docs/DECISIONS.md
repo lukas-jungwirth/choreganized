@@ -5708,3 +5708,28 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - **Still open**: finished tasks and the names the add field remembers have no number.
        Somebody who adds and deletes in a loop can grow them, slowly and for themselves only;
        cutting them would cost points or suggestions.
+
+386. **A form is read by one small set of readers, and a wrong value is refused** (2026-12-30; adds
+     to #373). Every action had its own way to read a field and its own idea of what a wrong one
+     means: an impossible return date ended a holiday, "1,5" points became 10, a repeat with an
+     impossible interval was saved without repeating. Now `lib/server/form.ts` has a reader per
+     kind of field: not posted is the default, posted and unreadable is a 400 with a sentence.
+     `tests/conventions/form-readers.test.ts` keeps `form.get` out of the actions, and
+     `tests/integration/input-fuzz.test.ts` posts some forty odd values into every field.
+     - **`BadField` is thrown, not returned**, and `formAction` turns it into the answer. Forty
+       actions would otherwise each check forty results. An action still starts with its guard.
+     - **`readId` answers '' for none**, not null: every caller wrote `?? ''`, and '' finds no row.
+     - **A name is cleaned of what nobody can see** (`utils/text.ts`): control characters,
+       zero-width spaces, marks that turn text round. The zero-width joiner stays between two
+       characters, since family emoji are made of it. What the AI's instructions had, for all.
+     - **Every name's length is counted like the field's `maxlength`**, in UTF-16 units. Guest
+       names counted whole characters in the action, so 20 emoji fitted a guest and not a member.
+     - **A recipe's rows are still cut to fit**, not refused: a form has dozens, and no place to
+       say which one. The editor's own fields stop at the same lengths.
+     - Not merged: Members' own words for the household's refusals, since they say more there.
+387. **A task's date is within a year back and ten years ahead** (2026-12-30). Any year up to 9999
+     was taken, and the schedule then ran off the calendar: "due 10000-01-05", and nearly three
+     seconds of looking for the next date. Snooze keeps the same range; a holiday ends within a
+     year, a meal is a year away at most. The date a task already has always stays, or a chore
+     that is years overdue couldn't be renamed. `nextOnSchedule` stops at 9999-12-31 by itself,
+     for rows from before.

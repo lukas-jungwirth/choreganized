@@ -13,30 +13,26 @@
  */
 import { fail, type Actions, type RequestEvent } from '@sveltejs/kit';
 import { catalog } from '$lib/i18n';
-import { readPlanForm, readServings } from '$lib/utils/recipes';
-import { requireMember, requireTab } from './guards';
-import { limitMessage } from './limits';
+import { todayIn } from '$lib/utils/dates';
+import { INGREDIENTS_MAX, RECIPE_SERVINGS_MAX } from '$lib/utils/recipes';
+import { formAction, readId, readIds, readNumber } from './form';
+import { requireHousehold, requireMember, requireTab } from './guards';
+import { readPlanForm } from './recipe-form';
 import { planMeal, removeMeal } from './services/meals';
 import { addRecipeIngredients } from './services/recipe-shopping';
 
 export const mealPlanActions = {
 	/** Plan (or replace) one meal of a day (→ `services/meals.ts`). */
-	plan: async (event: RequestEvent) => {
+	plan: formAction(async (event: RequestEvent) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
 
 		const m = catalog(event.locals.locale);
 
-		const input = readPlanForm(form, m);
-		if ('error' in input) return fail(400, { error: input.error });
+		const today = todayIn(requireHousehold(event, householdId).timezone);
+		const input = readPlanForm(form, today);
 
-		let result;
-		try {
-			result = planMeal(householdId, member.id, input);
-		} catch (cause) {
-			return fail(409, { error: limitMessage(cause, m) });
-		}
-		const { planned, pick } = result;
+		const { planned, pick } = planMeal(householdId, member.id, input);
 		// Nothing was written — the sheet must stay up and say so rather than
 		// closing on a meal that doesn't exist.
 		if (!planned) {
@@ -44,7 +40,7 @@ export const mealPlanActions = {
 		}
 
 		return { planned, pick };
-	},
+	}),
 
 	/**
 	 * What the ingredient picker [3e] submits: the ticked ingredients onto the
@@ -52,36 +48,31 @@ export const mealPlanActions = {
 	 * the only way the server can tell "we have that at home" from "that was
 	 * already on the list" (→ `services/pantry`).
 	 */
-	addToList: async (event: RequestEvent) => {
+	addToList: formAction(async (event: RequestEvent) => {
 		const { householdId, member } = requireMember(event);
 		requireTab(householdId, 'shopping');
 		const form = await event.request.formData();
 
-		let shopping;
-		try {
-			shopping = addRecipeIngredients(householdId, member.id, {
-				recipeId: String(form.get('recipeId') ?? ''),
-				chosen: form.getAll('ingredientId').map(String),
-				offered: form.getAll('candidateId').map(String),
-				cookingFor: readServings(form.get('cookingFor'))
-			});
-		} catch (cause) {
-			return fail(409, { error: limitMessage(cause, catalog(event.locals.locale)) });
-		}
+		const shopping = addRecipeIngredients(householdId, member.id, {
+			recipeId: readId(form, 'recipeId'),
+			chosen: readIds(form, 'ingredientId', { max: INGREDIENTS_MAX }),
+			offered: readIds(form, 'candidateId', { max: INGREDIENTS_MAX }),
+			cookingFor: readNumber(form, 'cookingFor', { min: 1, max: RECIPE_SERVINGS_MAX, whole: true })
+		});
 
 		if (!shopping) {
 			return fail(409, { error: catalog(event.locals.locale).errors.recipes.gone });
 		}
 
 		return { shopping };
-	},
+	}),
 
-	remove: async (event: RequestEvent) => {
+	remove: formAction(async (event: RequestEvent) => {
 		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
 
 		// The meal, not the day: a day can hold four (→ `services/meals.ts`).
-		const mealId = String(form.get('mealId') ?? '');
+		const mealId = readId(form, 'mealId');
 		if (!mealId) {
 			return fail(400, { error: catalog(event.locals.locale).errors.recipes.mealGone });
 		}
@@ -89,5 +80,5 @@ export const mealPlanActions = {
 		removeMeal(householdId, mealId);
 
 		return { removed: true };
-	}
+	})
 } satisfies Actions;

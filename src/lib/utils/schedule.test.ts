@@ -142,3 +142,14 @@ describe('the schedule in words', () => {
 		assert.equal(en.task.repeat('month', 1, null), 'Monthly');
 	});
 });
+
+describe('nextOnSchedule at the end of the calendar', () => {
+	it('stays inside it, and answers at once', () => {
+		// '10000-01-31' sorts before '9999-12-31': this ran on to the year 99990.
+		const last = '9999-12-31';
+		assert.equal(nextOnSchedule(last, 'month', 1, 'day', last), last);
+		assert.equal(nextOnSchedule('2026-12-06', 'month', 1, 'weekday', last), last);
+		assert.equal(nextOnSchedule(last, 'week', 1, 'day', last), last);
+		assert.equal(nextOnSchedule('9999-11-30', 'month', 1, 'day', '9999-12-01'), '9999-12-30');
+	});
+});

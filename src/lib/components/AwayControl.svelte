@@ -15,6 +15,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Button from '$lib/components/ui/Button.svelte';
+	import FormError from '$lib/components/ui/FormError.svelte';
 	import DateField from '$lib/components/ui/DateField.svelte';
 	import RichText from '$lib/components/ui/RichText.svelte';
 	import Toggle from '$lib/components/ui/Toggle.svelte';
@@ -40,12 +41,12 @@
 	let away = $state(untrack(() => awayUntil !== null && awayUntil >= today));
 	let returnDate = $state(untrack(() => awayUntil ?? addDays(today, DEFAULT_AWAY_DAYS)));
 	let pausing = $state(false);
+	/** Why the date was refused. */
+	let refusal = $state('');
 	let form: HTMLFormElement | undefined = $state();
 
 	/**
-	 * The server is the authority on whether you are away, and it doesn't always
-	 * agree with the switch: `setAway` clamps a return date that has already
-	 * passed to "not away" at all. So the position is re-read from the loaded
+	 * The server is the authority on whether you are away. So the position is re-read from the loaded
 	 * value after every save — and whenever that value moves on its own, which
 	 * is what a refetch on focus (`lib/refetch.ts`) or the other surface of this
 	 * same control does. Never mid-save: that's the one moment the optimistic
@@ -82,13 +83,14 @@
 	bind:this={form}
 	use:enhance={() => {
 		pausing = true;
-		return async ({ update }) => {
+		return async ({ result, update }) => {
+			refusal = result.type === 'failure' ? String(result.data?.error ?? '') : '';
 			await update({ reset: false });
 			pausing = false;
-			// A clamped date (or a refusal) means the switch and the column
-			// disagree; the column wins.
+			// A refused date stays, to be corrected under its sentence; otherwise
+			// the switch shows what was saved.
 			await tick();
-			syncFromServer();
+			if (!refusal) syncFromServer();
 		};
 	}}
 >
@@ -116,6 +118,7 @@
 				caption={returnDate ? m.date.dateLabel(returnDate, today) : undefined}
 				min={today}
 			/>
+			<FormError message={refusal} margin="10px 2px 0" />
 			<p class="hint">{m.away.shiftHint}</p>
 			<Button type="submit" variant="secondary" disabled={pausing || !returnDate}>
 				{awayUntil ? m.away.updateUntil(until) : m.away.pauseUntil(until)}

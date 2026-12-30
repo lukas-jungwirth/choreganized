@@ -21,7 +21,7 @@ npm run test:visual # the screenshots, in Docker — only when a screen changed 
 | Unit            | `src/**/*.test.ts`            | Vitest                       | the pure functions beside the module they pin: parsers, calendar maths, amounts, the i18n negotiation          | `npm test`                                 |
 | Unit (tooling)  | `scripts/**/*.test.ts`        | Vitest                       | the repo's own scripts: the agent run summary, the import probe's report                                       | `npm test`                                 |
 | Integration     | `tests/integration/`          | Vitest + in-memory SQLite    | services against a migrated database: the household boundary, points and undo, invite codes, feedback receipts | `npm test`                                 |
-| Conventions     | `tests/conventions/`          | Vitest + `fs`                | the house rules from CLAUDE.md as tests: tokens only, type scale, runes, guards, workflow drift                | `npm test`                                 |
+| Conventions     | `tests/conventions/`          | Vitest + `fs`                | the house rules from CLAUDE.md as tests: tokens only, type scale, runes, guards, form readers, workflow drift  | `npm test`                                 |
 | End-to-end      | `tests/e2e/`                  | Playwright, production build | user journeys on a 390px phone: sign-in doors, onboarding, shopping, chores, cook mode, language, feedback     | `npm run test:e2e`                         |
 | Visual          | `tests/visual/`               | Playwright, Linux container  | a screen that changed when it shouldn't have — light and dark, every tab, the component kit                    | `npm run test:visual`                      |
 | Smoke           | `scripts/smoke.ts`            | plain `fetch`                | the deploy that came up: right commit, sign-in page, guards, manifest, `E2E_MODE` off                          | `npm run smoke -- <url>`                   |
@@ -209,6 +209,13 @@ assert.equal(setChecked(otherHousehold.householdId, item.id, …), false);
   exist. Every table is compared, found through the schema. A function or action the files don't
   know fails with the line to add; an exception gets its reason beside it. The machinery is
   `tests/helpers/tenants.ts` (the households) and `tests/helpers/crossing.ts` (the comparison).
+
+**`input-fuzz.test.ts` posts nonsense into every field of every action** (→ DECISIONS #386): some
+forty values each, from an invisible name to 40,000 rows of JSON. A refusal is fine; a 500, more
+than 200 ms, a changed row next door, or a screen that no longer opens is not. A new action fails
+until it has a good form in `GOOD`, or a reason there why it can't be posted. It takes about 12
+seconds. To see what each field does with each value:
+`FUZZ_REPORT=1 npx vitest run --silent=false --reporter=verbose tests/integration/input-fuzz.test.ts`.
 
 `tests/helpers/request.ts` is how a test calls a load, an action or an endpoint without a server.
 

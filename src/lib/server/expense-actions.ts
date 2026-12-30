@@ -4,12 +4,21 @@
  * Settings both set the default split and the currency. One handler each, so
  * the two copies of a form can't drift into two rules.
  *
- * Thin, like every action here: read the form, call the service, map its
- * `ExpenseError` to a sentence. The service re-checks everything — a form
- * field is a claim, not a fact.
+ * Thin, like every action here: guard, read the form, call the service, map its
+ * `ExpenseError` (or a field that can't be read) to a sentence. The service
+ * re-checks everything — a form field is a claim, not a fact.
  */
 import { fail, type RequestEvent } from '@sveltejs/kit';
 import { catalog, type Messages } from '$lib/i18n';
+import {
+	BadField,
+	readDate,
+	readId,
+	readJson,
+	readNumber,
+	readOneOf,
+	readText
+} from '$lib/server/form';
 import { requireMember } from '$lib/server/guards';
 import { limitMessage } from '$lib/server/limits';
 import {
@@ -37,14 +46,17 @@ import {
 import { stopSeries, updateSeries } from '$lib/server/services/expense-recurrences';
 import { sendNotices } from '$lib/server/services/expense-notify';
 import { getHousehold, HouseholdError } from '$lib/server/services/household';
-import { todayIn } from '$lib/utils/dates';
+import { isCalendarDate, todayIn } from '$lib/utils/dates';
 import { DISPLAY_NAME_MAX } from '$lib/utils/household';
 import {
+	EXPENSE_DESCRIPTION_MAX,
 	GUESTS_MAX,
 	isDefaultSplitMode,
 	isExpenseCategory,
-	readRepeat,
-	isSplitMode
+	isSplitMode,
+	REPEAT_INTERVAL_MAX,
+	REPEAT_UNITS,
+	type Repeat
 } from '$lib/utils/expenses';
 import { parseAmount, type SplitRow } from '$lib/utils/money';
 
@@ -75,8 +87,9 @@ const MESSAGE: Record<Exclude<ExpenseErrorCode, 'guest-name' | 'guest-limit'>, P
 
 function failWith(event: RequestEvent, error: unknown) {
 	const m = catalog(event.locals.locale);
+	if (error instanceof BadField) return fail(400, { error: error.say(m) });
 	if (!(error instanceof ExpenseError)) return fail(409, { error: limitMessage(error, m) });
-	const errors = m.expenses.errors;
+	const { errors } = m.expenses;
 	return fail(400, {
 		error:
 			error.code === 'guest-name'
@@ -105,62 +118,77 @@ function context(event: RequestEvent) {
  * household and its guests ever are, is an empty split, which the service
  * refuses with the sentence for it.
  */
-function readRows(raw: FormDataEntryValue | null): SplitRow[] {
-	try {
-		const parsed: unknown = JSON.parse(String(raw ?? '[]'));
-		if (!Array.isArray(parsed) || parsed.length > SPLIT_ROWS_MAX) return [];
-		return parsed
-			.filter(
-				(row): row is { id: string; input: unknown } =>
-					typeof row === 'object' && row !== null && typeof row.id === 'string'
-			)
-			.map((row) => ({
-				id: row.id,
-				input: typeof row.input === 'number' && Number.isFinite(row.input) ? row.input : null
-			}));
-	} catch {
-		return [];
-	}
+function readSplit(form: FormData): SplitRow[] {
+	const parsed = readJson(form, 'split', { maxChars: 20_000 });
+	if (!Array.isArray(parsed) || parsed.length > SPLIT_ROWS_MAX) return [];
+	return parsed
+		.filter(
+			(row): row is { id: string; input: unknown } =>
+				typeof row === 'object' && row !== null && typeof row.id === 'string'
+		)
+		.map((row) => ({
+			id: row.id,
+			input: typeof row.input === 'number' && Number.isFinite(row.input) ? row.input : null
+		}));
 }
 
 function readAmount(form: FormData, currency: string): number {
-	const amount = parseAmount(String(form.get('amount') ?? ''), currency);
+	const amount = parseAmount(readText(form, 'amount', { max: 40 }) ?? '', currency);
 	if (amount === null) throw new ExpenseError('amount');
 	return amount;
 }
 
+/**
+ * How often it repeats, "never" and a missing field both being null. A repeat
+ * that can't be read is refused: saved without it, nobody would notice until
+ * the rent is missing.
+ */
+function repeatFrom(form: FormData, key: string): Repeat | null {
+	const unit = readOneOf(form, key, ['never', ...REPEAT_UNITS]);
+	if (!unit || unit === 'never') return null;
+	const interval = readNumber(form, 'interval', { min: 1, max: REPEAT_INTERVAL_MAX, whole: true });
+	return { unit, interval: interval ?? 1 };
+}
+
+/** The day it was paid: any real one here, the service says which are too old or to come. */
+function readDay(form: FormData): string | null {
+	const day = readId(form, 'date');
+	if (day && !isCalendarDate(day)) throw new BadField('date');
+	return day || null;
+}
+
 /** What [9b] and the series sheet share: the expense minus its date. */
 function readTemplate(form: FormData, currency: string) {
-	const category = String(form.get('category') ?? '');
-	const splitMode = String(form.get('splitMode') ?? '');
+	const category = readId(form, 'category');
+	const splitMode = readId(form, 'splitMode');
 	if (!isExpenseCategory(category) || !isSplitMode(splitMode)) throw new ExpenseError('split');
 
 	return {
-		description: String(form.get('description') ?? ''),
+		description: readText(form, 'description', { max: EXPENSE_DESCRIPTION_MAX }) ?? '',
 		category,
 		amountMinor: readAmount(form, currency),
-		paidById: String(form.get('paidById') ?? ''),
+		paidById: readId(form, 'paidById'),
 		splitMode,
-		rows: readRows(form.get('split'))
+		rows: readSplit(form)
 	};
 }
 
 /**
  * Create or update an expense [9b]; `id` decides which. `repeat` — `week`,
  * `month` or `year`, every `interval` of them — also starts a series from it
- * (→ SPEC §11.9); anything else, the Repeats row's "Never" included, starts none.
+ * (→ SPEC §11.9); the Repeats row's "Never" starts none.
  */
 export async function saveExpenseAction(event: RequestEvent) {
-	const form = await event.request.formData();
 	try {
 		const { householdId, member, today, currency } = context(event);
+		const form = await event.request.formData();
 		const input = {
 			...readTemplate(form, currency),
-			date: String(form.get('date') ?? '') || today
+			date: readDay(form) ?? today
 		};
-		const repeat = readRepeat(form.get('repeat'), form.get('interval'));
+		const repeat = repeatFrom(form, 'repeat');
 
-		const id = String(form.get('id') ?? '');
+		const id = readId(form, 'id');
 		if (id) {
 			updateExpense(householdId, member.id, id, input, today, repeat);
 			return { saved: id };
@@ -173,17 +201,22 @@ export async function saveExpenseAction(event: RequestEvent) {
 
 /** "Edit series" [9h-stop] [9e]: the template and when the next one is due. */
 export async function saveSeriesAction(event: RequestEvent) {
-	const form = await event.request.formData();
 	try {
 		const { householdId, today, currency } = context(event);
-		const repeat = readRepeat(form.get('unit'), form.get('interval'));
+		const form = await event.request.formData();
+		const repeat = repeatFrom(form, 'unit');
 		if (!repeat) throw new ExpenseError('split');
 
-		const id = String(form.get('id') ?? '');
+		const id = readId(form, 'id');
 		updateSeries(
 			householdId,
 			id,
-			{ ...readTemplate(form, currency), ...repeat, nextDate: String(form.get('nextDate') ?? '') },
+			{
+				...readTemplate(form, currency),
+				...repeat,
+				// "Every 99 years" is a repeat too; the service refuses one before today.
+				nextDate: readDate(form, 'nextDate', { today, back: 366, ahead: 36_600 }) ?? ''
+			},
 			today
 		);
 		return { saved: id };
@@ -194,24 +227,28 @@ export async function saveSeriesAction(event: RequestEvent) {
 
 /** "Stop repeating" [9h-stop]. */
 export async function stopSeriesAction(event: RequestEvent) {
-	const { householdId } = requireMember(event);
-	const id = String((await event.request.formData()).get('id') ?? '');
-	return { stopped: stopSeries(householdId, id) ? id : null };
+	try {
+		const { householdId } = requireMember(event);
+		const id = readId(await event.request.formData(), 'id');
+		return { stopped: stopSeries(householdId, id) ? id : null };
+	} catch (error) {
+		return failWith(event, error);
+	}
 }
 
 /** Create or update a payment [9d]. */
 export async function savePaymentAction(event: RequestEvent) {
-	const form = await event.request.formData();
 	try {
 		const { householdId, member, today, currency } = context(event);
+		const form = await event.request.formData();
 		const input = {
-			fromId: String(form.get('fromId') ?? ''),
-			toId: String(form.get('toId') ?? ''),
+			fromId: readId(form, 'fromId'),
+			toId: readId(form, 'toId'),
 			amountMinor: readAmount(form, currency),
-			date: String(form.get('date') ?? '') || today
+			date: readDay(form) ?? today
 		};
 
-		const id = String(form.get('id') ?? '');
+		const id = readId(form, 'id');
 		if (id) {
 			updatePayment(householdId, member.id, id, input, today);
 			return { saved: id };
@@ -223,15 +260,23 @@ export async function savePaymentAction(event: RequestEvent) {
 }
 
 export async function deleteExpenseAction(event: RequestEvent) {
-	const { householdId } = requireMember(event);
-	const id = String((await event.request.formData()).get('id') ?? '');
-	return { deleted: deleteExpense(householdId, id) ? id : null };
+	try {
+		const { householdId } = requireMember(event);
+		const id = readId(await event.request.formData(), 'id');
+		return { deleted: deleteExpense(householdId, id) ? id : null };
+	} catch (error) {
+		return failWith(event, error);
+	}
 }
 
 export async function restoreExpenseAction(event: RequestEvent) {
-	const { householdId } = requireMember(event);
-	const id = String((await event.request.formData()).get('id') ?? '');
-	return { restored: restoreExpense(householdId, id) };
+	try {
+		const { householdId } = requireMember(event);
+		const id = readId(await event.request.formData(), 'id');
+		return { restored: restoreExpense(householdId, id) };
+	} catch (error) {
+		return failWith(event, error);
+	}
 }
 
 /**
@@ -241,12 +286,16 @@ export async function restoreExpenseAction(event: RequestEvent) {
  * whether anybody still owes at all — the card may be older than the ledger.
  */
 export async function remindAction(event: RequestEvent) {
-	const { householdId, member } = requireMember(event);
-	const personId = String((await event.request.formData()).get('personId') ?? '') || null;
-	const { owing, notices } = reminders(householdId, member.id, personId);
-	// Fire-and-forget like every push: a slow push service must not hold the tap.
-	void sendNotices(notices).catch((error) => console.error('[push] reminder failed:', error));
-	return { owing, reminded: notices.map((notice) => notice.personId) };
+	try {
+		const { householdId, member } = requireMember(event);
+		const personId = readId(await event.request.formData(), 'personId') || null;
+		const { owing, notices } = reminders(householdId, member.id, personId);
+		// Fire-and-forget like every push: a slow push service must not hold the tap.
+		void sendNotices(notices).catch((error) => console.error('[push] reminder failed:', error));
+		return { owing, reminded: notices.map((notice) => notice.personId) };
+	} catch (error) {
+		return failWith(event, error);
+	}
 }
 
 /**
@@ -254,16 +303,16 @@ export async function remindAction(event: RequestEvent) {
  * `percent` / `shares`, the same JSON rows an expense posts.
  */
 export async function splitDefaultAction(event: RequestEvent) {
-	const form = await event.request.formData();
 	try {
 		const { householdId } = requireMember(event);
-		const mode = String(form.get('mode') ?? '');
+		const form = await event.request.formData();
+		const mode = readId(form, 'mode');
 		if (!isDefaultSplitMode(mode)) throw new ExpenseError('split');
 
 		setSplitDefault(
 			householdId,
 			mode,
-			readRows(form.get('split')).map((row) => ({ personId: row.id, weight: row.input ?? 0 }))
+			readSplit(form).map((row) => ({ personId: row.id, weight: row.input ?? 0 }))
 		);
 		return { splitDefault: getExpenseSettings(householdId).splitDefault };
 	} catch (error) {
@@ -277,10 +326,12 @@ export async function splitDefaultAction(event: RequestEvent) {
  * them in or makes them the payer.
  */
 export async function addGuestAction(event: RequestEvent) {
-	const form = await event.request.formData();
 	try {
 		const { householdId } = requireMember(event);
-		return { guestId: addGuest(householdId, String(form.get('name') ?? '')) };
+		const form = await event.request.formData();
+		return {
+			guestId: addGuest(householdId, readText(form, 'name', { max: DISPLAY_NAME_MAX }) ?? '')
+		};
 	} catch (error) {
 		return failWith(event, error);
 	}
@@ -288,14 +339,17 @@ export async function addGuestAction(event: RequestEvent) {
 
 /** The guest sheet [G5]: a new name, and "Include in new expenses". */
 export async function updateGuestAction(event: RequestEvent) {
-	const form = await event.request.formData();
 	try {
 		const { householdId } = requireMember(event);
-		const guestId = String(form.get('guestId') ?? '');
-		const name = form.get('name');
-		if (name !== null) renameGuest(householdId, guestId, String(name));
-		const include = form.get('includeInNew');
-		if (include !== null) setGuestIncludeInNew(householdId, guestId, include === 'on');
+		const form = await event.request.formData();
+		const guestId = readId(form, 'guestId');
+		// The sheet's two forms each post one of these.
+		if (form.has('name')) {
+			const name = readText(form, 'name', { max: DISPLAY_NAME_MAX }) ?? '';
+			renameGuest(householdId, guestId, name);
+		}
+		const include = readOneOf(form, 'includeInNew', ['on', 'off']);
+		if (include) setGuestIncludeInNew(householdId, guestId, include === 'on');
 		return { guestSaved: guestId };
 	} catch (error) {
 		return failWith(event, error);
@@ -307,10 +361,10 @@ export async function updateGuestAction(event: RequestEvent) {
  * the first time and the same one after that. The sheet builds the address from it.
  */
 export async function guestLinkAction(event: RequestEvent) {
-	const form = await event.request.formData();
 	try {
 		const { householdId } = requireMember(event);
-		return { token: guestShareToken(householdId, String(form.get('guestId') ?? '')) };
+		const form = await event.request.formData();
+		return { token: guestShareToken(householdId, readId(form, 'guestId')) };
 	} catch (error) {
 		return failWith(event, error);
 	}
@@ -318,10 +372,10 @@ export async function guestLinkAction(event: RequestEvent) {
 
 /** "Make a new link" [G5], after its confirm: the old link stops working. */
 export async function renewGuestLinkAction(event: RequestEvent) {
-	const form = await event.request.formData();
 	try {
 		const { householdId } = requireMember(event);
-		return { token: renewGuestShareToken(householdId, String(form.get('guestId') ?? '')) };
+		const form = await event.request.formData();
+		return { token: renewGuestShareToken(householdId, readId(form, 'guestId')) };
 	} catch (error) {
 		return failWith(event, error);
 	}
@@ -329,10 +383,10 @@ export async function renewGuestLinkAction(event: RequestEvent) {
 
 /** "Remove guest" [G5], once they are settled up. */
 export async function removeGuestAction(event: RequestEvent) {
-	const form = await event.request.formData();
 	try {
 		const { householdId } = requireMember(event);
-		const guestId = String(form.get('guestId') ?? '');
+		const form = await event.request.formData();
+		const guestId = readId(form, 'guestId');
 		removeGuest(householdId, guestId);
 		return { guestRemoved: guestId };
 	} catch (error) {
@@ -342,10 +396,10 @@ export async function removeGuestAction(event: RequestEvent) {
 
 /** Owner-only, and only before the first expense (→ DECISIONS #170). */
 export async function currencyAction(event: RequestEvent) {
-	const form = await event.request.formData();
 	try {
 		const { householdId, member } = requireMember(event);
-		setCurrency(householdId, member.id, String(form.get('currency') ?? ''));
+		const form = await event.request.formData();
+		setCurrency(householdId, member.id, readId(form, 'currency'));
 		return { currency: true };
 	} catch (error) {
 		if (error instanceof HouseholdError && error.code === 'not-owner') {

@@ -4,16 +4,18 @@
  */
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { catalog } from '$lib/i18n';
-import { readRecipeForm } from '$lib/utils/recipes';
+import { formAction, readId, readText } from './form';
 import { requireMember } from './guards';
+import { readRecipeForm } from './recipe-form';
 import { updateRecipe, type ImageChange } from './services/recipes';
 import { deleteUpload, storePhotoFromForm, uploadErrorMessage } from './uploads';
 
 /**
  * The posted form read, and its picked photo on disk (`stored`, null without
- * one), or the `fail` that says which field was wrong. The photo comes before
- * any row: everything that can go wrong with a picture goes wrong while the
- * answer is still "pick another one".
+ * one), or the `fail` that says which field was wrong. The photo comes after
+ * every field, so a refused form leaves no file, and before any row: everything
+ * that can go wrong with a picture goes wrong while the answer is still "pick
+ * another one".
  */
 export async function readRecipeSave(event: RequestEvent) {
 	requireMember(event);
@@ -23,29 +25,31 @@ export async function readRecipeSave(event: RequestEvent) {
 	const parsed = readRecipeForm(form, m);
 	if ('error' in parsed) return fail(400, parsed);
 
+	const photo = {
+		removed: readId(form, 'removePhoto') === '1',
+		/** The import's photo, still a temp file. */
+		imported: readText(form, 'importedPhoto', { max: 200 })
+	};
+
 	try {
-		return { input: parsed.input, stored: await storePhotoFromForm(form), form };
+		return { input: parsed.input, stored: await storePhotoFromForm(form), photo };
 	} catch (cause) {
 		return fail(400, { error: uploadErrorMessage(cause, m), field: 'photo' as const });
 	}
 }
 
 /** Save over the recipe the address names: the editor's Save, and a tidy's. */
-export async function updateRecipeAction(event: RequestEvent<{ id: string }>) {
+export const updateRecipeAction = formAction(async (event: RequestEvent<{ id: string }>) => {
 	const { householdId } = requireMember(event);
 	const { id } = event.params;
 
 	const save = await readRecipeSave(event);
 	if (!('input' in save)) return save;
-	const { input, stored, form } = save;
+	const { input, stored, photo } = save;
 
 	// One service call, one transaction: the text, the ingredients, the steps
 	// and the photo column move together or not at all.
-	const image: ImageChange = stored
-		? { set: stored }
-		: form.get('removePhoto') === '1'
-			? { clear: true }
-			: undefined;
+	const image: ImageChange = stored ? { set: stored } : photo.removed ? { clear: true } : undefined;
 
 	if (!updateRecipe(householdId, id, input, image)) {
 		// Deleted from another phone while this form was open: the file that
@@ -55,4 +59,4 @@ export async function updateRecipeAction(event: RequestEvent<{ id: string }>) {
 	}
 
 	redirect(303, `/cooking/recipes/${id}`);
-}
+});

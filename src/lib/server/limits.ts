@@ -60,7 +60,7 @@ export function checkRoom(...asked: Parameters<typeof hasRoom>): void {
 	if (!hasRoom(...asked)) throw new LimitError(asked[1]);
 }
 
-/** The sentence for a refused add. Anything that isn't one goes on up. */
+/** The sentence for a refused add, thrown on if it isn't one. `formAction` asks for most of them. */
 export function limitMessage(cause: unknown, m: Messages): string {
 	if (!(cause instanceof LimitError)) throw cause;
 	return m.errors.limitReached(LIMITS[cause.limit]);

@@ -7,34 +7,26 @@
  * enabling push is a per-device decision that needed a permanent home. Plan 10
  * fills in the rest. Every action is a form action calling one service function
  * — the role checks live in `services/household.ts`, so an action that forgot
- * to ask still can't rename someone else's house.
+ * to ask still can't rename someone else's house. Expenses, AI and the test
+ * tools are subjects of their own, in `lib/server/*-actions.ts`.
  */
 import { error, fail, redirect } from '@sveltejs/kit';
 import {
 	catalog,
 	DEFAULT_LOCALE,
-	isLocale,
 	LOCALE_COOKIE,
 	LOCALE_COOKIE_MAX_AGE,
-	negotiateLocale,
-	type Messages
+	LOCALES,
+	negotiateLocale
 } from '$lib/i18n';
-import { isMemberColor } from '$lib/member-colors';
+import { aiActions } from '$lib/server/ai-actions';
 import { adminMode, enterAdminMode, isAdmin, leaveAdminMode } from '$lib/server/admin';
-import { requireMember, requireTestTools } from '$lib/server/guards';
+import { formAction, readId, readIds, readOneOf, readText } from '$lib/server/form';
+import { requireMember } from '$lib/server/guards';
+import { readHouseholdName, readProfile, refuse } from '$lib/server/household-actions';
 import { legalLinks } from '$lib/server/legal';
-import { limitMessage } from '$lib/server/limits';
 import { pushConfigured, sendTestNotification } from '$lib/server/push';
-import {
-	aiErrorMessage,
-	AiSettingsError,
-	getAiStatus,
-	listAiModels,
-	removeAiConnection,
-	saveAiConnection,
-	setAiInstructions,
-	testAiConnection
-} from '$lib/server/services/ai';
+import { getAiStatus } from '$lib/server/services/ai';
 import {
 	addGuestAction,
 	currencyAction,
@@ -44,9 +36,8 @@ import {
 	splitDefaultAction,
 	updateGuestAction
 } from '$lib/server/expense-actions';
-import { seriesByMember, seriesByPerson } from '$lib/server/services/expense-recurrences';
+import { seriesByPerson } from '$lib/server/services/expense-recurrences';
 import {
-	balancesByMember,
 	balancesOf,
 	getExpenseSettings,
 	listLedger,
@@ -54,8 +45,6 @@ import {
 } from '$lib/server/services/expenses';
 import { FeedbackError, submitFeedback, syncFeedback } from '$lib/server/services/feedback';
 import {
-	getHousehold,
-	HouseholdError,
 	leaveHousehold,
 	renameHousehold,
 	setLocale,
@@ -72,56 +61,19 @@ import {
 	UnitError
 } from '$lib/server/services/units';
 import { UNIT_WORD_MAX } from '$lib/utils/amounts';
-import { setAway } from '$lib/server/services/away';
-import { appVersion } from '$lib/server/version';
 import { setTab, setTabOrder, tabContents } from '$lib/server/services/tabs';
-import { emptyTabs, fillTabs, startOver } from '$lib/server/services/test-tools';
 import { hasTestTools } from '$lib/server/stage';
-import { isTheme, THEME_COOKIE, THEME_COOKIE_MAX_AGE } from '$lib/theme';
+import { taskActions } from '$lib/server/task-actions';
+import { testToolsActions } from '$lib/server/test-tools-actions';
+import { appVersion } from '$lib/server/version';
+import { THEME_COOKIE, THEME_COOKIE_MAX_AGE, THEMES } from '$lib/theme';
 import { birthdayFrom } from '$lib/utils/birthday';
-import { isCalendarDate, todayIn } from '$lib/utils/dates';
 import { ALBUM_SIZE } from '$lib/utils/raccoon-album';
 import { FEEDBACK_BODY_MAX, isFeedbackKind } from '$lib/utils/feedback';
-import { isAiProvider, isAiSlot, looksLikeApiKey, looksLikeModelId } from '$lib/ai';
-import { DISPLAY_NAME_MAX, HOUSEHOLD_NAME_MAX } from '$lib/utils/household';
 import { isNotificationPref, notificationPrefs } from '$lib/utils/notifications';
-import { isTabKey, TAB_KEYS, type TabKey } from '$lib/utils/tabs';
+import { STAPLES_TYPED_MAX } from '$lib/utils/shopping';
+import { isTabKey, TAB_KEYS } from '$lib/utils/tabs';
 import type { Actions, PageServerLoad } from './$types';
-
-/** The tabs a test-data button is about: one by name, or `all` of them. */
-function testDataTabs(value: unknown): readonly TabKey[] | null {
-	if (value === 'all') return TAB_KEYS;
-	return isTabKey(value) ? [value] : null;
-}
-
-/**
- * The service's refusals, in this screen's words. Everything else is rethrown —
- * an unexpected failure is a 500, not a form error nobody can act on.
- *
- * The parameter is `cause`, not `error`: `error` is SvelteKit's own helper,
- * imported above, and a catch clause that shadows it is one edit away from
- * calling the caught value.
- */
-function refuse(cause: unknown, m: Messages) {
-	if (cause instanceof HouseholdError) {
-		switch (cause.code) {
-			case 'color-taken':
-				return fail(409, { error: m.errors.household['color-taken'] });
-			case 'not-owner':
-				return fail(403, { error: m.errors.household['not-owner'] });
-			case 'transfer-first':
-				return fail(409, { error: m.errors.household['transfer-first'] });
-			case 'stale-roster':
-				return fail(409, { error: m.errors.household['stale-roster'] });
-			case 'last-tab':
-				return fail(409, { error: m.errors.household['last-tab'] });
-			case 'not-member':
-				// Removed from the household between loading this page and posting.
-				return fail(404, { error: m.errors.household['not-member'] });
-		}
-	}
-	throw cause;
-}
 
 export const load: PageServerLoad = (event) => {
 	const { user, member, householdId } = requireMember(event);
@@ -151,17 +103,21 @@ export const load: PageServerLoad = (event) => {
 		expenses: (() => {
 			const settings = getExpenseSettings(householdId);
 			const people = listPeople(householdId);
+			// The ledger and the series are read whole, so once each (→ DECISIONS #172).
+			const balances = balancesOf(people, listLedger(householdId, people)).byPerson;
+			const series = seriesByPerson(householdId);
+			const me = people.find((person) => person.memberId === member.id)?.id ?? '';
 			return {
 				people,
 				/** Where each guest stands [G4], and what removing them would stop [G5]. */
-				balances: balancesOf(people, listLedger(householdId, people)).byPerson,
-				series: seriesByPerson(householdId),
+				balances,
+				series,
 				currency: settings.currency,
 				currencyLocked: settings.hasExpenses,
 				splitDefault: settings.splitDefault,
-				myBalance: balancesByMember(householdId)[member.id] ?? 0,
+				myBalance: balances[me] ?? 0,
 				/** The series leaving would stop (→ SPEC §11.13). */
-				mySeries: seriesByMember(householdId)[member.id] ?? []
+				mySeries: series[me] ?? []
 			};
 		})(),
 		/** How much sits behind each tab, for the confirm that turns one off (→ SPEC §14). */
@@ -204,25 +160,23 @@ export const actions: Actions = {
 	renewGuestLink: renewGuestLinkAction,
 	removeGuest: removeGuestAction,
 
+	/** The holiday pause, one state with the snooze sheet's switch (→ SPEC §5.5). */
+	away: taskActions.away,
+
+	...aiActions,
+	...testToolsActions,
+
 	/** Name, colour and birthday [6a] — always your own membership (→ SPEC §6 "Account"). */
-	profile: async (event) => {
+	profile: formAction(async (event) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
 
 		const m = catalog(event.locals.locale);
-		const displayName = String(form.get('displayName') ?? '').trim();
-		const color = String(form.get('color') ?? '');
+		const { displayName, color, errors } = readProfile(form, m);
+		const wrong = errors.displayName ?? errors.color;
+		if (wrong) return fail(400, { error: wrong });
 
-		if (!displayName) return fail(400, { error: m.errors.displayName });
-		if (displayName.length > DISPLAY_NAME_MAX) {
-			return fail(400, { error: m.errors.keepUnder(DISPLAY_NAME_MAX) });
-		}
-		if (!isMemberColor(color)) return fail(400, { error: m.errors.pickColour });
-
-		const birthday = birthdayFrom(
-			String(form.get('birthdayDay') ?? ''),
-			String(form.get('birthdayMonth') ?? '')
-		);
+		const birthday = birthdayFrom(readId(form, 'birthdayDay'), readId(form, 'birthdayMonth'));
 		// Named, so the sheet puts the reason under the birthday, not the name.
 		if (birthday === undefined) return fail(400, { error: m.errors.birthday, field: 'birthday' });
 
@@ -233,17 +187,17 @@ export const actions: Actions = {
 		}
 
 		return { profileSaved: true };
-	},
+	}),
 
 	/**
 	 * One preference switch. An unchecked checkbox posts nothing at all, which
 	 * is the "off" — the same reading `?/create` gives the rotate toggle.
 	 */
-	notify: async (event) => {
+	notify: formAction(async (event) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
 
-		const pref = form.get('pref');
+		const pref = readId(form, 'pref');
 		if (!isNotificationPref(pref)) {
 			return fail(400, { error: catalog(event.locals.locale).errors.tasks.notANotification });
 		}
@@ -251,13 +205,12 @@ export const actions: Actions = {
 		setNotificationPrefs(householdId, member.id, { [pref]: form.has('enabled') });
 
 		return { prefSaved: true };
-	},
+	}),
 
 	/**
-	 * The UI language (→ SPEC §6). An unrecognised value — including the empty
-	 * string the "System" row posts — is the absence of a choice, which is a real
-	 * setting: it leaves the column NULL so every device follows its own
-	 * `Accept-Language` (→ hooks.server.ts).
+	 * The UI language (→ SPEC §6). The empty string the "System" row posts is the
+	 * absence of a choice, which is a real setting: it leaves the column NULL so
+	 * every device follows its own `Accept-Language` (→ hooks.server.ts).
 	 *
 	 * The cookie is written alongside so a *signed-out* screen speaks the same
 	 * language (login, an invite link), and so the very first paint after a
@@ -268,12 +221,11 @@ export const actions: Actions = {
 	 * patching the page it is sitting on — `<html lang>` and every string already
 	 * rendered have to change with it (→ `components/settings/LanguageSheet.svelte`).
 	 */
-	language: async (event) => {
+	language: formAction(async (event) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
 
-		const value = form.get('locale');
-		const locale = isLocale(value) ? value : null;
+		const locale = readOneOf(form, 'locale', LOCALES);
 
 		setLocale(householdId, member.id, locale);
 
@@ -290,7 +242,7 @@ export const actions: Actions = {
 		}
 
 		return { languageSaved: true };
-	},
+	}),
 
 	/**
 	 * Light, dark, or follow the device (→ SPEC §6). The cookie *is* the setting
@@ -298,26 +250,26 @@ export const actions: Actions = {
 	 * screen you are reading on and not of the person or the house
 	 * (→ DECISIONS #119).
 	 *
-	 * An unrecognised value — including the empty string the "System" row posts —
-	 * deletes it, which is how "follow the device" is stored: only the absence of
-	 * the cookie leaves `color-scheme: light dark` in charge (→ app.css).
+	 * The empty string the "System" row posts deletes it, which is how "follow the
+	 * device" is stored: only the absence of the cookie leaves
+	 * `color-scheme: light dark` in charge (→ app.css).
 	 *
 	 * Unlike `?/language` this needs no reload. Nothing rendered changes — the
 	 * palette is entirely custom properties, so re-running the loads is enough to
 	 * repaint (→ `components/settings/ThemeSheet.svelte`).
 	 */
-	theme: async (event) => {
+	theme: formAction(async (event) => {
 		// Not household data, but the settings screen is behind the guard and a
 		// signed-out POST here has no business being answered.
 		requireMember(event);
 		const form = await event.request.formData();
 
-		const value = form.get('theme');
+		const theme = readOneOf(form, 'theme', THEMES);
 
-		if (isTheme(value)) {
+		if (theme) {
 			// Read on the server to stamp `<html data-theme>` (→ hooks.server.ts), so
 			// it keeps SvelteKit's httpOnly default like the locale cookie.
-			event.cookies.set(THEME_COOKIE, value, {
+			event.cookies.set(THEME_COOKIE, theme, {
 				path: '/',
 				maxAge: THEME_COOKIE_MAX_AGE,
 				sameSite: 'lax'
@@ -327,186 +279,53 @@ export const actions: Actions = {
 		}
 
 		return { themeSaved: true };
-	},
-
-	/**
-	 * The holiday pause — the same service call the snooze sheet's toggle makes
-	 * (→ SPEC §5.5), so the two controls are one state.
-	 */
-	away: async (event) => {
-		const { householdId, member } = requireMember(event);
-		const form = await event.request.formData();
-
-		// Actions can't reach the layout's copy of the clock, so they ask again —
-		// and "today" stays the household's business, not the phone's.
-		const household = getHousehold(householdId);
-		if (!household) error(500, catalog(event.locals.locale).errors.householdMissing);
-
-		const until = form.get('until');
-		setAway(
-			householdId,
-			member.id,
-			isCalendarDate(until) ? until : null,
-			todayIn(household.timezone)
-		);
-
-		return { awaySaved: true };
-	},
+	}),
 
 	/** One tab on or off, for the whole household (→ SPEC §14). Owner-only, in the service. */
-	feature: async (event) => {
+	feature: formAction(async (event) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
 
-		const tab = form.get('tab');
+		const tab = readId(form, 'tab');
 		if (!isTabKey(tab)) return fail(400, {});
 
 		try {
-			setTab(householdId, member.id, tab, form.get('on') !== null);
+			setTab(householdId, member.id, tab, form.has('on'));
 		} catch (cause) {
 			return refuse(cause, catalog(event.locals.locale));
 		}
 
 		return { featureSaved: true };
-	},
+	}),
 
 	/** This member's own order of the tabs they see, first to last (→ SPEC §14). */
-	tabOrder: async (event) => {
+	tabOrder: formAction(async (event) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
 
-		setTabOrder(householdId, member.id, [...new Set(form.getAll('tab').filter(isTabKey))]);
+		setTabOrder(
+			householdId,
+			member.id,
+			readIds(form, 'tab', { max: TAB_KEYS.length }).filter(isTabKey)
+		);
 
 		return { tabOrderSaved: true };
-	},
+	}),
 
 	/** Owner-only; the service is what enforces that (→ DECISIONS #10). */
-	renameHousehold: async (event) => {
+	renameHousehold: formAction(async (event) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
 
-		const m = catalog(event.locals.locale);
-		const name = String(form.get('name') ?? '').trim();
-		if (!name) return fail(400, { error: m.errors.householdName });
-		if (name.length > HOUSEHOLD_NAME_MAX) {
-			return fail(400, { error: m.errors.keepUnder(HOUSEHOLD_NAME_MAX) });
-		}
-
+		const name = readHouseholdName(form, 'name');
 		try {
 			renameHousehold(householdId, member.id, name);
-		} catch (cause) {
-			return refuse(cause, m);
-		}
-
-		return { renamed: true };
-	},
-
-	/**
-	 * Save one AI connection [6a] (→ plan 20, SPEC §6): provider, model, and —
-	 * unless the owner is only changing the model — a new key. Owner-only, which
-	 * the service enforces (→ DECISIONS #10); the shape checks here are loose on
-	 * purpose, because the model list the sheet loaded with this key was the real
-	 * check.
-	 */
-	saveAiConnection: async (event) => {
-		const { householdId, member } = requireMember(event);
-		const form = await event.request.formData();
-		const m = catalog(event.locals.locale);
-		const t = m.settings.ai.connection;
-
-		const slot = form.get('slot');
-		const provider = form.get('provider');
-		const key = String(form.get('key') ?? '').trim();
-		const model = String(form.get('model') ?? '').trim();
-		const vision = form.get('vision');
-
-		if (!isAiSlot(slot) || !isAiProvider(provider)) return fail(400, { aiError: t.invalidKey });
-		if (key && !looksLikeApiKey(key)) return fail(400, { aiError: t.invalidKey });
-		if (!looksLikeModelId(model)) return fail(400, { aiError: t.invalidModel });
-
-		try {
-			saveAiConnection(householdId, member.id, slot, {
-				provider,
-				apiKey: key || null,
-				model,
-				vision: vision === '1' ? true : vision === '0' ? false : null
-			});
-		} catch (cause) {
-			if (cause instanceof AiSettingsError) return fail(400, { aiError: t.invalidKey });
-			return refuse(cause, m);
-		}
-
-		return { aiSaved: true };
-	},
-
-	/** Remove one connection; removing the main one promotes the backup. Owner-only. */
-	removeAiConnection: async (event) => {
-		const { householdId, member } = requireMember(event);
-		const form = await event.request.formData();
-		const slot = form.get('slot');
-		if (!isAiSlot(slot)) return fail(400, {});
-
-		try {
-			removeAiConnection(householdId, member.id, slot);
 		} catch (cause) {
 			return refuse(cause, catalog(event.locals.locale));
 		}
 
-		return { aiRemoved: true };
-	},
-
-	/**
-	 * The provider's live model list for the sheet's picker — and the key check
-	 * before anything is saved: a refused key comes back as the provider's
-	 * "refused the key" here. Owner-only, like the save it prepares. Returns ids
-	 * and labels only; the key goes no further than the provider.
-	 */
-	aiModels: async (event) => {
-		const { householdId, member } = requireMember(event);
-		const form = await event.request.formData();
-		const m = catalog(event.locals.locale);
-
-		const slot = form.get('slot');
-		const provider = form.get('provider');
-		const key = String(form.get('key') ?? '').trim();
-		if (!isAiSlot(slot) || !isAiProvider(provider))
-			return fail(400, { aiModelsError: m.ai.error.failed('') });
-		if (key && !looksLikeApiKey(key)) {
-			return fail(400, { aiModelsError: m.settings.ai.connection.invalidKey });
-		}
-
-		try {
-			const listing = await listAiModels(householdId, member.id, slot, provider, key || null);
-			return { aiModels: { provider, ...listing } };
-		} catch (cause) {
-			if (cause instanceof AiSettingsError) {
-				return fail(400, { aiModelsError: m.settings.ai.connection.needKey });
-			}
-			if (cause instanceof HouseholdError) return refuse(cause, m);
-			return fail(422, { aiModelsError: aiErrorMessage(cause, m) });
-		}
-	},
-
-	/**
-	 * Test a saved connection against the live API [6a] — a green "connection
-	 * works" or the reason it doesn't, changing nothing. Not owner-gated: the
-	 * sheet is owner-only UI, but a test mutates no data (it spends one tiny call).
-	 */
-	testAiConnection: async (event) => {
-		const { householdId } = requireMember(event);
-		const form = await event.request.formData();
-		const m = catalog(event.locals.locale);
-		const slot = form.get('slot');
-		if (!isAiSlot(slot)) return fail(400, { aiTestError: m.ai.error.noKey });
-
-		try {
-			await testAiConnection(householdId, slot);
-		} catch (cause) {
-			return fail(422, { aiTestError: aiErrorMessage(cause, m), slot });
-		}
-
-		return { aiTestOk: true, slot };
-	},
+		return { renamed: true };
+	}),
 
 	/**
 	 * A household's own unit word (→ plan 46, DECISIONS #321): "Add your own" in
@@ -515,69 +334,46 @@ export const actions: Actions = {
 	 * already on the list (a counting word the panel doesn't show, "Tasse", or
 	 * one another phone just added) is answered with that word, to be picked.
 	 */
-	addUnit: async (event) => {
+	addUnit: formAction(async (event) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
 		const m = catalog(event.locals.locale);
-		const word = String(form.get('word') ?? '');
+		const word = readText(form, 'word', { max: UNIT_WORD_MAX }) ?? '';
 
 		try {
 			return { unit: { word: addUnit(householdId, member.id, word).word, own: true } };
 		} catch (cause) {
-			if (!(cause instanceof UnitError)) return fail(409, { unitError: limitMessage(cause, m) });
+			if (!(cause instanceof UnitError)) throw cause;
 			const known = cause.code === 'known' ? existingUnit(householdId, word) : null;
 			if (known) return { unit: known };
 			return fail(400, { unitError: m.errors.units[cause.code](UNIT_WORD_MAX) });
 		}
-	},
+	}, 'unitError'),
 
 	/** Settings → Units: one of the household's own words taken off the list. */
-	removeUnit: async (event) => {
+	removeUnit: formAction(async (event) => {
 		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
-		removeUnit(householdId, String(form.get('id') ?? ''));
+		removeUnit(householdId, readId(form, 'id'));
 		return { unitRemoved: true };
-	},
+	}),
 
 	/** Settings → Always at home: one name or several, "Salz, Öl, Pfeffer" (→ SPEC §4.8). */
-	addStaple: async (event) => {
+	addStaple: formAction(async (event) => {
 		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
-		const m = catalog(event.locals.locale);
-		try {
-			if (!pinStaples(householdId, String(form.get('name') ?? ''))) {
-				return fail(400, { stapleError: m.errors.shopping.itemName });
-			}
-		} catch (cause) {
-			return fail(409, { stapleError: limitMessage(cause, m) });
+		if (!pinStaples(householdId, readText(form, 'name', { max: STAPLES_TYPED_MAX }) ?? '')) {
+			return fail(400, { stapleError: catalog(event.locals.locale).errors.shopping.itemName });
 		}
 		return { stapleAdded: true };
-	},
+	}, 'stapleError'),
 
-	removeStaple: async (event) => {
+	removeStaple: formAction(async (event) => {
 		const { householdId } = requireMember(event);
 		const form = await event.request.formData();
-		removeStaple(householdId, String(form.get('id') ?? ''));
+		removeStaple(householdId, readId(form, 'id'));
 		return { stapleRemoved: true };
-	},
-
-	/**
-	 * The household's standing instructions for every AI import (→ plan 22).
-	 * Owner-only like the connections — they shape every member's imports — and
-	 * cleaned in the service, whatever arrives here. Empty clears them.
-	 */
-	saveAiInstructions: async (event) => {
-		const { householdId, member } = requireMember(event);
-		const form = await event.request.formData();
-
-		try {
-			setAiInstructions(householdId, member.id, form.get('instructions'));
-		} catch (cause) {
-			return refuse(cause, catalog(event.locals.locale));
-		}
-
-		return { aiInstructionsSaved: true };
-	},
+	}),
 
 	/**
 	 * A bug or an idea, from inside the app [6a] (→ SPEC §6, plan 16).
@@ -588,19 +384,16 @@ export const actions: Actions = {
 	 * rather than awaited for the reason a push send is: the row is already
 	 * safe, and nobody should watch a spinner while we talk to a third party.
 	 */
-	sendFeedback: async (event) => {
+	sendFeedback: formAction(async (event) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
 
 		const m = catalog(event.locals.locale);
-		const kind = form.get('kind');
+		const kind = readId(form, 'kind');
 		if (!isFeedbackKind(kind)) return fail(400, { error: m.settings.feedback.pickKind });
 
-		const body = String(form.get('body') ?? '').trim();
+		const body = readText(form, 'body', { max: FEEDBACK_BODY_MAX, lines: true });
 		if (!body) return fail(400, { error: m.settings.feedback.empty });
-		if (body.length > FEEDBACK_BODY_MAX) {
-			return fail(400, { error: m.errors.keepUnder(FEEDBACK_BODY_MAX) });
-		}
 
 		let entry;
 		try {
@@ -609,13 +402,14 @@ export const actions: Actions = {
 				body,
 				locale: event.locals.locale,
 				theme: event.locals.theme,
-				userAgent: event.request.headers.get('user-agent')
+				// As much of it as a push subscription keeps; browsers send about 150.
+				userAgent: event.request.headers.get('user-agent')?.slice(0, 512) ?? null
 			});
 		} catch (cause) {
 			if (cause instanceof FeedbackError) {
 				return fail(404, { error: m.errors.household['not-member'] });
 			}
-			return fail(409, { error: limitMessage(cause, m) });
+			throw cause;
 		}
 
 		// Fire-and-forget (→ ARCHITECTURE "Notifications"): the service never
@@ -623,21 +417,21 @@ export const actions: Actions = {
 		void syncFeedback(householdId, entry.id);
 
 		return { feedbackSent: true };
-	},
+	}),
 
 	/**
 	 * Leaving [6d]. The redirect is deliberately outside the `try`: SvelteKit
 	 * signals it by throwing, and catching it here would turn a successful
 	 * departure into an error message.
 	 */
-	leave: async (event) => {
+	leave: formAction(async (event) => {
 		const { householdId, member } = requireMember(event);
 		const form = await event.request.formData();
 
 		// Which of [6d]'s two sentences the confirm actually showed. The service
 		// refuses to delete a household on the strength of a screen that promised
 		// "your points stay with the household" (→ DECISIONS #79).
-		const expectDelete = form.get('mode') === 'last';
+		const expectDelete = readId(form, 'mode') === 'last';
 
 		try {
 			leaveHousehold(householdId, member.id, expectDelete);
@@ -647,7 +441,7 @@ export const actions: Actions = {
 
 		// No membership any more, so `requireMember` would send them here anyway.
 		redirect(303, '/onboarding');
-	},
+	}),
 
 	/**
 	 * The round trip that proves it: server → push service → this device
@@ -678,41 +472,5 @@ export const actions: Actions = {
 		requireMember(event);
 		leaveAdminMode(event);
 		return { adminLeft: true };
-	},
-
-	/** Test data [→ SPEC §12]: one tab, or all four, replaced with the demo data. */
-	fillTestData: async (event) => {
-		const { householdId, member } = requireTestTools(event);
-		const tabs = testDataTabs((await event.request.formData()).get('tab'));
-		if (!tabs) return fail(400, {});
-
-		fillTabs(householdId, member.id, tabs);
-		return { testData: 'filled' as const };
-	},
-
-	/** …or emptied, down to the three lists onboarding makes. */
-	emptyTestData: async (event) => {
-		const { householdId } = requireTestTools(event);
-		const tabs = testDataTabs((await event.request.formData()).get('tab'));
-		if (!tabs) return fail(400, {});
-
-		const lists = catalog(event.locals.locale).shopping.stores.defaults;
-		emptyTabs(householdId, tabs, [lists.grocery, lists.drugstore, lists.hardware]);
-		return { testData: 'emptied' as const };
-	},
-
-	/** The household goes, for everyone in it; the accounts stay (→ SPEC §12). */
-	startOver: async (event) => {
-		const { householdId, user } = requireTestTools(event);
-
-		// The confirm named one household. Another phone may have started over since,
-		// and then this page would delete the new one unseen (cf. `expectDelete`).
-		if ((await event.request.formData()).get('household') !== householdId) {
-			const { startOver: t } = catalog(event.locals.locale).settings.testTools;
-			return fail(409, { error: t.stale });
-		}
-
-		startOver(householdId, user.id);
-		redirect(303, '/onboarding');
 	}
 };

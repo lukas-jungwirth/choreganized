@@ -7,6 +7,7 @@
  */
 import { fail, redirect } from '@sveltejs/kit';
 import { catalog } from '$lib/i18n';
+import { formAction } from '$lib/server/form';
 import { requireMember } from '$lib/server/guards';
 import { limitMessage } from '$lib/server/limits';
 import { readRecipeSave } from '$lib/server/recipe-actions';
@@ -22,7 +23,7 @@ export const load: PageServerLoad = (event) => {
 };
 
 export const actions: Actions = {
-	save: async (event) => {
+	save: formAction(async (event) => {
 		const { householdId, member } = requireMember(event);
 		const save = await readRecipeSave(event);
 		if (!('input' in save)) return save;
@@ -39,5 +40,5 @@ export const actions: Actions = {
 		}
 
 		redirect(303, `/cooking/recipes/${id}`);
-	}
+	})
 };

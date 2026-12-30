@@ -18,12 +18,15 @@ const PUBLIC_ENDPOINTS = [
 
 /**
  * The handlers of a file: `name: async (event…) => {…}` in an `actions` object,
- * and `export async function name(event…) {…}` in a shared action module. Found
- * by the indentation prettier gives them.
+ * `export async function name(event…) {…}` in a shared action module, and either
+ * wrapped in `formAction`. Found by the indentation prettier gives them.
  */
 function handlersOf({ path, text }: SourceFile): { name: string; body: string }[] {
 	return [
-		...text.matchAll(/^\t(\w+): async \(\{?.*\) => \{\n([\s\S]*?)^\t\}/gm),
+		...text.matchAll(/^\t(\w+): (?:formAction\()?async \(\{?.*\) => \{\n([\s\S]*?)^\t\}/gm),
+		...text.matchAll(
+			/^export const (\w+) = formAction\(async \(event\b.*\) => \{\n([\s\S]*?)^\}/gm
+		),
 		...text.matchAll(/^export async function (\w+)\(event\b.*\{\n([\s\S]*?)^\}/gm)
 	].map(([, name, body]) => ({ name: `${path} ${name}`, body }));
 }
@@ -52,7 +55,7 @@ describe('route guards', () => {
 			...sourceFiles('src/lib/server', ['-actions.ts']),
 			...sourceFiles('src/routes/(app)', ['+page.server.ts'])
 		].flatMap(handlersOf);
-		assert.ok(handlers.length > 80, `only ${handlers.length} handlers found: the pattern is off`);
+		assert.ok(handlers.length > 75, `only ${handlers.length} handlers found: the pattern is off`);
 
 		const missing = handlers
 			.filter(({ body }) => !/\b(require(Member|Admin|TestTools|User)|context)\(event\)/.test(body))

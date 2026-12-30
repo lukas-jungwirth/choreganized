@@ -60,9 +60,14 @@ const endpoints = Object.entries(
 /** Any id will do: nobody here gets far enough for it to matter. */
 const PARAMS = { id: 'x', listId: 'x', path: 'x' };
 
+/** Its form can't be read: a guard that comes after that comes after 20 MB of it. */
 function ask(caller: Caller, { routeId, handler, method }: (typeof app)[number]) {
 	const wire = { routeId, method, params: PARAMS, ...(method === 'GET' ? {} : { form: {} }) };
-	return outcomeOf(() => handler(requestAs(caller, wire) as never));
+	const event = requestAs(caller, wire);
+	event.request.formData = async () => {
+		throw new Error('the form was read before the guard');
+	};
+	return outcomeOf(() => handler(event as never));
 }
 
 describe('without a household', () => {

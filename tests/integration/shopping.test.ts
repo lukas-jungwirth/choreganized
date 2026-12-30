@@ -48,6 +48,17 @@ vi.mock('$lib/server/push', async (importOriginal) => {
 });
 
 describe('addItem', () => {
+	it('keeps a unit as long as the household may make one', () => {
+		const { householdId, owner } = makeHousehold();
+		const { id } = addItem(householdId, owner.id, {
+			name: 'Sugar',
+			quantity: 2,
+			unit: 'Suppenlöffelvoll'
+		});
+		const row = db.select().from(tables.shoppingItems).where(eq(tables.shoppingItems.id, id)).get();
+		assert.equal(row?.unit, 'Suppenlöffelvoll');
+	});
+
 	it('lands in the chosen store at the next walking position, and is remembered', () => {
 		const { householdId, owner } = makeHousehold();
 		const [grocery] = listStores(householdId);

@@ -7,8 +7,8 @@
 import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import { catalog } from '$lib/i18n';
 import { adminMode } from './admin';
-import type { Member } from './db/schema';
-import { isTabOff } from './services/household';
+import type { Household, Member } from './db/schema';
+import { getHousehold, isTabOff } from './services/household';
 import { hasTestTools } from './stage';
 import { tabOfRoute, type TabKey } from '$lib/utils/tabs';
 
@@ -42,6 +42,17 @@ export function requireMember(event: RequestEvent): MemberContext {
 	const tab = tabOfRoute(event.route?.id);
 	if (tab) requireTab(member.householdId, tab);
 	return { user, member, householdId: member.householdId };
+}
+
+/**
+ * The member's household itself, for its clock and its currency. Its members go
+ * with it (the FK cascades), so a missing one was deleted mid-request, and a
+ * redirect to onboarding would bounce a member straight back: say so instead.
+ */
+export function requireHousehold(event: RequestEvent, householdId: string): Household {
+	const household = getHousehold(householdId);
+	if (!household) error(500, catalog(event.locals.locale).errors.householdMissing);
+	return household;
 }
 
 /**

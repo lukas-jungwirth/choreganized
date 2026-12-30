@@ -7,15 +7,13 @@
  * these, and taking them from here is what keeps the tab badge and the overdue
  * banner agreeing across household-local midnight.
  */
-import { error } from '@sveltejs/kit';
-import { catalog } from '$lib/i18n';
 import { adminMode } from '$lib/server/admin';
-import { requireMember } from '$lib/server/guards';
+import { requireHousehold, requireMember } from '$lib/server/guards';
 import { listActiveTimers } from '$lib/server/services/cook-timers';
 import { holidayNoticeFor } from '$lib/server/services/holidays';
-import { getHousehold, listMembers } from '$lib/server/services/household';
-import { listOverdueForMember } from '$lib/server/services/tasks';
+import { listMembers } from '$lib/server/services/household';
 import { settleReturns } from '$lib/server/services/away';
+import { listOverdueForMember } from '$lib/server/services/tasks';
 import { todayIn } from '$lib/utils/dates';
 import { visibleTabs } from '$lib/utils/tabs';
 import type { LayoutServerLoad } from './$types';
@@ -23,12 +21,7 @@ import type { LayoutServerLoad } from './$types';
 export const load: LayoutServerLoad = (event) => {
 	const { user, member, householdId } = requireMember(event);
 
-	// The FK cascades, so a membership without its household can't survive a
-	// delete. Sending them to /onboarding would be a redirect loop — that route
-	// bounces members straight back here — so say so plainly instead.
-	const household = getHousehold(householdId);
-	if (!household) error(500, catalog(event.locals.locale).errors.householdMissing);
-
+	const household = requireHousehold(event, householdId);
 	const today = todayIn(household.timezone);
 
 	// A holiday that has run out is settled before anything below can call its

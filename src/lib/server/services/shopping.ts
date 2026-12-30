@@ -12,6 +12,7 @@
  */
 import { and, asc, count, desc, eq, isNotNull, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
+import { UNIT_WORD_MAX } from '$lib/utils/amounts';
 import { isListIcon, isListKind, type KnownName, type ListKind } from '$lib/utils/lists';
 import {
 	ITEM_NAME_MAX,
@@ -43,9 +44,6 @@ import type { Transaction } from './household';
  * is copy, and the screen rendering it knows which language it is in
  * (→ `$lib/i18n`, `shopping.other`).
  */
-
-/** Anything longer is a paste accident, not a unit ("tbsp" from a recipe is fine). */
-const UNIT_MAX = 12;
 
 export type ShoppingListItem = {
 	id: string;
@@ -321,7 +319,7 @@ function normalizeQuantity(quantity: number | null | undefined): number | null {
  * say "tbsp". Anything unreasonably long is a paste accident, not a unit.
  */
 function normalizeUnit(unit: string | null | undefined): string | null {
-	const trimmed = unit?.trim().slice(0, UNIT_MAX) ?? '';
+	const trimmed = unit?.trim().slice(0, UNIT_WORD_MAX) ?? '';
 	return trimmed || null;
 }
 
