@@ -26,7 +26,7 @@ export function isLegalPage(value: unknown): value is LegalPage {
 export type LegalFrom = 'settings' | 'login' | `invite-${string}` | `guest-${string}`;
 
 const INVITE = new RegExp(`^invite-([${ALPHABET}]{${INVITE_CODE_LENGTH}})$`);
-/** A guest's link token: 32 bytes, base64url (→ services/expenses `guestPage`). */
+/** A guest's link token: 32 bytes, base64url (→ services/expense-guests `guestPage`). */
 const GUEST = /^guest-([A-Za-z0-9_-]{43})$/;
 
 /** `?from=` read strictly: anything not on the list is no answer at all. */

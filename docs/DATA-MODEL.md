@@ -499,7 +499,7 @@ household (or the household going) takes the album with it.
   link" (`renewGuestShareToken`), cleared on removal and whenever a member is removed. No load
   carries it: the sheet asks for the one it shows (→ DECISIONS #381). Stored readable, not hashed, so the link can be
   shown again (→ DECISIONS #288); `guestPage(token)` looks it up by the unique index alone. **Former members and guests are both `memberId IS NULL`**: read `kind` (and `removedAt`)
-  to tell them apart. The service (`services/expenses.ts` `addGuest` · `renameGuest` ·
+  to tell them apart. The service (`services/expense-guests.ts` `addGuest` · `renameGuest` ·
   `setGuestIncludeInNew` · `removeGuest`) checks the name, the cap of 10 and the balance inside
   the transaction.
 - **An expense and a payment are the same row** (→ #167): `kind = 'payment'` is paid by the

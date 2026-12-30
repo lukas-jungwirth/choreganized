@@ -70,7 +70,8 @@ src/
                                # history.ts, reminders.ts, holidays.ts, recipes.ts, meals.ts,
                                # timers.ts, feedback.ts, ai.ts (connections), ai-import.ts,
                                # units.ts (household unit words), expenses.ts,
-                               # expense-recurrences.ts, expense-notify.ts
+                               # expense-guests.ts, expense-recurrences.ts,
+                               # expense-notify.ts
     utils/                     # dates.ts (household-local helpers), holidays.ts (Austrian
                                # shop closures), ingredients.ts, invite-code.ts, timer-parse.ts,
                                # recipe-jsonld.ts + recipe-microdata.ts (the import's page

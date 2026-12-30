@@ -18,6 +18,7 @@ import * as timers from '$lib/server/services/cook-timers';
 import * as notify from '$lib/server/services/expense-notify';
 import * as series from '$lib/server/services/expense-recurrences';
 import * as expenses from '$lib/server/services/expenses';
+import * as guests from '$lib/server/services/expense-guests';
 import * as feedback from '$lib/server/services/feedback';
 import * as history from '$lib/server/services/history';
 import * as holidays from '$lib/server/services/holidays';
@@ -205,6 +206,7 @@ const PROBES: Record<string, Record<string, Probe | Probe[]>> = {
 		listPeople: (me) => expenses.listPeople(me.householdId),
 		personIdFor: (me, them) => expenses.personIdFor(me.householdId, them.ids.member),
 		listLedger: (me) => expenses.listLedger(me.householdId),
+		balanceOf: (me, them) => expenses.balanceOf(tx, me.householdId, them.ids.person),
 		balancesByMember: (me) => expenses.balancesByMember(me.householdId),
 		reminders: (me, them) => expenses.reminders(me.householdId, me.owner.id, them.ids.person),
 		homeBalance: (me, them) => expenses.homeBalance(me.householdId, them.ids.member),
@@ -305,23 +307,24 @@ const PROBES: Record<string, Record<string, Probe | Probe[]>> = {
 		setCurrency: (me) => {
 			testTools.emptyTabs(me.householdId, ['expenses'], []);
 			expenses.setCurrency(me.householdId, me.owner.id, 'CHF');
-		},
+		}
+	},
+	'expense-guests': {
 		addGuest: [
-			(me) => expenses.addGuest(me.householdId, 'Another'),
-			unseen('taken at home', (me, them) => expenses.addGuest(me.householdId, typed(them, 'Mate'))),
-			unseen('taken at home', (me, them) => expenses.addGuest(me.householdId, typed(them, 'Guest')))
+			(me) => guests.addGuest(me.householdId, 'Another'),
+			unseen('taken at home', (me, them) => guests.addGuest(me.householdId, typed(them, 'Mate'))),
+			unseen('taken at home', (me, them) => guests.addGuest(me.householdId, typed(them, 'Guest')))
 		],
-		renameGuest: (me, them) => expenses.renameGuest(me.householdId, them.ids.guest, 'Renamed'),
+		renameGuest: (me, them) => guests.renameGuest(me.householdId, them.ids.guest, 'Renamed'),
 		setGuestIncludeInNew: (me, them) => {
-			expenses.setGuestIncludeInNew(me.householdId, them.ids.guest, true);
-			expenses.setGuestIncludeInNew(me.householdId, them.ids.guest, false);
-			return expenses.setGuestIncludeInNew(me.householdId, them.ids.guest, true);
+			guests.setGuestIncludeInNew(me.householdId, them.ids.guest, true);
+			guests.setGuestIncludeInNew(me.householdId, them.ids.guest, false);
+			return guests.setGuestIncludeInNew(me.householdId, them.ids.guest, true);
 		},
-		removeGuest: (me, them) => expenses.removeGuest(me.householdId, them.ids.guest),
-		guestShareToken: (me, them) => expenses.guestShareToken(me.householdId, them.ids.guest),
-		guestsWithLink: (me) => expenses.guestsWithLink(me.householdId),
-		renewGuestShareToken: (me, them) =>
-			expenses.renewGuestShareToken(me.householdId, them.ids.guest)
+		removeGuest: (me, them) => guests.removeGuest(me.householdId, them.ids.guest),
+		guestShareToken: (me, them) => guests.guestShareToken(me.householdId, them.ids.guest),
+		guestsWithLink: (me) => guests.guestsWithLink(me.householdId),
+		renewGuestShareToken: (me, them) => guests.renewGuestShareToken(me.householdId, them.ids.guest)
 	},
 	feedback: {
 		submitFeedback: (me, them) =>

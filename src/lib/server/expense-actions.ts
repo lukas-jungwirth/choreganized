@@ -12,25 +12,27 @@ import { fail, type RequestEvent } from '@sveltejs/kit';
 import { catalog, type Messages } from '$lib/i18n';
 import { requireMember } from '$lib/server/guards';
 import {
-	addGuest,
 	createExpense,
 	createPayment,
 	deleteExpense,
 	ExpenseError,
 	reminders,
 	getExpenseSettings,
-	removeGuest,
-	guestShareToken,
-	renewGuestShareToken,
-	renameGuest,
 	restoreExpense,
 	setCurrency,
-	setGuestIncludeInNew,
 	setSplitDefault,
 	updateExpense,
 	updatePayment,
 	type ExpenseErrorCode
 } from '$lib/server/services/expenses';
+import {
+	addGuest,
+	removeGuest,
+	guestShareToken,
+	renewGuestShareToken,
+	renameGuest,
+	setGuestIncludeInNew
+} from '$lib/server/services/expense-guests';
 import { stopSeries, updateSeries } from '$lib/server/services/expense-recurrences';
 import { sendNotices } from '$lib/server/services/expense-notify';
 import { getHousehold, HouseholdError } from '$lib/server/services/household';
