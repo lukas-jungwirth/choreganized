@@ -153,6 +153,15 @@ same story in `lib/server/recipe-actions.ts` (new, import, edit, a tidy's review
 - **Services own logic, actions stay thin.** Form actions parse/validate input, call one
   service function, return. Anything touching more than one table (complete task, join
   household, plan meal + shopping add) is a service function using a transaction.
+- **An action reads its form through `lib/server/form.ts`** (→ [DECISIONS #410](DECISIONS.md)):
+  `readText`, `readId`, `readIds`, `readRows`, `readNumber`, `readDate`, `readOneOf`, `readJson`.
+  Each looks at the size first. A field that isn't there is `null` and gets the action's default;
+  one that is there and can't be read throws `BadField`, which `formAction(run, key)` around the
+  action answers with a 400 and a sentence under `key`. A switch is `form.has(name)`. The guard
+  comes before the form is read. A JSON body goes through `readJsonBody` (`json-body.ts`).
+- **An action that several screens post exists once**, in `lib/server/*-actions.ts`: tasks and the
+  holiday pause, the shop-closure banner, lists, meals, recipes, expenses. A route mounts them by
+  name. Settings' subjects live there too (`ai-actions.ts`, `test-tools-actions.ts`).
 - **hooks.server.ts** wires: Better Auth handler (`svelteKitHandler`), locals population
   (session → user → member, one query; then `locale`, → "Language"), the `<html lang>`
   substitution, and the `init` hook: `runMigrations()` + `registerCronJobs()` (guarded against
