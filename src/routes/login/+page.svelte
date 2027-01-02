@@ -60,10 +60,17 @@
 		cooldownUntil = now + seconds * 1000;
 	}
 
-	const errorMessage = $derived(clientError ?? (data.signInFailed ? m.auth.failed : null));
+	/** What the way back from Google left in the URL, which says nothing about a new try. */
+	let triedAgain = $state(false);
+	const urlError = $derived(
+		data.notAllowed ? m.auth.notAllowed : data.signInFailed ? m.auth.failed : null
+	);
+	const errorMessage = $derived(clientError ?? (triedAgain ? null : urlError));
 
 	/** Which field the message under the form is about, if any. */
-	const aboutEmail = $derived(clientError === m.auth.invalidEmail);
+	const aboutEmail = $derived(
+		clientError === m.auth.invalidEmail || clientError === m.auth.notAllowed
+	);
 	const aboutCode = $derived(
 		clientError === m.auth.wrongCode ||
 			clientError === m.auth.codeExpired ||
@@ -94,6 +101,8 @@
 				return m.auth.tooManyAttempts;
 			case 'INVALID_EMAIL':
 				return m.auth.invalidEmail;
+			case 'EMAIL_NOT_ALLOWED':
+				return m.auth.notAllowed;
 			case 'MAIL_SEND_FAILED':
 				return m.auth.sendFailed;
 			default:
@@ -104,12 +113,15 @@
 	async function continueWithGoogle() {
 		pending = 'google';
 		clientError = null;
+		triedAgain = true;
 
 		// On success the client redirects to Google — leave the button disabled.
 		const { error } = await signIn.social({
 			provider: 'google',
 			callbackURL: '/',
-			errorCallbackURL: '/login'
+			errorCallbackURL: '/login',
+			// Google signs its only account in again without asking, and that one was refused.
+			...(data.notAllowed && { additionalParams: { prompt: 'select_account' } })
 		});
 
 		if (error) {
@@ -128,6 +140,7 @@
 		}
 		pending = 'send';
 		clientError = null;
+		triedAgain = true;
 
 		const { error } = await emailOtp.sendVerificationOtp({ email, type: 'sign-in' });
 

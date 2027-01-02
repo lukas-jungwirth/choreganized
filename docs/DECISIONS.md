@@ -5832,3 +5832,18 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
      - **`--focus-ring`** is sage, and light where the surface is dark in both themes.
      - axe has no exceptions any more, and `colour-copies.test.ts` holds the hexes that live
        outside `app.css` to their tokens.
+399. **The test environment has a list of who may sign in** (2027-01-02, asked for by Lukas;
+     `ALLOWED_EMAILS`, `allowed-emails.ts`). Sign-up is open, and the address of a test server is
+     easy to find.
+     - **In the app, not a password in front of it.** Basic Auth at the proxy would answer the
+       smoke test with 401, and get between the installed app, its manifest and its push.
+     - **Checked under every way in**, before Better Auth stores a user or a session, so a new
+       method can't forget it. Before a code is mailed as well, so a stranger costs no mail, and on
+       every request and every push, so taking an address off ends its session and its
+       notifications.
+     - **Verified addresses only**, as for `ADMIN_EMAILS`: Google can hand over an address nobody
+       has proved is theirs.
+     - **It says why.** That tells a stranger whether an address is on the list. For a test server
+       that is worth less than a friend who knows what went wrong.
+     - **Unset is everybody, a list without an address in it is nobody.** The household's deploy
+       doesn't set it.

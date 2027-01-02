@@ -126,3 +126,48 @@ test('the same address cannot be sent a second code straight away', async ({ pag
 		/^Wait \d seconds? before asking for another code\.$/
 	);
 });
+
+/** The e2e server lets everybody in, so the refusal itself is played back here; that
+ * the server gives it is tests/integration/allowed-emails.test.ts's to show. */
+test('an address the deploy does not let in is told so, by code and by Google', async ({
+	page
+}) => {
+	await page.route('**/api/auth/email-otp/send-verification-otp', (route) =>
+		route.fulfill({
+			status: 403,
+			json: { code: 'EMAIL_NOT_ALLOWED', message: 'EMAIL_NOT_ALLOWED' }
+		})
+	);
+	await page.goto('/login');
+	await page.getByLabel('Email').fill('stranger@e2e.test');
+	await page.getByRole('button', { name: 'Get a sign-in code' }).click();
+	await expect(page.getByRole('alert')).toHaveText(/Only certain email addresses can sign in/);
+	await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');
+
+	// Where Better Auth sends somebody back to after Google.
+	await page.goto('/login?error=EMAIL_NOT_ALLOWED');
+	await expect(page.getByRole('alert')).toHaveText(/Only certain email addresses can sign in/);
+	await page.goto('/login?error=access_denied');
+	await expect(page.getByRole('alert')).toHaveText(/Sign-in didn’t complete/);
+});
+
+test('after a refused Google account, a new try starts clean', async ({ page }) => {
+	await page.goto('/login?error=EMAIL_NOT_ALLOWED');
+	await expect(page.getByRole('alert')).toBeVisible();
+
+	// Google is asked to offer the accounts, or it would bring the refused one again.
+	let asked: unknown;
+	await page.route('**/api/auth/sign-in/social', (route) => {
+		asked = route.request().postDataJSON().additionalParams;
+		return route.fulfill({ status: 500, json: {} });
+	});
+	await page.getByRole('button', { name: 'Continue with Google' }).click();
+	await expect(page.getByRole('alert')).toHaveText(/Sign-in didn’t complete/);
+	expect(asked).toEqual({ prompt: 'select_account' });
+
+	// An allowed address gets its code, and the refusal is gone.
+	await page.getByLabel('Email').fill(`second-try-${Date.now()}@e2e.test`);
+	await page.getByRole('button', { name: 'Get a sign-in code' }).click();
+	await expect(page.getByLabel('Code')).toBeVisible();
+	await expect(page.getByRole('alert')).toHaveCount(0);
+});

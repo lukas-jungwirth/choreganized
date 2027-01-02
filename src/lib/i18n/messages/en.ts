@@ -2969,6 +2969,8 @@ export const en = {
 		/** Between the email form and the Google button, as in the design. */
 		or: 'or',
 		invalidEmail: 'Enter a valid email address.',
+		/** The deploy lets only some addresses in, the test environment that is (→ SPEC §1.1). */
+		notAllowed: 'Only certain email addresses can sign in here, and this one isn’t one of them.',
 		wrongCode: 'That code isn’t right. Check the email and try again.',
 		codeExpired: 'That code has expired. Send yourself a new one.',
 		tooManyAttempts: 'Too many tries with that code. Send yourself a new one.',

@@ -4,12 +4,13 @@
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import { adminEmails, isAdminBy } from './admin';
+import { isAdminBy } from './admin';
+import { emailList } from './email-list';
 
-const LIST = adminEmails(' Lukas@Example.test , ,second@example.test');
+const LIST = emailList(' Lukas@Example.test , ,second@example.test');
 const lukas = { email: 'lukas@example.test', emailVerified: true };
 
-describe('adminEmails', () => {
+describe('emailList', () => {
 	it('splits on commas, ignoring case, spaces and blanks', () => {
 		assert.deepEqual([...LIST], ['lukas@example.test', 'second@example.test']);
 	});
@@ -26,8 +27,8 @@ describe('isAdminBy', () => {
 	});
 
 	it('makes nobody an admin while the list is unset or empty', () => {
-		assert.equal(isAdminBy(lukas, adminEmails(undefined), false), false);
-		assert.equal(isAdminBy(lukas, adminEmails(' , '), false), false);
+		assert.equal(isAdminBy(lukas, emailList(undefined), false), false);
+		assert.equal(isAdminBy(lukas, emailList(' , '), false), false);
 	});
 
 	it('refuses an unverified address unless the server is in E2E mode', () => {

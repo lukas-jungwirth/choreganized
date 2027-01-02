@@ -2383,6 +2383,7 @@ export const de: Messages = {
 		changeEmail: 'Andere E-Mail verwenden',
 		or: 'oder',
 		invalidEmail: 'Gib eine gültige E-Mail-Adresse ein.',
+		notAllowed: 'Hier können sich nur bestimmte E-Mail-Adressen anmelden. Diese ist nicht dabei.',
 		wrongCode: 'Der Code stimmt nicht. Schau nochmal in die E-Mail.',
 		codeExpired: 'Der Code ist abgelaufen. Schick dir einen neuen.',
 		tooManyAttempts: 'Zu viele Versuche mit diesem Code. Schick dir einen neuen.',

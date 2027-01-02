@@ -403,7 +403,7 @@ remembers a "no" on this device. **The notifications there are** stand in one li
   `LITESTREAM_ACCESS_KEY_ID`, `LITESTREAM_SECRET_ACCESS_KEY`, `LITESTREAM_S3_ENDPOINT`,
   `LITESTREAM_S3_BUCKET`, `LITESTREAM_S3_REGION`, `LITESTREAM_REPLICA_PATH`: all six or none,
   one prefix per instance (→ [BACKUP.md](BACKUP.md)).
-  SMTP, the legal texts, `APP_STAGE` and `ADMIN_EMAILS` are in `.env.example`. AI keys are **not** env: each household brings
+  SMTP, the legal texts, `APP_STAGE`, `ALLOWED_EMAILS` and `ADMIN_EMAILS` are in `.env.example`. AI keys are **not** env: each household brings
   its own in Settings (→ [DECISIONS #146](DECISIONS.md)); `AI_<PROVIDER>_BASE_URL` points a
   provider at `scripts/fake-ai.ts` and is honoured only under `E2E_MODE`. **Build-time**: Coolify's `SOURCE_COMMIT`, baked by the
   Dockerfile into `APP_COMMIT` so a report can name its build; the version is `package.json`'s,

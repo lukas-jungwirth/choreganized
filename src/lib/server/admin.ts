@@ -19,6 +19,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { e2eMode } from './e2e-mode';
+import { emailList } from './email-list';
 
 export const ADMIN_COOKIE = 'admin_mode';
 
@@ -26,16 +27,6 @@ export const ADMIN_COOKIE = 'admin_mode';
 const ADMIN_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 
 export type AdminCandidate = { email: string; emailVerified?: boolean | null };
-
-/** `ADMIN_EMAILS` as a set: comma-separated, case and spaces ignored, blanks dropped. */
-export function adminEmails(value: string | undefined): Set<string> {
-	return new Set(
-		(value ?? '')
-			.split(',')
-			.map((email) => email.trim().toLowerCase())
-			.filter(Boolean)
-	);
-}
 
 /**
  * The rule itself, with its inputs passed in so it can be tested without an env.
@@ -53,7 +44,7 @@ export function isAdminBy(
 }
 
 export function isAdmin(user: AdminCandidate | null | undefined): boolean {
-	return isAdminBy(user, adminEmails(env.ADMIN_EMAILS), e2eMode());
+	return isAdminBy(user, emailList(env.ADMIN_EMAILS), e2eMode());
 }
 
 /** Admin mode is on: an admin, *and* they turned it on on this device. */

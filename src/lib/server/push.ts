@@ -23,8 +23,9 @@ import { env } from '$env/dynamic/private';
 import { env as publicEnv } from '$env/dynamic/public';
 import { catalog, DEFAULT_LOCALE, isLocale, type Locale } from '$lib/i18n';
 import type { NotificationPref } from '$lib/utils/notifications';
+import { accountAllowed } from './allowed-emails';
 import { db } from './db';
-import { members, pushSubscriptions, type PushSubscription } from './db/schema';
+import { members, pushSubscriptions, user, type PushSubscription } from './db/schema';
 import { hostOf, isPushEndpoint } from './push-services';
 
 /**
@@ -143,14 +144,14 @@ export function pushConfigured(): boolean {
  * says "Reminded" to someone who will actually hear it.
  */
 export function hasDevice(userId: string): boolean {
-	return (
-		db
-			.select({ id: pushSubscriptions.id })
-			.from(pushSubscriptions)
-			.where(eq(pushSubscriptions.userId, userId))
-			.limit(1)
-			.get() !== undefined
-	);
+	const owner = db
+		.select({ email: user.email, emailVerified: user.emailVerified })
+		.from(pushSubscriptions)
+		.innerJoin(user, eq(user.id, pushSubscriptions.userId))
+		.where(eq(pushSubscriptions.userId, userId))
+		.limit(1)
+		.get();
+	return owner !== undefined && accountAllowed(owner);
 }
 
 /* ── Sending ──────────────────────────────────────────────────────────────── */
@@ -231,13 +232,21 @@ async function deliver(
 		// The member's explicit choice if they made one, else the language the
 		// device was reading in when it subscribed (→ `db/schema.ts`). The join is
 		// a LEFT one because a subscription outlives its membership by a moment
-		// when somebody leaves the household.
+		// when somebody leaves the household. Somebody taken off the deploy's list is
+		// signed out, and hears no more of it either (→ `allowed-emails.ts`).
 		devices = db
-			.select({ subscription: pushSubscriptions, chosen: members.locale })
+			.select({
+				subscription: pushSubscriptions,
+				chosen: members.locale,
+				email: user.email,
+				emailVerified: user.emailVerified
+			})
 			.from(pushSubscriptions)
+			.innerJoin(user, eq(user.id, pushSubscriptions.userId))
 			.leftJoin(members, eq(members.userId, pushSubscriptions.userId))
 			.where(inArray(pushSubscriptions.userId, userIds))
 			.all()
+			.filter(accountAllowed)
 			.map(({ subscription, chosen }) => ({
 				subscription,
 				locale: isLocale(chosen)
