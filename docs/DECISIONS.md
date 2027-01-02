@@ -5839,7 +5839,10 @@ recipe-importer)` (`IMPORT_UA`): the `Mozilla/5.0 (compatible; …)` form crawle
        smoke test with 401, and get between the installed app, its manifest and its push.
      - **Checked under every way in**, before Better Auth stores a user or a session, so a new
        method can't forget it. Before a code is mailed as well, so a stranger costs no mail, and on
-       every request, so taking an address off ends its session.
+       every request and every push, so taking an address off ends its session and its
+       notifications.
+     - **Verified addresses only**, as for `ADMIN_EMAILS`: Google can hand over an address nobody
+       has proved is theirs.
      - **It says why.** That tells a stranger whether an address is on the list. For a test server
        that is worth less than a friend who knows what went wrong.
      - **Unset is everybody, a list without an address in it is nobody.** The household's deploy

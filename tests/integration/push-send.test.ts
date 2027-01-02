@@ -5,15 +5,26 @@
 import assert from 'node:assert/strict';
 import { eq } from 'drizzle-orm';
 import { afterEach, describe, it, vi } from 'vitest';
-import { sendToUser, type PayloadFor } from '$lib/server/push';
+import { hasDevice, sendToUser, type PayloadFor } from '$lib/server/push';
 import { db, insertUser, tables } from '../helpers/db';
 
-const { calls } = vi.hoisted(() => ({ calls: [] as string[] }));
+const { calls, list } = vi.hoisted(() => ({
+	calls: [] as string[],
+	list: { emails: undefined as string | undefined }
+}));
 
 vi.mock('$env/dynamic/public', () => ({ env: { PUBLIC_VAPID_PUBLIC_KEY: 'public' } }));
 vi.mock('$env/dynamic/private', async (original) => {
 	const { env } = await original<typeof import('$env/dynamic/private')>();
-	return { env: { ...env, VAPID_PRIVATE_KEY: 'private' } };
+	return {
+		env: {
+			...env,
+			VAPID_PRIVATE_KEY: 'private',
+			get ALLOWED_EMAILS() {
+				return list.emails;
+			}
+		}
+	};
 });
 vi.mock('web-push', () => ({
 	default: {
@@ -40,6 +51,7 @@ const devicesOf = (userId: string) =>
 describe('sending', () => {
 	afterEach(() => {
 		calls.length = 0;
+		list.emails = undefined;
 		vi.restoreAllMocks();
 	});
 
@@ -56,5 +68,22 @@ describe('sending', () => {
 		const said = warned.mock.calls.flat().join(' ');
 		assert.match(said, /10\.0\.0\.1:8443/);
 		assert.doesNotMatch(said, /secret-path/);
+	});
+
+	it('leaves out somebody taken off the sign-in list, and remembers their phone', async () => {
+		const userId = insertUser();
+		db.update(tables.user).set({ emailVerified: true }).where(eq(tables.user.id, userId)).run();
+		const { email } = db.select().from(tables.user).where(eq(tables.user.id, userId)).get()!;
+		const phone = deviceAt(userId, 'https://fcm.googleapis.com/fcm/send/former');
+
+		list.emails = 'somebody-else@example.test';
+		assert.equal(await sendToUser(userId, payload), 0);
+		assert.equal(hasDevice(userId), false);
+		assert.deepEqual(calls, []);
+
+		list.emails = email;
+		assert.equal(await sendToUser(userId, payload), 1);
+		assert.equal(hasDevice(userId), true);
+		assert.deepEqual(calls, [phone]);
 	});
 });

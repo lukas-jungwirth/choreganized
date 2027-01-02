@@ -76,7 +76,10 @@ const askForCode = (email: string) =>
 const codeIn = (mail: MailMessage | undefined) => mail?.text.match(/\b\d{6}\b/)?.[0] ?? '';
 
 /** The whole round trip, with Google answering that this is `email`. Where it ends. */
-async function throughGoogle(email: string): Promise<{ to: string; cookie: string }> {
+async function throughGoogle(
+	email: string,
+	verified = true
+): Promise<{ to: string; cookie: string }> {
 	const start = await call('/sign-in/social', {
 		provider: 'google',
 		callbackURL: '/',
@@ -88,7 +91,7 @@ async function throughGoogle(email: string): Promise<{ to: string; cookie: strin
 	const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
 	const idToken = [
 		part({ alg: 'none' }),
-		part({ sub: `google-${email}`, email, email_verified: true, name: 'Google Person' }),
+		part({ sub: `google-${email}`, email, email_verified: verified, name: 'Google Person' }),
 		'x'
 	].join('.');
 	vi.stubGlobal('fetch', async () =>
@@ -152,6 +155,26 @@ describe('Google', () => {
 		assert.equal(landed.pathname, '/login');
 		assert.equal(landed.searchParams.get('error'), 'EMAIL_NOT_ALLOWED');
 		assert.equal(userBy(stranger), undefined);
+	});
+
+	it('does not take an address on the list that Google has not verified', async () => {
+		const friend = fresh('friend');
+		overrides.ALLOWED_EMAILS = friend;
+
+		const { to } = await throughGoogle(friend, false);
+
+		assert.equal(new URL(to, ORIGIN).searchParams.get('error'), 'EMAIL_NOT_ALLOWED');
+		assert.equal(userBy(friend), undefined);
+	});
+
+	it('asks which account when the login page wants it to', async () => {
+		const answer = await call('/sign-in/social', {
+			provider: 'google',
+			callbackURL: '/',
+			additionalParams: { prompt: 'select_account' }
+		});
+		const { url } = (await answer.json()) as { url: string };
+		assert.equal(new URL(url).searchParams.get('prompt'), 'select_account');
 	});
 
 	it('gives no session to an account that was there before the list', async () => {

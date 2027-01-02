@@ -17,7 +17,7 @@ import { building } from '$app/environment';
 import { getRequestEvent } from '$app/server';
 import { env } from '$env/dynamic/private';
 import { DEFAULT_LOCALE, type Locale } from '$lib/i18n';
-import { EMAIL_NOT_ALLOWED, emailAllowed } from './allowed-emails';
+import { accountAllowed, EMAIL_NOT_ALLOWED, emailAllowed } from './allowed-emails';
 import { CLIENT_ADDRESS_HEADER } from './client-address';
 import { db } from './db';
 import { account, session, user, verification } from './db/schema';
@@ -78,12 +78,12 @@ let sendLimiter: ReturnType<typeof createSendLimiter> | undefined;
 const limiter = () => (sendLimiter ??= createSendLimiter(activeSendLimits()));
 
 /**
- * Turns away an address that isn't on the deploy's list (→ `allowed-emails.ts`).
+ * Turns away whoever isn't on the deploy's list (→ `allowed-emails.ts`).
  * The message is the code too: coming back from Google, Better Auth puts one or
  * the other in the login page's `?error=`, depending on whether the account was new.
  */
-function refuseUnlessAllowed(email: string) {
-	if (emailAllowed(email)) return;
+function refuseUnless(allowed: boolean) {
+	if (allowed) return;
 	throw new APIError('FORBIDDEN', { code: EMAIL_NOT_ALLOWED, message: EMAIL_NOT_ALLOWED });
 }
 
@@ -121,12 +121,16 @@ export const auth = betterAuth({
 	},
 	// Under every way in there is, so a new one can't forget the list.
 	databaseHooks: {
-		user: { create: { before: async ({ email }) => refuseUnlessAllowed(email) } },
+		user: { create: { before: async (account) => refuseUnless(accountAllowed(account)) } },
 		session: {
 			create: {
 				before: async ({ userId }) => {
-					const row = db.select({ email: user.email }).from(user).where(eq(user.id, userId)).get();
-					if (row) refuseUnlessAllowed(row.email);
+					const row = db
+						.select({ email: user.email, emailVerified: user.emailVerified })
+						.from(user)
+						.where(eq(user.id, userId))
+						.get();
+					if (row) refuseUnless(accountAllowed(row));
 				}
 			}
 		}
@@ -136,7 +140,7 @@ export const auth = betterAuth({
 			if (ctx.path !== SEND_CODE_PATH && ctx.path !== USE_CODE_PATH) return;
 			const email = (ctx.body as { email?: unknown } | undefined)?.email;
 			if (typeof email !== 'string') return; // the plugin's own validation answers
-			refuseUnlessAllowed(email);
+			refuseUnless(emailAllowed(email));
 			if (ctx.path === USE_CODE_PATH) {
 				if (limiter().mayTry(email, CODE_TRIES)) return;
 				throw new APIError('FORBIDDEN', {

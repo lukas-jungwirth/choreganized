@@ -53,7 +53,9 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
   #399](DECISIONS.md)). Anybody else gets no code, no account and no session, by code or by Google,
   and reads "Only certain email addresses can sign in here, and this one isn't one of them." (de
   "Hier können sich nur bestimmte E-Mail-Adressen anmelden. Diese ist nicht dabei."). Taking an
-  address off the list signs it out. Unset, as on the household's deploy, everybody may sign in.
+  address off the list signs it out and stops its notifications. The address has to be verified,
+  which a Google account's isn't always. After a refusal **Continue with Google** asks which account
+  to use. Unset, as on the household's deploy, everybody may sign in.
   Guest pages (§11.15) need no sign-in, so the list doesn't touch them.
 - No password field and no Apple button (→ [DECISIONS.md #1](DECISIONS.md)). Password sign-in
   exists only as a test door behind `E2E_MODE`, never on a deploy
