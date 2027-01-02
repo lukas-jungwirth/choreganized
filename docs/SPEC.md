@@ -49,6 +49,12 @@ and the title, the line and the header's buttons all stand on the raccoon's feet
   Google." The answer is the same whether or not the address has an account.
 - **A deploy with no mail settings shows Google alone**, as v1 did, with the footnote "New here?
   Signing in with Google creates your account." (→ [DECISIONS #179](DECISIONS.md)).
+- **A deploy can let in only some addresses** (`ALLOWED_EMAILS`, the test environment → [DECISIONS
+  #399](DECISIONS.md)). Anybody else gets no code, no account and no session, by code or by Google,
+  and reads "Only certain email addresses can sign in here, and this one isn't one of them." (de
+  "Hier können sich nur bestimmte E-Mail-Adressen anmelden. Diese ist nicht dabei."). Taking an
+  address off the list signs it out. Unset, as on the household's deploy, everybody may sign in.
+  Guest pages (§11.15) need no sign-in, so the list doesn't touch them.
 - No password field and no Apple button (→ [DECISIONS.md #1](DECISIONS.md)). Password sign-in
   exists only as a test door behind `E2E_MODE`, never on a deploy
   (→ [DECISIONS #139](DECISIONS.md), TESTING.md).

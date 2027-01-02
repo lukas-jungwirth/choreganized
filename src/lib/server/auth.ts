@@ -12,10 +12,12 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { emailOTP } from 'better-auth/plugins';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
+import { eq } from 'drizzle-orm';
 import { building } from '$app/environment';
 import { getRequestEvent } from '$app/server';
 import { env } from '$env/dynamic/private';
 import { DEFAULT_LOCALE, type Locale } from '$lib/i18n';
+import { EMAIL_NOT_ALLOWED, emailAllowed } from './allowed-emails';
 import { CLIENT_ADDRESS_HEADER } from './client-address';
 import { db } from './db';
 import { account, session, user, verification } from './db/schema';
@@ -75,6 +77,16 @@ const CODE_TRIES = 3;
 let sendLimiter: ReturnType<typeof createSendLimiter> | undefined;
 const limiter = () => (sendLimiter ??= createSendLimiter(activeSendLimits()));
 
+/**
+ * Turns away an address that isn't on the deploy's list (→ `allowed-emails.ts`).
+ * The message is the code too: coming back from Google, Better Auth puts one or
+ * the other in the login page's `?error=`, depending on whether the account was new.
+ */
+function refuseUnlessAllowed(email: string) {
+	if (emailAllowed(email)) return;
+	throw new APIError('FORBIDDEN', { code: EMAIL_NOT_ALLOWED, message: EMAIL_NOT_ALLOWED });
+}
+
 export const auth = betterAuth({
 	appName: 'Haushaltsheld',
 	secret: requireEnv('BETTER_AUTH_SECRET'),
@@ -107,11 +119,24 @@ export const auth = betterAuth({
 			clientSecret: requireEnv('GOOGLE_CLIENT_SECRET')
 		}
 	},
+	// Under every way in there is, so a new one can't forget the list.
+	databaseHooks: {
+		user: { create: { before: async ({ email }) => refuseUnlessAllowed(email) } },
+		session: {
+			create: {
+				before: async ({ userId }) => {
+					const row = db.select({ email: user.email }).from(user).where(eq(user.id, userId)).get();
+					if (row) refuseUnlessAllowed(row.email);
+				}
+			}
+		}
+	},
 	hooks: {
 		before: createAuthMiddleware(async (ctx) => {
 			if (ctx.path !== SEND_CODE_PATH && ctx.path !== USE_CODE_PATH) return;
 			const email = (ctx.body as { email?: unknown } | undefined)?.email;
 			if (typeof email !== 'string') return; // the plugin's own validation answers
+			refuseUnlessAllowed(email);
 			if (ctx.path === USE_CODE_PATH) {
 				if (limiter().mayTry(email, CODE_TRIES)) return;
 				throw new APIError('FORBIDDEN', {

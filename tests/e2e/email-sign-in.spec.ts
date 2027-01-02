@@ -126,3 +126,27 @@ test('the same address cannot be sent a second code straight away', async ({ pag
 		/^Wait \d seconds? before asking for another code\.$/
 	);
 });
+
+/** The e2e server lets everybody in, so the refusal itself is played back here; that
+ * the server gives it is tests/integration/allowed-emails.test.ts's to show. */
+test('an address the deploy does not let in is told so, by code and by Google', async ({
+	page
+}) => {
+	await page.route('**/api/auth/email-otp/send-verification-otp', (route) =>
+		route.fulfill({
+			status: 403,
+			json: { code: 'EMAIL_NOT_ALLOWED', message: 'EMAIL_NOT_ALLOWED' }
+		})
+	);
+	await page.goto('/login');
+	await page.getByLabel('Email').fill('stranger@e2e.test');
+	await page.getByRole('button', { name: 'Get a sign-in code' }).click();
+	await expect(page.getByRole('alert')).toHaveText(/Only certain email addresses can sign in/);
+	await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');
+
+	// Where Better Auth sends somebody back to after Google.
+	await page.goto('/login?error=EMAIL_NOT_ALLOWED');
+	await expect(page.getByRole('alert')).toHaveText(/Only certain email addresses can sign in/);
+	await page.goto('/login?error=access_denied');
+	await expect(page.getByRole('alert')).toHaveText(/Sign-in didn’t complete/);
+});

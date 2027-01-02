@@ -15,6 +15,7 @@ import {
 	negotiateLocale,
 	type Locale
 } from '$lib/i18n/locale';
+import { emailAllowed } from '$lib/server/allowed-emails';
 import { auth } from '$lib/server/auth';
 import { stampClientAddress } from '$lib/server/client-address';
 import { registerCronJobs, stopCronJobs } from '$lib/server/cron';
@@ -127,7 +128,9 @@ const respond: Handle = async ({ event, resolve }) => {
 	// nobody is signed in there, not even a member opening it, so it speaks the
 	// request's own language and knows nothing of an account.
 	const guestPage = isGuestPage(event.url.pathname);
-	const session = guestPage ? null : await auth.api.getSession({ headers: event.request.headers });
+	const found = guestPage ? null : await auth.api.getSession({ headers: event.request.headers });
+	// Off the deploy's list since they signed in: signed out (→ `allowed-emails.ts`).
+	const session = found && emailAllowed(found.user.email) ? found : null;
 	event.locals.user = session?.user ?? null;
 	event.locals.sessionId = session?.session.id ?? null;
 	// A form can take minutes to arrive. All of it is here before the membership is

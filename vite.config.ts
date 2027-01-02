@@ -20,6 +20,8 @@ const TEST_ENV = {
 	PUBLIC_VAPID_PUBLIC_KEY: '',
 	VAPID_PRIVATE_KEY: '',
 	E2E_MODE: '',
+	// Everybody may sign in, whatever list a `.env` holds (→ `allowed-emails.ts`).
+	ALLOWED_EMAILS: '',
 	// Never a real mail from a test: `mail.ts` is mocked where it matters, and
 	// the rest must not find an SMTP server in somebody's `.env`.
 	SMTP_HOST: '',
